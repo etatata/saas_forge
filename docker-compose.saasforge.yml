@@ -24,6 +24,17 @@ services:
     ports:
       - "8080:8080"
 
+  migrate:
+    build:
+      context: .
+      dockerfile: deploy/saasforge-api.Dockerfile
+      args:
+        COMMAND: saasforge-migrate
+    environment:
+      DATABASE_URL: postgres://saasforge:saasforge@postgres:5432/saasforge?sslmode=disable
+    depends_on:
+      - postgres
+
   admin-api:
     build:
       context: .
