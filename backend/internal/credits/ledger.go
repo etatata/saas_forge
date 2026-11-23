@@ -60,6 +60,10 @@ func (l *Ledger) Adjust(adjustment Adjustment) (Entry, error) {
 	return l.Append(adjustment.WorkspaceID, adjustment.Amount, "manual:"+adjustment.Reason, "adjustment:"+adjustment.Key)
 }
 
+func (l *Ledger) Refund(entry Entry) (Entry, error) {
+	return l.Append(entry.WorkspaceID, -entry.Amount, "refund:"+entry.Reason, "refund:"+entry.ID)
+}
+
 func (l *Ledger) Balance(workspaceID string) int64 {
 	l.mu.Lock()
 	defer l.mu.Unlock()
