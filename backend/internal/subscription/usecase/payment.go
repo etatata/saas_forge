@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"errors"
+	"fmt"
 	"sync"
 	"time"
 )
@@ -14,6 +15,19 @@ type Webhook struct {
 }
 type Gateway interface {
 	CreateCheckoutURL(planKey, successURL, cancelURL string) (string, error)
+}
+
+type StripeGateway struct{ CheckoutEndpoint string }
+
+func (g StripeGateway) CreateCheckoutURL(planKey, successURL, cancelURL string) (string, error) {
+	if planKey == "" || successURL == "" || cancelURL == "" {
+		return "", errors.New("checkout parameters are required")
+	}
+	endpoint := g.CheckoutEndpoint
+	if endpoint == "" {
+		endpoint = "https://checkout.stripe.com"
+	}
+	return fmt.Sprintf("%s/pay?plan=%s&success_url=%s&cancel_url=%s", endpoint, planKey, successURL, cancelURL), nil
 }
 
 type Service struct {
