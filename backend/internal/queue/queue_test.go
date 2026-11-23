@@ -1,6 +1,9 @@
 package queue
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestQueueDeduplicatesJobs(t *testing.T) {
 	q := New()
@@ -35,5 +38,20 @@ func TestQueueRequeuesRetryableJobs(t *testing.T) {
 	}
 	if q.Requeue(Job{Attempts: 3, Failure: Retryable}) {
 		t.Fatal("exhausted job should not be requeued")
+	}
+}
+
+func TestQueueLeaseCanRenewAndDetectRestartExpiry(t *testing.T) {
+	q := New()
+	now := time.Unix(100, 0)
+	q.Lease(Job{ID: "job-1"}, now, time.Minute)
+	if !q.Renew("job-1", now.Add(30*time.Second), time.Minute) {
+		t.Fatal("lease should renew")
+	}
+	if q.LeaseExpired("job-1", now.Add(70*time.Second)) {
+		t.Fatal("renewed lease should still be active")
+	}
+	if !q.LeaseExpired("job-1", now.Add(2*time.Minute)) {
+		t.Fatal("expired lease should be recoverable")
 	}
 }
