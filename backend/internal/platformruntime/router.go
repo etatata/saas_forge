@@ -1,7 +1,9 @@
 package platformruntime
 
 import (
+	"log/slog"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -10,7 +12,7 @@ import (
 func NewRouter(surface string) *gin.Engine {
 	r := gin.New()
 	_ = r.SetTrustedProxies(nil)
-	r.Use(gin.Recovery(), requestID(), accessLog())
+	r.Use(gin.Recovery(), requestID(), traceID(), accessLog(surface))
 	r.GET("/api/v1/health/live", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "alive", "service": surface})
 	})
@@ -84,10 +86,22 @@ func requestID() gin.HandlerFunc {
 	}
 }
 
-func accessLog() gin.HandlerFunc {
+func traceID() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		traceID := c.GetHeader("X-Trace-ID")
+		if traceID == "" {
+			traceID = c.GetString("request_id")
+		}
+		c.Header("X-Trace-ID", traceID)
+		c.Set("trace_id", traceID)
+		c.Next()
+	}
+}
+
+func accessLog(surface string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		started := time.Now()
 		c.Next()
-		_ = started
+		slog.New(slog.NewJSONHandler(os.Stderr, nil)).Info("http_request", "service", surface, "request_id", c.GetString("request_id"), "trace_id", c.GetString("trace_id"), "method", c.Request.Method, "path", c.Request.URL.Path, "status", c.Writer.Status(), "duration_ms", time.Since(started).Milliseconds())
 	}
 }

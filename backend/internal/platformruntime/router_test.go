@@ -15,6 +15,9 @@ func TestUserRouterHealthAndCoreRoutes(t *testing.T) {
 		if recorder.Code != http.StatusOK {
 			t.Fatalf("%s returned %d", path, recorder.Code)
 		}
+		if recorder.Header().Get("X-Request-ID") == "" || recorder.Header().Get("X-Trace-ID") == "" {
+			t.Fatalf("%s did not return request tracing headers", path)
+		}
 	}
 }
 
