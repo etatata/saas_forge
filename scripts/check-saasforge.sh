@@ -15,6 +15,7 @@ echo "Checking SaaSForge backend"
 (cd backend && GOCACHE=/tmp/saasforge-go-cache go test \
   ./cmd/api ./cmd/admin-api ./cmd/user-api ./cmd/saasforge-admin-api \
   ./cmd/saasforge-worker ./cmd/saasforge-migrate ./cmd/migrate \
+  ./migrations-saasforge \
   ./internal/admin/usecase ./internal/ai/catalog ./internal/ai/provider \
   ./internal/content ./internal/credits ./internal/filevault \
   ./internal/i18n ./internal/identity/usecase ./internal/notification \
