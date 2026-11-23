@@ -37,6 +37,7 @@ export default async function LocaleLayout({
           <nav className="flex items-center gap-4 text-sm text-muted-foreground">
             <Link href={`/${locale}/pricing`}>{isEnglish ? "Pricing" : "定价"}</Link>
             <Link href={`/${locale}/blog`}>{isEnglish ? "Blog" : "博客"}</Link>
+            <Link href={`/${locale}/app`}>{isEnglish ? "Dashboard" : "控制台"}</Link>
             <Link href={`/${locale}/login`}>{isEnglish ? "Sign in" : "登录"}</Link>
           </nav>
         </div>
