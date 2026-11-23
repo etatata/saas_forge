@@ -10,9 +10,16 @@ import (
 )
 
 func NewRouter(surface string) *gin.Engine {
+	return NewRouterWithMetrics(surface, &Metrics{})
+}
+
+func NewRouterWithMetrics(surface string, metrics *Metrics) *gin.Engine {
 	r := gin.New()
 	_ = r.SetTrustedProxies(nil)
-	r.Use(gin.Recovery(), requestID(), traceID(), accessLog(surface))
+	if metrics == nil {
+		metrics = &Metrics{}
+	}
+	r.Use(gin.Recovery(), requestID(), traceID(), accessLog(surface, metrics))
 	r.GET("/api/v1/health/live", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "alive", "service": surface})
 	})
@@ -98,10 +105,11 @@ func traceID() gin.HandlerFunc {
 	}
 }
 
-func accessLog(surface string) gin.HandlerFunc {
+func accessLog(surface string, metrics *Metrics) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		started := time.Now()
 		c.Next()
+		metrics.ObserveRequest()
 		slog.New(slog.NewJSONHandler(os.Stderr, nil)).Info("http_request", "service", surface, "request_id", c.GetString("request_id"), "trace_id", c.GetString("trace_id"), "method", c.Request.Method, "path", c.Request.URL.Path, "status", c.Writer.Status(), "duration_ms", time.Since(started).Milliseconds())
 	}
 }

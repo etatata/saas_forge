@@ -29,3 +29,12 @@ func TestAdminRouterExposesProviderCatalog(t *testing.T) {
 		t.Fatalf("provider route returned %d", recorder.Code)
 	}
 }
+
+func TestRouterMetricsCountRequests(t *testing.T) {
+	metrics := &Metrics{}
+	router := NewRouterWithMetrics("user-api", metrics)
+	router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/api/v1/health/live", nil))
+	if metrics.RequestCount() != 1 {
+		t.Fatalf("request count = %d", metrics.RequestCount())
+	}
+}
