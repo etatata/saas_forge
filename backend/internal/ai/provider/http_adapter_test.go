@@ -38,3 +38,15 @@ func TestHTTPAdapterTreatsOKAsSynchronousSuccess(t *testing.T) {
 		t.Fatalf("unexpected sync output: %#v, %v", output, err)
 	}
 }
+
+func TestHTTPAdapterCancelsAsyncRun(t *testing.T) {
+	client := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		if request.Method != http.MethodDelete || !strings.HasSuffix(request.URL.Path, "/run-1") {
+			t.Fatalf("unexpected cancel request: %s %s", request.Method, request.URL.Path)
+		}
+		return &http.Response{StatusCode: http.StatusNoContent, Body: io.NopCloser(strings.NewReader(""))}, nil
+	})}
+	if err := (HTTPAdapter{ProviderKey: "replicate", Endpoint: "https://provider.example/run", Client: client}).Cancel(context.Background(), "run-1"); err != nil {
+		t.Fatal(err)
+	}
+}
