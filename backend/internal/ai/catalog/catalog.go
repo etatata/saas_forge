@@ -1,5 +1,7 @@
 package catalog
 
+import "time"
+
 type MediaType string
 
 const (
@@ -25,6 +27,9 @@ type Price struct {
 	CapabilityKey string
 	ProviderKey   string
 	Credits       int64
+	CostMinor     int64
+	EffectiveFrom time.Time
+	EffectiveTo   *time.Time
 }
 
 type Catalog struct {
