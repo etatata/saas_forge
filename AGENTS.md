@@ -2,6 +2,20 @@
 
 本规则适用于本仓库的代码、契约、测试、OpenSpec 和文档维护。用户的明确决定优先于本文件；目标目录中更具体的 `AGENTS.md` 优先于本文件。仓库规则只保留长期有效的边界，当前版本、任务状态和运行细节以对应的 OpenSpec、源码、配置及开发指南为准。
 
+## SaaSForge 当前基线
+
+本仓库的目标是 **SaaSForge 通用 SaaS 开发模板**。当前设计基线见 [SaaSForge 设计文档](docs/superpowers/specs/2026-11-23-saasforge-design.md)。
+
+- 使用 Next.js、TypeScript、shadcn/ui 和 Tailwind CSS 4 构建公开站点、用户端和 Admin Console。
+- 使用 Gin 构建独立 User API 和 Admin API，使用 Go Worker 执行 River 任务。
+- 使用 PostgreSQL 单主库、Cloudflare R2、Docker 和版本化 SQL migration。
+- 通用核心包含 identity、workspace、subscription、payment、credits、AI catalog、AI execution、notification、content、filevault、queue、admin 和 telemetry。
+- AI 供应商首版包含 OpenRouter、Replicate 和 fal.ai。供应商、能力、路由和价格版本由后台管理。
+- 国际化首版支持 `zh-CN` 和 `en-US`，公开路由使用 `/[locale]`。
+- 跨领域用例归属业务模块内的 `usecase` 包。新代码不增加全局 `backend/internal/application`。
+- 与通用 SaaS 无关的历史业务模块、专属契约、测试夹具、兼容入口和旧迁移从 SaaSForge 基线删除。
+- 历史设计素材、失败记录和验证证据继续按文档治理规则保留。
+
 ## 0. 最高执行原则：先聚焦收敛，再完整验收
 
 每次启动或恢复任务，必须先执行以下原则，以减少重复全量检查为首要提效方式，同时保留既定验收要求与安全边界。
@@ -26,9 +40,13 @@
 ## 2. 代码边界
 
 - 修改前先阅读目标目录到仓库根目录之间的 `README.md`、`AGENTS.md` 和相关指南，沿用已有模式；不要为局部需求重建应用、组件体系或客户端封装。
-- 前端优先复用 `apps/merchant-web/components/ui`、主题 token 和现有组件。后台页面位于 `apps/merchant-web/app/admin/**`，后台组件位于 `components/admin/**`；后台不得引用商家端专属业务组件，共享基础 UI 才能跨端复用。
-- 商家 API、Admin API 和回调适配器分别位于 `backend/internal/httpapi/merchant`、`admin`、`callbacks`，由 `backend/internal/apiserver` 装配。`protocol` 只负责传输解码、错误映射和来源/CSRF 适配，不放业务规则、SQL 或收费/许可逻辑。
-- Go 领域包遵守既有导入和表主责边界，不直接依赖 Gin 或 `database/sql`，不跨域写表；边界变更后运行相应导入守卫测试。
+- 前端优先复用 `apps/web/components/ui`、主题 token 和现有组件。后台页面位于 `apps/web/app/admin/**`，后台组件位于 `apps/web/components/admin/**`；后台与用户端共享基础 UI，业务组件按端隔离。
+- User API、Admin API 和回调适配器分别位于 `backend/internal/httpapi/user`、`admin`、`callbacks`，由 `backend/internal/apiserver` 装配。`protocol` 只负责传输解码、错误映射和来源/CSRF 适配，不放业务规则、SQL、支付或 credits 逻辑。
+- Go 领域包遵守表主责和依赖方向，不直接依赖 Gin、SQL 类型或供应商 SDK，不跨域写表。跨领域用例放在归属模块的 `usecase` 包，通过语义端口调用其他模块。
+- `bootstrap` 只负责依赖装配、事务实现和进程启动，不承载业务规则。HTTP handler 只负责协议适配，Worker handler 只负责任务入口和调用模块用例。
+- AI 供应商适配器放在 AI 执行边界，OpenRouter、Replicate 和 fal.ai 的供应商状态、回调、重试和成本映射不得泄漏到用户端协议。
+- 订阅、支付、一次性商品和 credits 账本由对应模块维护。credits 账本只追加写入，预占、结算、释放和退款回收必须使用幂等键。
+- CMS、博客、SEO metadata、sitemap、robots 和 locale 路由由 content 与前端公开站点共同维护。私有页面、草稿和后台不得进入公开索引。
 - OpenAPI 只在 `contracts/openapi/root.yaml` 及其引用的 `paths/`、`components/` 源文件中维护。`contracts/openapi/openapi.yaml` 和 `packages/api-client/src/schema.d.ts` 是生成文件，不手工编辑，也不从生成文件反向维护源契约。
 - 遵守现有格式化、lint、类型和命名规则；避免无关重构、批量改名和历史重写。真实凭证、Cookie、个人敏感信息和生产数据不得写入源码、测试、文档、提交或终端输出。
 
@@ -38,7 +56,7 @@
 - 新增页面或显著改变交互流程时，先在 `docs/design/` 准备图稿，并在 `page-plan.md` 建立映射。小型样式、断链、命名和纯文档修正可直接处理。
 - 变更设计以适用 OpenSpec 的 `design.md` 为主入口；`docs/superpowers/specs/` 只用于独立技术研究或历史设计记录，不能与 OpenSpec 维护两份现行决策。
 - 实现任务须同步维护必要的契约、测试、指南和证据；完成任务前按 `openspec/config.yaml` 的要求创建该任务的 Git commit，再更新任务状态。
-- 页面交付必须接入所属端的导航或其他可发现入口，从真实登录流程验收目标页、返回路径、空间与权限边界；仅能通过手工 URL 访问不算完成。后台功能不得接入商家导航。
+- 页面交付必须接入所属端的导航或其他可发现入口，从真实登录流程验收目标页、返回路径、空间与权限边界；仅能通过手工 URL 访问不算完成。后台功能使用独立后台导航，不接入用户端导航。
 
 ## 4. 验证与状态判定
 
@@ -50,10 +68,12 @@
 ## 5. 范围与历史边界
 
 - 只修改当前任务需要的文件和任务状态；不要顺手勾选其他任务、同步主规范、归档变更、部署、发布或发送外部消息，除非用户明确要求。
-- 移动或重命名文件前检查仓库内引用。不要因整理而删除历史设计素材、来源材料、失败记录或验证证据，也不要把失败记录改写成通过。
+- 移动或重命名文件前检查仓库内引用。SaaSForge 基线清理已明确授权删除与通用 SaaS 无关的历史业务模块、专属契约、测试夹具、兼容入口和旧迁移。执行删除前先建立可恢复的 Git 提交，删除后重建迁移基线并更新生成文件。
+- 历史设计素材、来源材料、失败记录和验证证据属于文档资产，继续保留原事实，不把失败记录改写成通过。
 
 ## 6. 常用入口
 
+- [SaaSForge 设计基线](docs/superpowers/specs/2026-11-23-saasforge-design.md)：项目范围、模块边界、迁移策略和验收基线。
 - [开发与维护入口](docs/development/README.md)：安装、运行、排障、契约和证据指南索引。
 - [OpenSpec 入口](openspec/README.md)：当前活动变更、规范文件职责和工作流说明。
 - [根 package scripts](package.json) 与 [`scripts/check.sh`](scripts/check.sh)：可执行命令和完整工程门禁。
