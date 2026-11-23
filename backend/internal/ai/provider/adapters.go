@@ -26,6 +26,16 @@ type HTTPAdapter struct {
 	Client      *http.Client
 }
 
+func OpenRouterHTTP(endpoint, apiKey string, client *http.Client) Adapter {
+	return HTTPAdapter{ProviderKey: "openrouter", Endpoint: endpoint, APIKey: apiKey, Client: client}
+}
+func ReplicateHTTP(endpoint, apiKey string, client *http.Client) Adapter {
+	return HTTPAdapter{ProviderKey: "replicate", Endpoint: endpoint, APIKey: apiKey, Client: client}
+}
+func FalAIHTTP(endpoint, apiKey string, client *http.Client) Adapter {
+	return HTTPAdapter{ProviderKey: "fal.ai", Endpoint: endpoint, APIKey: apiKey, Client: client}
+}
+
 func (a HTTPAdapter) Key() string { return a.ProviderKey }
 
 func (a HTTPAdapter) Execute(ctx context.Context, input Input) (Output, error) {

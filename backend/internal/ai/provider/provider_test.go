@@ -14,6 +14,18 @@ func TestRegistryContainsConfiguredProviders(t *testing.T) {
 	}
 }
 
+func TestHTTPProviderConstructorsUseStableKeys(t *testing.T) {
+	if OpenRouterHTTP("", "", nil).Key() != "openrouter" {
+		t.Fatal("openrouter key changed")
+	}
+	if ReplicateHTTP("", "", nil).Key() != "replicate" {
+		t.Fatal("replicate key changed")
+	}
+	if FalAIHTTP("", "", nil).Key() != "fal.ai" {
+		t.Fatal("fal.ai key changed")
+	}
+}
+
 func TestAdaptersReturnQueuedRuns(t *testing.T) {
 	for _, adapter := range []Adapter{OpenRouter(), Replicate(), FalAI()} {
 		output, err := adapter.Execute(context.Background(), Input{Capability: "text-generation", Payload: []byte("input")})
