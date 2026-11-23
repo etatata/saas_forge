@@ -33,6 +33,16 @@ paths:
                 email: { type: string, format: email }
                 locale: { type: string, enum: [zh-CN, en-US] }
       responses: { '202': { description: 请求已进入邮件队列 }, '400': { description: 请求无效 } }
+  /auth/register:
+    post:
+      summary: 注册用户
+      operationId: registerUser
+      responses: { '201': { description: 用户已创建 }, '400': { description: 请求无效 } }
+  /auth/login:
+    post:
+      summary: 用户登录
+      operationId: loginUser
+      responses: { '200': { description: 登录成功 }, '401': { description: 认证失败 } }
   /me:
     get:
       summary: 获取当前用户
