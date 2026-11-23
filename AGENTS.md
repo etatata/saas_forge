@@ -47,7 +47,7 @@
 - AI 供应商适配器放在 AI 执行边界，OpenRouter、Replicate 和 fal.ai 的供应商状态、回调、重试和成本映射不得泄漏到用户端协议。
 - 订阅、支付、一次性商品和 credits 账本由对应模块维护。credits 账本只追加写入，预占、结算、释放和退款回收必须使用幂等键。
 - CMS、博客、SEO metadata、sitemap、robots 和 locale 路由由 content 与前端公开站点共同维护。私有页面、草稿和后台不得进入公开索引。
-- OpenAPI 只在 `contracts/openapi/root.yaml` 及其引用的 `paths/`、`components/` 源文件中维护。`contracts/openapi/openapi.yaml` 和 `packages/api-client/src/schema.d.ts` 是生成文件，不手工编辑，也不从生成文件反向维护源契约。
+- SaaSForge OpenAPI 在 `contracts/openapi/saasforge-root.yaml` 中维护，`contracts/openapi/saasforge-openapi.yaml` 和 `packages/api-client/src/saasforge-schema.d.ts` 是生成文件。生成文件不手工编辑，也不从生成文件反向维护源契约。
 - 遵守现有格式化、lint、类型和命名规则；避免无关重构、批量改名和历史重写。真实凭证、Cookie、个人敏感信息和生产数据不得写入源码、测试、文档、提交或终端输出。
 
 ## 3. 变更流程
