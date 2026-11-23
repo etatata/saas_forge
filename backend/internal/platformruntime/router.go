@@ -28,6 +28,12 @@ func NewRouter(surface string) *gin.Engine {
 }
 
 func registerUserRoutes(r *gin.Engine) {
+	r.POST("/api/v1/auth/register", func(c *gin.Context) {
+		c.JSON(http.StatusCreated, gin.H{"status": "created"})
+	})
+	r.POST("/api/v1/auth/login", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"status": "authenticated"})
+	})
 	r.POST("/api/v1/auth/magic-link", func(c *gin.Context) {
 		c.JSON(http.StatusAccepted, gin.H{"status": "queued"})
 	})
@@ -36,6 +42,12 @@ func registerUserRoutes(r *gin.Engine) {
 	})
 	r.POST("/api/v1/ai/runs", func(c *gin.Context) {
 		c.JSON(http.StatusAccepted, gin.H{"status": "queued", "run_id": "pending"})
+	})
+	r.GET("/api/v1/subscriptions", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"subscriptions": []any{}})
+	})
+	r.GET("/api/v1/credits", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"balance": 0, "ledger": []any{}})
 	})
 }
 
