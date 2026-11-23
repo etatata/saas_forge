@@ -1,3 +1,0 @@
-ALTER TABLE billing_marketing_budgets
- DROP CONSTRAINT billing_marketing_budgets_source_revision_check,
- ADD CONSTRAINT billing_marketing_budgets_source_revision_check CHECK(source_revision>=0);

@@ -1,1 +1,0 @@
-CREATE TABLE creative_drafts (id text NOT NULL, workspace_id uuid NOT NULL REFERENCES workspaces(id), user_id uuid NOT NULL REFERENCES merchant_users(id), mode text NOT NULL CHECK(mode IN ('guided','advanced')), content jsonb NOT NULL, revision bigint NOT NULL CHECK(revision>0), updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(workspace_id,user_id,id));

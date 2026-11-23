@@ -1,1 +1,0 @@
-CREATE TABLE catalog_skill_favorites (id uuid PRIMARY KEY, workspace_id uuid NOT NULL REFERENCES workspaces(id), skill_id uuid NOT NULL, user_id uuid NOT NULL REFERENCES merchant_users(id), created_at timestamptz NOT NULL DEFAULT now(), FOREIGN KEY(workspace_id,skill_id) REFERENCES catalog_skills(workspace_id,id), UNIQUE(workspace_id,skill_id,user_id));

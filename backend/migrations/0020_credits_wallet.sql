@@ -1,2 +1,0 @@
-CREATE TABLE credits_wallets (id uuid PRIMARY KEY, workspace_id uuid NOT NULL UNIQUE REFERENCES workspaces(id), available bigint NOT NULL DEFAULT 0 CHECK(available>=0), reserved bigint NOT NULL DEFAULT 0 CHECK(reserved>=0));
-CREATE TABLE credits_ledger (id uuid PRIMARY KEY, workspace_id uuid NOT NULL REFERENCES workspaces(id), business_key text NOT NULL UNIQUE, kind text NOT NULL, available_delta bigint NOT NULL, reserved_delta bigint NOT NULL, amount bigint NOT NULL CHECK(amount>0), created_at timestamptz NOT NULL DEFAULT now());
