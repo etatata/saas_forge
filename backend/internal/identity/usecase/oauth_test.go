@@ -1,0 +1,29 @@
+package usecase
+
+import (
+	"crypto/sha256"
+	"encoding/base64"
+	"testing"
+	"time"
+)
+
+func TestBeginOAuthAcceptsGoogleAndGitHub(t *testing.T) {
+	service := NewAuthService()
+	for _, provider := range []string{"google", "github"} {
+		if _, err := service.BeginOAuth(provider, "https://app.example.com/callback", "verifier", time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestValidatePKCE(t *testing.T) {
+	verifier := "verifier"
+	sum := sha256.Sum256([]byte(verifier))
+	challenge := base64.RawURLEncoding.EncodeToString(sum[:])
+	if !ValidatePKCE(verifier, challenge) {
+		t.Fatal("valid PKCE challenge was rejected")
+	}
+	if ValidatePKCE("wrong", challenge) {
+		t.Fatal("invalid PKCE challenge was accepted")
+	}
+}
