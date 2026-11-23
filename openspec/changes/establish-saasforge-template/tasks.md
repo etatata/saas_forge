@@ -26,7 +26,7 @@
 - [x] 3.3 实现魔法链接请求与消费，验证只保存 token 哈希、消费后失效和重复消费不改变会话
 - [x] 3.4 实现用户、空间成员、空间角色和后台角色模型，验证跨空间资源访问统一返回授权失败
 - [ ] 3.5 实现安全 Cookie、CSRF、step-up 认证和身份审计事件，验证撤销会话无法访问受保护 API
-- [ ] 3.6 发布身份 API OpenAPI 契约、生成 TypeScript Client 和认证测试，验证 User API 与 Admin API 的会话受众隔离
+- [x] 3.6 发布身份 API OpenAPI 契约、生成 TypeScript Client 和认证测试，验证 User API 与 Admin API 的会话受众隔离
 
 ## 4. 订阅、支付与 credits
 
