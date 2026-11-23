@@ -33,6 +33,39 @@ type Catalog struct {
 	Prices       []Price
 }
 
+func (c Catalog) ProviderFor(capabilityKey, preferred string) (Provider, bool) {
+	for _, price := range c.Prices {
+		if price.CapabilityKey == capabilityKey && price.ProviderKey == preferred {
+			for _, provider := range c.Providers {
+				if provider.Key == preferred && provider.Enabled {
+					return provider, true
+				}
+			}
+		}
+	}
+	for _, capability := range c.Capabilities {
+		if capability.Key != capabilityKey || !capability.Active {
+			continue
+		}
+		for _, provider := range c.Providers {
+			if provider.Enabled {
+				return provider, true
+			}
+		}
+	}
+	return Provider{}, false
+}
+
+func (c *Catalog) SetPrice(price Price) {
+	for index, current := range c.Prices {
+		if current.CapabilityKey == price.CapabilityKey && current.ProviderKey == price.ProviderKey {
+			c.Prices[index] = price
+			return
+		}
+	}
+	c.Prices = append(c.Prices, price)
+}
+
 func DefaultCatalog() Catalog {
 	return Catalog{
 		Providers: []Provider{
