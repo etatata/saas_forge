@@ -28,3 +28,14 @@ func (o *Outbox) Pending() []Message {
 	copy(result, o.pending)
 	return result
 }
+
+func (o *Outbox) Claim() (Message, bool) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if len(o.pending) == 0 {
+		return Message{}, false
+	}
+	message := o.pending[0]
+	o.pending = o.pending[1:]
+	return message, true
+}

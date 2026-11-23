@@ -50,3 +50,15 @@ func (q *Queue) Next() (Job, bool) {
 	q.jobs = q.jobs[1:]
 	return job, true
 }
+
+func (q *Queue) Requeue(job Job) bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if job.Failure != Retryable || job.Attempts >= 3 {
+		return false
+	}
+	job.Attempts++
+	job.IdempotencyKey += "#retry"
+	q.jobs = append(q.jobs, job)
+	return true
+}

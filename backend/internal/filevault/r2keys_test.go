@@ -10,3 +10,12 @@ func TestObjectKeySeparatesWorkspaceAndPurpose(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestWorkspaceOwnershipRejectsOtherWorkspace(t *testing.T) {
+	if !OwnsWorkspaceKey("w1", ObjectKey("w1", "project", "v1", "file")) {
+		t.Fatal("owner should be accepted")
+	}
+	if OwnsWorkspaceKey("w1", ObjectKey("w2", "project", "v1", "file")) {
+		t.Fatal("other workspace should be rejected")
+	}
+}
