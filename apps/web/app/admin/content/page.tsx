@@ -1,0 +1,1 @@
+export default function AdminContentPage() { return <main className="mx-auto max-w-6xl px-6 py-16"><h1 className="text-3xl font-semibold">内容发布</h1><p className="mt-3 text-muted-foreground">管理草稿、审核、发布版本和 SEO 校验。</p></main> }
