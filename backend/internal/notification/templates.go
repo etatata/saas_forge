@@ -19,6 +19,14 @@ var templates = map[string]map[string]Template{
 		"zh-CN": {Subject: "重置你的密码", Body: "请使用此链接重置密码。"},
 		"en-US": {Subject: "Reset your password", Body: "Use this link to reset your password."},
 	},
+	"payment-failed": {
+		"zh-CN": {Subject: "支付失败", Body: "请检查支付方式后重试。"},
+		"en-US": {Subject: "Payment failed", Body: "Check your payment method and try again."},
+	},
+	"ai-completed": {
+		"zh-CN": {Subject: "AI 任务已完成", Body: "你的 AI 任务已经完成。"},
+		"en-US": {Subject: "Your AI run is complete", Body: "Your AI run has completed."},
+	},
 }
 
 func Render(kind, locale string) (Template, bool) {
