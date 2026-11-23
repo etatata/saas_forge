@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/schema.d.ts"
+    "./schema": "./src/schema.d.ts",
+    "./saasforge-schema": "./src/saasforge-schema.d.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
