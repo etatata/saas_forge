@@ -81,6 +81,78 @@ func (s *AuthService) RequestMagicLink(email string, now time.Time) (string, err
 	return token, nil
 }
 
+func (s *AuthService) RequestEmailVerification(email string, now time.Time) (string, error) {
+	return s.issueAccountToken(email, "verify_email", now, 24*time.Hour)
+}
+
+func (s *AuthService) VerifyEmail(raw string, now time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	token, ok := s.tokens[hashToken(raw)]
+	if !ok || token.Consumed {
+		return ErrTokenConsumed
+	}
+	if now.After(token.ExpiresAt) {
+		return ErrTokenExpired
+	}
+	if token.Kind != "verify_email" {
+		return ErrInvalidCredentials
+	}
+	user, ok := s.users[token.Email]
+	if !ok {
+		return ErrInvalidCredentials
+	}
+	user.Verified = true
+	s.users[token.Email] = user
+	token.Consumed = true
+	s.tokens[token.Hash] = token
+	return nil
+}
+
+func (s *AuthService) RequestPasswordReset(email string, now time.Time) (string, error) {
+	return s.issueAccountToken(email, "reset_password", now, 30*time.Minute)
+}
+
+func (s *AuthService) ResetPassword(raw, password string, now time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	token, ok := s.tokens[hashToken(raw)]
+	if !ok || token.Consumed {
+		return ErrTokenConsumed
+	}
+	if now.After(token.ExpiresAt) {
+		return ErrTokenExpired
+	}
+	if token.Kind != "reset_password" {
+		return ErrInvalidCredentials
+	}
+	user, ok := s.users[token.Email]
+	if !ok {
+		return ErrInvalidCredentials
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	user.PasswordHash = string(hash)
+	s.users[token.Email] = user
+	token.Consumed = true
+	s.tokens[token.Hash] = token
+	return nil
+}
+
+func (s *AuthService) issueAccountToken(email, kind string, now time.Time, lifetime time.Duration) (string, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.users[email]; !ok {
+		return "", ErrInvalidCredentials
+	}
+	raw := randomID() + randomID()
+	s.tokens[hashToken(raw)] = Token{Hash: hashToken(raw), Email: email, Kind: kind, ExpiresAt: now.Add(lifetime)}
+	return raw, nil
+}
+
 func (s *AuthService) ConsumeMagicLink(raw string, now time.Time) (Session, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
