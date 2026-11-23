@@ -59,6 +59,12 @@ paths:
     post:
       summary: 注册用户
       operationId: registerUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordAuthRequest'
       responses:
         '201':
           description: 用户已创建
@@ -68,6 +74,12 @@ paths:
     post:
       summary: 用户登录
       operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordAuthRequest'
       responses:
         '200':
           description: 登录成功
@@ -151,3 +163,17 @@ components:
       type: apiKey
       in: cookie
       name: saasforge_admin_session
+  schemas:
+    PasswordAuthRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128

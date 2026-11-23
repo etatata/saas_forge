@@ -194,7 +194,13 @@ export interface paths {
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: never;
+    schemas: {
+        PasswordAuthRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+        };
+    };
     responses: never;
     parameters: never;
     requestBodies: never;
@@ -294,7 +300,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordAuthRequest"];
+            };
+        };
         responses: {
             /** @description 用户已创建 */
             201: {
@@ -319,7 +329,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordAuthRequest"];
+            };
+        };
         responses: {
             /** @description 登录成功 */
             200: {
