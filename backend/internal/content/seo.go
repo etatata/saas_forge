@@ -1,11 +1,13 @@
 package content
 
 type Entry struct {
-	Slug      string
-	Locale    string
-	Title     string
-	Status    string
-	Canonical string
+	Slug         string
+	Locale       string
+	Title        string
+	Status       string
+	Canonical    string
+	Version      int
+	ReviewStatus string
 }
 
 type SEO struct {

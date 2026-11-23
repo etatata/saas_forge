@@ -10,6 +10,12 @@ func TestDraftRequiresPublishBeforePublic(t *testing.T) {
 	if len(service.Published("zh-CN")) != 0 {
 		t.Fatal("draft should not be public")
 	}
+	if err := service.SubmitReview("zh-CN", "home"); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Approve("zh-CN", "home"); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := service.Publish("zh-CN", "home"); err != nil {
 		t.Fatal(err)
 	}

@@ -11,7 +11,31 @@ func (s *Service) SaveDraft(entry Entry) error {
 		return errors.New("content fields are required")
 	}
 	entry.Status = "draft"
+	entry.ReviewStatus = "draft"
+	entry.Version++
 	s.entries[entry.Locale+":"+entry.Slug] = entry
+	return nil
+}
+
+func (s *Service) SubmitReview(locale, slug string) error {
+	key := locale + ":" + slug
+	entry, ok := s.entries[key]
+	if !ok {
+		return errors.New("content entry not found")
+	}
+	entry.ReviewStatus = "review"
+	s.entries[key] = entry
+	return nil
+}
+
+func (s *Service) Approve(locale, slug string) error {
+	key := locale + ":" + slug
+	entry, ok := s.entries[key]
+	if !ok {
+		return errors.New("content entry not found")
+	}
+	entry.ReviewStatus = "approved"
+	s.entries[key] = entry
 	return nil
 }
 
@@ -20,6 +44,9 @@ func (s *Service) Publish(locale, slug string) (Entry, error) {
 	entry, ok := s.entries[key]
 	if !ok {
 		return Entry{}, errors.New("content entry not found")
+	}
+	if entry.ReviewStatus != "approved" {
+		return Entry{}, errors.New("content entry is not approved")
 	}
 	entry.Status = "published"
 	s.entries[key] = entry
