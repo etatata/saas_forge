@@ -27,8 +27,34 @@ func (s *AuthService) BeginOAuth(provider, redirectURI, codeVerifier string, now
 	hash := hashToken(raw)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.tokens[hash] = Token{Hash: hash, Email: provider, Kind: "oauth_state", ExpiresAt: now.Add(10 * time.Minute)}
+	s.oauth[hash] = OAuthState{Provider: provider, RedirectURI: redirectURI, CodeVerifier: codeVerifier, ExpiresAt: now.Add(10 * time.Minute)}
 	return raw, nil
+}
+
+func (s *AuthService) CompleteOAuth(raw, provider, redirectURI, codeVerifier, email string, now time.Time) (Session, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	state, ok := s.oauth[hashToken(raw)]
+	if !ok || state.Consumed {
+		return Session{}, ErrTokenConsumed
+	}
+	if now.After(state.ExpiresAt) {
+		return Session{}, ErrTokenExpired
+	}
+	if state.Provider != provider || state.RedirectURI != redirectURI || state.CodeVerifier != codeVerifier {
+		return Session{}, ErrInvalidCredentials
+	}
+	state.Consumed = true
+	s.oauth[hashToken(raw)] = state
+	email = strings.ToLower(strings.TrimSpace(email))
+	user, ok := s.users[email]
+	if !ok {
+		user = User{ID: randomID(), Email: email, Verified: true}
+		s.users[email] = user
+	}
+	session := Session{ID: randomID(), UserID: user.ID, ExpiresAt: now.Add(30 * 24 * time.Hour)}
+	s.sessions[session.ID] = session
+	return session, nil
 }
 
 func ValidatePKCE(codeVerifier, codeChallenge string) bool {

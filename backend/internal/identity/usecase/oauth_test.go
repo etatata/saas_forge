@@ -27,3 +27,18 @@ func TestValidatePKCE(t *testing.T) {
 		t.Fatal("invalid PKCE challenge was accepted")
 	}
 }
+
+func TestCompleteOAuthCreatesVerifiedUserAndConsumesState(t *testing.T) {
+	now := time.Now()
+	service := NewAuthService()
+	state, err := service.BeginOAuth("google", "https://app.example.com/callback", "verifier", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.CompleteOAuth(state, "google", "https://app.example.com/callback", "verifier", "oauth@example.com", now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.CompleteOAuth(state, "google", "https://app.example.com/callback", "verifier", "oauth@example.com", now); err != ErrTokenConsumed {
+		t.Fatalf("expected consumed state, got %v", err)
+	}
+}

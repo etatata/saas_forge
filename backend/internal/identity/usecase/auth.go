@@ -38,10 +38,11 @@ type AuthService struct {
 	users    map[string]User
 	tokens   map[string]Token
 	sessions map[string]Session
+	oauth    map[string]OAuthState
 }
 
 func NewAuthService() *AuthService {
-	return &AuthService{users: map[string]User{}, tokens: map[string]Token{}, sessions: map[string]Session{}}
+	return &AuthService{users: map[string]User{}, tokens: map[string]Token{}, sessions: map[string]Session{}, oauth: map[string]OAuthState{}}
 }
 
 func (s *AuthService) Register(email, password string) (User, error) {
