@@ -13,3 +13,13 @@ func TestWorkspaceRolesEnforcePermissions(t *testing.T) {
 		t.Fatal("viewer should not run AI")
 	}
 }
+
+func TestAuthorizeRejectsCrossWorkspaceResource(t *testing.T) {
+	member := WorkspaceMember{WorkspaceID: "w1", Role: Member}
+	if Authorize(member, "w2", "workspace.read") {
+		t.Fatal("cross-workspace resource should be rejected")
+	}
+	if !Authorize(member, "w1", "workspace.read") {
+		t.Fatal("same-workspace resource should be allowed")
+	}
+}

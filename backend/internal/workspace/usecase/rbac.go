@@ -26,3 +26,7 @@ func Can(member WorkspaceMember, permission string) bool {
 	}
 	return permission == "workspace.read"
 }
+
+func Authorize(member WorkspaceMember, resourceWorkspaceID, permission string) bool {
+	return member.WorkspaceID != "" && member.WorkspaceID == resourceWorkspaceID && Can(member, permission)
+}
