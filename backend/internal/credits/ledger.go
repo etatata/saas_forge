@@ -51,6 +51,18 @@ func (l *Ledger) Balance(workspaceID string) int64 {
 	return l.balances[workspaceID]
 }
 
+func (l *Ledger) Recompute(workspaceID string) int64 {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	var total int64
+	for _, entry := range l.entries {
+		if entry.WorkspaceID == workspaceID {
+			total += entry.Amount
+		}
+	}
+	return total
+}
+
 func (l *Ledger) Reserve(workspaceID string, amount int64, idempotencyKey string) (Reservation, error) {
 	if amount <= 0 {
 		return Reservation{}, errors.New("reservation amount must be positive")

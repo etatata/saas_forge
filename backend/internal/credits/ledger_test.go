@@ -19,4 +19,7 @@ func TestLedgerIsIdempotentAndRejectsNegativeBalance(t *testing.T) {
 	if got := ledger.Balance("workspace"); got != 6 {
 		t.Fatalf("balance = %d, want 6", got)
 	}
+	if got := ledger.Recompute("workspace"); got != 6 {
+		t.Fatalf("recomputed balance = %d, want 6", got)
+	}
 }
