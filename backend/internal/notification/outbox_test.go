@@ -13,3 +13,20 @@ func TestOutboxClaimsMessagesInOrder(t *testing.T) {
 		t.Fatal("outbox should be empty")
 	}
 }
+
+func TestOutboxRetriesDeliveryThreeTimes(t *testing.T) {
+	outbox := &Outbox{}
+	outbox.Enqueue(Message{ID: "1", Kind: "receipt"})
+	message, _ := outbox.Claim()
+	if !outbox.Requeue(message) {
+		t.Fatal("first delivery should retry")
+	}
+	message, _ = outbox.Claim()
+	if !outbox.Requeue(message) {
+		t.Fatal("second delivery should retry")
+	}
+	message, _ = outbox.Claim()
+	if outbox.Requeue(message) {
+		t.Fatal("third delivery should stop retrying")
+	}
+}

@@ -1,0 +1,37 @@
+package content
+
+import "errors"
+
+type Service struct{ entries map[string]Entry }
+
+func NewService() *Service { return &Service{entries: map[string]Entry{}} }
+
+func (s *Service) SaveDraft(entry Entry) error {
+	if entry.Slug == "" || entry.Locale == "" || entry.Title == "" {
+		return errors.New("content fields are required")
+	}
+	entry.Status = "draft"
+	s.entries[entry.Locale+":"+entry.Slug] = entry
+	return nil
+}
+
+func (s *Service) Publish(locale, slug string) (Entry, error) {
+	key := locale + ":" + slug
+	entry, ok := s.entries[key]
+	if !ok {
+		return Entry{}, errors.New("content entry not found")
+	}
+	entry.Status = "published"
+	s.entries[key] = entry
+	return entry, nil
+}
+
+func (s *Service) Published(locale string) []Entry {
+	result := make([]Entry, 0)
+	for _, entry := range s.entries {
+		if entry.Locale == locale && entry.Status == "published" {
+			result = append(result, entry)
+		}
+	}
+	return result
+}
