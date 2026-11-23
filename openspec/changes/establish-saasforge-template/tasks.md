@@ -6,7 +6,7 @@
 - [ ] 1.2 创建删除前的可恢复 Git 提交，记录基线提交、工作区状态和删除清单，并验证提交只包含基线快照
 - [ ] 1.3 删除清单中的历史业务模块、入口、契约、测试夹具和旧迁移，更新构建引用并通过 `go list ./...` 与前端类型检查
 - [x] 1.4 建立 `apps/web` 的 Next.js App Router、TypeScript、shadcn/ui 和 Tailwind CSS 4 基础目录，验证开发构建能够启动
-- [ ] 1.5 建立 User API、Admin API 和 Worker 的 Gin/Go 进程骨架，验证三个进程能够加载配置并返回健康检查
+- [x] 1.5 建立 User API、Admin API 和 Worker 的 Gin/Go 进程骨架，验证三个进程能够加载配置并返回健康检查
 - [ ] 1.6 建立模块注册与依赖组装入口，确保业务编排位于模块 `usecase` 包并通过导入守卫测试验证没有新增全局 `backend/internal/application`
 - [ ] 1.7 建立 Docker Compose、环境变量样例、PostgreSQL 连接、River 客户端和 R2 客户端配置，验证空配置会安全失败且不会打印凭证
 
