@@ -1,5 +1,5 @@
 {
-  "name": "@dianying/api-client",
+  "name": "@saasforge/api-client",
   "version": "0.0.1",
   "private": true,
   "type": "module",

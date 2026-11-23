@@ -1,9 +1,11 @@
 {
-  "name": "dianying",
+  "name": "saasforge",
   "private": true,
   "packageManager": "pnpm@10.33.0",
   "scripts": {
     "contracts:lint": "redocly lint contracts/openapi/root.yaml",
+    "contracts:lint:saasforge": "redocly lint contracts/openapi/saasforge-root.yaml",
+    "contracts:bundle:saasforge": "redocly bundle contracts/openapi/saasforge-root.yaml --output contracts/openapi/saasforge-openapi.yaml",
     "contracts:generate": "pnpm contracts:bundle && openapi-typescript contracts/openapi/openapi.yaml -o packages/api-client/src/schema.d.ts",
     "contracts:check": "pnpm contracts:lint && pnpm contracts:bundle:check && openapi-typescript contracts/openapi/openapi.yaml -o packages/api-client/src/schema.d.ts --check && pnpm --filter @dianying/api-client typecheck",
     "test:client": "pnpm --filter @dianying/api-client test",
@@ -11,7 +13,9 @@
     "contracts:bundle": "node scripts/bundle-openapi.mjs",
     "contracts:bundle:check": "node scripts/bundle-openapi.mjs --check",
     "test:contracts": "node --test scripts/contracts.test.mjs",
-    "test:browser": "node --test scripts/browser/lifecycle.test.mjs && node scripts/browser/run.mjs"
+    "test:browser": "node --test scripts/browser/lifecycle.test.mjs && node scripts/browser/run.mjs",
+    "web:typecheck": "./node_modules/.bin/tsc --noEmit --incremental false --pretty false --project apps/web/tsconfig.json",
+    "web:build": "pnpm --dir apps/web build --webpack"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",

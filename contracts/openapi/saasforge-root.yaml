@@ -1,0 +1,74 @@
+openapi: 3.1.0
+info:
+  title: SaaSForge API
+  version: 0.1.0
+  description: 通用 SaaS 模板的用户、后台、支付、credits 和 AI 接口。
+  license: { name: MIT, url: https://opensource.org/license/mit }
+servers:
+  - url: /api/v1
+security: []
+paths:
+  /health/live:
+    get:
+      summary: 服务存活检查
+      operationId: healthLive
+      responses: { '200': { description: 服务存活 }, '400': { description: 请求错误 } }
+  /health/ready:
+    get:
+      summary: 服务就绪检查
+      operationId: healthReady
+      responses: { '200': { description: 服务就绪 }, '400': { description: 请求错误 } }
+  /auth/magic-link:
+    post:
+      summary: 请求魔法链接
+      operationId: requestMagicLink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, locale]
+              properties:
+                email: { type: string, format: email }
+                locale: { type: string, enum: [zh-CN, en-US] }
+      responses: { '202': { description: 请求已进入邮件队列 }, '400': { description: 请求无效 } }
+  /me:
+    get:
+      summary: 获取当前用户
+      operationId: getCurrentUser
+      security: [{ UserSession: [] }]
+      responses: { '200': { description: 当前用户 }, '401': { description: 未认证 } }
+  /subscriptions:
+    get:
+      summary: 获取当前订阅
+      operationId: listSubscriptions
+      security: [{ UserSession: [] }]
+      responses: { '200': { description: 当前空间订阅 }, '401': { description: 未认证 } }
+  /credits:
+    get:
+      summary: 获取 credits 余额
+      operationId: getCredits
+      security: [{ UserSession: [] }]
+      responses: { '200': { description: credits 余额 }, '401': { description: 未认证 } }
+  /ai/runs:
+    post:
+      summary: 创建 AI 运行
+      operationId: createAIRun
+      security: [{ UserSession: [] }]
+      responses: { '202': { description: AI 任务已排队 }, '400': { description: 请求无效 }, '402': { description: credits 不足 } }
+  /admin/providers:
+    get:
+      summary: 获取 AI 供应商
+      operationId: listAIProviders
+      security: [{ AdminSession: [] }]
+      responses: { '200': { description: AI 供应商 }, '401': { description: 未认证 }, '403': { description: 权限不足 } }
+  /callbacks/stripe:
+    post:
+      summary: 接收 Stripe webhook
+      operationId: receiveStripeWebhook
+      responses: { '202': { description: 事件已接收 }, '400': { description: 签名无效 } }
+components:
+  securitySchemes:
+    UserSession: { type: apiKey, in: cookie, name: saasforge_session }
+    AdminSession: { type: apiKey, in: cookie, name: saasforge_admin_session }

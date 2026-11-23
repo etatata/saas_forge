@@ -1,0 +1,38 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params
+  const language = locale === "en-US" ? "en-US" : "zh-CN"
+  return {
+    title: "SaaSForge",
+    description: language === "en-US" ? "A reusable SaaS foundation." : "通用的 SaaS 开发基础模板。",
+    alternates: {
+      canonical: `/${language}`,
+      languages: { "zh-CN": "/zh-CN", "en-US": "/en-US" },
+    },
+  }
+}
+
+export default async function LocaleLayout({
+  children,
+  params,
+}: Readonly<{ children: React.ReactNode; params: Promise<{ locale: string }> }>) {
+  const { locale } = await params
+  const isEnglish = locale === "en-US"
+  return (
+    <div className="min-h-svh bg-background text-foreground">
+      <header className="border-b">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+          <Link href={`/${locale}`} className="font-semibold tracking-tight">SaaSForge</Link>
+          <nav className="flex items-center gap-4 text-sm text-muted-foreground">
+            <Link href={`/${locale}/pricing`}>{isEnglish ? "Pricing" : "定价"}</Link>
+            <Link href={`/${locale}/blog`}>{isEnglish ? "Blog" : "博客"}</Link>
+            <Link href={`/${locale}/login`}>{isEnglish ? "Sign in" : "登录"}</Link>
+          </nav>
+        </div>
+      </header>
+      {children}
+    </div>
+  )
+}
