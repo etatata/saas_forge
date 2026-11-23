@@ -21,6 +21,13 @@ type Ledger struct {
 	entries  map[string]Entry
 }
 
+type Reservation struct {
+	ID          string
+	WorkspaceID string
+	Amount      int64
+	Status      string
+}
+
 func NewLedger() *Ledger { return &Ledger{balances: map[string]int64{}, entries: map[string]Entry{}} }
 
 func (l *Ledger) Append(workspaceID string, amount int64, reason, idempotencyKey string) (Entry, error) {
@@ -42,4 +49,34 @@ func (l *Ledger) Balance(workspaceID string) int64 {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return l.balances[workspaceID]
+}
+
+func (l *Ledger) Reserve(workspaceID string, amount int64, idempotencyKey string) (Reservation, error) {
+	if amount <= 0 {
+		return Reservation{}, errors.New("reservation amount must be positive")
+	}
+	entry, err := l.Append(workspaceID, -amount, "reserve", "reserve:"+idempotencyKey)
+	if err != nil {
+		return Reservation{}, err
+	}
+	return Reservation{ID: entry.ID, WorkspaceID: workspaceID, Amount: amount, Status: "reserved"}, nil
+}
+
+func (l *Ledger) Settle(reservation Reservation, actual int64) error {
+	if reservation.Status != "reserved" || actual < 0 || actual > reservation.Amount {
+		return errors.New("invalid reservation settlement")
+	}
+	if actual < reservation.Amount {
+		_, err := l.Append(reservation.WorkspaceID, reservation.Amount-actual, "release", "release:"+reservation.ID)
+		return err
+	}
+	return nil
+}
+
+func (l *Ledger) Release(reservation Reservation) error {
+	if reservation.Status != "reserved" {
+		return errors.New("reservation is not open")
+	}
+	_, err := l.Append(reservation.WorkspaceID, reservation.Amount, "release", "release:"+reservation.ID)
+	return err
 }
