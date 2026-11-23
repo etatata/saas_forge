@@ -15,6 +15,14 @@ type Entry struct {
 	IdempotencyKey string
 }
 
+type Adjustment struct {
+	WorkspaceID string
+	ActorID     string
+	Amount      int64
+	Reason      string
+	Key         string
+}
+
 type Ledger struct {
 	mu       sync.Mutex
 	balances map[string]int64
@@ -43,6 +51,13 @@ func (l *Ledger) Append(workspaceID string, amount int64, reason, idempotencyKey
 	l.entries[idempotencyKey] = e
 	l.balances[workspaceID] += amount
 	return e, nil
+}
+
+func (l *Ledger) Adjust(adjustment Adjustment) (Entry, error) {
+	if adjustment.ActorID == "" || adjustment.Reason == "" {
+		return Entry{}, errors.New("adjustment actor and reason are required")
+	}
+	return l.Append(adjustment.WorkspaceID, adjustment.Amount, "manual:"+adjustment.Reason, "adjustment:"+adjustment.Key)
 }
 
 func (l *Ledger) Balance(workspaceID string) int64 {
