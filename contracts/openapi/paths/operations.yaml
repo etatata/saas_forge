@@ -1,0 +1,54 @@
+/health/live:
+  get:
+    operationId: getLiveness
+    summary: 检查 API 进程存活
+    description: 仅说明 HTTP 进程能够响应，不说明认证、数据库或外部渠道可用。
+    tags:
+      - Operations
+    security: []
+    responses:
+      '200':
+        description: HTTP 进程存活。
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  const: alive
+      '500':
+        description: 内部错误。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/shared.yaml#/schemas/APIError
+/health/ready:
+  get:
+    operationId: getReadiness
+    summary: 检查当前 API 的数据库与身份基础就绪
+    description: 商家与 Admin 服务分别探测；不执行迁移、不检查模型或支付渠道。仅通过显式迁移与配置检查后用于接流，不表示所有业务已开放。
+    tags:
+      - Operations
+    security: []
+    responses:
+      '200':
+        description: 当前 API 的数据库与身份基础可用。
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  const: ready
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable

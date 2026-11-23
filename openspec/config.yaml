@@ -1,0 +1,35 @@
+schema: spec-driven
+
+context: |
+  Language: zh-CN
+  All artifacts must be written in zh-CN.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Follow the repository root AGENTS.md for documentation governance.
+  For page-to-UI references, follow AGENTS.md section 1 and use the
+  applicable change's page-plan.md as the mapping entry point.
+  After completing each implementation task, MUST create one Git commit
+  containing that task's changes before marking the task complete.
+  执行 OpenSpec 实施任务时，全部门禁（含聚焦检查、完整工程门禁和失败复验）必须交由子 agent 执行。
+  门禁运行期间，主 agent 持续推进不依赖门禁结果的实施工作，并在标记任务完成前核对适用的门禁结果。
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

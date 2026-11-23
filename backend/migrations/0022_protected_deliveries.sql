@@ -1,0 +1,1 @@
+CREATE TABLE billing_protected_deliveries (id uuid PRIMARY KEY, workspace_id uuid NOT NULL REFERENCES workspaces(id), business_key text NOT NULL UNIQUE, amount bigint NOT NULL CHECK(amount>0), status text NOT NULL DEFAULT 'open' CHECK(status IN ('open','closed')), created_at timestamptz NOT NULL DEFAULT now());

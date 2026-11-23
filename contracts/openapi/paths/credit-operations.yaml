@@ -1,0 +1,103 @@
+/admin/credit-adjustments:
+  get:
+    operationId: listOperationalCredits
+    summary: 查询空间额度发放与调整原记录
+    tags: [PlatformAdmin]
+    description: 后台来源、admin 会话及当前 credits.read；按原请求时间和 ID 倒序有界分页，游标绑定空间、操作者与查询类型。查询时间不代表跨页冻结快照。
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/credit-operations.yaml#/parameters/CreditWorkspace
+      - $ref: ../components/shared.yaml#/parameters/PageCursor
+      - $ref: ../components/shared.yaml#/parameters/PageLimit
+    responses:
+      '200':
+        description: 原始不可变回执。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/credit-operations.yaml#/schemas/OperationalCreditPage
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+  post:
+    operationId: adjustOperationalCredits
+    summary: 发放试用、补偿或正负人工调整
+    tags: [PlatformAdmin]
+    description: >-
+      后台来源、admin 会话、CSRF、当前 credits.adjust 及五分钟 MFA 重新验证，写入等待后再次核验。JSON 至多 4 KiB。
+      全局 businessRef 是本业务的幂等标识，不另要求 Idempotency-Key；相同内容重复提交恢复原操作者、流水与回执，改变内容返回 409。
+      请求、billing 流水与结果审计同事务提交或整体回滚。负向仅指定原试用／补偿／正向调整等已核验非购买批次的当前可用部分；不得借其他来源。
+      409 CREDIT_SOURCE_UNAVAILABLE 表示来源不可核验或属于其他空间，409 INSUFFICIENT_CREDITS 表示指定批次或钱包可用额不足。
+      网络响应不明时保留原输入并以同一业务标识重试。此接口不代表真实支付、对账或自动注册额度已启用。
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/credit-operations.yaml#/schemas/OperationalCreditInput
+    responses:
+      '200':
+        description: 原业务的已提交落账回执。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/credit-operations.yaml#/schemas/OperationalCreditReceipt
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/credit-adjustments/available-sources:
+  get:
+    operationId: listOperationalCreditSources
+    summary: 查询可核验非购买批次及当前可用额度
+    tags: [PlatformAdmin]
+    description: 后台来源、admin 会话及当前 credits.read。只返回已完成运营请求和原发放回执能证明的正向批次；未核验历史和购买来源不入选。包括可用额为零的原批次，提交时重新核验并发变化。游标与操作历史互不通用。
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/credit-operations.yaml#/parameters/CreditWorkspace
+      - $ref: ../components/shared.yaml#/parameters/PageCursor
+      - $ref: ../components/shared.yaml#/parameters/PageLimit
+    responses:
+      '200':
+        description: 指定空间的已核验原批次。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/credit-operations.yaml#/schemas/OperationalCreditSourcePage
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable

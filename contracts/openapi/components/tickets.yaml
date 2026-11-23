@@ -1,0 +1,55 @@
+schemas:
+  AdminTicketInput:
+    type: object
+    additionalProperties: false
+    required: [workspaceId, kind, title, nextStep, dueAt]
+    properties:
+      workspaceId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      taskId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      kind: { type: string, enum: [operations, quality] }
+      title: { type: string, minLength: 1, maxLength: 120 }
+      nextStep: { type: string, minLength: 1, maxLength: 240 }
+      dueAt: { $ref: ./shared.yaml#/schemas/Timestamp }
+  AdminTicket:
+    type: object
+    additionalProperties: false
+    required: [id, workspaceId, kind, title, nextStep, dueAt, ownerId, createdAt]
+    properties:
+      id: { $ref: ./shared.yaml#/schemas/ResourceId }
+      workspaceId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      taskId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      kind: { type: string, enum: [operations, quality] }
+      title: { type: string, minLength: 1, maxLength: 120 }
+      nextStep: { type: string, minLength: 1, maxLength: 240 }
+      dueAt: { $ref: ./shared.yaml#/schemas/Timestamp }
+      ownerId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      createdAt: { $ref: ./shared.yaml#/schemas/Timestamp }
+  AdminTicketCause:
+    type: string
+    enum: [input_authorization, balance_budget, parameter_capability, rate_limit, provider_service, network_timeout, content_review, media_processing, storage_persistence, internal_execution, user_canceled, unknown]
+  TicketFailureRevision:
+    type: string
+    pattern: '^[1-9][0-9]{0,18}$'
+  TicketEvidenceRef:
+    type: string
+    pattern: '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$'
+  AdminTicketAttributionInput:
+    type: object
+    additionalProperties: false
+    required: [failureRevision, cause, evidenceRef]
+    properties:
+      failureRevision: { $ref: '#/schemas/TicketFailureRevision' }
+      cause: { $ref: '#/schemas/AdminTicketCause' }
+      evidenceRef: { $ref: '#/schemas/TicketEvidenceRef' }
+  AdminTicketAttribution:
+    type: object
+    additionalProperties: false
+    required: [id, ticketId, actorId, failureRevision, cause, evidenceRef, recordedAt]
+    properties:
+      id: { $ref: ./shared.yaml#/schemas/ResourceId }
+      ticketId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      actorId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      failureRevision: { $ref: '#/schemas/TicketFailureRevision' }
+      cause: { $ref: '#/schemas/AdminTicketCause' }
+      evidenceRef: { $ref: '#/schemas/TicketEvidenceRef' }
+      recordedAt: { $ref: ./shared.yaml#/schemas/Timestamp }

@@ -1,0 +1,171 @@
+parameters:
+  CSRFToken:
+    name: X-CSRF-Token
+    in: header
+    required: true
+    description: 从本域 csrf 接口取得的短期签名值，与本域 HttpOnly CSRF Cookie 双提交；另一账号域凭证无效。
+    schema:
+      type: string
+      maxLength: 256
+  OptionalIdempotencyKey:
+    name: Idempotency-Key
+    in: header
+    required: false
+    description: 可选；提供时同键同载荷返回原结果，同键异载荷返回 409。
+    schema:
+      type: string
+      minLength: 1
+      maxLength: 128
+  IdempotencyKey:
+    name: Idempotency-Key
+    in: header
+    required: true
+    description: 非幂等业务 POST 必填；按身份域、账号、空间及操作隔离。同键同载荷返回原结果，同键异载荷返回 409，不自动重试外部副作用。
+    schema:
+      type: string
+      minLength: 1
+      maxLength: 128
+  PageCursor:
+    name: cursor
+    in: query
+    description: 服务端生成的不透明游标，绑定原筛选和报告快照，不能跨空间复用。
+    schema:
+      type: string
+      minLength: 1
+  PageLimit:
+    name: limit
+    in: query
+    description: 有界单页数量；具体默认值由对应查询契约指定。
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 100
+responses:
+  NotFound:
+    description: 资源不存在或当前用户无此空间成员关系。
+    content:
+      application/json:
+        schema:
+          $ref: ../components/shared.yaml#/schemas/APIError
+  InternalError:
+    description: 内部错误；不返回凭证或内部异常。
+    content:
+      application/json:
+        schema:
+          $ref: ../components/shared.yaml#/schemas/APIError
+  Unavailable:
+    description: 身份或邮件投递器未配置或不可用；不泄露账号存在性。
+    content:
+      application/json:
+        schema:
+          $ref: ../components/shared.yaml#/schemas/APIError
+  RateLimited:
+    description: 请求限流；Retry-After 为 900 秒。
+    content:
+      application/json:
+        schema:
+          $ref: ../components/shared.yaml#/schemas/APIError
+  InvalidInput:
+    description: 输入或邮件凭证无效、失效或已被消费。
+    content:
+      application/json:
+        schema:
+          $ref: ../components/shared.yaml#/schemas/APIError
+  Unauthenticated:
+    description: 缺少、已失效或被撤销的当前站点会话。
+    content:
+      application/json:
+        schema:
+          $ref: ../components/shared.yaml#/schemas/APIError
+  Forbidden:
+    description: 当前身份无对应权限；跨空间资源按对应资源契约返回 404。
+    content:
+      application/json:
+        schema:
+          $ref: ../components/shared.yaml#/schemas/APIError
+  Conflict:
+    description: 幂等键与载荷冲突，或输入修订已变化。
+    content:
+      application/json:
+        schema:
+          $ref: ../components/shared.yaml#/schemas/APIError
+schemas:
+  ResourceRevision:
+    type: string
+    pattern: ^(0|[1-9][0-9]*)$
+    description: 非负 bigint 修订号，必须作为十进制字符串发送。
+  ResourceId:
+    type: string
+    format: uuid
+    description: 稳定的业务资源标识。
+  Credits:
+    type: string
+    pattern: ^(0|[1-9][0-9]*)$
+    description: 非负整数 Credits 的十进制字符串，禁止以 JSON number 传输。
+  Decimal:
+    type: string
+    pattern: ^-?(0|[1-9][0-9]*)(\.[0-9]+)?$
+    description: 精确十进制用量、比率或金额；不得先转为浮点数计算。
+  AmountMinor:
+    type: string
+    pattern: ^(0|[1-9][0-9]*)$
+    description: 非负货币最小单位整数，必须与明确币种一起使用。
+  Timestamp:
+    type: string
+    format: date-time
+    pattern: Z$
+    description: RFC3339 UTC 绝对时刻；展示与经营时区不改变该时刻。
+  PageInfo:
+    type: object
+    additionalProperties: false
+    required:
+      - nextCursor
+    properties:
+      nextCursor:
+        type:
+          - string
+          - 'null'
+        minLength: 1
+        description: 无下一页时明确为 null，不用空字符串。
+  APIError:
+    type: object
+    additionalProperties: false
+    required:
+      - code
+      - messageKey
+      - params
+      - details
+      - requestId
+    properties:
+      code:
+        type: string
+        minLength: 1
+      messageKey:
+        type: string
+        minLength: 1
+      params:
+        type: object
+        additionalProperties:
+          type:
+            - string
+            - number
+            - boolean
+            - 'null'
+        description: 只含安全的本地化参数，不返回内部提示词、凭证或签名链接。
+      details:
+        type: array
+        items:
+          $ref: ../components/shared.yaml#/schemas/ErrorDetail
+      requestId:
+        type: string
+        minLength: 1
+  ErrorDetail:
+    type: object
+    additionalProperties: false
+    required:
+      - code
+    properties:
+      field:
+        type: string
+      code:
+        type: string

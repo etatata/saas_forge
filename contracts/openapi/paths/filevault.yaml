@@ -1,0 +1,156 @@
+/workspaces/{workspaceId}/uploads:
+  parameters:
+    - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+  post:
+    operationId: createDevelopmentUpload
+    summary: 建立本机开发上传会话
+    tags:
+      - DevelopmentAssets
+    description: 仅在显式本机开发配置下提供；当前会话及空间成员关系重新校验。未配置返回 ASSET_VALIDATION_UNAVAILABLE；不提供云渠道、生成用途或公开文件下载。
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/filevault.yaml#/schemas/DevelopmentUploadInput
+    responses:
+      '201':
+        description: 当前上传状态；ready 仅表示本机技术验证通过，不表示正式许可或渠道验收。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/filevault.yaml#/schemas/DevelopmentUpload
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/workspaces/{workspaceId}/uploads/{uploadId}:
+  parameters:
+    - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+    - in: path
+      name: uploadId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  get:
+    operationId: getDevelopmentUpload
+    summary: 查询本人上传及验证状态
+    tags:
+      - DevelopmentAssets
+    description: 仅在显式本机开发配置下提供；当前会话及空间成员关系重新校验。未配置返回 ASSET_VALIDATION_UNAVAILABLE；不提供云渠道、生成用途或公开文件下载。
+    responses:
+      '200':
+        description: 当前上传状态；ready 仅表示本机技术验证通过，不表示正式许可或渠道验收。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/filevault.yaml#/schemas/DevelopmentUpload
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/workspaces/{workspaceId}/uploads/{uploadId}/content:
+  parameters:
+    - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+    - in: path
+      name: uploadId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  put:
+    operationId: putDevelopmentUpload
+    summary: 上传字节并核对预期大小和摘要
+    tags:
+      - DevelopmentAssets
+    description: 仅在显式本机开发配置下提供；当前会话及空间成员关系重新校验。未配置返回 ASSET_VALIDATION_UNAVAILABLE；不提供云渠道、生成用途或公开文件下载。
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary
+            description: 原始文件字节，最大 32 MiB；未完成前可显式重传，关闭后不可写。
+    responses:
+      '200':
+        description: 当前上传状态；ready 仅表示本机技术验证通过，不表示正式许可或渠道验收。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/filevault.yaml#/schemas/DevelopmentUpload
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/workspaces/{workspaceId}/uploads/{uploadId}/complete:
+  parameters:
+    - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+    - in: path
+      name: uploadId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  post:
+    operationId: completeDevelopmentUpload
+    summary: 固定独占快照并完成本机隔离验证
+    tags:
+      - DevelopmentAssets
+    description: 仅在显式本机开发配置下提供；当前会话及空间成员关系重新校验。未配置返回 ASSET_VALIDATION_UNAVAILABLE；不提供云渠道、生成用途或公开文件下载。
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    responses:
+      '200':
+        description: 当前上传状态；ready 仅表示本机技术验证通过，不表示正式许可或渠道验收。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/filevault.yaml#/schemas/DevelopmentUpload
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable

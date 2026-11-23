@@ -1,0 +1,387 @@
+/workspaces/{workspaceId}/projects/{projectId}/marketing-requests:
+  post:
+    operationId: submitMarketingRequest
+    summary: 显式发送本人营销草稿并建立请求与视频任务
+    description: >-
+      当前商家会话与空间事务内校验项目、本人草稿明确修订、候选引用、已发布营销工作流和空间限制。
+      冻结私有输入并建立一次受理事实；不返回正文、不创建报价或预占、不入队或外发。
+      同账号空间内同键同载荷恢复原任务，草稿后续修改不覆盖原输入，同键异载荷返回 409。响应 no-store。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - name: projectId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/marketing.yaml#/schemas/MarketingRequestInput }
+    responses:
+      '202':
+        description: 已受理或恢复原受理结果；当前任务状态不代表已收费或已开始制作。
+        content:
+          application/json:
+            schema: { $ref: ../components/marketing.yaml#/schemas/MarketingRequestReceipt }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/status:
+  get:
+    operationId: readMarketingTaskStatus
+    summary: 读取原营销任务的持久状态
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - name: videoTaskId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    responses:
+      '200':
+        description: 原任务状态、当前修订、业务时点和可用操作。
+        content:
+          application/json:
+            schema: { $ref: ../components/marketing.yaml#/schemas/MarketingTaskStatus }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/stage-preview:
+  get:
+    operationId: readMarketingStagePreview
+    summary: 读取原营销任务的阶段产出
+    description: 仅返回当前获权任务最近预览范围内已持久发布的结果。排队或执行中可以无产出或只有部分产出。响应 no-store。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: videoTaskId, in: path, required: true, schema: { type: string, format: uuid } }
+    responses:
+      '200':
+        description: 原预览范围及已发布的精确产出。
+        content:
+          application/json:
+            schema: { $ref: ../components/marketing.yaml#/schemas/MarketingStagePreview }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/stage-preview/regenerations:
+  post:
+    operationId: regenerateMarketingPreview
+    summary: 使用原营销报价内的次数重新生成预览
+    description: 选择当前预览的精确产出。联合动作消耗脚本和分镜次数，单张动作只消耗该镜头的关键帧次数。重放原键返回原执行范围。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: videoTaskId, in: path, required: true, schema: { type: string, format: uuid } }
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/marketing.yaml#/schemas/MarketingRegenerationInput }
+    responses:
+      '202':
+        description: 重生成已受理或原动作已恢复。
+        content:
+          application/json:
+            schema: { $ref: ../components/marketing.yaml#/schemas/MarketingRegenerationReceipt }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/stage-preview/regeneration-quotes:
+  post:
+    operationId: quoteMarketingPreviewRegeneration
+    summary: 按原冻结单价为一次预览重生成报价
+    description: 原包含次数用完后可报价。单帧等待超期并释放图片预占后也可报价。创建报价不预占积分、不启动生成。同键重放返回原报价。响应 no-store。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: videoTaskId, in: path, required: true, schema: { type: string, format: uuid } }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/marketing.yaml#/schemas/MarketingRegenerationInput }
+    responses:
+      '200':
+        description: 新报价或原报价。
+        content:
+          application/json:
+            schema: { $ref: ../components/marketing.yaml#/schemas/MarketingRegenerationQuote }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/stage-preview/regeneration-quotes/{quoteId}/confirm:
+  post:
+    operationId: confirmMarketingPreviewRegeneration
+    summary: 确认一次付费预览重生成
+    description: 重验精确预览、原冻结约定、报价有效期和当前权限。预占新增积分并在同一原任务排入新动作。同键重放返回原执行范围。响应 no-store。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: videoTaskId, in: path, required: true, schema: { type: string, format: uuid } }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+      - { name: quoteId, in: path, required: true, schema: { type: string, pattern: '^preview-increment-[a-f0-9]{64}$' } }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { type: object, additionalProperties: false }
+    responses:
+      '202':
+        description: 已受理或恢复原动作。
+        content:
+          application/json:
+            schema: { $ref: ../components/marketing.yaml#/schemas/MarketingRegenerationReceipt }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/stage-preview/keyframes/{outputId}:
+  get:
+    operationId: readMarketingPreviewKeyframe
+    summary: 预览原营销任务已发布的精确关键帧
+    description: 只读取当前预览范围内的精确产出文件，核对原请求和该文件已登记的当前许可及派生来源。响应 no-store。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: videoTaskId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: outputId, in: path, required: true, schema: { type: string, format: uuid } }
+    responses:
+      '200':
+        description: 已发布的完整 PNG 关键帧。
+        content:
+          image/png:
+            schema: { type: string, format: binary }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/quote-summary:
+  get:
+    operationId: getMarketingQuoteSummary
+    summary: 读取后台配置的营销产出上限
+    description: 当前商家授权事务，配置与原请求技能版本绑定；摘要与报价不收费，确认复用账务和执行原子事务。原键恢复既有结果；不代表实际供应商已开始执行。响应 no-store。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: videoTaskId, in: path, required: true, schema: { type: string, format: uuid } }
+    responses:
+      '200':
+        description: 已读取、创建或恢复原结果。
+        content:
+          application/json:
+            schema: { $ref: ../components/marketing.yaml#/schemas/MarketingQuoteSummary }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/total-quotes:
+  post:
+    operationId: createMarketingTotalQuote
+    summary: 核对摘要后创建首次总报价
+    description: 当前商家授权事务，配置与原请求技能版本绑定；摘要与报价不收费，确认复用账务和执行原子事务。原键恢复既有结果；不代表实际供应商已开始执行。响应 no-store。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: videoTaskId, in: path, required: true, schema: { type: string, format: uuid } }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/marketing.yaml#/schemas/MarketingTotalQuoteInput }
+    responses:
+      '200':
+        description: 已读取、创建或恢复原结果。
+        content:
+          application/json:
+            schema: { $ref: ../components/marketing.yaml#/schemas/MarketingTotalQuote }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/total-quotes/{quoteId}/confirm:
+  post:
+    operationId: confirmMarketingTotalQuote
+    summary: 确认首次总报价并一次预占
+    description: 当前商家授权事务，配置与原请求技能版本绑定；摘要与报价不收费，确认复用账务和执行原子事务。原键恢复既有结果；不代表实际供应商已开始执行。响应 no-store。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: videoTaskId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: quoteId, in: path, required: true, schema: { type: string } }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { type: object, additionalProperties: false }
+    responses:
+      '202':
+        description: 已读取、创建或恢复原结果。
+        content:
+          application/json:
+            schema: { $ref: ../components/marketing.yaml#/schemas/MarketingQuoteConfirmationReceipt }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/workspaces/{workspaceId}/projects/{projectId}/wait-recoveries:
+  get:
+    operationId: listProjectTaskWaitRecoveries
+    summary: 发现当前项目部分完成或分镜确认等待后到期的营销任务
+    description: 当前空间所有者或管理员分页读取现行到期任务。金额、精确余量和是否可恢复由单任务接口核对。读取保持业务状态与预占，响应 no-store。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: after, in: query, description: 上一页服务端返回的游标。, schema: { type: string, format: uuid } }
+    responses:
+      '200':
+        description: 当前项目到期任务的有界分页。
+        content:
+          application/json:
+            schema: { $ref: ../components/marketing.yaml#/schemas/MarketingWaitRecoveryPage }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/wait-recovery:
+  get:
+    operationId: getMarketingWaitRecoveryOffer
+    summary: 查找原任务当前可报价的到期余量
+    description: 仅当前空间所有者或管理员可读取。按当前到期事件、项目修订、已发布检查点和已释放资金核对余量。读取保持业务状态与预占，响应 no-store。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: videoTaskId, in: path, required: true, schema: { type: string, format: uuid } }
+    responses:
+      '200':
+        description: 当前可报价余量的摘要。
+        content:
+          application/json:
+            schema: { $ref: ../components/marketing.yaml#/schemas/MarketingWaitRecoveryOffer }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/wait-recovery-quotes:
+  post:
+    operationId: createMarketingWaitRecoveryQuote
+    summary: 为原任务的已释放且未完成余量创建报价
+    description: 核对当前项目与到期事件后生成报价。同键同载荷恢复原报价。服务器按冻结计量计算价格，创建报价保持余额与任务状态，响应 no-store。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: videoTaskId, in: path, required: true, schema: { type: string, format: uuid } }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/marketing.yaml#/schemas/MarketingWaitRecoveryQuoteInput }
+    responses:
+      '200':
+        description: 待明确确认的余量报价，或同键重放的原报价。
+        content:
+          application/json:
+            schema: { $ref: ../components/marketing.yaml#/schemas/MarketingWaitRecoveryQuote }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/wait-recovery-quotes/{quoteId}/confirm:
+  post:
+    operationId: confirmMarketingWaitRecoveryQuote
+    summary: 明确确认新预占并续跑原任务的余量
+    description: 原子核对到期来源、许可与余量，追加新预占并登记原任务的续跑命令。同用户同键重放返回原受理回执。响应 no-store。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: videoTaskId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: quoteId, in: path, required: true, schema: { type: string, pattern: '^wait-recovery-[a-f0-9]{64}$' } }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { type: object, additionalProperties: false }
+    responses:
+      '202':
+        description: 已登记续跑授权或恢复原回执。
+        content:
+          application/json:
+            schema: { $ref: ../components/marketing.yaml#/schemas/MarketingQuoteConfirmationReceipt }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }

@@ -1,0 +1,76 @@
+schemas:
+  RequestTaskInput:
+    type: object
+    additionalProperties: false
+    required: [actionId, revision, text]
+    properties:
+      actionId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      revision: { type: integer, minimum: 0 }
+      text: { type: string, minLength: 1, maxLength: 4000 }
+  SubmitTaskInput:
+    type: object
+    additionalProperties: false
+    required: [actionId, requestId, revision, text]
+    properties:
+      actionId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      requestId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      submissionId:
+        $ref: ./shared.yaml#/schemas/ResourceId
+        description: 替换补件时必填，指定所见的当前提交。
+      revision: { type: integer, minimum: 0 }
+      text: { type: string, minLength: 1, maxLength: 4000 }
+  ReviewTaskInput:
+    type: object
+    additionalProperties: false
+    required: [actionId, requestId, submissionId, revision, decision]
+    properties:
+      actionId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      requestId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      submissionId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      revision: { type: integer, minimum: 0 }
+      decision: { type: string, enum: [approved, returned] }
+      text: { type: string, minLength: 1, maxLength: 4000, description: 退回时必填，通过时省略。 }
+  TaskInputAction:
+    type: object
+    additionalProperties: false
+    required: [id, kind, workspaceId, projectId, taskId, actionId, revision, recordedAt]
+    properties:
+      id: { $ref: ./shared.yaml#/schemas/ResourceId }
+      kind: { type: string, enum: [request, submission, review] }
+      workspaceId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      projectId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      taskId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      actionId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      requestId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      submissionId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      revision: { type: integer, minimum: 0 }
+      text: { type: string, minLength: 1, maxLength: 4000 }
+      decision: { type: string, enum: [approved, returned] }
+      recordedAt: { type: string, format: date-time }
+      expiresAt: { type: string, format: date-time, description: 此动作开启新等待时，该等待冻结的截止时点。 }
+  TaskInputSupplement:
+    type: object
+    additionalProperties: false
+    required: [workspaceId, projectId, taskId, status, revision, canRequest, canSubmit, canReview, canGetQuote]
+    properties:
+      workspaceId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      projectId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      taskId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      status: { type: string }
+      revision: { type: integer, minimum: 0 }
+      expiresAt: { type: string, format: date-time }
+      request: { $ref: '#/schemas/TaskInputAction' }
+      submission: { $ref: '#/schemas/TaskInputAction' }
+      review: { $ref: '#/schemas/TaskInputAction' }
+      canRequest: { type: boolean }
+      canSubmit: { type: boolean }
+      canReview: { type: boolean }
+      canGetQuote: { type: boolean }
+  TaskInputSupplementList:
+    type: object
+    additionalProperties: false
+    required: [items]
+    properties:
+      items:
+        type: array
+        items: { $ref: '#/schemas/TaskInputSupplement' }

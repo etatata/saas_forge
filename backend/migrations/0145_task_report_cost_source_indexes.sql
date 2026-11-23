@@ -1,0 +1,3 @@
+CREATE INDEX workflow_runs_task_report_units ON workflow_runs(workspace_id,video_task_id,created_at,billing_unit_id);
+CREATE INDEX ai_attempts_task_report_runs ON ai_attempts(workspace_id,run_id,prepared_at,id);
+CREATE INDEX billing_cost_links_task_report_units ON billing_cost_unit_links(workspace_id,unit_id,linked_at,ledger_id);

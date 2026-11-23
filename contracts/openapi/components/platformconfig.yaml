@@ -1,0 +1,83 @@
+schemas:
+  OperationParameter:
+    type: object
+    additionalProperties: false
+    required:
+      - key
+      - version
+      - baseVersion
+      - state
+      - value
+      - reason
+      - createdBy
+      - createdAt
+      - publishedBy
+      - publishedAt
+    properties:
+      key:
+        type: string
+      version:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      baseVersion:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      state:
+        type: string
+        enum:
+          - draft
+          - published
+      value:
+        oneOf:
+          - type: number
+          - type: object
+            additionalProperties: true
+      reason:
+        type: string
+      createdBy:
+        type:
+          - string
+          - 'null'
+        format: uuid
+        description: 系统种子为 null。
+      createdAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      publishedBy:
+        oneOf:
+          - $ref: ../components/shared.yaml#/schemas/ResourceId
+          - type: 'null'
+      publishedAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+  OperationParameterRollbackInput:
+    type: object
+    additionalProperties: false
+    required:
+      - expectedVersion
+      - reason
+    properties:
+      expectedVersion:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 500
+  OperationParameterInput:
+    type: object
+    additionalProperties: false
+    required:
+      - expectedVersion
+      - value
+      - reason
+    properties:
+      expectedVersion:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      value:
+        oneOf:
+          - type: number
+          - type: object
+            additionalProperties: true
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 500

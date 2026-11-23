@@ -1,0 +1,331 @@
+/admin/catalog/package-prices:
+  get:
+    operationId: listCatalogPackagePrices
+    summary: 查看毛利校验使用的套餐财务价格版本
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 操作结果。
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/payment.yaml#/schemas/CatalogPackagePrice
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '422':
+        $ref: ../components/catalog.yaml#/responses/CatalogPricingBlocked
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+  post:
+    operationId: saveCatalogPackagePrice
+    summary: 保存套餐财务价格草稿
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/payment.yaml#/schemas/CatalogPackageDraftInput
+    responses:
+      '201':
+        description: 操作结果。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/payment.yaml#/schemas/CatalogPackagePrice
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '422':
+        $ref: ../components/catalog.yaml#/responses/CatalogPricingBlocked
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/package-prices/{versionId}/publish:
+  parameters:
+    - in: path
+      name: versionId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  post:
+    operationId: publishCatalogPackagePrice
+    summary: 重验所有生效档位毛利后发布套餐财务价格
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/catalog.yaml#/schemas/PricingExceptionInput
+    responses:
+      '200':
+        description: 操作结果。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/payment.yaml#/schemas/CatalogPackagePrice
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '422':
+        $ref: ../components/catalog.yaml#/responses/CatalogPricingBlocked
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+
+/admin/payment-orders/{orderId}:
+  parameters:
+    - in: path
+      name: orderId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  get:
+    operationId: getAdminPaymentOrder
+    summary: 查询支付订单及到账状态
+    tags:
+      - PlatformAdmin
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 支付订单。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/payment.yaml#/schemas/AdminPaymentOrder
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+
+/admin/workspaces/{workspaceId}/payment-orders:
+  parameters:
+    - in: path
+      name: workspaceId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  get:
+    operationId: listAdminWorkspacePaymentOrders
+    summary: 查询空间关联支付订单
+    tags:
+      - PlatformAdmin
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 空间支付订单。
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: ../components/payment.yaml#/schemas/AdminPaymentOrder
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+
+/admin/payment-orders/{orderId}/reissue:
+  parameters:
+    - in: path
+      name: orderId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  post:
+    operationId: reissueAdminPaymentOrder
+    summary: 按原订单幂等补发到账权益
+    tags:
+      - PlatformAdmin
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    responses:
+      '200':
+        description: 原到账回执。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/payment.yaml#/schemas/AdminPaymentReceipt
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+
+/admin/refunds/{refundId}/approve:
+  parameters:
+    - in: path
+      name: refundId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  post:
+    operationId: approveAdminRefund
+    summary: 审批或拒绝退款申请
+    tags:
+      - PlatformAdmin
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/payment.yaml#/schemas/AdminRefundApprovalInput
+    responses:
+      '200':
+        description: 退款状态。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/payment.yaml#/schemas/AdminRefund
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+
+/admin/refunds/{refundId}:
+  parameters:
+    - in: path
+      name: refundId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  get:
+    operationId: getAdminRefund
+    summary: 查询退款状态
+    tags:
+      - PlatformAdmin
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 退款状态。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/payment.yaml#/schemas/AdminRefund
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+
+/admin/refunds/{refundId}/result:
+  parameters:
+    - in: path
+      name: refundId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  post:
+    operationId: recordAdminRefundResult
+    summary: 记录渠道退款结果并回收额度
+    tags:
+      - PlatformAdmin
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/payment.yaml#/schemas/AdminRefundResultInput
+    responses:
+      '200':
+        description: 退款状态。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/payment.yaml#/schemas/AdminRefund
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError

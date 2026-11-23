@@ -1,0 +1,174 @@
+/admin/operations/parameters:
+  get:
+    operationId: listOperationParameters
+    summary: 读取当前已发布运营参数版本
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 运营参数。
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/platformconfig.yaml#/schemas/OperationParameter
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+/admin/operations/parameters/{parameterKey}/versions:
+  parameters:
+    - in: path
+      name: parameterKey
+      required: true
+      schema:
+        type: string
+  get:
+    operationId: listOperationParameterVersions
+    summary: 读取单个运营参数最近 100 个历史及草稿版本
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 按版本倒序的版本记录。
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/platformconfig.yaml#/schemas/OperationParameter
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+  post:
+    operationId: saveOperationParameterDraft
+    summary: 保存运营参数草稿
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/platformconfig.yaml#/schemas/OperationParameterInput
+    responses:
+      '201':
+        description: 草稿。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/platformconfig.yaml#/schemas/OperationParameter
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+/admin/operations/parameters/{parameterKey}/versions/{version}/publish:
+  parameters:
+    - in: path
+      name: parameterKey
+      required: true
+      schema:
+        type: string
+    - in: path
+      name: version
+      required: true
+      schema:
+        type: string
+        pattern: ^[1-9][0-9]*$
+  post:
+    operationId: publishOperationParameter
+    summary: 发布运营参数版本
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    responses:
+      '200':
+        description: 已发布。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/platformconfig.yaml#/schemas/OperationParameter
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+/admin/operations/parameters/{parameterKey}/versions/{version}/rollback:
+  parameters:
+    - in: path
+      name: parameterKey
+      required: true
+      schema:
+        type: string
+    - in: path
+      name: version
+      required: true
+      schema:
+        type: string
+        pattern: ^[1-9][0-9]*$
+  post:
+    operationId: rollbackOperationParameter
+    summary: 从历史版本创建回退草稿
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/platformconfig.yaml#/schemas/OperationParameterRollbackInput
+    responses:
+      '201':
+        description: 回退草稿。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/platformconfig.yaml#/schemas/OperationParameter
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError

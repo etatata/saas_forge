@@ -1,0 +1,615 @@
+/admin/workspaces/{workspaceId}/works/{workVersionId}:
+  get:
+    operationId: readAdminWorkReview
+    summary: 读取指定作品版本的人工复核来源
+    description: 由当前具有 content_review 权限的后台会话查询精确输出和四轴状态。
+    tags: [PlatformAdmin]
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/platform-admin.yaml#/parameters/AdminWorkspaceId
+      - in: path
+        name: workVersionId
+        required: true
+        schema: { type: string, format: uuid }
+    responses:
+      '200':
+        description: 精确版本的人工复核来源与评价修订。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/AdminWorkReview }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+
+/admin/workspaces/{workspaceId}/works/{workVersionId}/decisions:
+  post:
+    operationId: submitAdminWorkDecision
+    summary: 记录指定作品版本的人工审核或商业质量决定
+    description: 结构化结论绑定当前评价修订与原输出结果。有冻结制作规范的商业质量决定还须提供同一输出全段检查报告。人工审核与机器审核分别记录。
+    tags: [PlatformAdmin]
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/platform-admin.yaml#/parameters/AdminWorkspaceId
+      - in: path
+        name: workVersionId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/works.yaml#/schemas/AdminWorkDecisionInput }
+    responses:
+      '200':
+        description: 原人工评价回执。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/AdminWorkDecisionReceipt }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+
+/admin/workspaces/{workspaceId}/works/{workVersionId}/appeal-repairs:
+  post:
+    operationId: registerAdminWorkAppealRepair
+    summary: 登记指定作品申诉的免费修复处置授权
+    description: 需要 content_review 和新鲜 MFA。登记绑定当前商品客观缺陷、申诉和精确文件，受控执行端单独准备修复。
+    tags: [PlatformAdmin]
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/platform-admin.yaml#/parameters/AdminWorkspaceId
+      - in: path
+        name: workVersionId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/works.yaml#/schemas/AdminWorkAppealRepairRequest }
+    responses:
+      '200':
+        description: 同一授权的当前处置回执。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/AdminWorkAppealRepairReceipt }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+
+/admin/workspaces/{workspaceId}/works/{workVersionId}/appeal-repairs/{authorizationId}:
+  get:
+    operationId: readAdminWorkAppealRepair
+    summary: 查询精确授权的处置状态
+    tags: [PlatformAdmin]
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/platform-admin.yaml#/parameters/AdminWorkspaceId
+      - in: path
+        name: workVersionId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: path
+        name: authorizationId
+        required: true
+        schema: { type: string, format: uuid }
+    responses:
+      '200':
+        description: 同一授权的当前处置回执。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/AdminWorkAppealRepairReceipt }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+
+/workspaces/{workspaceId}/works:
+  get:
+    operationId: listWorkReviews
+    summary: 读取空间单片作品与默认复核版本
+    description: 默认选择最近接受的正式成片，其次选择最近有精确输出的正式成片。每个复核链接固定版本。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - in: query
+        name: after
+        schema: { type: string, format: uuid }
+        description: 前一页返回的作品游标。
+    responses:
+      '200':
+        description: 当前空间获权读取的单片作品。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/WorkReviewList }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+
+/workspaces/{workspaceId}/projects/{projectId}/work-package:
+  post:
+    operationId: readWorkPackage
+    summary: 按固定作品版本清单生成逐项授权的批量交付包
+    description: >
+      固定请求中的精确作品版本、任务和文件身份逐项执行导出授权。
+      通过项写入本机 ZIP 字节，受限项保留在 restricted 中，不静默替换为最新版本。
+      商品事实发生变化时返回每个版本对应的确认值，确认值仍绑定原选择和用途。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - in: path
+        name: projectId
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/works.yaml#/schemas/WorkPackageInput }
+    responses:
+      '200':
+        description: 部分或全部清单项通过逐项授权，archive 只包含通过项。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/WorkPackageResponse }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409':
+        description: 作品事实发生变化，需要逐项确认后重试。
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: ../components/shared.yaml#/schemas/APIError
+                - $ref: ../components/works.yaml#/schemas/WorkPackageFactsConflict
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+
+/workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}:
+  get:
+    operationId: readWorkReviewVersion
+    summary: 读取精确作品版本的复核状态
+    description: 返回当前会话获权读取的指定版本，包含独立评价状态和可选文件身份。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - in: path
+        name: projectId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: path
+        name: workVersionId
+        required: true
+        schema: { type: string, format: uuid }
+    responses:
+      '200':
+        description: 指定版本的当前复核状态。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/WorkReviewVersion }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+
+/workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/acceptance:
+  post:
+    operationId: acceptWorkVersion
+    summary: 记录商家对指定成片版本的明确接受
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - in: path
+        name: projectId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: path
+        name: workVersionId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/works.yaml#/schemas/WorkAcceptanceInput }
+    responses:
+      '200':
+        description: 原接受回执。同键同内容重试返回原回执。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/WorkAcceptanceReceipt }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+
+/workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/quality-appeals:
+  post:
+    operationId: openWorkQualityAppeal
+    summary: 提交绑定指定成片和文件的客观质量申诉
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - in: path
+        name: projectId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: path
+        name: workVersionId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/works.yaml#/schemas/WorkAppealInput }
+    responses:
+      '200':
+        description: 已提交的申诉回执。后续处置单独授权。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/WorkAppealReceipt }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+
+/workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/file:
+  get:
+    operationId: readWorkFile
+    summary: 通过本机商家代理读取精确作品文件
+    description: >
+      每次请求核验当前会话、精确版本、来源许可、作品审核及账务条件。
+      复核播放内联响应，下载及导出使用附件响应。分段请求使用相同用途门禁。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - in: path
+        name: projectId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: path
+        name: workVersionId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: query
+        name: taskId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: query
+        name: fileId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: query
+        name: fileVersionId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: query
+        name: sha256
+        required: true
+        schema: { type: string, pattern: '^[a-f0-9]{64}$' }
+      - in: query
+        name: purpose
+        required: true
+        schema: { type: string, enum: [review_playback, original_download, export] }
+      - in: header
+        name: Range
+        schema: { type: string }
+        description: 标准 HTTP 字节区间。
+      - in: header
+        name: Work-Facts-Confirmation
+        schema: { type: string, pattern: '^[a-f0-9]{64}$' }
+        description: 导出时明确确认当前商品差异后，提交该版本、文件与用途对应的确认值。
+    responses:
+      '200':
+        description: 完整私有作品字节。
+        content:
+          video/mp4:
+            schema: { type: string, format: binary }
+      '206':
+        description: 已获准的字节区间。
+        content:
+          video/mp4:
+            schema: { type: string, format: binary }
+          multipart/byteranges:
+            schema: { type: string, format: binary }
+      '304':
+        description: 当前请求满足 HTTP 条件读取，无响应体。
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409':
+        description: 资源事实冲突，或导出前需要用户确认当前商品差异。
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: ../components/shared.yaml#/schemas/APIError
+                - $ref: ../components/works.yaml#/schemas/WorkFactsConflict
+      '412':
+        description: HTTP 读取前置条件未满足，无响应体。
+      '416':
+        description: 请求的字节区间无效。
+        content:
+          text/plain:
+            schema: { type: string }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+
+/workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/material:
+  post:
+    operationId: saveWorkMaterial
+    summary: 将精确成片版本登记为素材
+    description: 同一空间与成片版本重复登记返回同一引用。登记时重新检查作品、原许可链与当前商品差异。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - in: path
+        name: projectId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: path
+        name: workVersionId
+        required: true
+        schema: { type: string, format: uuid }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/works.yaml#/schemas/WorkMaterialInput }
+    responses:
+      '200':
+        description: 保存到素材库的原文件引用。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/WorkMaterial }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409':
+        description: 资源事实冲突，或登记前需要用户确认当前商品差异。
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: ../components/shared.yaml#/schemas/APIError
+                - $ref: ../components/works.yaml#/schemas/WorkFactsConflict
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+
+/workspaces/{workspaceId}/work-materials:
+  get:
+    operationId: listWorkMaterials
+    summary: 列出本空间从作品登记的素材
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - in: query
+        name: after
+        schema: { type: string, format: uuid }
+    responses:
+      '200':
+        description: 本空间的成片素材引用分页。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/WorkMaterialPage }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+
+/admin/workspaces/{workspaceId}/works/{workVersionId}/inspections:
+  parameters:
+    - $ref: ../components/platform-admin.yaml#/parameters/AdminWorkspaceId
+    - in: path
+      name: workVersionId
+      required: true
+      schema: { type: string, format: uuid }
+  get:
+    operationId: readAdminWorkInspections
+    summary: 读取精确作品的检查区间和报告
+    description: 当前 content_review 权限允许查看证据元数据。
+    tags: [PlatformAdmin]
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 精确作品的时长、检查区间及近期报告。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/WorkInspectionView }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+  post:
+    operationId: recordAdminWorkInspection
+    summary: 记录精确文件的结构化检查证据
+    description: 当前 content_review 权限与精确输出允许追加报告。报告的时长、规范、策略由原发布来源解析。
+    tags: [PlatformAdmin]
+    security:
+      - AdminSession: []
+    parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/works.yaml#/schemas/WorkInspectionRecordInput }
+    responses:
+      '200':
+        description: 精确的检查记录回执。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/WorkInspectionReport }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+
+/workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/inspections:
+  get:
+    operationId: readWorkInspections
+    summary: 读取同一精确作品的复核区间及检查报告
+    description: 播放继续使用原精确文件的 review_playback 用途，报告和检查范围固定于该版本及冻结来源。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - in: path
+        name: projectId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: path
+        name: workVersionId
+        required: true
+        schema: { type: string, format: uuid }
+    responses:
+      '200':
+        description: 获权精确作品的播放区间、近期检查报告与当前质量证据关联。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/WorkInspectionView }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+
+/workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/sample-continuation:
+  post:
+    operationId: continueSampleProduction
+    summary: 对当前精确样片明确授权剩余制作
+    description: 当前 owner/admin、原文件复核用途、确认后的冻结分镜及原预算均须通过校验。授权与剩余范围共用原键回执，成片接受单独记录。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - in: path
+        name: projectId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: path
+        name: workVersionId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/works.yaml#/schemas/SampleContinuationInput }
+    responses:
+      '200':
+        description: 精确样片对应的一次继续授权与余片图回执。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/SampleContinuationReceipt }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+
+/workspaces/{workspaceId}/works/{workId}/versions:
+  get:
+    operationId: listWorkVersionHistory
+    summary: 分页读取指定单片作品的正式版本
+    description: 包括受限及尚无文件的正式版本。列表不授予播放或交付许可。
+    tags: [CreativeInputs]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - in: path
+        name: workId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: query
+        name: after
+        schema: { type: string, pattern: '^[1-9][0-9]{0,18}$' }
+        description: 前一页返回的版本游标。
+    responses:
+      '200':
+        description: 当前空间获权读取的正式版本，按版本序号降序排列。
+        content:
+          application/json:
+            schema: { $ref: ../components/works.yaml#/schemas/WorkVersionHistory }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }

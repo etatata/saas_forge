@@ -1,0 +1,488 @@
+/workspaces:
+  get:
+    operationId: listWorkspaces
+    summary: 分页查询当前用户的空间
+    tags:
+      - Workspaces
+    description: 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/PageCursor
+      - $ref: ../components/shared.yaml#/parameters/PageLimit
+    responses:
+      '200':
+        description: 操作成功；创建为不可变回执，当前角色须重新读取空间。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/workspace.yaml#/schemas/WorkspacePage
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+  post:
+    operationId: createWorkspace
+    summary: 幂等创建工作空间
+    tags:
+      - Workspaces
+    description: 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/workspace.yaml#/schemas/WorkspaceNameInput
+    responses:
+      '201':
+        description: 操作成功；创建为不可变回执，当前角色须重新读取空间。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/workspace.yaml#/schemas/WorkspaceCreation
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/workspaces/ensure:
+  post:
+    operationId: ensureWorkspace
+    summary: 幂等取得或初始化默认空间
+    tags:
+      - Workspaces
+    description: 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    responses:
+      '200':
+        description: 操作成功；创建为不可变回执，当前角色须重新读取空间。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/workspace.yaml#/schemas/Workspace
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/workspaces/{workspaceId}:
+  get:
+    operationId: getWorkspace
+    summary: 验证并读取当前空间
+    tags:
+      - Workspaces
+    description: 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+    responses:
+      '200':
+        description: 操作成功；创建为不可变回执，当前角色须重新读取空间。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/workspace.yaml#/schemas/Workspace
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+  patch:
+    operationId: renameWorkspace
+    summary: 按修订号保存空间名称
+    tags:
+      - Workspaces
+    description: 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/workspace.yaml#/schemas/WorkspaceRenameInput
+    responses:
+      '200':
+        description: 操作成功；创建为不可变回执，当前角色须重新读取空间。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/workspace.yaml#/schemas/Workspace
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/workspaces/{workspaceId}/members:
+  get:
+    operationId: listTeamMembers
+    summary: 分页搜索空间成员
+    tags:
+      - Workspaces
+    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - $ref: ../components/shared.yaml#/parameters/PageCursor
+      - $ref: ../components/shared.yaml#/parameters/PageLimit
+      - $ref: ../components/workspace.yaml#/parameters/MemberSearch
+    responses:
+      '200':
+        description: 操作成功；邀请回执不代表已投递或接受。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/workspace.yaml#/schemas/TeamMembersPage
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/workspaces/{workspaceId}/members/{memberUserId}:
+  patch:
+    operationId: updateTeamMember
+    summary: 按修订变更成员角色
+    tags:
+      - Workspaces
+    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - $ref: ../components/workspace.yaml#/parameters/MemberUserId
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/workspace.yaml#/schemas/TeamRoleInput
+    responses:
+      '200':
+        description: 操作成功；邀请回执不代表已投递或接受。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/workspace.yaml#/schemas/TeamMember
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+  delete:
+    operationId: removeTeamMember
+    summary: 移除成员并处理默认空间指针
+    tags:
+      - Workspaces
+    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - $ref: ../components/workspace.yaml#/parameters/MemberUserId
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/workspace.yaml#/schemas/TeamRevisionInput
+    responses:
+      '204':
+        description: 操作成功；邀请回执不代表已投递或接受。
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/workspaces/{workspaceId}/invitations:
+  get:
+    operationId: listTeamInvitations
+    summary: 管理者分页查看待接受邀请
+    tags:
+      - Workspaces
+    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - $ref: ../components/shared.yaml#/parameters/PageCursor
+      - $ref: ../components/shared.yaml#/parameters/PageLimit
+    responses:
+      '200':
+        description: 操作成功；邀请回执不代表已投递或接受。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/workspace.yaml#/schemas/TeamInvitationsPage
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+  post:
+    operationId: issueTeamInvitation
+    summary: 幂等邀请成员
+    tags:
+      - Workspaces
+    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/workspace.yaml#/schemas/TeamInviteInput
+    responses:
+      '201':
+        description: 操作成功；邀请回执不代表已投递或接受。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/workspace.yaml#/schemas/InvitationReceipt
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/workspaces/{workspaceId}/invitations/{invitationId}:
+  delete:
+    operationId: revokeTeamInvitation
+    summary: 撤销未接受邀请
+    tags:
+      - Workspaces
+    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - $ref: ../components/workspace.yaml#/parameters/InvitationId
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    responses:
+      '204':
+        description: 操作成功；邀请回执不代表已投递或接受。
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/auth/invitations/preview:
+  post:
+    operationId: previewTeamInvitation
+    summary: 使用邮件凭证查看邀请范围
+    tags:
+      - Workspaces
+    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    security: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/workspace.yaml#/schemas/InvitationTokenInput
+    responses:
+      '200':
+        description: 操作成功；邀请回执不代表已投递或接受。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/workspace.yaml#/schemas/TeamInvitationPreview
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/workspaces/{workspaceId}/members/{memberUserId}/fee-limits:
+  get:
+    operationId: readMemberFeeLimit
+    summary: 所有者读取普通成员的费用上限
+    description: 未设置时返回空值。响应 no-store。
+    tags: [Workspaces]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - $ref: ../components/workspace.yaml#/parameters/MemberUserId
+    responses:
+      '200':
+        description: 成员费用上限及修订。
+        content:
+          application/json:
+            schema: { $ref: ../components/workspace.yaml#/schemas/MemberFeeLimit }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+  put:
+    operationId: updateMemberFeeLimit
+    summary: 所有者修改普通成员的费用上限
+    description: 校验当前成员与上限修订，要求五分钟内重新验证。原键恢复原回执。响应 no-store。
+    tags: [Workspaces]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - $ref: ../components/workspace.yaml#/parameters/MemberUserId
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/workspace.yaml#/schemas/MemberFeeLimitInput }
+    responses:
+      '200':
+        description: 成员费用上限及修订。
+        content:
+          application/json:
+            schema: { $ref: ../components/workspace.yaml#/schemas/MemberFeeLimit }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/auth/invitations/accept:
+  post:
+    operationId: acceptTeamInvitation
+    summary: 使用匹配邮箱会话显式接受邀请
+    tags:
+      - Workspaces
+    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/workspace.yaml#/schemas/InvitationTokenInput
+    responses:
+      '200':
+        description: 操作成功；邀请回执不代表已投递或接受。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/workspace.yaml#/schemas/WorkspaceEntry
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable

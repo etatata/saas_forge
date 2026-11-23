@@ -1,0 +1,93 @@
+/admin/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/dag-recovery:
+  parameters:
+    - $ref: ../components/platform-admin.yaml#/parameters/AdminWorkspaceId
+    - name: projectId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    - name: taskId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  get:
+    operationId: getAdminDAGRecoveryOffer
+    tags: [PlatformAdmin]
+    summary: 查看原任务局部恢复的当前代次和截止时间
+    description: 需要当前 merchant.manage 和 video_task.read。没有有效恢复窗口时返回空 offer。提交时重新核对全部恢复条件。响应 no-store。
+    security: [{ AdminSession: [] }]
+    responses:
+      '200':
+        description: 当前恢复窗口
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [offer]
+              properties:
+                offer:
+                  type: [object, "null"]
+                  required: [graphId, sourceCycle, expiresAt]
+                  properties:
+                    graphId: { type: string, format: uuid }
+                    sourceCycle: { type: string, pattern: '^[1-9][0-9]*$' }
+                    expiresAt: { type: string, format: date-time }
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+  post:
+    operationId: submitAdminDAGRecovery
+    tags: [PlatformAdmin]
+    summary: 恢复原任务中符合条件的失败范围
+    description: 需要当前 merchant.manage 和 video_task.read。重验原期限、授权、执行范围和成功产物。相同管理员重放同一动作返回同一回执。响应 no-store。
+    security: [{ AdminSession: [] }]
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [graphId, sourceCycle, actionId]
+            properties:
+              graphId: { type: string, format: uuid }
+              sourceCycle: { type: string, pattern: '^[1-9][0-9]*$' }
+              actionId: { type: string, format: uuid }
+    responses:
+      '200':
+        description: 已提交的原任务恢复代次
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [graphId, sourceCycle, targetCycle, actionId, createdAt]
+              properties:
+                graphId: { type: string, format: uuid }
+                sourceCycle: { type: string, pattern: '^[1-9][0-9]*$' }
+                targetCycle: { type: string, pattern: '^[1-9][0-9]*$' }
+                actionId: { type: string, format: uuid }
+                createdAt: { type: string, format: date-time }
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable

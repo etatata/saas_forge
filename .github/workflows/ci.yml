@@ -1,0 +1,42 @@
+name: M0 checks
+on:
+  pull_request:
+  push:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            apps/merchant-web/pnpm-lock.yaml
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Install root workspace
+        run: pnpm install --frozen-lockfile
+      - name: Install existing merchant app
+        run: pnpm --dir apps/merchant-web install --frozen-lockfile
+      - name: Install pinned Chromium and system dependencies
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Check contract sources and generated artifacts, apps, backend and process startup
+        run: pnpm check
+
+      - name: Upload browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-mainline-failures
+          path: .local/browser-mainline/
+          retention-days: 7

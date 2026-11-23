@@ -1,0 +1,793 @@
+parameters:
+  AdminId:
+    name: adminId
+    in: path
+    required: true
+    description: 目标 admin 账号 ID。
+    schema:
+      $ref: ../components/shared.yaml#/schemas/ResourceId
+  MerchantUserId:
+    name: merchantUserId
+    in: path
+    required: true
+    description: 目标普通用户账号 ID。
+    schema:
+      $ref: ../components/shared.yaml#/schemas/ResourceId
+  AdminWorkspaceId:
+    name: workspaceId
+    in: path
+    required: true
+    description: 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。
+    schema:
+      $ref: ../components/shared.yaml#/schemas/ResourceId
+  ConsoleSearch:
+    name: q
+    in: query
+    description: 后台精确查找条件；游标绑定该条件。
+    schema:
+      type: string
+      maxLength: 254
+schemas:
+  AdminPermission:
+    type: string
+    enum:
+      - catalog.read
+      - catalog.configure
+      - skill.publish
+      - route.publish
+      - price.publish
+      - operation.read
+      - operation.configure
+      - finance.configure
+      - content.read
+      - content.configure
+      - content_review
+      - content.publish
+      - refund.approve
+      - payment.read
+      - payment.reissue
+      - refund.process
+      - credits.read
+      - credits.adjust
+      - task_input.manage
+      - ops_ticket.read
+      - ops_ticket.manage
+      - ops_ticket.attribute
+      - video_task.read
+      - ai_call.read
+      - ai_payload.read
+      - cost.read
+      - task_monitor.export
+      - admin.manage
+      - merchant.read
+      - merchant.manage
+    description: >-
+      固定权限清单，不支持通配符；空列表无业务权限。catalog.read 查看与预览目录，catalog.configure 新建与编辑草稿，skill.publish 发布技能；route.publish 与
+      price.publish 同时用于档位整组发布，price.publish 用于套餐折算价发布。operation.read 查看运营参数与历史；operation.configure
+      配置普通参数；finance.configure 配置毛利、重试系数和 Credit 参考价。content_review 独立授权精确作品版本的人工内容复核与商业质量决定，不能代替商家接受。
+      credits.read 用于受控额度请求及审计读取，credits.adjust 用于经重新验证的额度处置；payment.read/payment.reissue、refund.approve/refund.process 分别限制支付查询、到账补发、退款审批和渠道退款结果，具体入口按其任务接线验收。
+  AdminAccountStatus:
+    type: string
+    enum:
+      - pending
+      - active
+      - disabled
+    description: pending 为后台发放后尚未激活，不能登录。
+  ConsoleReason:
+    type: string
+    maxLength: 200
+    description: 写入审计的操作原因，去首尾空白，不允许控制字符；不得填写密码、令牌或 MFA 材料。
+  AdminAccount:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - email
+      - status
+      - permissions
+      - createdAt
+      - activationExpiresAt
+      - lastLoginAt
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      email:
+        type: string
+        format: email
+      status:
+        $ref: ../components/platform-admin.yaml#/schemas/AdminAccountStatus
+      permissions:
+        type: array
+        uniqueItems: true
+        items:
+          type: string
+        description: 当前权限；历史账号可能含清单外名称，原样返回。
+      createdAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      activationExpiresAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+        description: pending 账号最新未消费激活链接的过期时刻，不表示已送达。
+      lastLoginAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+  AdminAccountPage:
+    type: object
+    additionalProperties: false
+    required:
+      - items
+      - pageInfo
+    properties:
+      items:
+        type: array
+        maxItems: 100
+        items:
+          $ref: ../components/platform-admin.yaml#/schemas/AdminAccount
+      pageInfo:
+        $ref: ../components/shared.yaml#/schemas/PageInfo
+  AdminAuditEntry:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - action
+      - actorEmail
+      - targetId
+      - targetDomain
+      - reason
+      - permissionsBefore
+      - permissionsAfter
+      - occurredAt
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      action:
+        type: string
+      actorEmail:
+        type:
+          - string
+          - 'null'
+        description: 后台操作者邮箱；受控命令或系统操作为 null。
+      targetId:
+        type:
+          - string
+          - 'null'
+      targetDomain:
+        type: string
+        enum:
+          - admin
+          - merchant
+      reason:
+        type: string
+      permissionsBefore:
+        type:
+          - array
+          - 'null'
+        items:
+          type: string
+      permissionsAfter:
+        type:
+          - array
+          - 'null'
+        items:
+          type: string
+      occurredAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+  AdminAccountDetail:
+    type: object
+    additionalProperties: false
+    required:
+      - account
+      - audit
+    properties:
+      account:
+        $ref: ../components/platform-admin.yaml#/schemas/AdminAccount
+      audit:
+        type: array
+        maxItems: 20
+        items:
+          $ref: ../components/platform-admin.yaml#/schemas/AdminAuditEntry
+  AdminProvisionInput:
+    type: object
+    additionalProperties: false
+    required:
+      - email
+      - permissions
+      - reason
+    properties:
+      email:
+        type: string
+        format: email
+        maxLength: 254
+      permissions:
+        type: array
+        uniqueItems: true
+        items:
+          $ref: ../components/platform-admin.yaml#/schemas/AdminPermission
+      reason:
+        allOf:
+          - $ref: ../components/platform-admin.yaml#/schemas/ConsoleReason
+        minLength: 1
+  AdminPermissionsInput:
+    type: object
+    additionalProperties: false
+    required:
+      - permissions
+      - reason
+    properties:
+      permissions:
+        type: array
+        uniqueItems: true
+        items:
+          $ref: ../components/platform-admin.yaml#/schemas/AdminPermission
+      reason:
+        allOf:
+          - $ref: ../components/platform-admin.yaml#/schemas/ConsoleReason
+        minLength: 1
+  ConsoleReasonInput:
+    type: object
+    additionalProperties: false
+    required:
+      - reason
+    properties:
+      reason:
+        allOf:
+          - $ref: ../components/platform-admin.yaml#/schemas/ConsoleReason
+        minLength: 1
+  ConsoleOptionalReasonInput:
+    type: object
+    additionalProperties: false
+    properties:
+      reason:
+        $ref: ../components/platform-admin.yaml#/schemas/ConsoleReason
+  AdminActivationTokenInput:
+    type: object
+    additionalProperties: false
+    required:
+      - token
+    properties:
+      token:
+        type: string
+        writeOnly: true
+        minLength: 32
+        maxLength: 128
+  AdminActivationEnrollment:
+    type: object
+    additionalProperties: false
+    required:
+      - email
+      - secret
+      - otpauthUri
+    properties:
+      email:
+        type: string
+        format: email
+      secret:
+        type: string
+        description: Base32 TOTP 密钥，只在激活页显示，不得记录或转发。
+      otpauthUri:
+        type: string
+        description: 供验证器扫描的 otpauth URI，含同一密钥。
+  AdminActivationCompleteInput:
+    type: object
+    additionalProperties: false
+    required:
+      - token
+      - newPassword
+      - code
+    properties:
+      token:
+        type: string
+        writeOnly: true
+        minLength: 32
+        maxLength: 128
+      newPassword:
+        type: string
+        writeOnly: true
+        description: UTF-8 编码 12–72 字节。
+      code:
+        type: string
+        writeOnly: true
+        description: 由激活页密钥生成的六位 TOTP；该时间步此后不能再用于登录。
+  MerchantUserSummary:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - maskedEmail
+      - status
+      - emailVerified
+      - createdAt
+      - workspaceCount
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      maskedEmail:
+        type: string
+        description: 保留首字符与域名的脱敏邮箱，如 o***@example.com。
+      status:
+        type: string
+        enum:
+          - active
+          - disabled
+      emailVerified:
+        type: boolean
+      createdAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      workspaceCount:
+        type: integer
+        minimum: 0
+  MerchantUserPage:
+    type: object
+    additionalProperties: false
+    required:
+      - items
+      - pageInfo
+    properties:
+      items:
+        type: array
+        maxItems: 100
+        items:
+          $ref: ../components/platform-admin.yaml#/schemas/MerchantUserSummary
+      pageInfo:
+        $ref: ../components/shared.yaml#/schemas/PageInfo
+  MerchantMembership:
+    type: object
+    additionalProperties: false
+    required:
+      - workspaceId
+      - workspaceName
+      - role
+      - joinedAt
+      - workspaceRestricted
+    properties:
+      workspaceId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      workspaceName:
+        type: string
+      role:
+        $ref: ../components/workspace.yaml#/schemas/WorkspaceRole
+      joinedAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      workspaceRestricted:
+        type: boolean
+  MerchantInvitationRecord:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - kind
+      - role
+      - workspaceName
+      - status
+      - createdAt
+      - expiresAt
+      - acceptedAt
+      - revokedAt
+      - deliveredAt
+      - deliveryFailed
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      kind:
+        type: string
+        enum:
+          - bootstrap
+          - workspace
+      role:
+        $ref: ../components/workspace.yaml#/schemas/WorkspaceRole
+      workspaceName:
+        type:
+          - string
+          - 'null'
+      status:
+        type: string
+        enum:
+          - pending
+          - accepted
+          - revoked
+          - expired
+      createdAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      expiresAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      acceptedAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+      revokedAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+      deliveredAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+      deliveryFailed:
+        type: boolean
+  MerchantUserDetail:
+    type: object
+    additionalProperties: false
+    required:
+      - user
+      - memberships
+      - invitations
+      - recentLogins
+    properties:
+      user:
+        $ref: ../components/platform-admin.yaml#/schemas/MerchantUserSummary
+      memberships:
+        type: array
+        maxItems: 100
+        items:
+          $ref: ../components/platform-admin.yaml#/schemas/MerchantMembership
+      invitations:
+        type: array
+        maxItems: 20
+        items:
+          $ref: ../components/platform-admin.yaml#/schemas/MerchantInvitationRecord
+      recentLogins:
+        type: array
+        maxItems: 20
+        items:
+          $ref: ../components/shared.yaml#/schemas/Timestamp
+  WorkspaceRestriction:
+    type: object
+    additionalProperties: false
+    required:
+      - restrictedAt
+      - reason
+      - restrictedBy
+    properties:
+      restrictedAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      reason:
+        type: string
+      restrictedBy:
+        type: string
+        format: email
+        description: 执行限制的 admin 邮箱。
+  AdminWorkspaceSummary:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - name
+      - createdAt
+      - memberCount
+      - restricted
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      name:
+        type: string
+      createdAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      memberCount:
+        type: integer
+        minimum: 0
+      restricted:
+        type: boolean
+  AdminWorkspacePage:
+    type: object
+    additionalProperties: false
+    required:
+      - items
+      - pageInfo
+    properties:
+      items:
+        type: array
+        maxItems: 100
+        items:
+          $ref: ../components/platform-admin.yaml#/schemas/AdminWorkspaceSummary
+      pageInfo:
+        $ref: ../components/shared.yaml#/schemas/PageInfo
+  AdminWorkspaceMember:
+    type: object
+    additionalProperties: false
+    required:
+      - userId
+      - maskedEmail
+      - role
+      - status
+      - joinedAt
+    properties:
+      userId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      maskedEmail:
+        type: string
+      role:
+        $ref: ../components/workspace.yaml#/schemas/WorkspaceRole
+      status:
+        type: string
+        enum:
+          - active
+          - disabled
+      joinedAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+  CreditsBalance:
+    type: object
+    additionalProperties: false
+    required:
+      - available
+      - reserved
+      - refundReserved
+    properties:
+      available:
+        $ref: ../components/shared.yaml#/schemas/Credits
+      reserved:
+        $ref: ../components/shared.yaml#/schemas/Credits
+      refundReserved:
+        description: 退款冻结 Credits，与生成预占 reserved 分开。
+        $ref: ../components/shared.yaml#/schemas/Credits
+  UsageSummaryItem:
+    type: object
+    additionalProperties: false
+    required:
+      - kind
+      - entries
+      - amount
+    properties:
+      kind:
+        type: string
+        description: 账本记录类型，原样汇总。
+      entries:
+        type: integer
+        minimum: 1
+      amount:
+        $ref: ../components/shared.yaml#/schemas/Credits
+  AdminWorkspaceTask:
+    type: object
+    additionalProperties: false
+    required: [id, workspaceId, projectId, requestId, parentTaskId, variantKey, kind, countsAsVideo, skillVersionId, workflowType, status, createdAt, updatedAt]
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      workspaceId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      projectId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      requestId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      parentTaskId:
+        oneOf:
+          - $ref: ../components/shared.yaml#/schemas/ResourceId
+          - type: 'null'
+      variantKey:
+        type: string
+        maxLength: 128
+        description: 单片为 single，批量父级为空，变体为受理清单中的稳定键。
+      kind:
+        type: string
+        enum: [single, batch_parent, variant]
+      countsAsVideo:
+        type: boolean
+        description: 批量父级为 false；不表示成功率、完成数或收费状态。
+      skillVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      workflowType:
+        type: string
+        pattern: ^[a-z][a-z0-9_]{0,63}$
+      status:
+        type: string
+        enum: [awaiting_input, awaiting_confirmation, queued, running, succeeded, failed, canceled, user_not_continued]
+      createdAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      updatedAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      actorId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      executionPhase:
+        type: string
+        enum: [preview, production]
+      failureCause:
+        type: string
+        description: 失败任务的有效主因。来源缺失时为 unknown。
+      confirmedAt:
+        allOf:
+          - $ref: ../components/shared.yaml#/schemas/Timestamp
+        description: 当前执行范围获准入队的数据库登记时间。
+      endedAt:
+        allOf:
+          - $ref: ../components/shared.yaml#/schemas/Timestamp
+        description: 当前终态事件的登记时间。
+      timing:
+        $ref: ./task-reports.yaml#/schemas/TaskReportItem/properties/timing
+      specification:
+        type: object
+        additionalProperties: false
+        description: 当前制作范围的已冻结分镜规格。缺少可核实来源时省略。
+        required: [storyboardRevision, durationMs, aspectRatio, resolution]
+        properties:
+          storyboardRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+          durationMs: { type: string, pattern: '^[1-9][0-9]*$' }
+          aspectRatio: { type: string }
+          resolution: { type: string }
+      finances:
+        type: object
+        additionalProperties: false
+        description: 当前有权查看且审计已持久化的任务费用与 Credits 摘要。共享费用列出本任务适用的份额。
+        required: [settlementStates, expenses]
+        properties:
+          settlementStates:
+            type: array
+            uniqueItems: true
+            description: 按实际预占用途和结算记录计算。仍有预占为 open，未扣费释放为 released，全额退回为 refunded，其余已结清为 settled。
+            items: { type: string, enum: [open, settled, refunded, released] }
+          expenses:
+            type: array
+            items: { $ref: ./task-reports.yaml#/schemas/TaskReportCostEvidence }
+          linkedCredits:
+            $ref: ./task-reports.yaml#/schemas/TaskReportLinkedCredits
+  AdminWorkspaceTaskPage:
+    type: object
+    additionalProperties: false
+    required: [items, pageInfo, readAt]
+    properties:
+      readAt:
+        allOf:
+          - $ref: ../components/shared.yaml#/schemas/Timestamp
+        description: 本页服务器读取完成时间；普通浏览展示当前状态，不是跨页固定报告快照。
+      items:
+        type: array
+        maxItems: 100
+        items:
+          $ref: ../components/platform-admin.yaml#/schemas/AdminWorkspaceTask
+      pageInfo:
+        $ref: ../components/shared.yaml#/schemas/PageInfo
+  AdminVideoTaskOutcomeSummary:
+    type: object
+    additionalProperties: false
+    required: [readAt, asOf, total, succeeded, failed, canceled, userNotContinued, unfinished, technicalSuccessRate, terminalCoverage]
+    properties:
+      readAt: { $ref: ./shared.yaml#/schemas/Timestamp }
+      asOf: { $ref: ./shared.yaml#/schemas/Timestamp }
+      total: { type: integer, minimum: 0 }
+      succeeded: { type: integer, minimum: 0 }
+      failed: { type: integer, minimum: 0 }
+      canceled: { type: integer, minimum: 0 }
+      userNotContinued: { type: integer, minimum: 0 }
+      unfinished: { type: integer, minimum: 0 }
+      technicalSuccessRate:
+        description: 技术成功除以技术成功与失败之和，分母为零返回 null。
+        type: [number, 'null']
+        minimum: 0
+        maximum: 1
+      terminalCoverage:
+        description: 成功、失败、取消和用户未继续之和除以视频任务数，分母为零返回 null。
+        type: [number, 'null']
+        minimum: 0
+        maximum: 1
+      firstRound: { $ref: '#/schemas/AdminVideoTaskRoundMetrics' }
+      recovery: { $ref: '#/schemas/AdminVideoTaskRoundMetrics' }
+      failureCauses:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [phase, code, tasks]
+          properties:
+            phase: { type: string, enum: [preview, production, unknown] }
+            code: { type: string }
+            tasks: { type: integer, minimum: 1 }
+      userNotContinuedByStage:
+        description: 用户未继续任务按所选结果修订关联的等待阶段分组。早期报告快照可省略此字段。
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [stage, tasks]
+          properties:
+            stage: { type: string, enum: [input, quote, storyboard, sample, recovery, unknown] }
+            tasks: { type: integer, minimum: 1 }
+      providerAttempts:
+        description: 按已登记的提交观测统计供应商尝试，每个尝试仅取截止前的最新状态。早期报告快照可省略此字段。
+        type: object
+        additionalProperties: false
+        required: [total, succeeded, failed, unfinished, failureRate]
+        properties:
+          total: { type: integer, minimum: 0 }
+          succeeded: { type: integer, minimum: 0 }
+          failed: { type: integer, minimum: 0 }
+          unfinished: { type: integer, minimum: 0 }
+          failureRate:
+            description: 失败或拒绝次数除以成功、失败和拒绝次数之和。分母为零时返回 null。
+            type: [number, 'null']
+            minimum: 0
+            maximum: 1
+      versionMetrics:
+        description: 独立统计明确声明且有技术评估的最终作品版本。早期报告快照可省略此字段。
+        type: object
+        additionalProperties: false
+        required: [total, machineReview, manualReview, acceptance]
+        properties:
+          total: { type: integer, minimum: 0 }
+          machineReview: { $ref: '#/schemas/AdminVideoTaskReviewMetrics' }
+          manualReview: { $ref: '#/schemas/AdminVideoTaskReviewMetrics' }
+          acceptance:
+            type: object
+            additionalProperties: false
+            required: [accepted, needsRepair, declined, acceptanceRate]
+            properties:
+              accepted: { type: integer, minimum: 0 }
+              needsRepair: { type: integer, minimum: 0 }
+              declined: { type: integer, minimum: 0 }
+              acceptanceRate:
+                description: 接受版本数除以已明确接受、需返工或拒绝的版本数。分母为零时返回 null。
+                type: [number, 'null']
+                minimum: 0
+                maximum: 1
+  AdminVideoTaskReviewMetrics:
+    type: object
+    additionalProperties: false
+    required: [passed, rejected, passRate]
+    properties:
+      passed: { type: integer, minimum: 0 }
+      rejected: { type: integer, minimum: 0 }
+      passRate:
+        description: 通过版本数除以已通过或已拒绝的版本数。分母为零时返回 null。
+        type: [number, 'null']
+        minimum: 0
+        maximum: 1
+  AdminVideoTaskRoundMetrics:
+    type: object
+    additionalProperties: false
+    required: [total, succeeded, failed, canceled, userNotContinued, unfinished, successRate]
+    properties:
+      total: { type: integer, minimum: 0 }
+      succeeded: { type: integer, minimum: 0 }
+      failed: { type: integer, minimum: 0 }
+      canceled: { type: integer, minimum: 0 }
+      userNotContinued: { type: integer, minimum: 0 }
+      unfinished: { type: integer, minimum: 0 }
+      successRate: { type: [number, 'null'], minimum: 0, maximum: 1 }
+  AdminWorkspaceDetail:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - name
+      - createdAt
+      - memberCount
+      - restriction
+      - members
+      - wallet
+      - usageSince
+      - usage
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      name:
+        type: string
+      createdAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      memberCount:
+        type: integer
+        minimum: 0
+      restriction:
+        oneOf:
+          - $ref: ../components/platform-admin.yaml#/schemas/WorkspaceRestriction
+          - type: 'null'
+      members:
+        type: array
+        maxItems: 100
+        items:
+          $ref: ../components/platform-admin.yaml#/schemas/AdminWorkspaceMember
+      wallet:
+        allOf:
+          - $ref: ../components/platform-admin.yaml#/schemas/CreditsBalance
+        description: 无钱包时为 0；只读展示，不提供调整入口。
+      usageSince:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      usage:
+        type: array
+        items:
+          $ref: ../components/platform-admin.yaml#/schemas/UsageSummaryItem
+        description: usageSince 起的账本按类型汇总（金额为正数绝对值之和）。

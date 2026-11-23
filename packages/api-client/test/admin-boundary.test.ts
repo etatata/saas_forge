@@ -1,0 +1,52 @@
+import assert from "node:assert/strict"
+import {test} from "node:test"
+import {AuthError,type AuthSession} from "../src/auth.ts"
+import {AdminSessionBoundary} from "../src/admin-boundary.ts"
+const session=(id="one",identityDomain:"merchant"|"admin"="admin"):AuthSession=>({userId:id,email:`${id}@example.test`,identityDomain,permissions:[],expiresAt:"2026-11-08T00:00:00Z",reauthenticatedAt:null})
+test("admin console opens only for an admin session",async()=>{
+ const guard=new AdminSessionBoundary({async session(){return session()}});assert.equal(guard.snapshot().status,"checking")
+ await guard.check();assert.equal(guard.snapshot().status,"allowed");assert.equal(guard.snapshot().email,"one@example.test")
+})
+test("merchant session or signed-out state is sent to the admin login",async()=>{
+ const merchant=new AdminSessionBoundary({async session(){return session("one","merchant")}});await merchant.check()
+ assert.equal(merchant.snapshot().status,"blocked");assert.equal(merchant.snapshot().destination,"/admin/login")
+ const signedOut=new AdminSessionBoundary({async session(){throw new AuthError("UNAUTHENTICATED")}});await signedOut.check()
+ assert.equal(signedOut.snapshot().destination,"/admin/login");assert.equal(signedOut.snapshot().email,"")
+})
+test("admin account switch reloads instead of showing the previous account's console",async()=>{
+ let user="one";const guard=new AdminSessionBoundary({async session(){return session(user)}});await guard.check()
+ user="two";await guard.check();assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().destination,"reload");assert.equal(guard.snapshot().email,"")
+})
+test("late validation cannot restore a console cleared by logout",async()=>{
+ let release:(s:AuthSession)=>void=()=>{};const api={session:()=>new Promise<AuthSession>(resolve=>{release=resolve})}
+ const guard=new AdminSessionBoundary(api);const old=guard.check()
+ api.session=async()=>{throw new AuthError("UNAUTHENTICATED")};await guard.check();release(session());await old
+ assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().destination,"/admin/login")
+})
+test("service failure keeps the console hidden without redirecting",async()=>{
+ const guard=new AdminSessionBoundary({async session(){throw new TypeError("offline")}});await guard.check()
+ assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().destination,null);assert.ok(guard.snapshot().error)
+})
+
+test("a confirmed permission change destroys the old console before reopening",async()=>{
+ let permissions=["content.read","content.configure"]
+ const guard=new AdminSessionBoundary({async session(){return {...session(),permissions}}})
+ await guard.check();permissions=["content.read"];await guard.check()
+ assert.equal(guard.snapshot().status,"blocked")
+ assert.equal(guard.snapshot().destination,"reload")
+ assert.equal(guard.snapshot().userId,"");assert.deepEqual(guard.snapshot().permissions,[])
+})
+
+test("permission order alone does not discard same-scope input",async()=>{
+ let permissions=["content.read","content.configure"]
+ const guard=new AdminSessionBoundary({async session(){return {...session(),permissions}}})
+ await guard.check();permissions.reverse();await guard.check()
+ assert.equal(guard.snapshot().status,"allowed");assert.equal(guard.snapshot().destination,null)
+})
+
+test("an explicit session transition clears the same-account private subtree immediately",async()=>{
+ const guard=new AdminSessionBoundary({async session(){return session()}})
+ await guard.check();guard.invalidate(true)
+ assert.equal(guard.snapshot().userId,"");assert.deepEqual(guard.snapshot().permissions,[])
+ await guard.check();assert.equal(guard.snapshot().status,"allowed")
+})

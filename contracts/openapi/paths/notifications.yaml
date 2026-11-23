@@ -1,0 +1,50 @@
+/workspaces/{workspaceId}/notifications:
+  get:
+    operationId: listMerchantNotifications
+    summary: 读取当前空间的本人站内通知
+    tags: [Workspaces]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - in: query
+        name: cursor
+        description: 同一空间和账号的上一页游标。
+        schema: { type: string, minLength: 1, maxLength: 1024 }
+      - in: query
+        name: limit
+        schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    responses:
+      '200':
+        description: 按通知登记时间及标识倒序读取当前页。
+        content:
+          application/json:
+            schema: { $ref: ../components/notifications.yaml#/schemas/MerchantNotificationPage }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/workspaces/{workspaceId}/notifications/{notificationId}/read:
+  post:
+    operationId: markMerchantNotificationRead
+    summary: 标记本人的一条通知已读
+    tags: [Workspaces]
+    parameters:
+      - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+      - name: notificationId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    responses:
+      '200':
+        description: 当前通知的首次已读时间。重复提交返回同一时间。
+        content:
+          application/json:
+            schema: { $ref: ../components/notifications.yaml#/schemas/MerchantNotificationRead }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }

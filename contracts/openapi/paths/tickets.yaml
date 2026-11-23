@@ -1,0 +1,125 @@
+/admin/tickets:
+  get:
+    operationId: listAdminTickets
+    summary: 查询近期运营工单
+    description: 需要 ops_ticket.read，可按空间或任务筛选。响应 no-store。
+    tags: [PlatformAdmin]
+    security: [{ AdminSession: [] }]
+    parameters:
+      - name: workspaceId
+        in: query
+        schema: { $ref: ../components/shared.yaml#/schemas/ResourceId }
+      - name: taskId
+        in: query
+        schema: { $ref: ../components/shared.yaml#/schemas/ResourceId }
+      - $ref: ../components/shared.yaml#/parameters/PageLimit
+    responses:
+      '200':
+        description: 按创建时间和 ID 倒序排列的工单。
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items: { $ref: ../components/tickets.yaml#/schemas/AdminTicket }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+  post:
+    operationId: createAdminTicket
+    summary: 创建关联空间或视频任务的工单
+    description: 需要 ops_ticket.manage。当前操作者成为初始责任人，同键同载荷重放原回执。
+    tags: [PlatformAdmin]
+    security: [{ AdminSession: [] }]
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/tickets.yaml#/schemas/AdminTicketInput }
+    responses:
+      '201':
+        description: 工单创建回执。
+        content:
+          application/json:
+            schema: { $ref: ../components/tickets.yaml#/schemas/AdminTicket }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/admin/tickets/{ticketId}/attributions:
+  get:
+    operationId: listAdminTicketAttributions
+    summary: 查询工单的近期归因历史
+    description: 需要 ops_ticket.read。按登记顺序倒序返回至多 100 条，可按失败修订筛选。响应 no-store。
+    tags: [PlatformAdmin]
+    security: [{ AdminSession: [] }]
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema: { $ref: ../components/shared.yaml#/schemas/ResourceId }
+      - name: failureRevision
+        in: query
+        schema: { $ref: ../components/tickets.yaml#/schemas/TicketFailureRevision }
+    responses:
+      '200':
+        description: 归因记录及证据标识。
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items: { $ref: ../components/tickets.yaml#/schemas/AdminTicketAttribution }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+  post:
+    operationId: attributeAdminTicketFailure
+    summary: 为工单关联的失败修订追加主因
+    description: 需要 ops_ticket.attribute。只接受工单所关联任务的失败修订。同键同载荷重放原回执，追加记录和审计一同提交。
+    tags: [PlatformAdmin]
+    security: [{ AdminSession: [] }]
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema: { $ref: ../components/shared.yaml#/schemas/ResourceId }
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/tickets.yaml#/schemas/AdminTicketAttributionInput }
+    responses:
+      '200':
+        description: 工单归因回执。
+        content:
+          application/json:
+            schema: { $ref: ../components/tickets.yaml#/schemas/AdminTicketAttribution }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }

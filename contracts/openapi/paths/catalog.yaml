@@ -1,0 +1,999 @@
+/admin/catalog/tiers:
+  get:
+    operationId: listCapabilityTiers
+    summary: 读取各能力档位最新草稿与当前发布值
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 操作结果。
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/catalog.yaml#/schemas/TierRelease
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '422':
+        $ref: ../components/catalog.yaml#/responses/CatalogPricingBlocked
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+  post:
+    operationId: createCapabilityTier
+    summary: 保存新档位与模型路由价格草稿
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/catalog.yaml#/schemas/TierCreateInput
+    responses:
+      '201':
+        description: 操作结果。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/TierRelease
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '422':
+        $ref: ../components/catalog.yaml#/responses/CatalogPricingBlocked
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/tiers/{tierId}/versions:
+  parameters:
+    - in: path
+      name: tierId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  post:
+    operationId: saveCapabilityTierDraft
+    summary: 追加档位整组草稿，已有版本不改写
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/catalog.yaml#/schemas/TierDraftInput
+    responses:
+      '201':
+        description: 操作结果。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/TierRelease
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '422':
+        $ref: ../components/catalog.yaml#/responses/CatalogPricingBlocked
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/tiers/{tierId}/releases:
+  parameters:
+    - in: path
+      name: tierId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  get:
+    operationId: listCapabilityTierHistory
+    summary: 查看档位最近 50 个不可变版本
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 操作结果。
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/catalog.yaml#/schemas/TierRelease
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '422':
+        $ref: ../components/catalog.yaml#/responses/CatalogPricingBlocked
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/tier-releases/{releaseId}/publish:
+  parameters:
+    - in: path
+      name: releaseId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  post:
+    operationId: publishCapabilityTier
+    summary: 校验成本毛利并原子发布模型归属路由与档位单价
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/catalog.yaml#/schemas/TierPublishInput
+    responses:
+      '200':
+        description: 操作结果。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/TierRelease
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '422':
+        $ref: ../components/catalog.yaml#/responses/CatalogPricingBlocked
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/skill-options:
+  get:
+    operationId: getCatalogSkillOptions
+    summary: 读取技能编辑可选项
+    description: 需要 catalog.read。返回平台启用语言、代码注册的执行规则（M1 仅 marketing_video）及能力列表；执行规则只能从该清单选择，不接受上传或手写脚本。
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 可选项。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/SkillOptions
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/skills:
+  get:
+    operationId: listCatalogSkills
+    summary: 分页查询平台技能
+    description: 需要 catalog.read。按更新时间倒序；q 匹配标识与任一语言名称（字面包含，不解释通配符）；publication 按发布状态筛选。游标绑定筛选条件。
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: publication
+        schema:
+          $ref: ../components/catalog.yaml#/schemas/CatalogPublicationState
+      - $ref: ../components/shared.yaml#/parameters/PageCursor
+      - $ref: ../components/shared.yaml#/parameters/PageLimit
+    responses:
+      '200':
+        description: 技能列表。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/SkillPage
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+  post:
+    operationId: createCatalogSkill
+    summary: 新建技能及第 1 版草稿
+    description: 需要 catalog.configure。草稿可不完整，只校验结构；标识已存在返回 409 CATALOG_CODE_TAKEN。同一事务写入 admin 审计 catalog_skill_created。
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/catalog.yaml#/schemas/SkillCreateInput
+    responses:
+      '201':
+        description: 已创建草稿。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/SkillDetail
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/skills/{skillId}:
+  parameters:
+    - $ref: ../components/catalog.yaml#/parameters/SkillId
+  get:
+    operationId: getCatalogSkill
+    summary: 查看技能最新版本、当前发布版本与发布记录
+    description: 需要 catalog.read。发布记录含操作者、时间与前后版本，最多返回最近 20 条。
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 技能详情。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/SkillDetail
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/skills/{skillId}/versions:
+  parameters:
+    - $ref: ../components/catalog.yaml#/parameters/SkillId
+  post:
+    operationId: saveCatalogSkillDraft
+    summary: 保存草稿为新版本
+    description: >-
+      需要 catalog.configure。每次保存追加一个新草稿版本，已发布版本不被修改；expectedRevision 与当前修订不一致返回 409 CONFLICT。同一事务写入审计
+      catalog_skill_draft_saved。
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/catalog.yaml#/schemas/SkillDraftInput
+    responses:
+      '201':
+        description: 已追加草稿版本。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/SkillDetail
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/skills/{skillId}/versions/{versionId}/preview:
+  parameters:
+    - $ref: ../components/catalog.yaml#/parameters/SkillId
+    - in: path
+      name: versionId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  get:
+    operationId: previewCatalogSkillVersion
+    summary: 后台预览任一版本及发布前校验
+    description: 需要 catalog.read，仅后台主机与 admin 会话可用；草稿也可预览。readiness 一次列出全部缺失项，与发布时的校验相同。商家无对应接口。
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 预览。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/SkillPreview
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/skills/{skillId}/publish:
+  parameters:
+    - $ref: ../components/catalog.yaml#/parameters/SkillId
+  post:
+    operationId: publishCatalogSkill
+    summary: 发布技能最新草稿
+    description: >-
+      需要 skill.publish。versionId 必须是最新版本且为草稿，expectedRevision 必须等于当前修订，否则 409 CONFLICT；校验未通过返回 422
+      CATALOG_PUBLISH_BLOCKED 并在 details 列出全部缺失项，状态不变。成功后在同一事务切换当前发布版本、写入发布记录与审计
+      catalog_skill_published；已发布版本不可再修改，新请求读取新版本。
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/catalog.yaml#/schemas/SkillPublishInput
+    responses:
+      '200':
+        description: 已发布。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/SkillDetail
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '422':
+        $ref: ../components/catalog.yaml#/responses/CatalogPublishBlocked
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/verifications:
+  post:
+    operationId: recordCatalogVerification
+    summary: 保存供应商能力验证记录
+    description: 需要 catalog.configure。只保存脱敏的请求、外部任务、规格、恢复、用量和成本证据；凭证和临时 URL 不得提交。
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/catalog.yaml#/schemas/CatalogVerificationInput
+    responses:
+      '201':
+        description: 验证记录。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/CatalogVerification
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+  get:
+    operationId: listCatalogVerifications
+    summary: 查询能力验证记录
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - in: query
+        name: capability
+        required: true
+        schema:
+          $ref: ../components/catalog.yaml#/schemas/CapabilityCode
+    responses:
+      '200':
+        description: 验证记录。
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/catalog.yaml#/schemas/CatalogVerification
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/skills/{skillId}/status:
+  parameters:
+    - $ref: ../components/catalog.yaml#/parameters/SkillId
+  post:
+    operationId: setCatalogSkillStatus
+    summary: 普通停用、紧急停止或恢复技能
+    description: 需要 skill.publish。普通停用禁止新选择；紧急停止返回仍绑定已发布技能版本的模板依赖，不自动取消已确认任务。
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/catalog.yaml#/schemas/CatalogSkillStatusInput
+    responses:
+      '200':
+        description: 状态已变更。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/CatalogSkillStatusResult
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/skills/{skillId}/template-dependencies:
+  parameters:
+    - $ref: ../components/catalog.yaml#/parameters/SkillId
+  get:
+    operationId: listCatalogSkillTemplateDependencies
+    summary: 查询技能的已发布模板依赖
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 模板依赖。
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/catalog.yaml#/schemas/CatalogTemplateDependency
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/workspaces/{workspaceId}/explore/templates:
+  parameters:
+    - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+  get:
+    operationId: listExploreTemplates
+    summary: 查询已发布探索模板
+    description: 只返回 active 且已发布版本；热门条目必须处于有效时间窗。
+    tags:
+      - DevelopmentAssets
+    security:
+      - MerchantSession: []
+    parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+          enum:
+            - template
+            - example
+            - hot
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 255
+    responses:
+      '200':
+        description: 探索模板。
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/catalog.yaml#/schemas/ExploreTemplate
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/workspaces/{workspaceId}/explore/favorites:
+  parameters:
+    - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+  get:
+    operationId: listExploreFavorites
+    summary: 查询模板收藏
+    description: 失效收藏保留记录并标记 unavailable，不授予制作权。
+    tags:
+      - DevelopmentAssets
+    security:
+      - MerchantSession: []
+    responses:
+      '200':
+        description: 收藏列表。
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/catalog.yaml#/schemas/ExploreTemplate
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+/workspaces/{workspaceId}/explore/templates/{templateId}/favorite:
+  parameters:
+    - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+    - in: path
+      name: templateId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  post:
+    operationId: favoriteExploreTemplate
+    summary: 收藏模板
+    tags:
+      - DevelopmentAssets
+    security:
+      - MerchantSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    responses:
+      '204':
+        description: 已收藏。
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+/workspaces/{workspaceId}/explore/templates/{templateId}/use:
+  parameters:
+    - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+    - in: path
+      name: templateId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  post:
+    operationId: useExploreTemplate
+    summary: 记录同款模板或参考改编入口
+    description: 只记录入口和精确版本，不创建项目、生成任务或扣费。
+    tags:
+      - DevelopmentAssets
+    security:
+      - MerchantSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+              - action
+            properties:
+              action:
+                type: string
+                enum:
+                  - template
+                  - reference
+    responses:
+      '200':
+        description: 入口记录。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/ExploreTemplateAction
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+/workspaces/{workspaceId}/catalog/skills/{skillId}:
+  parameters:
+    - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+    - $ref: ../components/catalog.yaml#/parameters/SkillId
+  get:
+    operationId: getPublishedSkill
+    summary: 读取技能当前发布版本
+    description: 只返回 active 技能的当前发布版本；草稿、从未发布、停用或未知标识一律 404。不含路由、渠道账号或价格。
+    tags:
+      - PlatformCatalog
+    security:
+      - MerchantSession: []
+    responses:
+      '200':
+        description: 当前发布版本。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/PublishedSkill
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/workspaces/{workspaceId}/catalog/skill-versions/{versionId}:
+  parameters:
+    - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+    - in: path
+      name: versionId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  get:
+    operationId: getPublishedSkillVersion
+    summary: 按版本读取已发布技能
+    description: 供已记录版本的引用解析；只返回 active 技能的已发布版本，草稿版本 404。
+    tags:
+      - PlatformCatalog
+    security:
+      - MerchantSession: []
+    responses:
+      '200':
+        description: 已发布版本。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/PublishedSkill
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/templates:
+  get:
+    operationId: listAdminTemplates
+    summary: 列出后台模板
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 模板内容列表
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/AdminTemplatePage
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+  post:
+    operationId: createAdminTemplate
+    summary: 创建模板草稿
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/catalog.yaml#/schemas/CatalogTemplateCreateInput
+    responses:
+      '201':
+        description: 当前模板的精确版本结果。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/CatalogTemplateDetail
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/templates/{id}:
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  get:
+    operationId: getAdminTemplate
+    summary: 读取模板及其精确版本
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 当前模板的精确版本结果。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/CatalogTemplateDetail
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/templates/{id}/versions:
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  post:
+    operationId: saveAdminTemplateVersion
+    summary: 保存模板版本草稿
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/catalog.yaml#/schemas/CatalogTemplateSaveInput
+    responses:
+      '201':
+        description: 当前模板的精确版本结果。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/CatalogTemplateDetail
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/catalog/templates/{id}/publish:
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  post:
+    operationId: publishAdminTemplate
+    summary: 发布模板版本
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/catalog.yaml#/schemas/CatalogTemplatePublishInput
+    responses:
+      '200':
+        description: 当前模板的精确版本结果。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/CatalogTemplateDetail
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+      '422':
+        description: 缺少发布依据，保留每项字段级阻塞原因。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/CatalogPublishBlockedError
+/admin/catalog/templates/{id}/listing:
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  post:
+    operationId: setAdminTemplateListing
+    summary: 设置模板上下架及排序
+    tags:
+      - PlatformCatalog
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/catalog.yaml#/schemas/CatalogTemplateListingInput
+    responses:
+      '200':
+        description: 当前模板的精确版本结果。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/CatalogTemplateDetail
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable

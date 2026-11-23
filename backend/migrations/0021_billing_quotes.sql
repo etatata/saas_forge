@@ -1,0 +1,2 @@
+CREATE TABLE billing_quotes (id text PRIMARY KEY, workspace_id uuid NOT NULL REFERENCES workspaces(id), estimate_credits bigint NOT NULL, max_credits bigint NOT NULL, status text NOT NULL DEFAULT 'open' CHECK(status IN ('open','confirmed','expired')), expires_at timestamptz NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE billing_outbox (id uuid PRIMARY KEY, workspace_id uuid NOT NULL REFERENCES workspaces(id), quote_id text NOT NULL UNIQUE REFERENCES billing_quotes(id), created_at timestamptz NOT NULL DEFAULT now());

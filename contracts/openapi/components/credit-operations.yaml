@@ -1,0 +1,130 @@
+schemas:
+  OperationalCreditInput:
+    type: object
+    additionalProperties: false
+    description: 全局业务标识重放须保持全部语义相同。正向试用、补偿或调整创建新批次；负向仅 adjustment 且必须指定可核验非购买批次，不能借其他批次或扣除预占、消费、退款冻结及支付订单额度。整数绝对值至多 9223372036854775807。
+    required: [workspaceId, businessRef, kind, credits, reason, evidenceRef]
+    properties:
+      workspaceId:
+        type: string
+        format: uuid
+      businessRef:
+        type: string
+        pattern: '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$'
+      kind:
+        type: string
+        enum: [trial, compensation, adjustment]
+      credits:
+        type: string
+        pattern: '^-?[1-9][0-9]{0,18}$'
+      sourceLotId:
+        type: string
+        format: uuid
+        description: 负向必填，正向不得提供。
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 500
+        description: 首尾空白规范化后保存；不接受控制字符。
+      evidenceRef:
+        type: string
+        pattern: '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}$'
+        description: 受控批准／工单引用，不接受凭据或任意 URL。
+  OperationalCreditRequest:
+    type: object
+    additionalProperties: false
+    required: [id, actorId, input, createdAt]
+    properties:
+      id:
+        type: string
+        format: uuid
+      actorId:
+        type: string
+        format: uuid
+      input:
+        $ref: '#/schemas/OperationalCreditInput'
+      createdAt:
+        type: string
+        format: date-time
+  OperationalCreditPosting:
+    type: object
+    additionalProperties: false
+    required: [requestId, workspaceId, ledgerId, lotId, credits]
+    properties:
+      requestId:
+        type: string
+        format: uuid
+      workspaceId:
+        type: string
+        format: uuid
+      ledgerId:
+        type: string
+        format: uuid
+      lotId:
+        type: string
+        format: uuid
+      credits:
+        type: string
+        pattern: '^-?[1-9][0-9]{0,18}$'
+  OperationalCreditReceipt:
+    type: object
+    additionalProperties: false
+    description: 原业务、操作者与落账回执；重放原样返回，不代表当前可用余额。
+    required: [id, request, posting, recordedAt]
+    properties:
+      id:
+        type: string
+        format: uuid
+      request:
+        $ref: '#/schemas/OperationalCreditRequest'
+      posting:
+        $ref: '#/schemas/OperationalCreditPosting'
+      recordedAt:
+        type: string
+        format: date-time
+  OperationalCreditSource:
+    type: object
+    additionalProperties: false
+    required: [receipt, availableCredits]
+    properties:
+      receipt:
+        $ref: '#/schemas/OperationalCreditReceipt'
+      availableCredits:
+        $ref: ./shared.yaml#/schemas/Credits
+  OperationalCreditPage:
+    type: object
+    additionalProperties: false
+    required: [items, readAt, pageInfo]
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/schemas/OperationalCreditReceipt'
+      readAt:
+        type: string
+        format: date-time
+        description: 本页读取时间，不是跨页冻结快照。
+      pageInfo:
+        $ref: ./shared.yaml#/schemas/PageInfo
+  OperationalCreditSourcePage:
+    type: object
+    additionalProperties: false
+    required: [items, readAt, pageInfo]
+    properties:
+      items:
+        type: array
+        items:
+          $ref: '#/schemas/OperationalCreditSource'
+      readAt:
+        type: string
+        format: date-time
+      pageInfo:
+        $ref: ./shared.yaml#/schemas/PageInfo
+parameters:
+  CreditWorkspace:
+    name: workspaceId
+    in: query
+    required: true
+    schema:
+      type: string
+      format: uuid

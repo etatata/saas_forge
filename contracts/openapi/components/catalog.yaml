@@ -1,0 +1,1603 @@
+parameters:
+  SkillId:
+    name: skillId
+    in: path
+    required: true
+    description: 平台技能稳定标识。
+    schema:
+      $ref: ../components/shared.yaml#/schemas/ResourceId
+responses:
+  CatalogPricingBlocked:
+    description: >-
+      缺少匹配规格的验证成本（CATALOG_COST_UNVERIFIED）、能力未启用或共享规格冲突（CATALOG_PUBLISH_BLOCKED）、毛利低于阈值（CATALOG_MARGIN_BLOCKED）。全部发布状态保持不变；无验证成本不能用财务例外绕过。
+    content:
+      application/json:
+        schema:
+          anyOf:
+            - $ref: ../components/shared.yaml#/schemas/APIError
+            - $ref: ../components/catalog.yaml#/schemas/CatalogPublishBlockedError
+            - $ref: ../components/catalog.yaml#/schemas/CatalogMarginBlockedError
+  CatalogPublishBlocked:
+    description: 发布前校验未通过（CATALOG_PUBLISH_BLOCKED）；details 一次列出全部缺失项，版本与发布指针不变。
+    content:
+      application/json:
+        schema:
+          $ref: ../components/catalog.yaml#/schemas/CatalogPublishBlockedError
+schemas:
+  CatalogObjectKind:
+    type: string
+    enum:
+      - capability
+      - capability_tier
+      - model_tier_assignment
+      - route
+      - tier_price
+      - skill
+      - template
+    description: 平台目录的七类对象；每类都是稳定身份加不可变版本。
+  CatalogObjectStatus:
+    type: string
+    enum:
+      - active
+      - disabled
+      - emergency_stopped
+    description: 身份级状态；停用、紧急停用与模板依赖处置由后续任务提供，当前只有 active 对象可被新请求选用。
+  CatalogVersionState:
+    type: string
+    enum:
+      - draft
+      - published
+    description: 版本只能以 draft 新建并单向发布；已发布版本禁止修改或删除（数据库触发器强制）。
+  CatalogPublicationState:
+    type: string
+    enum:
+      - unpublished
+      - published
+      - changed
+    description: unpublished 从未发布；published 最新版本即当前发布版本；changed 有更新的草稿待发布。
+  CatalogLocale:
+    type: string
+    enum:
+      - zh-CN
+      - en
+    description: 目录文案可用语言；发布只要求平台已启用语言齐全，M1 仅启用 zh-CN。
+  LocalizedText:
+    type: object
+    additionalProperties: false
+    properties:
+      zh-CN:
+        type: string
+        maxLength: 60
+      en:
+        type: string
+        maxLength: 60
+  CatalogObject:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - kind
+      - status
+      - revision
+      - latestVersion
+      - publishedVersionId
+      - createdBy
+      - createdAt
+      - updatedAt
+    description: 任一目录对象的稳定身份。publishedVersionId 只能指向本身份的已发布版本；revision 是发布与编辑的预期版本。
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      kind:
+        $ref: ../components/catalog.yaml#/schemas/CatalogObjectKind
+      status:
+        $ref: ../components/catalog.yaml#/schemas/CatalogObjectStatus
+      revision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      latestVersion:
+        type: integer
+        minimum: 0
+      publishedVersionId:
+        oneOf:
+          - $ref: ../components/shared.yaml#/schemas/ResourceId
+          - type: 'null'
+      createdBy:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      createdAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      updatedAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+  CatalogPublicationRecord:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - objectKind
+      - objectId
+      - fromVersionId
+      - fromVersion
+      - toVersionId
+      - toVersion
+      - publishedBy
+      - publishedAt
+    description: 不可变发布记录，记录操作者、时间与发布前后版本；首次发布 from 为 null。
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      objectKind:
+        $ref: ../components/catalog.yaml#/schemas/CatalogObjectKind
+      objectId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      fromVersionId:
+        oneOf:
+          - $ref: ../components/shared.yaml#/schemas/ResourceId
+          - type: 'null'
+      fromVersion:
+        type:
+          - integer
+          - 'null'
+        minimum: 1
+      toVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      toVersion:
+        type: integer
+        minimum: 1
+      publishedBy:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      publishedAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+  CapabilityCode:
+    type: string
+    maxLength: 64
+    pattern: ^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$
+  CapabilityVersion:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - capabilityId
+      - code
+      - version
+      - state
+      - name
+      - spec
+      - publishedAt
+    description: 能力版本（契约定义，当前无 HTTP 接口）。
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      capabilityId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      code:
+        $ref: ../components/catalog.yaml#/schemas/CapabilityCode
+      version:
+        type: integer
+        minimum: 1
+      state:
+        $ref: ../components/catalog.yaml#/schemas/CatalogVersionState
+      name:
+        type: string
+        minLength: 1
+        maxLength: 100
+      spec:
+        type: object
+      publishedAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+  CapabilityTierVersion:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - tierId
+      - capabilityId
+      - code
+      - version
+      - state
+      - name
+      - spec
+      - publishedAt
+    description: 能力档位版本；Credits 按档位计价，不按具体模型（契约定义，当前无 HTTP 接口）。
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      tierId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      capabilityId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      code:
+        type: string
+        pattern: ^[a-z][a-z0-9_]{0,31}$
+      version:
+        type: integer
+        minimum: 1
+      state:
+        $ref: ../components/catalog.yaml#/schemas/CatalogVersionState
+      name:
+        type: string
+        minLength: 1
+        maxLength: 100
+      spec:
+        type: object
+      publishedAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+  ModelTierAssignmentVersion:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - assignmentId
+      - tierId
+      - provider
+      - model
+      - version
+      - state
+      - priority
+      - params
+      - publishedAt
+    description: 模型到档位的归属版本；同一归属不跨档位（契约定义，当前无 HTTP 接口）。
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      assignmentId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      tierId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      provider:
+        type: string
+        pattern: ^[a-z][a-z0-9_-]{0,31}$
+      model:
+        type: string
+        maxLength: 100
+      version:
+        type: integer
+        minimum: 1
+      state:
+        $ref: ../components/catalog.yaml#/schemas/CatalogVersionState
+      priority:
+        type: integer
+        minimum: 0
+        maximum: 1000
+      params:
+        type: object
+      publishedAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+  RouteVersion:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - routeId
+      - capabilityId
+      - tierId
+      - assignmentId
+      - accountRef
+      - region
+      - version
+      - state
+      - publishedAt
+    description: 路由版本，必须引用同一档位的模型归属；accountRef 只是逻辑渠道账号名，不含任何凭证。由档位发布包原子发布。
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      routeId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      capabilityId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      tierId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      assignmentId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      accountRef:
+        type: string
+        pattern: ^[a-z0-9][a-z0-9-]{1,62}$
+      region:
+        type: string
+        pattern: ^[a-z]{2}(-[a-z0-9]+)+$
+      version:
+        type: integer
+        minimum: 1
+      state:
+        $ref: ../components/catalog.yaml#/schemas/CatalogVersionState
+      publishedAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+  TierPriceVersion:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - priceId
+      - tierId
+      - creditsPerUnit
+      - unit
+      - version
+      - state
+      - publishedAt
+    description: 档位价格版本，每个档位一条价格身份，由档位发布包原子发布。
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      priceId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      tierId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      creditsPerUnit:
+        $ref: ../components/shared.yaml#/schemas/Credits
+      unit:
+        type: string
+        pattern: ^[a-z][a-z_]{0,31}$
+      version:
+        type: integer
+        minimum: 1
+      state:
+        $ref: ../components/catalog.yaml#/schemas/CatalogVersionState
+      publishedAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+  TemplateVersion:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - templateId
+      - version
+      - state
+      - title
+      - skillId
+      - skillVersionId
+      - publishedAt
+    description: 模板版本只能绑定一个已发布的技能版本（数据库外键强制）；模板维护页面与接口由后续任务提供。
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      templateId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      version:
+        type: integer
+        minimum: 1
+      state:
+        $ref: ../components/catalog.yaml#/schemas/CatalogVersionState
+      title:
+        $ref: ../components/catalog.yaml#/schemas/LocalizedText
+      skillId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      skillVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      publishedAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+  SkillCode:
+    type: string
+    pattern: ^[a-z][a-z0-9_]{1,63}$
+    description: 技能稳定标识，创建后不可修改，全局唯一。
+  CatalogWorkflowKey:
+    type: string
+    enum:
+      - marketing_video
+    description: 代码注册的执行规则；不能上传或手写脚本。
+  SkillDisplay:
+    type: object
+    additionalProperties: false
+    required:
+      - name
+      - description
+    properties:
+      name:
+        type: string
+        maxLength: 60
+      description:
+        type: string
+        maxLength: 500
+  SkillDisplayByLocale:
+    type: object
+    additionalProperties: false
+    properties:
+      zh-CN:
+        $ref: ../components/catalog.yaml#/schemas/SkillDisplay
+      en:
+        $ref: ../components/catalog.yaml#/schemas/SkillDisplay
+  SkillInput:
+    type: object
+    additionalProperties: false
+    required:
+      - key
+      - kind
+      - required
+      - labels
+    properties:
+      key:
+        type: string
+        pattern: ^[a-z][a-z0-9_]{0,31}$
+      kind:
+        type: string
+        enum:
+          - text
+          - image
+          - video
+          - audio
+      required:
+        type: boolean
+      labels:
+        $ref: ../components/catalog.yaml#/schemas/LocalizedText
+  SkillConfirmation:
+    type: object
+    additionalProperties: false
+    required:
+      - key
+      - labels
+    properties:
+      key:
+        type: string
+        pattern: ^[a-z][a-z0-9_]{0,31}$
+      labels:
+        $ref: ../components/catalog.yaml#/schemas/LocalizedText
+  MarketingPlan:
+    type: object
+    additionalProperties: false
+    description: 技能版本提供的首次总报价产出上限；不包含金额，单位与单价取已发布档位。零配音字数与空配音档位表示使用已上传音轨。
+    required: [aspectRatio, resolution, durationMs, maxShots, maxKeyframes, maxVoiceCharacters, scriptTierId, keyframeTierId, videoTierId, voiceTierId]
+    properties:
+      samplePolicy:
+        type: string
+        enum: [sample-first-v1]
+        description: 由技能版本声明的样片流程。首版窗口固定为 20000 毫秒，仅在请求明确选择该版本时冻结。
+      aspectRatio: { type: string, enum: ['9:16', '16:9', '1:1'] }
+      resolution: { type: string, enum: [720p, 1080p] }
+      durationMs: { type: string, pattern: '^[1-9][0-9]{0,5}$', description: 正整数毫秒，上限 600000。 }
+      maxShots: { type: integer, minimum: 1, maximum: 200 }
+      maxKeyframes: { type: integer, minimum: 1, maximum: 600 }
+      maxVoiceCharacters: { type: integer, minimum: 0, maximum: 800000 }
+      scriptTierId: { type: string, format: uuid, description: 脚本阶段的 script.generate 已发布档位。 }
+      keyframeTierId: { type: string, format: uuid, description: 关键帧阶段的 image.generate 已发布档位。 }
+      videoTierId: { type: string, format: uuid, description: 镜头阶段的 video.image_to_video 已发布档位。 }
+      voiceTierId: { type: [string, 'null'], format: uuid, description: AI 配音阶段的 speech.synthesize 已发布档位；上传音轨分支为 null。 }
+  ProductionProfileKey:
+    type: string
+    enum: [product-still]
+  ProductionProfile:
+    type: object
+    additionalProperties: false
+    description: 随精确技能版本保存的受控制作方向声明。首期仅等价静物基线；不授权执行或新画风，身份由技能版本与 key 组成。
+    required: [key, name, visual, motion, captions, audio, rhythm, quality]
+    properties:
+      key:
+        $ref: ../components/catalog.yaml#/schemas/ProductionProfileKey
+      name: { type: string, minLength: 1, maxLength: 60 }
+      visual: { type: string, enum: [product-still-v1] }
+      motion: { type: string, enum: [slow-push-v1] }
+      captions: { type: string, enum: [noto-cjk-v1] }
+      audio: { type: string, enum: [uploaded-narration-v1] }
+      rhythm: { type: string, enum: [marketing-steady-v1] }
+      quality: { type: string, enum: [marketing-facts-v1] }
+  SkillDraft:
+    type: object
+    additionalProperties: false
+    required:
+      - workflow
+      - capabilities
+      - display
+      - inputs
+      - confirmations
+    description: 一个技能版本的可编辑内容。草稿可不完整，发布时才要求齐全。
+    properties:
+      productionProfiles:
+        type: array
+        minItems: 1
+        maxItems: 1
+        items:
+          $ref: "#/schemas/ProductionProfile"
+      marketingPlan:
+        oneOf:
+          - $ref: '#/schemas/MarketingPlan'
+          - type: 'null'
+      workflow:
+        oneOf:
+          - $ref: ../components/catalog.yaml#/schemas/CatalogWorkflowKey
+          - type: 'null'
+      capabilities:
+        type: array
+        maxItems: 10
+        uniqueItems: true
+        items:
+          $ref: ../components/catalog.yaml#/schemas/CapabilityCode
+      display:
+        $ref: ../components/catalog.yaml#/schemas/SkillDisplayByLocale
+      inputs:
+        type: array
+        maxItems: 20
+        items:
+          $ref: ../components/catalog.yaml#/schemas/SkillInput
+      confirmations:
+        type: array
+        maxItems: 10
+        items:
+          $ref: ../components/catalog.yaml#/schemas/SkillConfirmation
+  SkillCreateInput:
+    type: object
+    additionalProperties: false
+    required:
+      - code
+      - draft
+    properties:
+      code:
+        $ref: ../components/catalog.yaml#/schemas/SkillCode
+      draft:
+        $ref: ../components/catalog.yaml#/schemas/SkillDraft
+  SkillDraftInput:
+    type: object
+    additionalProperties: false
+    required:
+      - expectedRevision
+      - draft
+    properties:
+      expectedRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      draft:
+        $ref: ../components/catalog.yaml#/schemas/SkillDraft
+  SkillPublishInput:
+    type: object
+    additionalProperties: false
+    required:
+      - expectedRevision
+      - versionId
+    properties:
+      expectedRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      versionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  SkillVersion:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - skillId
+      - version
+      - state
+      - workflow
+      - capabilities
+      - display
+      - inputs
+      - confirmations
+      - createdBy
+      - createdAt
+      - publishedBy
+      - publishedAt
+    properties:
+      productionProfiles:
+        type: array
+        minItems: 1
+        maxItems: 1
+        items:
+          $ref: "#/schemas/ProductionProfile"
+      marketingPlan:
+        oneOf:
+          - $ref: '#/schemas/MarketingPlan'
+          - type: 'null'
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      skillId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      version:
+        type: integer
+        minimum: 1
+      state:
+        $ref: ../components/catalog.yaml#/schemas/CatalogVersionState
+      workflow:
+        type:
+          - string
+          - 'null'
+        description: 已保存的执行规则键；历史版本可能是已下线的规则。
+      capabilities:
+        type: array
+        items:
+          $ref: ../components/catalog.yaml#/schemas/CapabilityCode
+      display:
+        $ref: ../components/catalog.yaml#/schemas/SkillDisplayByLocale
+      inputs:
+        type: array
+        items:
+          $ref: ../components/catalog.yaml#/schemas/SkillInput
+      confirmations:
+        type: array
+        items:
+          $ref: ../components/catalog.yaml#/schemas/SkillConfirmation
+      createdBy:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      createdAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      publishedBy:
+        oneOf:
+          - $ref: ../components/shared.yaml#/schemas/ResourceId
+          - type: 'null'
+      publishedAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+  SkillSummary:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - code
+      - name
+      - status
+      - revision
+      - workflow
+      - latestVersion
+      - latestVersionId
+      - publishedVersion
+      - publishedVersionId
+      - publication
+      - updatedAt
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      code:
+        $ref: ../components/catalog.yaml#/schemas/SkillCode
+      name:
+        type: string
+        description: 最新版本在已启用语言中的名称，可能为空。
+      status:
+        $ref: ../components/catalog.yaml#/schemas/CatalogObjectStatus
+      revision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      workflow:
+        type:
+          - string
+          - 'null'
+      latestVersion:
+        type: integer
+        minimum: 1
+      latestVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      publishedVersion:
+        type:
+          - integer
+          - 'null'
+        minimum: 1
+      publishedVersionId:
+        oneOf:
+          - $ref: ../components/shared.yaml#/schemas/ResourceId
+          - type: 'null'
+      publication:
+        $ref: ../components/catalog.yaml#/schemas/CatalogPublicationState
+      updatedAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+  SkillPage:
+    type: object
+    additionalProperties: false
+    required:
+      - items
+      - pageInfo
+    properties:
+      items:
+        type: array
+        maxItems: 100
+        items:
+          $ref: ../components/catalog.yaml#/schemas/SkillSummary
+      pageInfo:
+        $ref: ../components/shared.yaml#/schemas/PageInfo
+  SkillPublication:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - fromVersionId
+      - fromVersion
+      - toVersionId
+      - toVersion
+      - publishedBy
+      - publishedByEmail
+      - publishedAt
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      fromVersionId:
+        oneOf:
+          - $ref: ../components/shared.yaml#/schemas/ResourceId
+          - type: 'null'
+      fromVersion:
+        type:
+          - integer
+          - 'null'
+        minimum: 1
+      toVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      toVersion:
+        type: integer
+        minimum: 1
+      publishedBy:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      publishedByEmail:
+        type:
+          - string
+          - 'null'
+        format: email
+      publishedAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+  SkillDetail:
+    type: object
+    additionalProperties: false
+    required:
+      - skill
+      - latest
+      - published
+      - publications
+    properties:
+      skill:
+        $ref: ../components/catalog.yaml#/schemas/SkillSummary
+      latest:
+        $ref: ../components/catalog.yaml#/schemas/SkillVersion
+      published:
+        oneOf:
+          - $ref: ../components/catalog.yaml#/schemas/SkillVersion
+          - type: 'null'
+      publications:
+        type: array
+        maxItems: 20
+        items:
+          $ref: ../components/catalog.yaml#/schemas/SkillPublication
+  CatalogLocaleView:
+    type: object
+    additionalProperties: false
+    required:
+      - locale
+      - name
+      - description
+      - inputs
+      - confirmations
+    description: 某一已启用语言下的展示文案，缺失文案为空字符串。
+    properties:
+      locale:
+        $ref: ../components/catalog.yaml#/schemas/CatalogLocale
+      name:
+        type: string
+      description:
+        type: string
+      inputs:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required:
+            - key
+            - kind
+            - required
+            - label
+          properties:
+            key:
+              type: string
+            kind:
+              type: string
+              enum:
+                - text
+                - image
+                - video
+                - audio
+            required:
+              type: boolean
+            label:
+              type: string
+      confirmations:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required:
+            - key
+            - label
+          properties:
+            key:
+              type: string
+            label:
+              type: string
+  CatalogMissingItem:
+    type: object
+    additionalProperties: false
+    required:
+      - code
+    description: >-
+      一项发布前缺失；code 为
+      code_invalid、workflow_missing、workflow_unregistered、inputs_missing、confirmations_missing、copy_missing、capabilities_missing、capability_unpublished、route_missing
+      或 tier_price_missing；营销配置另含 marketing_plan_unavailable、marketing_plan_tier_unavailable、marketing_plan_capability、marketing_plan_metering。field 指向语言字段路径、执行规则键、能力标识或产出阶段。
+    properties:
+      code:
+        type: string
+      field:
+        type: string
+  CatalogReadiness:
+    type: object
+    additionalProperties: false
+    required:
+      - publishable
+      - missing
+    properties:
+      publishable:
+        type: boolean
+      missing:
+        type: array
+        items:
+          $ref: ../components/catalog.yaml#/schemas/CatalogMissingItem
+  SkillPreview:
+    type: object
+    additionalProperties: false
+    required:
+      - skill
+      - version
+      - locales
+      - readiness
+    properties:
+      skill:
+        $ref: ../components/catalog.yaml#/schemas/SkillSummary
+      version:
+        $ref: ../components/catalog.yaml#/schemas/SkillVersion
+      locales:
+        type: array
+        items:
+          $ref: ../components/catalog.yaml#/schemas/CatalogLocaleView
+      readiness:
+        $ref: ../components/catalog.yaml#/schemas/CatalogReadiness
+  SkillOptions:
+    type: object
+    additionalProperties: false
+    required:
+      - enabledLocales
+      - supportedLocales
+      - workflows
+      - capabilities
+    properties:
+      productionProfilePresets:
+        type: array
+        minItems: 1
+        maxItems: 1
+        readOnly: true
+        description: catalog 当前代码已注册的规范候选，供后台显式加入技能草稿；不是已发布技能、模型支持或生成授权。旧服务缺省时界面不可补造候选。
+        items:
+          $ref: '#/schemas/ProductionProfile'
+      enabledLocales:
+        type: array
+        items:
+          $ref: ../components/catalog.yaml#/schemas/CatalogLocale
+      supportedLocales:
+        type: array
+        items:
+          $ref: ../components/catalog.yaml#/schemas/CatalogLocale
+      workflows:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required:
+            - key
+            - label
+          properties:
+            key:
+              $ref: ../components/catalog.yaml#/schemas/CatalogWorkflowKey
+            label:
+              type: string
+      capabilities:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required:
+            - code
+            - name
+            - status
+            - published
+          properties:
+            code:
+              $ref: ../components/catalog.yaml#/schemas/CapabilityCode
+            name:
+              type:
+                - string
+                - 'null'
+            status:
+              $ref: ../components/catalog.yaml#/schemas/CatalogObjectStatus
+            published:
+              type: boolean
+  ExploreTemplate:
+    type: object
+    additionalProperties: false
+    required:
+      - templateId
+      - versionId
+      - code
+      - category
+      - title
+      - skillId
+      - skillVersionId
+      - favorite
+      - available
+      - hotFrom
+      - hotUntil
+    properties:
+      templateId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      versionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      code:
+        type: string
+      category:
+        type: string
+        enum:
+          - template
+          - example
+          - hot
+      title:
+        type: object
+        additionalProperties: true
+      skillId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      skillVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      favorite:
+        type: boolean
+      available:
+        type: boolean
+      hotFrom:
+        type:
+          - string
+          - 'null'
+        format: date-time
+      hotUntil:
+        type:
+          - string
+          - 'null'
+        format: date-time
+  ExploreTemplateAction:
+    type: object
+    additionalProperties: false
+    required:
+      - templateId
+      - action
+      - sourceVersionId
+      - appliedSkillVersionId
+      - generates
+    properties:
+      productionProfileKey:
+        $ref: ../components/catalog.yaml#/schemas/ProductionProfileKey
+        readOnly: true
+        description: 模板绑定的精确技能版本内的规范键；缺省沿该版本默认规范，不返回或复制一份制作规则。
+      templateId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      action:
+        type: string
+        enum:
+          - template
+          - reference
+      sourceVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      appliedSkillVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      generates:
+        type: boolean
+        const: false
+  CatalogMarginCheck:
+    type: object
+    additionalProperties: false
+    required:
+      - creditsPerUnit
+      - costPerUnitCny
+      - revenuePerCreditCny
+      - minimumMarginRatio
+      - retryMultiplier
+      - marginRatio
+      - suggestedCredits
+      - passed
+    description: 计算使用精确有理数；小数字符串仅用于展示，不将展示截断值反向用于计算。成本取所有可路由模型的最高经验证单位成本，收入取全部当前套餐最低净人民币每 Credit 实收价；无套餐才取运营参考价。
+    properties:
+      creditsPerUnit:
+        $ref: ../components/shared.yaml#/schemas/Credits
+      costPerUnitCny:
+        type: string
+      revenuePerCreditCny:
+        type: string
+      minimumMarginRatio:
+        type: string
+      retryMultiplier:
+        type: string
+      marginRatio:
+        type: string
+      suggestedCredits:
+        $ref: ../components/shared.yaml#/schemas/Credits
+      passed:
+        type: boolean
+  CatalogMarginBlockedError:
+    type: object
+    additionalProperties: false
+    required:
+      - code
+      - messageKey
+      - params
+      - requestId
+      - details
+    properties:
+      code:
+        type: string
+        const: CATALOG_MARGIN_BLOCKED
+      messageKey:
+        type: string
+        const: catalog.marginBlocked
+      params:
+        type: object
+        additionalProperties: true
+      requestId:
+        type: string
+      details:
+        type: object
+        additionalProperties: false
+        required:
+          - tierId
+          - check
+        properties:
+          tierId:
+            $ref: ../components/shared.yaml#/schemas/ResourceId
+          check:
+            $ref: ../components/catalog.yaml#/schemas/CatalogMarginCheck
+  TierModelDraft:
+    type: object
+    additionalProperties: false
+    required:
+      - provider
+      - model
+      - accountRef
+      - region
+      - priority
+      - verificationId
+    properties:
+      provider:
+        type: string
+        pattern: ^[a-z][a-z0-9_-]{0,31}$
+      model:
+        type: string
+        maxLength: 100
+      accountRef:
+        type: string
+        pattern: ^[a-z0-9][a-z0-9-]{1,62}$
+        description: 逻辑账号标识，不接受密钥。
+      region:
+        type: string
+        pattern: ^[a-z]{2}(-[a-z0-9]+)+$
+      priority:
+        type: integer
+        minimum: 0
+        maximum: 1000
+      verificationId:
+        type: string
+        description: 可为空以保存待验证草稿；发布必须匹配账号地域模型及规格的 verified 证据。
+  TierConfigDraft:
+    type: object
+    additionalProperties: false
+    required:
+      - capabilityCode
+      - capabilityName
+      - capabilitySpec
+      - tierCode
+      - tierName
+      - tierSpec
+      - creditsPerUnit
+      - unit
+      - models
+    properties:
+      capabilityCode:
+        $ref: ../components/catalog.yaml#/schemas/CapabilityCode
+      capabilityName:
+        type: string
+        minLength: 1
+        maxLength: 100
+      capabilitySpec:
+        type: object
+        additionalProperties: true
+        description: 共享能力规格；有其他活动档位时禁止通过局部发布改变。
+      tierCode:
+        type: string
+        pattern: ^[a-z][a-z0-9_]{0,31}$
+      tierName:
+        type: string
+        minLength: 1
+        maxLength: 100
+      tierSpec:
+        type: object
+        additionalProperties: true
+        description: 输入及实际输出验证记录必须包含所声明的规格。
+      creditsPerUnit:
+        $ref: ../components/shared.yaml#/schemas/Credits
+      unit:
+        type: string
+        pattern: ^[a-z][a-z_]{0,31}$
+      models:
+        type: array
+        minItems: 1
+        maxItems: 30
+        items:
+          $ref: ../components/catalog.yaml#/schemas/TierModelDraft
+  TierRelease:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - capabilityId
+      - tierId
+      - revision
+      - tierVersionId
+      - priceVersionId
+      - state
+      - draft
+      - margin
+      - costVerified
+      - missing
+      - createdAt
+      - publishedAt
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      capabilityId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      tierId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      revision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      tierVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      priceVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      state:
+        $ref: ../components/catalog.yaml#/schemas/CatalogVersionState
+      draft:
+        $ref: ../components/catalog.yaml#/schemas/TierConfigDraft
+      margin:
+        oneOf:
+          - $ref: ../components/catalog.yaml#/schemas/CatalogMarginCheck
+          - type: 'null'
+      costVerified:
+        type: boolean
+      missing:
+        type: array
+        items:
+          $ref: ../components/catalog.yaml#/schemas/CatalogMissingItem
+      published:
+        $ref: ../components/catalog.yaml#/schemas/TierRelease
+      createdAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      publishedAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+  TierCreateInput:
+    type: object
+    additionalProperties: false
+    required:
+      - draft
+    properties:
+      draft:
+        $ref: ../components/catalog.yaml#/schemas/TierConfigDraft
+  TierDraftInput:
+    type: object
+    additionalProperties: false
+    required:
+      - expectedRevision
+      - draft
+    properties:
+      expectedRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      draft:
+        $ref: ../components/catalog.yaml#/schemas/TierConfigDraft
+  TierPublishInput:
+    type: object
+    additionalProperties: false
+    required:
+      - expectedRevision
+    properties:
+      expectedRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      exceptionReason:
+        type: string
+        maxLength: 500
+        description: 非空须同时持有 finance.configure，不能代替成本或规格验证。
+  PricingExceptionInput:
+    type: object
+    additionalProperties: false
+    properties:
+      exceptionReason:
+        type: string
+        maxLength: 500
+  CatalogVerificationInput:
+    allOf:
+      - $ref: ../components/catalog.yaml#/schemas/CatalogVerificationFields
+    unevaluatedProperties: false
+  CatalogVerificationFields:
+    type: object
+    required:
+      - objectKind
+      - objectId
+      - capabilityCode
+      - provider
+      - accountRef
+      - region
+      - model
+      - requestId
+      - externalId
+      - inputSpec
+      - outputSpec
+      - recoverySpec
+      - usage
+      - cost
+      - state
+      - evidenceRef
+    properties:
+      objectKind:
+        type: string
+        enum:
+          - capability
+          - route
+          - tier_price
+          - skill
+      objectId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      capabilityCode:
+        $ref: ../components/catalog.yaml#/schemas/CapabilityCode
+      provider:
+        type: string
+        minLength: 2
+        maxLength: 32
+      accountRef:
+        type: string
+        minLength: 2
+        maxLength: 63
+      region:
+        type: string
+        minLength: 4
+        maxLength: 64
+      model:
+        type: string
+        minLength: 1
+        maxLength: 100
+      requestId:
+        type: string
+        minLength: 1
+        maxLength: 255
+      externalId:
+        type: string
+        minLength: 1
+        maxLength: 255
+      inputSpec:
+        type: object
+        additionalProperties: true
+        description: 真实请求规格；发布时须包含全部共享能力与档位声明的规格键值。
+      outputSpec:
+        type: object
+        additionalProperties: true
+        description: 实际输出规格；发布时须包含全部共享能力与档位声明的规格键值，请求值不能替代实际输出。
+      recoverySpec:
+        type: object
+        additionalProperties: true
+      usage:
+        type: object
+        additionalProperties: true
+      cost:
+        type: object
+        additionalProperties: true
+        description: >-
+          原始成本证据；用于档位发布须包含currency为CNY、与档位相同的unit、正小数字符串unitCostCny及source（verified_rate/provider_reported/reconciled）。缺失或未知不是零。
+      state:
+        type: string
+        enum:
+          - verified
+          - rejected
+      evidenceRef:
+        type: string
+        minLength: 1
+        maxLength: 255
+  CatalogVerification:
+    unevaluatedProperties: false
+    allOf:
+      - $ref: ../components/catalog.yaml#/schemas/CatalogVerificationFields
+      - type: object
+        required:
+          - id
+          - verifiedBy
+          - verifiedAt
+        properties:
+          id:
+            $ref: ../components/shared.yaml#/schemas/ResourceId
+          verifiedBy:
+            $ref: ../components/shared.yaml#/schemas/ResourceId
+          verifiedAt:
+            $ref: ../components/shared.yaml#/schemas/Timestamp
+  CatalogSkillStatusInput:
+    type: object
+    additionalProperties: false
+    required:
+      - status
+      - reason
+    properties:
+      status:
+        $ref: ../components/catalog.yaml#/schemas/CatalogObjectStatus
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 500
+  CatalogTemplateDependency:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - code
+      - status
+      - version
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      code:
+        type: string
+      status:
+        $ref: ../components/catalog.yaml#/schemas/CatalogObjectStatus
+      version:
+        type: integer
+        minimum: 1
+  CatalogSkillStatusResult:
+    type: object
+    additionalProperties: false
+    required:
+      - skillId
+      - status
+      - revision
+      - templateDependencies
+    properties:
+      skillId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      status:
+        $ref: ../components/catalog.yaml#/schemas/CatalogObjectStatus
+      revision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      templateDependencies:
+        type: array
+        items:
+          $ref: ../components/catalog.yaml#/schemas/CatalogTemplateDependency
+  CatalogPublishBlockedError:
+    type: object
+    additionalProperties: false
+    required:
+      - code
+      - messageKey
+      - params
+      - details
+      - requestId
+    properties:
+      code:
+        type: string
+        const: CATALOG_PUBLISH_BLOCKED
+      messageKey:
+        type: string
+      params:
+        type: object
+      details:
+        type: array
+        minItems: 1
+        items:
+          $ref: ../components/catalog.yaml#/schemas/CatalogMissingItem
+      requestId:
+        type: string
+  PublishedSkill:
+    type: object
+    additionalProperties: false
+    required:
+      - skillId
+      - code
+      - versionId
+      - version
+      - workflow
+      - capabilities
+      - locales
+      - publishedAt
+    description: 商家可见的已发布技能版本；不含路由、渠道账号或价格。
+    properties:
+      skillId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      code:
+        $ref: ../components/catalog.yaml#/schemas/SkillCode
+      versionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      version:
+        type: integer
+        minimum: 1
+      workflow:
+        $ref: ../components/catalog.yaml#/schemas/CatalogWorkflowKey
+      capabilities:
+        type: array
+        items:
+          $ref: ../components/catalog.yaml#/schemas/CapabilityCode
+      locales:
+        type: array
+        items:
+          $ref: ../components/catalog.yaml#/schemas/CatalogLocaleView
+      publishedAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+  CatalogTemplateLicense:
+    type: object
+    additionalProperties: false
+    required: [rightsBasis, evidenceRef, purposes, validFrom, validUntil]
+    properties:
+      rightsBasis:
+        type: string
+        description: 草稿可保存未满足发布政策的声明，发布时另验许可。
+      evidenceRef:
+        type: string
+        maxLength: 255
+      purposes:
+        type: [array, 'null']
+        description: 未具备许可的草稿保持 null；发布时由原许可政策核对。
+        maxItems: 10
+        items:
+          type: string
+      validFrom:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      validUntil:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+  CatalogTemplateContent:
+    type: object
+    properties:
+      title:
+        $ref: ../components/catalog.yaml#/schemas/LocalizedText
+      category:
+        type: string
+        enum: [template, example, hot]
+      skillId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      skillVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      productionProfileKey:
+        $ref: ../components/catalog.yaml#/schemas/ProductionProfileKey
+      hotFrom:
+        anyOf:
+          - $ref: ../components/shared.yaml#/schemas/Timestamp
+          - type: 'null'
+      hotUntil:
+        anyOf:
+          - $ref: ../components/shared.yaml#/schemas/Timestamp
+          - type: 'null'
+      license:
+        $ref: ../components/catalog.yaml#/schemas/CatalogTemplateLicense
+      assetFileIds:
+        type: array
+        maxItems: 30
+        items:
+          $ref: ../components/shared.yaml#/schemas/ResourceId
+  CatalogTemplateDraft:
+    allOf:
+      - $ref: ../components/catalog.yaml#/schemas/CatalogTemplateContent
+    required: [title, category, skillId, skillVersionId]
+    unevaluatedProperties: false
+  CatalogTemplateVersion:
+    required: [id, version, state, title, category, skillId, skillVersionId, hotFrom, hotUntil, license, assetFileIds]
+    allOf:
+      - $ref: ../components/catalog.yaml#/schemas/CatalogTemplateContent
+      - type: object
+        properties:
+          id:
+            $ref: ../components/shared.yaml#/schemas/ResourceId
+          version:
+            type: integer
+            minimum: 1
+          state:
+            type: string
+            enum: [draft, published]
+    unevaluatedProperties: false
+  CatalogTemplateDetail:
+    type: object
+    additionalProperties: false
+    required: [id, code, status, revision, listed, sortOrder, publishedVersionId, latest, versions]
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      code:
+        $ref: ../components/catalog.yaml#/schemas/SkillCode
+      status:
+        $ref: ../components/catalog.yaml#/schemas/CatalogObjectStatus
+      revision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      listed:
+        type: boolean
+      sortOrder:
+        type: integer
+      publishedVersionId:
+        anyOf:
+          - $ref: ../components/shared.yaml#/schemas/ResourceId
+          - type: 'null'
+      latest:
+        $ref: ../components/catalog.yaml#/schemas/CatalogTemplateVersion
+      versions:
+        type: array
+        items:
+          $ref: ../components/catalog.yaml#/schemas/CatalogTemplateVersion
+  CatalogTemplateCreateInput:
+    type: object
+    additionalProperties: false
+    required: [code, draft]
+    properties:
+      code:
+        $ref: ../components/catalog.yaml#/schemas/SkillCode
+      draft:
+        $ref: ../components/catalog.yaml#/schemas/CatalogTemplateDraft
+  CatalogTemplateSaveInput:
+    type: object
+    additionalProperties: false
+    required: [expectedRevision, draft]
+    properties:
+      expectedRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      draft:
+        $ref: ../components/catalog.yaml#/schemas/CatalogTemplateDraft
+  CatalogTemplatePublishInput:
+    type: object
+    additionalProperties: false
+    required: [expectedRevision, versionId, reason]
+    properties:
+      expectedRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      versionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 500
+  CatalogTemplateListingInput:
+    type: object
+    additionalProperties: false
+    required: [expectedRevision, listed, sortOrder, reason]
+    properties:
+      expectedRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      listed:
+        type: boolean
+      sortOrder:
+        type: integer
+        minimum: -1000000
+        maximum: 1000000
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 500
+
+  AdminTemplateVersion:
+    description: 后台制作规范界面沿用的模板版本类型名；字段与约束统一引用现行目录模板版本。
+    allOf:
+      - $ref: ../components/catalog.yaml#/schemas/CatalogTemplateVersion
+  AdminTemplateDetail:
+    allOf:
+      - $ref: ../components/catalog.yaml#/schemas/CatalogTemplateDetail
+      - type: object
+        properties:
+          latest:
+            $ref: ../components/catalog.yaml#/schemas/AdminTemplateVersion
+          versions:
+            type: array
+            items:
+              $ref: ../components/catalog.yaml#/schemas/AdminTemplateVersion
+  AdminTemplatePage:
+    type: object
+    additionalProperties: false
+    required: [items]
+    properties:
+      items:
+        type: array
+        items:
+          $ref: ../components/catalog.yaml#/schemas/AdminTemplateDetail

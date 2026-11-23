@@ -1,0 +1,40 @@
+# Local dual-API deployment example. Combine with compose.local.yaml.
+# Prepare stable deploy/.env.local, run the explicit migrate command once first.
+services:
+  merchant-api:
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
+      args: {API_COMMAND: merchant-api}
+    env_file: .env.local
+    environment:
+      API_ADDR: 0.0.0.0:8080
+      DATABASE_URL: postgres://dianying:local-development-only@postgres:5432/dianying?sslmode=disable
+      GIN_MODE: release
+    ports: ['127.0.0.1:8080:8080']
+    depends_on:
+      postgres: {condition: service_healthy}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    stop_grace_period: 10s
+  admin-api:
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
+      args: {API_COMMAND: admin-api}
+    env_file: .env.local
+    environment:
+      API_ADDR: 0.0.0.0:8081
+      DATABASE_URL: postgres://dianying:local-development-only@postgres:5432/dianying?sslmode=disable
+      GIN_MODE: release
+    # Production ingress must allow only the trusted admin proxy/network.
+    ports: ['127.0.0.1:8081:8081']
+    depends_on:
+      postgres: {condition: service_healthy}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    stop_grace_period: 10s

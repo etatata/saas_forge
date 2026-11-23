@@ -1,0 +1,302 @@
+parameters:
+  MemberUserId:
+    name: memberUserId
+    in: path
+    required: true
+    description: 目标成员账号 ID，不授予该账号或其他空间的访问权。
+    schema:
+      $ref: ../components/shared.yaml#/schemas/ResourceId
+  InvitationId:
+    name: invitationId
+    in: path
+    required: true
+    description: 绑定本空间的邀请 ID，不是接受凭证。
+    schema:
+      $ref: ../components/shared.yaml#/schemas/ResourceId
+  MemberSearch:
+    name: q
+    in: query
+    description: 对当前空间成员昵称及邮箱进行不区分大小写的匹配；游标绑定该搜索。
+    schema:
+      type: string
+      maxLength: 100
+  WorkspaceId:
+    name: workspaceId
+    in: path
+    required: true
+    description: 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。
+    schema:
+      $ref: ../components/shared.yaml#/schemas/ResourceId
+schemas:
+  TeamMember:
+    type: object
+    additionalProperties: false
+    required:
+      - userId
+      - email
+      - nickname
+      - role
+      - revision
+      - joinedAt
+    properties:
+      userId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      email:
+        type: string
+        format: email
+      nickname:
+        type: string
+      role:
+        $ref: ../components/workspace.yaml#/schemas/WorkspaceRole
+      revision:
+        allOf:
+          - $ref: ../components/shared.yaml#/schemas/ResourceRevision
+        description: 空间/账号关系的持久修订，移除后重新加入不复用，前端不得自行计算下一值。
+      joinedAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+  TeamInvitation:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - email
+      - role
+      - status
+      - expiresAt
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      email:
+        type: string
+        format: email
+      role:
+        $ref: ../components/workspace.yaml#/schemas/WorkspaceRole
+      status:
+        type: string
+        enum:
+          - pending
+          - expired
+          - unavailable
+        description: 未接受邀请的当前有效性，不表示邮件已经送达。
+      expiresAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+  TeamMembersPage:
+    type: object
+    additionalProperties: false
+    required:
+      - items
+      - pageInfo
+    properties:
+      items:
+        type: array
+        maxItems: 100
+        items:
+          $ref: ../components/workspace.yaml#/schemas/TeamMember
+      pageInfo:
+        $ref: ../components/shared.yaml#/schemas/PageInfo
+  TeamInvitationsPage:
+    type: object
+    additionalProperties: false
+    required:
+      - items
+      - pageInfo
+    properties:
+      items:
+        type: array
+        maxItems: 100
+        items:
+          $ref: ../components/workspace.yaml#/schemas/TeamInvitation
+      pageInfo:
+        $ref: ../components/shared.yaml#/schemas/PageInfo
+  InvitationReceipt:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - expiresAt
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      expiresAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+  TeamInviteInput:
+    type: object
+    additionalProperties: false
+    required:
+      - email
+      - role
+    properties:
+      email:
+        type: string
+        format: email
+        maxLength: 254
+      role:
+        $ref: ../components/workspace.yaml#/schemas/WorkspaceRole
+  MemberFeeLimit:
+    type: object
+    additionalProperties: false
+    required: [revision, memberRevision, single, monthly]
+    properties:
+      revision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      memberRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      single: { type: [string, 'null'], pattern: '^(0|[1-9][0-9]{0,18})$' }
+      monthly: { type: [string, 'null'], pattern: '^(0|[1-9][0-9]{0,18})$' }
+  MemberFeeLimitInput:
+    type: object
+    additionalProperties: false
+    required: [expectedRevision, expectedMemberRevision, single, monthly, reason]
+    properties:
+      expectedRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      expectedMemberRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      single:
+        type: [string, 'null']
+        pattern: '^(0|[1-9][0-9]{0,18})$'
+        description: 空值沿用平台默认上限。
+      monthly:
+        type: [string, 'null']
+        pattern: '^(0|[1-9][0-9]{0,18})$'
+        description: 空值沿用平台默认上限。
+      reason: { type: string, minLength: 1, maxLength: 500 }
+  TeamRoleInput:
+    type: object
+    additionalProperties: false
+    required:
+      - role
+      - expectedRevision
+    properties:
+      role:
+        $ref: ../components/workspace.yaml#/schemas/WorkspaceRole
+      expectedRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+  TeamRevisionInput:
+    type: object
+    additionalProperties: false
+    required:
+      - expectedRevision
+    properties:
+      expectedRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+  InvitationTokenInput:
+    type: object
+    additionalProperties: false
+    required:
+      - token
+    properties:
+      token:
+        type: string
+        writeOnly: true
+        minLength: 32
+        maxLength: 128
+  WorkspaceEntry:
+    type: object
+    additionalProperties: false
+    required:
+      - workspaceId
+    properties:
+      workspaceId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  TeamInvitationPreview:
+    type: object
+    additionalProperties: false
+    required:
+      - workspaceId
+      - workspaceName
+      - email
+      - role
+      - expiresAt
+    properties:
+      workspaceId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      workspaceName:
+        $ref: ../components/workspace.yaml#/schemas/WorkspaceName
+      email:
+        type: string
+        format: email
+      role:
+        $ref: ../components/workspace.yaml#/schemas/WorkspaceRole
+      expiresAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+  WorkspaceRole:
+    type: string
+    enum:
+      - owner
+      - admin
+      - member
+  WorkspaceName:
+    type: string
+    minLength: 1
+    maxLength: 80
+    description: 去首尾空白后 1–80 个 Unicode 码点，不允许控制字符；当前不设业务数量配额。
+  Workspace:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - name
+      - role
+      - revision
+      - canConfirmFees
+      - memberCount
+      - restricted
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      name:
+        $ref: ../components/workspace.yaml#/schemas/WorkspaceName
+      role:
+        $ref: ../components/workspace.yaml#/schemas/WorkspaceRole
+      revision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      canConfirmFees:
+        type: boolean
+        description: 当前角色是否有资格提交费用确认。服务端按本次报价和成员额度核验。
+      memberCount:
+        type: integer
+        minimum: 1
+      restricted:
+        type: boolean
+        description: 平台是否已限制该空间；受限时新建上传等付费或生成动作返回 WORKSPACE_RESTRICTED，查看、编辑资料与导出不受影响。
+  WorkspaceNameInput:
+    type: object
+    additionalProperties: false
+    required:
+      - name
+    properties:
+      name:
+        $ref: ../components/workspace.yaml#/schemas/WorkspaceName
+  WorkspaceRenameInput:
+    type: object
+    additionalProperties: false
+    required:
+      - name
+      - expectedRevision
+    properties:
+      name:
+        $ref: ../components/workspace.yaml#/schemas/WorkspaceName
+      expectedRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+  WorkspaceCreation:
+    type: object
+    additionalProperties: false
+    required:
+      - workspaceId
+      - name
+    properties:
+      workspaceId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      name:
+        $ref: ../components/workspace.yaml#/schemas/WorkspaceName
+  WorkspacePage:
+    type: object
+    additionalProperties: false
+    required:
+      - items
+      - pageInfo
+    properties:
+      items:
+        type: array
+        maxItems: 100
+        items:
+          $ref: ../components/workspace.yaml#/schemas/Workspace
+      pageInfo:
+        $ref: ../components/shared.yaml#/schemas/PageInfo

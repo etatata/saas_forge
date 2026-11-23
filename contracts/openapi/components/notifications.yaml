@@ -1,0 +1,30 @@
+schemas:
+  MerchantNotification:
+    type: object
+    required: [id, kind, projectId, taskId, occurredAt, readAt]
+    properties:
+      id: { type: string, format: uuid }
+      kind:
+        type: string
+        enum: [completed, needs_input, failed, delayed, cancel_requested, closed, wait_reminder]
+      projectId: { type: string, format: uuid }
+      taskId: { type: string, format: uuid }
+      occurredAt: { type: string, format: date-time }
+      readAt: { type: [string, 'null'], format: date-time }
+  MerchantNotificationPage:
+    type: object
+    required: [items, readAt, nextCursor]
+    properties:
+      items:
+        type: array
+        items: { $ref: '#/schemas/MerchantNotification' }
+      readAt:
+        type: string
+        format: date-time
+        description: 服务端读取本页的时刻。
+      nextCursor: { type: [string, 'null'], maxLength: 1024 }
+  MerchantNotificationRead:
+    type: object
+    required: [readAt]
+    properties:
+      readAt: { type: string, format: date-time }

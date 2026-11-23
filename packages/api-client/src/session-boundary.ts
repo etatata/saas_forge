@@ -1,0 +1,41 @@
+import {AuthError,type AuthSession} from "./auth.ts"
+import type { Workspace } from "./workspaces.ts"
+export interface BoundaryAPI {session(signal:AbortSignal):Promise<AuthSession>;workspace(id:string,signal:AbortSignal):Promise<Workspace>}
+export interface BoundaryState {status:"checking"|"allowed"|"blocked";userId:string;scope:string;treeScope:string;validatedPath:string;error:string;destination:string|null}
+export function cacheScope(domain:string,userId:string,workspaceId?:string){return JSON.stringify([domain,userId,workspaceId??null])}
+export class SessionBoundary {
+ private state:BoundaryState={status:"checking",userId:"",scope:"",treeScope:"",validatedPath:"",error:"",destination:null}
+ private listeners=new Set<()=>void>()
+ private api:BoundaryAPI
+ private generation=0
+ private request?:AbortController
+ private user=""
+ private workspaceRole=""
+ private workspaceId=""
+ private accessLost:()=>void
+ private scopeChecked:(scope:string)=>void
+ constructor(api:BoundaryAPI,accessLost:()=>void=()=>{},scopeChecked:(scope:string)=>void=()=>{}){this.api=api;this.accessLost=accessLost;this.scopeChecked=scopeChecked}
+ snapshot=()=>this.state
+ subscribe=(fn:()=>void)=>{this.listeners.add(fn);return()=>{this.listeners.delete(fn)}}
+ private update(patch:Partial<BoundaryState>){this.state={...this.state,...patch};this.listeners.forEach(fn=>fn())}
+ invalidate(discard=false){this.generation++;this.request?.abort();if(discard)this.accessLost();this.update({status:"checking",scope:"",error:"",destination:null,...(discard?{treeScope:"",userId:"",validatedPath:""}:{})})}
+ async check(path:string){
+  this.invalidate();const generation=this.generation;this.request=new AbortController();const signal=this.request.signal
+  try{
+   const session=await this.api.session(signal);if(generation!==this.generation)return
+   if(session.identityDomain!=="merchant")throw new AuthError("UNAUTHENTICATED")
+   if(this.user&&this.user!==session.userId){this.accessLost();this.update({status:"blocked",treeScope:"",userId:"",destination:"/spaces",error:"登录账号已变化，正在清理旧上下文。"});return}
+   const match=/^\/w\/([^/]+)(?:\/|$)/.exec(path);const wid=match?decodeURIComponent(match[1]):undefined
+   let role=""
+   if(wid){const workspace=await this.api.workspace(wid,signal);if(generation!==this.generation)return;role=workspace.role
+    const current=await this.api.session(signal);if(generation!==this.generation)return
+    if(current.userId!==session.userId||current.identityDomain!=="merchant"){this.accessLost();this.update({status:"blocked",treeScope:"",userId:"",destination:"/spaces",error:"登录账号已变化，正在清理旧上下文。"});return}
+    if(this.workspaceId===wid&&this.workspaceRole&&this.workspaceRole!==role){this.accessLost();this.update({status:"blocked",treeScope:"",scope:"",destination:"reload",error:"空间角色已变化，正在重新读取页面。"});return}
+   }
+   this.user=session.userId;this.workspaceId=wid??"";this.workspaceRole=role
+   this.scopeChecked(cacheScope("merchant",session.userId,wid))
+   this.update({status:"allowed",userId:session.userId,scope:cacheScope("merchant",session.userId,wid),treeScope:cacheScope("merchant",session.userId,wid),validatedPath:path,error:"",destination:null})
+  }catch(error){if(generation!==this.generation)return;if(error instanceof AuthError&&["UNAUTHENTICATED","FORBIDDEN","NOT_FOUND","WORKSPACE_RESTRICTED","EMAIL_VERIFICATION_REQUIRED"].includes(error.code))this.accessLost();this.update({status:"blocked",treeScope:"",scope:"",userId:"",destination:error instanceof AuthError&&error.code==="UNAUTHENTICATED"?"/login":null,error:error instanceof AuthError?error.message:"无法核对当前访问权限，请重试。"})}
+ }
+ dispose(){this.generation++;this.request?.abort()}
+}

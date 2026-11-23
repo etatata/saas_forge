@@ -1,0 +1,182 @@
+schemas:
+  BillingLedgerAllocation:
+    type: object
+    additionalProperties: false
+    description: 单笔流水在一个额度分配上的实际金额；同笔流水各项之和等于 amount。
+    required: [allocationId, reservationId, grantLotId, amount]
+    properties:
+      allocationId:
+        type: string
+        format: uuid
+      reservationId:
+        type: string
+        format: uuid
+      grantLotId:
+        type: string
+        format: uuid
+      amount:
+        $ref: ./shared.yaml#/schemas/Credits
+  BillingLedgerEntry:
+    type: object
+    additionalProperties: false
+    description: billing 所有的只追加账务事实。生成预占与退款冻结使用不同桶；同一数据库事务中的空间事件共享事务组。此结构不表示已开放商家流水接口。
+    required: [id, workspaceId, sequence, businessKey, kind, amount, transactionGroupId, billingUnitId, reservationId, grantLotId, availableDelta, reservedDelta, refundReservedDelta, allocations]
+    properties:
+      id:
+        type: string
+        format: uuid
+      workspaceId:
+        type: string
+        format: uuid
+      sequence:
+        type: string
+        pattern: '^[1-9][0-9]*$'
+        description: 追加顺序，用于重建；不能按相同时间戳下的 UUID 排序。
+      businessKey:
+        type: string
+        minLength: 1
+      kind:
+        type: string
+        enum: [grant, adjustment_debit, generation_reserve, generation_release, generation_settle, generation_refund, refund_reserve, refund_release, refund_commit]
+      amount:
+        $ref: ./shared.yaml#/schemas/Credits
+      transactionGroupId:
+        type: string
+        format: uuid
+      billingUnitId:
+        type: [string, 'null']
+        format: uuid
+        description: 所有预占事件必须具有同空间的计费单元；发放事件可为空。
+      reservationId:
+        type: [string, 'null']
+        format: uuid
+      grantLotId:
+        type: [string, 'null']
+        format: uuid
+        description: 发放及历史退回形成的新批次；人工扣减关联指定原非购买批次，精确消耗退回不新增批次，通过 allocations 关联原预占与额度来源。
+      availableDelta:
+        type: string
+        pattern: '^-?[0-9]+$'
+      reservedDelta:
+        type: string
+        pattern: '^-?[0-9]+$'
+      refundReservedDelta:
+        type: string
+        pattern: '^-?[0-9]+$'
+      allocations:
+        type: array
+        items:
+          $ref: '#/schemas/BillingLedgerAllocation'
+  BillingQuoteQuantity:
+    type: string
+    pattern: '^(?!0(?:\.0+)?$)(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,18})?$'
+    description: 正数十进制计量，整数和小数各至多 18 位；不接受浮点特殊值、分数或科学计数。
+  BillingQuoteLine:
+    type: object
+    additionalProperties: false
+    description: 按报价行累计计量向上取整的不可变价格明细；实际产物逐次完成只结算累计应收与已结算之差，零差额保留完成事实而不写零金额流水。供应商和模型不参与商家报价。该结构不表示制作接口已开放。
+    required: [key, capabilityCode, capabilityVersionId, capabilitySpec, tierId, tierVersionId, tierSpec, priceVersionId, unit, creditsPerUnit, quantity, maxQuantity, scope, estimateCredits, maxCredits]
+    properties:
+      key:
+        type: string
+        pattern: '^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,127}$'
+        description: 同一总报价内唯一的计费单元键。
+      capabilityCode:
+        type: string
+      capabilityVersionId:
+        type: string
+        format: uuid
+      capabilitySpec:
+        type: object
+        additionalProperties: true
+      tierId:
+        type: string
+        format: uuid
+      tierVersionId:
+        type: string
+        format: uuid
+      tierSpec:
+        type: object
+        additionalProperties: true
+      priceVersionId:
+        type: string
+        format: uuid
+      unit:
+        type: string
+      creditsPerUnit:
+        allOf:
+          - $ref: ./shared.yaml#/schemas/Credits
+          - type: string
+            pattern: '^[1-9][0-9]*$'
+      quantity:
+        $ref: '#/schemas/BillingQuoteQuantity'
+      maxQuantity:
+        $ref: '#/schemas/BillingQuoteQuantity'
+        description: 不小于预计计量 quantity 的已确认计量上限。
+      scope:
+        type: object
+        additionalProperties: true
+      estimateCredits:
+        $ref: ./shared.yaml#/schemas/Credits
+      maxCredits:
+        $ref: ./shared.yaml#/schemas/Credits
+  BillingQuoteLineSelection:
+    type: object
+    additionalProperties: false
+    description: 商家可选择的档位及计量；价格、规格版本和金额由服务端取得，不能由调用方提供。
+    required: [key, tierId, quantity]
+    properties:
+      key:
+        $ref: '#/schemas/BillingQuoteLine/properties/key'
+      tierId:
+        $ref: '#/schemas/BillingQuoteLine/properties/tierId'
+      quantity:
+        $ref: '#/schemas/BillingQuoteQuantity'
+      maxQuantity:
+        $ref: '#/schemas/BillingQuoteQuantity'
+        description: 缺省时与 quantity 相同，提供时不得更小。
+      scope:
+        $ref: '#/schemas/BillingQuoteLine/properties/scope'
+  MerchantCreditUsage:
+    type: object
+    required: [workspaceId, timeZone, fromDate, beforeDate, readAt, wallet, summary, items]
+    properties:
+      workspaceId: { type: string, format: uuid }
+      timeZone: { type: string }
+      fromDate: { type: string, format: date }
+      beforeDate: { type: string, format: date }
+      readAt: { type: string, format: date-time }
+      wallet:
+        type: object
+        required: [available, reserved, refundReserved]
+        properties:
+          available: { type: string, pattern: '^[0-9]+$' }
+          reserved: { type: string, pattern: '^[0-9]+$' }
+          refundReserved: { type: string, pattern: '^[0-9]+$' }
+      summary:
+        type: object
+        required: [settled, returned, net, taskCount]
+        properties:
+          settled: { type: string, pattern: '^[0-9]+$' }
+          returned: { type: string, pattern: '^[0-9]+$' }
+          net: { type: string, pattern: '^-?[0-9]+$' }
+          taskCount: { type: integer, minimum: 0 }
+      items:
+        type: array
+        items:
+          type: object
+          required: [id, kind, amount, postedAt]
+          properties:
+            id: { type: string, format: uuid }
+            kind:
+              type: string
+              enum: [grant, adjustment_debit, generation_reserve, generation_release, generation_settle, generation_refund, refund_reserve, refund_release, refund_commit]
+            amount: { type: string, pattern: '^[0-9]+$' }
+            postedAt: { type: string, format: date-time }
+            originalEntryId: { type: string, format: uuid }
+            originalAmount:
+              type: string
+              pattern: '^[0-9]+$'
+              description: 消耗退回对应的原流水扣除金额。
+            originalPostedAt: { type: string, format: date-time }
+      nextCursor: { type: string, format: uuid }

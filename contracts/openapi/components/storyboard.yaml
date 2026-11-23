@@ -1,0 +1,349 @@
+schemas:
+  StoryboardCharacterReference:
+    type: object
+    additionalProperties: false
+    required: [id, versionId]
+    properties:
+      id: { type: string, format: uuid }
+      versionId: { type: string, format: uuid }
+  StoryboardDocumentShot:
+    type: object
+    additionalProperties: false
+    required: [id, title, startMs, endMs, dialogue, characterIds, keyframeVersionId, voiceCharacterId]
+    properties:
+      id: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
+      title: { type: string, minLength: 1, maxLength: 200 }
+      startMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      endMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      dialogue: { type: string, maxLength: 4000 }
+      characterIds: { type: array, maxItems: 32, uniqueItems: true, items: { type: string, format: uuid } }
+      keyframeVersionId: { type: [string, 'null'], format: uuid }
+      voiceCharacterId: { type: [string, 'null'], format: uuid }
+  StoryboardDocumentAudio:
+    type: object
+    additionalProperties: false
+    required: [id, fileVersionId, startMs, endMs, offsetMs]
+    properties:
+      id: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
+      fileVersionId: { type: string, format: uuid }
+      startMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      endMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      offsetMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      role: { type: string, enum: [narration, background_music, sound_effect] }
+      gainMilli: { type: integer, minimum: 0, maximum: 4000, description: 千分之一线性增益，0 表示静音；仅 schema 2。 }
+      fileSha256: { type: string, pattern: '^[a-f0-9]{64}$', description: 精确音频版本的已验证字节摘要；仅 schema 2。 }
+  StoryboardCaptionCue:
+    type: object
+    additionalProperties: false
+    required: [id, audioTrackId, startMs, endMs, text]
+    properties:
+      id: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
+      audioTrackId: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$', description: 对应 narration 音轨；字幕须落在该音轨的输出放置区间内。 }
+      startMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      endMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      text: { type: string, minLength: 1, maxLength: 1000 }
+  StoryboardProfileReference:
+    type: object
+    additionalProperties: false
+    required: [skillVersionId, profileKey, digest]
+    properties:
+      skillVersionId: { type: string, format: uuid }
+      profileKey: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$' }
+      digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+  NativeVideoShot:
+    type: object
+    additionalProperties: false
+    required: [shotId, editStartMs, editEndMs, nativeSeconds, sourceStartMs, sourceEndMs]
+    properties:
+      shotId: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
+      editStartMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      editEndMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      nativeSeconds: { type: integer, minimum: 1, maximum: 600 }
+      sourceStartMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      sourceEndMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+  NativeVideoPlan:
+    type: object
+    additionalProperties: false
+    required: [ruleVersion, sourceDigest, constraintDigest, allowedSeconds, totalNativeSeconds, shots, digest]
+    properties:
+      ruleVersion: { type: string, const: voice-timeline-v1 }
+      sourceDigest: { type: string, pattern: '^[a-f0-9]{64}$' }
+      constraintDigest: { type: string, pattern: '^[a-f0-9]{64}$' }
+      allowedSeconds: { type: array, minItems: 1, maxItems: 128, uniqueItems: true, items: { type: integer, minimum: 1, maximum: 600 } }
+      totalNativeSeconds: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      shots: { type: array, minItems: 1, maxItems: 200, items: { $ref: '#/schemas/NativeVideoShot' } }
+      digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+  NativeVideoPlanInput:
+    type: object
+    additionalProperties: false
+    required: [videoTaskId, expectedRevision, expectedProjectRevision]
+    properties:
+      videoTaskId: { type: string, format: uuid }
+      expectedRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      expectedProjectRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+  NativeVideoPlanCandidate:
+    type: object
+    additionalProperties: false
+    required: [videoTaskId, documentRevision, projectRevision, documentDigest, plan, additionalCredits]
+    properties:
+      videoTaskId: { type: string, format: uuid }
+      documentRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      projectRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      documentDigest: { type: string, pattern: '^[a-f0-9]{64}$' }
+      plan: { $ref: '#/schemas/NativeVideoPlan' }
+      additionalCredits: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+  StoryboardDocumentContent:
+    type: object
+    additionalProperties: false
+    required: [schemaVersion, licenseRegion, script, durationMs, aspectRatio, resolution, shots, characters, audioTracks]
+    properties:
+      schemaVersion: { type: integer, enum: [1, 2] }
+      licenseRegion: { type: string, pattern: '^[A-Z]{2}$', description: 本次推广许可地域，不从界面语言推导。 }
+      script: { type: string, minLength: 1, maxLength: 16000 }
+      durationMs: { type: string, pattern: '^[1-9][0-9]{0,5}$', description: 整数毫秒；总时长不得超过 600000，镜头连续覆盖全长。 }
+      aspectRatio: { type: string, enum: ['9:16', '16:9', '1:1'] }
+      resolution: { type: string, enum: ['720p', '1080p'] }
+      shots: { type: array, minItems: 1, maxItems: 200, items: { $ref: '#/schemas/StoryboardDocumentShot' } }
+      characters: { type: array, maxItems: 32, items: { $ref: '#/schemas/StoryboardCharacterReference' } }
+      audioTracks: { type: array, maxItems: 32, items: { $ref: '#/schemas/StoryboardDocumentAudio' } }
+      captionCues: { type: array, maxItems: 1000, items: { $ref: '#/schemas/StoryboardCaptionCue' }, description: 单一字幕层，按起始时间排序且互不重叠；可跨镜头，不能超出原总时长。 }
+      productionProfile: { $ref: '#/schemas/StoryboardProfileReference' }
+      nativeVideoPlan: { $ref: '#/schemas/NativeVideoPlan' }
+      captionAlignments: { type: array, maxItems: 32, items: { $ref: '#/schemas/StoryboardCaptionAlignment' } }
+    allOf:
+      - if:
+          properties:
+            schemaVersion: { const: 1 }
+        then:
+          properties:
+            captionCues: false
+            productionProfile: false
+            captionAlignments: false
+            nativeVideoPlan: false
+            audioTracks:
+              items:
+                properties:
+                  role: false
+                  gainMilli: false
+                  fileSha256: false
+      - if:
+          properties:
+            schemaVersion: { const: 2 }
+        then:
+          required: [captionCues, productionProfile]
+          properties:
+            audioTracks:
+              items:
+                required: [role, gainMilli, fileSha256]
+  NarrationSentence:
+    type: object
+    additionalProperties: false
+    required: [startMs, endMs, text]
+    properties:
+      startMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      endMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      text: { type: string, minLength: 1, maxLength: 1000 }
+  NarrationAlignmentInput:
+    type: object
+    additionalProperties: false
+    required: [expectedRevision, expectedProjectRevision, trackId, transcript, method, sentences]
+    properties:
+      expectedRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      expectedProjectRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      trackId: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
+      transcript: { type: string, minLength: 1, maxLength: 16000, description: 人工核对的原旁白文字；须与该范围内的原对白及句段拼接逐字一致。 }
+      method: { type: string, enum: [imported_timestamps, manual_correction], description: 时间戳由人工提供或校正，不代表自动语音识别。 }
+      sentences: { type: array, minItems: 1, maxItems: 1000, items: { $ref: '#/schemas/NarrationSentence' }, description: 精确音频源毫秒时间戳；保留实测停顿和首尾静音，不按字数分配。 }
+  NarrationAlignmentCandidate:
+    type: object
+    additionalProperties: false
+    required: [documentId, workspaceId, projectId, input, sourceDigest, fileVersionId, fileSha256, offsetMs, startMs, endMs, captionCues, digest]
+    properties:
+      documentId: { type: string, format: uuid }
+      workspaceId: { type: string, format: uuid }
+      projectId: { type: string, format: uuid }
+      input: { $ref: '#/schemas/NarrationAlignmentInput' }
+      sourceDigest: { type: string, pattern: '^[a-f0-9]{64}$' }
+      fileVersionId: { type: string, format: uuid }
+      fileSha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+      offsetMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      startMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      endMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      captionCues: { type: array, minItems: 1, maxItems: 1000, items: { $ref: '#/schemas/StoryboardCaptionCue' } }
+      digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+  StoryboardCaptionAlignment:
+    type: object
+    additionalProperties: false
+    required: [trackId, sourceRevision, sourceDigest, fileVersionId, fileSha256, offsetMs, startMs, endMs, method, transcriptDigest, cueDigest, candidateDigest]
+    properties:
+      trackId: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
+      sourceRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      sourceDigest: { type: string, pattern: '^[a-f0-9]{64}$' }
+      fileVersionId: { type: string, format: uuid }
+      fileSha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+      offsetMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      startMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      endMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      method: { type: string, enum: [imported_timestamps, manual_correction] }
+      transcriptDigest: { type: string, pattern: '^[a-f0-9]{64}$' }
+      cueDigest: { type: string, pattern: '^[a-f0-9]{64}$' }
+      candidateDigest: { type: string, pattern: '^[a-f0-9]{64}$' }
+  StoryboardDocument:
+    type: object
+    additionalProperties: false
+    required: [id, workspaceId, projectId, revision, projectRevision, confirmed, digest, content, updatedAt]
+    properties:
+      id: { type: string, format: uuid }
+      workspaceId: { type: string, format: uuid }
+      projectId: { type: string, format: uuid }
+      revision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      projectRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      confirmed: { type: boolean }
+      digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+      content: { $ref: '#/schemas/StoryboardDocumentContent' }
+      updatedAt: { type: string, format: date-time }
+  StoryboardDocumentConfirmation:
+    type: object
+    additionalProperties: false
+    required: [expectedRevision, expectedProjectRevision]
+    properties:
+      expectedRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      expectedProjectRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+  StoryboardDocumentWrite:
+    type: object
+    additionalProperties: false
+    required: [expectedRevision, expectedProjectRevision, content]
+    properties:
+      expectedRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      expectedProjectRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      content: { $ref: '#/schemas/StoryboardDocumentContent' }
+  MarketingBudgetLine:
+    type: object
+    additionalProperties: false
+    required: [key, capabilityCode, capabilityVersionId, capabilitySpec, tierId, tierVersionId, tierSpec, priceVersionId, unit, creditsPerUnit, quantity, maxQuantity, scope, estimateCredits, maxCredits]
+    properties:
+      key: { type: string }
+      capabilityCode: { type: string }
+      capabilityVersionId: { type: string }
+      tierId: { type: string }
+      tierVersionId: { type: string }
+      priceVersionId: { type: string }
+      unit: { type: string }
+      creditsPerUnit: { type: string }
+      quantity: { type: string }
+      maxQuantity: { type: string }
+      estimateCredits: { type: string }
+      maxCredits: { type: string }
+      coveredCredits: { type: string }
+      capabilitySpec: { type: object, additionalProperties: true }
+      tierSpec: { type: object, additionalProperties: true }
+      scope: { type: object, additionalProperties: true }
+  MarketingBudget:
+    type: object
+    additionalProperties: false
+    required: [id, workspaceId, projectId, videoTaskId, baseUnitId, revision, maxCredits, lines, parameterSnapshot, createdAt]
+    properties:
+      id: { type: string, format: uuid }
+      workspaceId: { type: string, format: uuid }
+      projectId: { type: string, format: uuid }
+      videoTaskId: { type: string, format: uuid }
+      baseUnitId: { type: string, format: uuid }
+      sourceRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      sourceDigest: { type: string, pattern: '^[a-f0-9]{64}$' }
+      sourceScope:
+        type: object
+        additionalProperties: true
+        description: 原总报价的不可变范围，包含该请求核对过的配置摘要。
+      revision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      maxCredits: { type: string, pattern: '^[1-9][0-9]*$' }
+      lines: { type: array, items: { $ref: '#/schemas/MarketingBudgetLine' } }
+      parameterSnapshot:
+        type: object
+        additionalProperties:
+          type: object
+          required: [version, value]
+          properties:
+            version: { type: string }
+            value: {}
+      createdAt: { type: string, format: date-time }
+  StoryboardProductionInput:
+    type: object
+    additionalProperties: false
+    required: [videoTaskId, expectedRevision, expectedProjectRevision]
+    properties:
+      videoTaskId: { type: string, format: uuid }
+      expectedRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      expectedProjectRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      quoteId: { type: string, minLength: 1, maxLength: 128 }
+  StoryboardBudgetQuote:
+    type: object
+    additionalProperties: false
+    required: [quoteId, additionalCredits, budget, expiresAt]
+    properties:
+      quoteId: { type: string }
+      additionalCredits: { type: string, pattern: '^[0-9]+$' }
+      budget: { $ref: '#/schemas/MarketingBudget' }
+      expiresAt: { type: string, description: 无增量时为空；否则为 UTC RFC3339。 }
+  StoryboardProductionReceipt:
+    type: object
+    additionalProperties: false
+    required: [id, workspaceId, projectId, videoTaskId, runId, jobId, budgetId, revision, digest, createdAt]
+    properties:
+      id: { type: string, format: uuid }
+      workspaceId: { type: string, format: uuid }
+      projectId: { type: string, format: uuid }
+      videoTaskId: { type: string, format: uuid }
+      runId: { type: string, format: uuid }
+      jobId: { type: string, format: uuid }
+      budgetId: { type: string, format: uuid }
+      revision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+      createdAt: { type: string, format: date-time }
+  StoryboardProductionStatus:
+    type: object
+    additionalProperties: false
+    required: [releaseId, videoTaskId, revision, cycle, durationMs, status, composition, shots, audioTracks]
+    properties:
+      releaseId: { type: string, format: uuid }
+      videoTaskId: { type: string, format: uuid }
+      revision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      cycle: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      durationMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      status: { type: string, enum: [queued, running, succeeded, failed, canceled, awaiting_evidence] }
+      composition: { type: string, enum: [queued, ready, blocked, running, succeeded, failed, canceled, dependency_failed, awaiting_evidence] }
+      workVersionId: { type: string, format: uuid }
+      captionCount:
+        type: integer
+        minimum: 0
+        description: 冻结修订的独立字幕段数。
+      shots:
+        type: array
+        items: { $ref: '#/schemas/StoryboardShotStatus' }
+      audioTracks:
+        type: array
+        items: { $ref: '#/schemas/StoryboardTrackStatus' }
+  StoryboardShotStatus:
+    type: object
+    additionalProperties: false
+    required: [id, title, startMs, endMs, state]
+    properties:
+      id: { type: string }
+      title: { type: string }
+      startMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      endMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      state: { type: string, enum: [queued, ready, blocked, running, succeeded, failed, canceled, dependency_failed] }
+      nativeSeconds: { type: integer, minimum: 1 }
+      fileVersionId: { type: string, format: uuid }
+  StoryboardTrackStatus:
+    type: object
+    additionalProperties: false
+    required: [id, fileVersionId, startMs, endMs, offsetMs, state]
+    properties:
+      id: { type: string }
+      fileVersionId: { type: string, format: uuid }
+      role: { type: string, enum: [narration, background_music, sound_effect] }
+      startMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      endMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      offsetMs: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      gainMilli: { type: integer, minimum: 0, maximum: 4000 }
+      state: { type: string, enum: [source_ready, included] }

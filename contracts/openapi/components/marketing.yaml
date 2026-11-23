@@ -1,0 +1,234 @@
+schemas:
+  MarketingTaskStatus:
+    type: object
+    required: [videoTaskId, status, revision, updatedAt, waitKind, deadlineAt, nextCheckAt, workVersionId, allowedActions]
+    properties:
+      videoTaskId: { type: string, format: uuid }
+      status:
+        type: string
+        enum: [awaiting_confirmation, awaiting_input, queued, running, succeeded, failed, canceled, user_not_continued]
+      revision:
+        type: string
+        pattern: '^(0|[1-9][0-9]*)$'
+      updatedAt: { type: string, format: date-time }
+      waitKind:
+        type: [string, 'null']
+        enum: [quote, input, storyboard, sample, recovery, null]
+      deadlineAt: { type: [string, 'null'], format: date-time }
+      nextCheckAt: { type: [string, 'null'], format: date-time }
+      workVersionId: { type: [string, 'null'], format: uuid }
+      allowedActions:
+        type: array
+        description: 当前任务的可用导航和操作。补件及到期余量报价沿用原入口，提交时重验权限、修订与期限。
+        items: { type: string, enum: [open_storyboard, review_work, submit_input, request_recovery_quote] }
+  MarketingStagePreview:
+    type: object
+    additionalProperties: false
+    required: [videoTaskId, status, productionConfirmable, keyframes]
+    properties:
+      videoTaskId: { type: string, format: uuid }
+      status:
+        type: string
+        enum: [pending, awaiting_input, queued, running, ready, failed, canceled]
+        description: ready 表示该预览范围的工作流与全部产出已完成，阶段确认由独立的当前授权决定。
+      productionConfirmable:
+        type: boolean
+        description: 当前预览范围已就绪且未因该阶段终结阻塞制作。核价和制作仍须重验许可、分镜、预算和权限。
+      keyframeRequoteAvailable:
+        type: boolean
+        description: 已回到上一版预览，原图片预占已释放，可显式为新的单张重生成申请报价。提交时重验权限和当前状态。
+      productionRequoteNeeded:
+        type: boolean
+        description: 当前已完成的付费预览沿用原任务。采纳产出并确认分镜后，从原任务状态核对剩余制作报价。
+      regenerated:
+        type: object
+        additionalProperties: false
+        required: [content]
+        properties:
+          content:
+            $ref: ./storyboard.yaml#/schemas/StoryboardDocumentContent
+          targetShotId:
+            type: string
+            description: 单张重生成的镜头标识。联合重生成时缺省。
+      script:
+        type: object
+        additionalProperties: false
+        required: [outputId, resultId, digest, text]
+        properties:
+          outputId: { type: string, format: uuid }
+          resultId: { type: string, format: uuid }
+          digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+          text: { type: string, maxLength: 16000 }
+      keyframes:
+        type: array
+        maxItems: 200
+        items:
+          type: object
+          additionalProperties: false
+          required: [outputId, resultId, digest, shotId, title, fileId, fileVersionId]
+          properties:
+            outputId: { type: string, format: uuid }
+            resultId: { type: string, format: uuid }
+            digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+            shotId: { type: string }
+            title: { type: string }
+            fileId: { type: string, format: uuid }
+            fileVersionId: { type: string, format: uuid }
+  MarketingRegenerationInput:
+    type: object
+    additionalProperties: false
+    required: [kind, outputId]
+    properties:
+      kind: { type: string, enum: [script_and_storyboard, keyframe] }
+      outputId: { type: string, format: uuid }
+  MarketingRegenerationReceipt:
+    type: object
+    additionalProperties: false
+    required: [videoTaskId, scopeId]
+    properties:
+      videoTaskId: { type: string, format: uuid }
+      scopeId: { type: string, format: uuid }
+  MarketingRegenerationQuote:
+    type: object
+    additionalProperties: false
+    required: [quoteId, maxCredits, expiresAt, status]
+    properties:
+      quoteId: { type: string, pattern: '^preview-increment-[a-f0-9]{64}$' }
+      maxCredits: { $ref: ./shared.yaml#/schemas/Credits }
+      expiresAt: { type: string, format: date-time }
+      status: { type: string, enum: [open, confirmed, expired] }
+  MarketingRequestInput:
+    type: object
+    additionalProperties: false
+    required: [draftId, revision]
+    properties:
+      licenseRegion:
+        type: string
+        pattern: '^[A-Z]{2}$'
+        description: 新发送须显式选择的推广许可地域；仅缺地域的历史原键回执恢复可省略，同键不能改地域。
+      draftId:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{1,128}$'
+      revision:
+        type: string
+        pattern: '^[1-9][0-9]*$'
+        maxLength: 19
+  MarketingRequestReceipt:
+    type: object
+    additionalProperties: false
+    required: [workspaceId, requestId, videoTaskId, projectRef, projectRevision, kind, status, createdAt]
+    properties:
+      workspaceId: { type: string, format: uuid }
+      requestId: { type: string, format: uuid }
+      videoTaskId: { type: string, format: uuid }
+      projectRef: { type: string, format: uuid }
+      projectRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      kind: { type: string, const: single }
+      status:
+        type: string
+        enum: [awaiting_input, awaiting_confirmation, queued, running, succeeded, failed, canceled, user_not_continued]
+      licenseRegion: { type: string, pattern: '^[A-Z]{2}$', description: 原请求冻结的推广许可地域；旧请求可能缺失。 }
+      createdAt: { type: string, format: date-time }
+  MarketingQuoteSummary:
+    type: object
+    additionalProperties: false
+    required: [videoTaskId, projectRevision, skillVersionId, plan, includedProcessing, regenerationVersion, includedRegenerations, digest]
+    properties:
+      productionProfile:
+        allOf:
+          - $ref: ./creation.yaml#/schemas/ProductionProfileSource
+        readOnly: true
+      licenseRegion: { type: string, pattern: '^[A-Z]{2}$', description: 原请求冻结的推广许可地域；含引用却缺少地域的旧请求拒绝新报价或制作。 }
+      videoTaskId: { type: string, format: uuid }
+      projectRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      skillVersionId: { type: string, format: uuid }
+      plan: { $ref: ./catalog.yaml#/schemas/MarketingPlan }
+      includedProcessing:
+        type: array
+        items: { type: string, enum: [local_composition, uploaded_audio_processing] }
+      sampleComposition:
+        type: object
+        additionalProperties: false
+        description: 长片样片流程在总报价内冻结的本机合成范围，按每个已确认分镜的制作范围计成果。首次确认时尚未生成的镜头及旁白随后由分镜放行固定精确版本。
+        required: [maxDurationMs, includedCompositions, coverage, reuse]
+        properties:
+          maxDurationMs: { type: integer, const: 20000 }
+          includedCompositions: { type: integer, const: 1 }
+          coverage: { type: string, const: complete_shot_prefix }
+          reuse: { type: string, const: exact_clips_and_narration }
+      regenerationVersion: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      includedRegenerations:
+        type: object
+        additionalProperties: { type: integer, minimum: 0 }
+      digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+  MarketingTotalQuoteInput:
+    type: object
+    additionalProperties: false
+    required: [summaryDigest]
+    properties:
+      summaryDigest: { type: string, pattern: '^[a-f0-9]{64}$' }
+  MarketingTotalQuote:
+    type: object
+    additionalProperties: false
+    required: [quoteId, summary, lines, estimateCredits, maxCredits, expiresAt, status]
+    properties:
+      quoteId: { type: string, pattern: '^marketing-[a-f0-9]{64}$' }
+      summary: { $ref: '#/schemas/MarketingQuoteSummary' }
+      lines: { type: array, minItems: 3, maxItems: 4, items: { $ref: ./billing.yaml#/schemas/BillingQuoteLine } }
+      estimateCredits: { $ref: ./shared.yaml#/schemas/Credits }
+      maxCredits: { $ref: ./shared.yaml#/schemas/Credits }
+      expiresAt: { type: string, format: date-time }
+      status: { type: string, enum: [open, confirmed, expired] }
+  MarketingQuoteConfirmationReceipt:
+    type: object
+    additionalProperties: false
+    required: [videoTaskId, quoteId, status]
+    properties:
+      videoTaskId: { type: string, format: uuid }
+      quoteId: { type: string }
+      status: { type: string, const: accepted }
+  MarketingWaitRecoveryPage:
+    type: object
+    additionalProperties: false
+    required: [items, nextCursor]
+    properties:
+      items:
+        type: array
+        maxItems: 20
+        items:
+          type: object
+          additionalProperties: false
+          required: [videoTaskId, expiredAt]
+          properties:
+            videoTaskId: { type: string, format: uuid }
+            expiredAt: { type: string, format: date-time }
+      nextCursor: { type: [string, 'null'], format: uuid }
+  MarketingWaitRecoveryOffer:
+    type: object
+    additionalProperties: false
+    required: [videoTaskId, expiryEventId, projectRevision, capability, quantity, unit]
+    properties:
+      videoTaskId: { type: string, format: uuid }
+      expiryEventId: { type: string, format: uuid }
+      projectRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      capability: { type: string, enum: [image.generate, video.image_to_video] }
+      quantity: { type: string, pattern: '^[1-9][0-9]*$' }
+      unit: { type: string, enum: [image, second, shot, request, call, unit] }
+      storyboardRevision: { type: string, pattern: '^[1-9][0-9]{0,18}$', description: 分镜确认等待超期时，本次正片余量绑定的已确认分镜修订。 }
+  MarketingWaitRecoveryQuoteInput:
+    type: object
+    additionalProperties: false
+    required: [expiryEventId, projectRevision]
+    properties:
+      expiryEventId: { type: string, format: uuid }
+      projectRevision: { $ref: ./shared.yaml#/schemas/ResourceRevision }
+      storyboardRevision: { type: string, pattern: '^[1-9][0-9]{0,18}$', description: 查询返回分镜修订时必须原样提交。 }
+  MarketingWaitRecoveryQuote:
+    type: object
+    additionalProperties: false
+    required: [quoteId, maxCredits, expiresAt, status]
+    properties:
+      quoteId: { type: string, pattern: '^wait-recovery-[a-f0-9]{64}$' }
+      maxCredits: { $ref: ./shared.yaml#/schemas/Credits }
+      expiresAt: { type: string, format: date-time }
+      status: { type: string, enum: [open, confirmed, expired] }

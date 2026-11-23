@@ -1,0 +1,137 @@
+schemas:
+  AdminPaymentOrder:
+    type: object
+    additionalProperties: false
+    required: [id, workspaceId, accountId, packageCode, price, status, createdAt]
+    properties:
+      id: { $ref: ./shared.yaml#/schemas/ResourceId }
+      workspaceId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      accountId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      packageCode: { type: string }
+      price:
+        type: object
+        additionalProperties: false
+        required: [version, currency, amountMinor, credits, validUntil]
+        properties:
+          version: { type: integer, format: int64, minimum: 1 }
+          currency: { type: string, enum: [CNY, USD] }
+          amountMinor: { type: integer, format: int64, minimum: 1 }
+          credits: { type: integer, format: int64, minimum: 1 }
+          validUntil: { type: string, format: date-time }
+      status: { type: string, enum: [pending, paid, closed, canceled] }
+      createdAt: { type: string, format: date-time }
+      paidAt: { type: [string, 'null'], format: date-time }
+  AdminPaymentReceipt:
+    type: object
+    additionalProperties: false
+    required: [orderId, providerTrade, credits, recordedAt]
+    properties:
+      orderId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      providerTrade: { type: string }
+      credits: { type: integer, format: int64, minimum: 1 }
+      recordedAt: { type: string, format: date-time }
+  AdminRefund:
+    type: object
+    additionalProperties: false
+    required: [id, orderId, amountMinor, status, requestedAt]
+    properties:
+      id: { $ref: ./shared.yaml#/schemas/ResourceId }
+      orderId: { $ref: ./shared.yaml#/schemas/ResourceId }
+      amountMinor: { type: integer, format: int64, minimum: 1 }
+      status: { type: string, enum: [pending, approved, processing, partial, refunded, rejected, failed] }
+      providerRefundId: { type: string }
+      requestedAt: { type: string, format: date-time }
+      approvedAt: { type: [string, 'null'], format: date-time }
+      completedAt: { type: [string, 'null'], format: date-time }
+  AdminRefundApprovalInput:
+    type: object
+    additionalProperties: false
+    required: [approved]
+    properties:
+      approved: { type: boolean }
+  AdminRefundResultInput:
+    type: object
+    additionalProperties: false
+    required: [providerRefundId, refundedMinor, success]
+    properties:
+      providerRefundId: { type: string, minLength: 1 }
+      refundedMinor: { type: integer, format: int64, minimum: 1 }
+      success: { type: boolean }
+  CatalogPackagePriceDraft:
+    type: object
+    additionalProperties: false
+    required:
+      - code
+      - currency
+      - amountMinor
+      - credits
+      - exchangeRateCny
+      - channelFeeRatio
+      - evidenceRef
+    description: 仅建立即时发布的财务折算价，订单/生效区间与支付门禁由11.1接入同一版本表；本接口不开放真实支付。默认M1只允许CNY发布，USD可保存草稿，须另按D04/D08批准并启用相应配置后发布。
+    properties:
+      code:
+        type: string
+        pattern: ^[a-z][a-z0-9_]{1,63}$
+      currency:
+        type: string
+        enum:
+          - CNY
+          - USD
+      amountMinor:
+        type: string
+        pattern: ^[1-9][0-9]*$
+        description: 人民币分或美元美分。
+      credits:
+        $ref: ../components/shared.yaml#/schemas/Credits
+      exchangeRateCny:
+        type: string
+        description: 财务确认的每原币人民币汇率；CNY 必须为1，最多18位小数。
+      channelFeeRatio:
+        type: string
+        description: 小于1的非负费率，最多18位小数。
+      evidenceRef:
+        type: string
+        minLength: 1
+        maxLength: 255
+  CatalogPackagePrice:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - version
+      - baseVersion
+      - state
+      - draft
+      - createdAt
+      - publishedAt
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      version:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      baseVersion:
+        type: string
+        pattern: ^(0|[1-9][0-9]*)$
+      state:
+        $ref: ../components/catalog.yaml#/schemas/CatalogVersionState
+      draft:
+        $ref: ../components/payment.yaml#/schemas/CatalogPackagePriceDraft
+      createdAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      publishedAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+  CatalogPackageDraftInput:
+    type: object
+    additionalProperties: false
+    required:
+      - draft
+    properties:
+      expectedVersion:
+        type: string
+        description: 首次发布前为空，否则为当前已发布版本。
+      draft:
+        $ref: ../components/payment.yaml#/schemas/CatalogPackagePriceDraft

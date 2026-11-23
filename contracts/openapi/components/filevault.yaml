@@ -1,0 +1,159 @@
+schemas:
+  DevelopmentUploadInput:
+    type: object
+    additionalProperties: false
+    required:
+      - name
+      - contentType
+      - byteSize
+      - sha256
+      - rightsBasis
+    properties:
+      name:
+        type: string
+        minLength: 1
+        maxLength: 255
+        description: 显示名称，去首尾空白，拒绝控制字符及路径分隔符，永不作为存储键。
+      contentType:
+        type: string
+        enum:
+          - image/png
+          - image/jpeg
+          - audio/wav
+          - video/mp4
+      byteSize:
+        type: integer
+        minimum: 1
+        maximum: 33554432
+      sha256:
+        type: string
+        pattern: ^[0-9a-f]{64}$
+      rightsBasis:
+        type: string
+        enum:
+          - self_owned
+          - synthetic
+        description: 本机测试素材声明，不能作为正式许可审批或公开用途授权。
+  DevelopmentUpload:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - workspaceId
+      - fileId
+      - versionId
+      - name
+      - organizationRevision
+      - folderId
+      - state
+      - expiresAt
+      - sha256
+      - byteSize
+      - media
+      - failureCode
+      - usableForGeneration
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      workspaceId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      fileId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      versionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      name:
+        type: string
+        minLength: 1
+        maxLength: 255
+      organizationRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      folderId:
+        type:
+          - string
+          - 'null'
+        format: uuid
+      state:
+        type: string
+        enum:
+          - awaiting_upload
+          - uploaded
+          - validating
+          - ready
+          - rejected
+      expiresAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      sha256:
+        type:
+          - string
+          - 'null'
+        pattern: ^[0-9a-f]{64}$
+      byteSize:
+        type:
+          - integer
+          - 'null'
+        minimum: 1
+        maximum: 33554432
+      media:
+        oneOf:
+          - $ref: ../components/filevault.yaml#/schemas/DevelopmentMedia
+          - type: 'null'
+      failureCode:
+        type:
+          - string
+          - 'null'
+        enum:
+          - MEDIA_INVALID
+          - DIGEST_MISMATCH
+          - VALIDATION_UNAVAILABLE
+          - null
+      usableForGeneration:
+        type: boolean
+        const: false
+        description: 技术验证不开放生成、外发或通用文件下载。
+      tags:
+        type: array
+        items:
+          $ref: ../components/assets.yaml#/schemas/AssetTag
+      purposes:
+        type: array
+        items:
+          type: string
+          enum:
+            - marketing
+  DevelopmentMedia:
+    type: object
+    additionalProperties: false
+    required:
+      - kind
+      - contentType
+      - streams
+    properties:
+      kind:
+        type: string
+        enum:
+          - image
+          - audio
+          - video
+      contentType:
+        type: string
+        enum:
+          - image/png
+          - image/jpeg
+          - audio/wav
+          - video/mp4
+      width:
+        type: integer
+        minimum: 1
+        maximum: 4096
+      height:
+        type: integer
+        minimum: 1
+        maximum: 4096
+      durationSeconds:
+        type: number
+        exclusiveMinimum: 0
+        maximum: 60
+      streams:
+        type: integer
+        minimum: 1
+        maximum: 2

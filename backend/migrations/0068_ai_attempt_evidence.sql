@@ -1,0 +1,30 @@
+CREATE TABLE ai_attempt_evidence (
+ id uuid PRIMARY KEY,
+ workspace_id uuid NOT NULL,
+ attempt_id uuid NOT NULL,
+ event_id uuid NOT NULL,
+ sequence bigint NOT NULL CHECK(sequence>0),
+ direction text NOT NULL CHECK(direction IN ('request','response','poll','callback','retrieval','result')),
+ observed_at timestamptz NOT NULL,
+ schema_version text NOT NULL CHECK(schema_version='ai-safe-metadata-v1'),
+ policy_version text NOT NULL CHECK(policy_version='telemetry-policy-m1-v1'),
+ payload_state text NOT NULL CHECK(payload_state='no_body'),
+ metadata_bytes integer NOT NULL CHECK(metadata_bytes BETWEEN 2 AND 65536),
+ digest text NOT NULL CHECK(digest ~ '^[0-9a-f]{64}$'),
+ model text NOT NULL CHECK(model='' OR model ~ '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$'),
+ duration integer NOT NULL CHECK(duration BETWEEN 0 AND 86400),
+ resolution text NOT NULL CHECK(resolution IN ('','480P','720P','1080P','4K')),
+ watermark boolean NOT NULL,
+ prompt_present boolean NOT NULL,
+ media_count integer NOT NULL CHECK(media_count BETWEEN 0 AND 1024),
+ http_status integer NOT NULL CHECK(http_status=0 OR http_status BETWEEN 100 AND 599),
+ external_id text NOT NULL CHECK(external_id='' OR external_id ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$'),
+ request_id text NOT NULL CHECK(request_id='' OR request_id ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$'),
+ provider_state text NOT NULL CHECK(provider_state IN ('','PENDING','RUNNING','SUCCEEDED','FAILED','CANCELED','UNKNOWN')),
+	transport_state text NOT NULL CHECK(transport_state IN ('','prepared','response_received','transport_failed')),
+ UNIQUE(workspace_id,attempt_id,event_id),
+ UNIQUE(workspace_id,attempt_id,sequence),
+ FOREIGN KEY(workspace_id,attempt_id) REFERENCES ai_attempts(workspace_id,id)
+);
+CREATE TRIGGER ai_evidence_immutable BEFORE UPDATE OR DELETE ON ai_attempt_evidence FOR EACH ROW EXECUTE FUNCTION ai_preserve_identity();
+CREATE TRIGGER ai_evidence_no_truncate BEFORE TRUNCATE ON ai_attempt_evidence FOR EACH STATEMENT EXECUTE FUNCTION ai_preserve_identity();

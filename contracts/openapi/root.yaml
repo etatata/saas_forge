@@ -1,0 +1,1028 @@
+# 唯一 OpenAPI 源入口；路径和组件定义在所引用领域文件维护。
+openapi: 3.1.0
+info:
+  title: 店映 AI API
+  version: 0.1.0
+  description: M0 身份认证与共享类型契约；其余业务接口随对应任务扩展。
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /api/v1
+tags:
+  - name: DevelopmentAssets
+    description: 仅本机自有／合成测试上传；技术就绪不授予生成或公开下载。
+  - name: Operations
+    description: 进程观测，不代替数据库或业务就绪检查。
+  - name: Workspaces
+    description: 商家工作空间与当前成员上下文。
+  - name: Authentication
+    description: 当前站点的会话；普通用户与 admin 会话分别认证。
+  - name: PlatformAdmin
+    description: 平台运营后台的空间、普通用户与 admin 账号管理；只在后台主机以 admin 会话访问，不提供修改商家资产或代替商家确认报价的接口。
+  - name: PlatformCatalog
+    description: >-
+      平台级版本化目录。后台按 catalog.read／catalog.configure／skill.publish 逐次鉴权维护技能；商家只读取 active
+      技能的已发布版本。档位发布包原子维护模型归属、路由、规格与档位价格，并校验财务毛利。
+  - name: CreativeInputs
+    description: 商家私有创作草稿与输入核对；保存与摘要不执行制作或收费。
+security:
+  - MerchantSession: []
+paths:
+  /workspaces/{workspaceId}/notifications:
+    $ref: ./paths/notifications.yaml#/~1workspaces~1%7BworkspaceId%7D~1notifications
+  /workspaces/{workspaceId}/notifications/{notificationId}/read:
+    $ref: ./paths/notifications.yaml#/~1workspaces~1%7BworkspaceId%7D~1notifications~1%7BnotificationId%7D~1read
+  /workspaces/{workspaceId}/billing/usage:
+    $ref: ./paths/billing-usage.yaml#/~1workspaces~1%7BworkspaceId%7D~1billing~1usage
+  /health/live:
+    $ref: ./paths/operations.yaml#/~1health~1live
+  /health/ready:
+    $ref: ./paths/operations.yaml#/~1health~1ready
+  /auth/profile:
+    $ref: ./paths/identity.yaml#/~1auth~1profile
+  /auth/profile/avatar:
+    $ref: ./paths/identity.yaml#/~1auth~1profile~1avatar
+  /auth/profile/avatar/{version}:
+    $ref: ./paths/identity.yaml#/~1auth~1profile~1avatar~1%7Bversion%7D
+  /auth/csrf:
+    $ref: ./paths/identity.yaml#/~1auth~1csrf
+  /auth/register:
+    $ref: ./paths/identity.yaml#/~1auth~1register
+  /auth/login:
+    $ref: ./paths/identity.yaml#/~1auth~1login
+  /auth/session:
+    $ref: ./paths/identity.yaml#/~1auth~1session
+  /auth/logout:
+    $ref: ./paths/identity.yaml#/~1auth~1logout
+  /auth/reauth:
+    $ref: ./paths/identity.yaml#/~1auth~1reauth
+  /auth/password:
+    $ref: ./paths/identity.yaml#/~1auth~1password
+  /auth/email/request:
+    $ref: ./paths/identity.yaml#/~1auth~1email~1request
+  /auth/email/consume:
+    $ref: ./paths/identity.yaml#/~1auth~1email~1consume
+  /admin/auth/csrf:
+    $ref: ./paths/identity.yaml#/~1admin~1auth~1csrf
+  /admin/auth/login:
+    $ref: ./paths/identity.yaml#/~1admin~1auth~1login
+  /admin/auth/session:
+    $ref: ./paths/identity.yaml#/~1admin~1auth~1session
+  /admin/auth/logout:
+    $ref: ./paths/identity.yaml#/~1admin~1auth~1logout
+  /admin/auth/reauth:
+    $ref: ./paths/identity.yaml#/~1admin~1auth~1reauth
+  /admin/auth/password:
+    $ref: ./paths/identity.yaml#/~1admin~1auth~1password
+  /admin/auth/email/request:
+    $ref: ./paths/identity.yaml#/~1admin~1auth~1email~1request
+  /admin/auth/email/consume:
+    $ref: ./paths/identity.yaml#/~1admin~1auth~1email~1consume
+  /admin/auth/activation/start:
+    $ref: ./paths/identity.yaml#/~1admin~1auth~1activation~1start
+  /admin/auth/activation/complete:
+    $ref: ./paths/identity.yaml#/~1admin~1auth~1activation~1complete
+  /admin/admins:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1admins
+  /admin/admins/{adminId}:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1admins~1%7BadminId%7D
+  /admin/admins/{adminId}/permissions:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1admins~1%7BadminId%7D~1permissions
+  /admin/admins/{adminId}/disable:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1admins~1%7BadminId%7D~1disable
+  /admin/admins/{adminId}/restore:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1admins~1%7BadminId%7D~1restore
+  /admin/admins/{adminId}/activation:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1admins~1%7BadminId%7D~1activation
+  /admin/merchant-users:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1merchant-users
+  /admin/merchant-users/{merchantUserId}:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1merchant-users~1%7BmerchantUserId%7D
+  /admin/merchant-users/{merchantUserId}/disable:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1merchant-users~1%7BmerchantUserId%7D~1disable
+  /admin/merchant-users/{merchantUserId}/restore:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1merchant-users~1%7BmerchantUserId%7D~1restore
+  /admin/workspaces:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1workspaces
+  /admin/credit-adjustments:
+    $ref: ./paths/credit-operations.yaml#/~1admin~1credit-adjustments
+  /admin/credit-adjustments/available-sources:
+    $ref: ./paths/credit-operations.yaml#/~1admin~1credit-adjustments~1available-sources
+  /admin/workspaces/{workspaceId}:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D
+  /admin/workspaces/{workspaceId}/video-tasks:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1video-tasks
+  /admin/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/dag-recovery:
+    $ref: ./paths/admin-dag-recovery.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1tasks~1%7BtaskId%7D~1dag-recovery
+  /admin/video-tasks:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1video-tasks
+  /admin/video-tasks/summary:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1video-tasks~1summary
+  /admin/video-tasks/{taskId}:
+    $ref: ./paths/task-reports.yaml#/~1admin~1video-tasks~1%7BtaskId%7D
+  /admin/video-task-reports:
+    $ref: ./paths/task-reports.yaml#/~1admin~1video-task-reports
+  /admin/video-task-reports/{reportId}:
+    $ref: ./paths/task-reports.yaml#/~1admin~1video-task-reports~1%7BreportId%7D
+  /admin/video-task-reports/{reportId}/exports:
+    $ref: ./paths/task-reports.yaml#/~1admin~1video-task-reports~1%7BreportId%7D~1exports
+  /admin/video-task-reports/{reportId}/exports/{exportId}:
+    $ref: ./paths/task-reports.yaml#/~1admin~1video-task-reports~1%7BreportId%7D~1exports~1%7BexportId%7D
+  /admin/ai-calls:
+    $ref: ./paths/ai-calls.yaml#/~1admin~1ai-calls
+  /admin/ai-calls/{attemptId}:
+    $ref: ./paths/ai-calls.yaml#/~1admin~1ai-calls~1%7BattemptId%7D
+  /admin/ai-calls/{attemptId}/costs:
+    $ref: ./paths/ai-calls.yaml#/~1admin~1ai-calls~1%7BattemptId%7D~1costs
+  /admin/model-costs:
+    $ref: ./paths/ai-calls.yaml#/~1admin~1model-costs
+  /admin/tickets:
+    $ref: ./paths/tickets.yaml#/~1admin~1tickets
+  /admin/tickets/{ticketId}/attributions:
+    $ref: ./paths/tickets.yaml#/~1admin~1tickets~1%7BticketId%7D~1attributions
+  /admin/workspaces/{workspaceId}/works/{workVersionId}:
+    $ref: ./paths/works.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1works~1%7BworkVersionId%7D
+  /admin/workspaces/{workspaceId}/works/{workVersionId}/decisions:
+    $ref: ./paths/works.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1works~1%7BworkVersionId%7D~1decisions
+  /admin/workspaces/{workspaceId}/works/{workVersionId}/inspections:
+    $ref: ./paths/works.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1works~1%7BworkVersionId%7D~1inspections
+  /admin/workspaces/{workspaceId}/works/{workVersionId}/appeal-repairs:
+    $ref: ./paths/works.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1works~1%7BworkVersionId%7D~1appeal-repairs
+  /admin/workspaces/{workspaceId}/works/{workVersionId}/appeal-repairs/{authorizationId}:
+    $ref: ./paths/works.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1works~1%7BworkVersionId%7D~1appeal-repairs~1%7BauthorizationId%7D
+  /admin/workspaces/{workspaceId}/restrict:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1restrict
+  /admin/workspaces/{workspaceId}/unrestrict:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1unrestrict
+  /admin/operations/parameters:
+    $ref: ./paths/platformconfig.yaml#/~1admin~1operations~1parameters
+  /admin/operations/parameters/{parameterKey}/versions:
+    $ref: ./paths/platformconfig.yaml#/~1admin~1operations~1parameters~1%7BparameterKey%7D~1versions
+  /admin/operations/parameters/{parameterKey}/versions/{version}/publish:
+    $ref: ./paths/platformconfig.yaml#/~1admin~1operations~1parameters~1%7BparameterKey%7D~1versions~1%7Bversion%7D~1publish
+  /admin/operations/parameters/{parameterKey}/versions/{version}/rollback:
+    $ref: >-
+      ./paths/platformconfig.yaml#/~1admin~1operations~1parameters~1%7BparameterKey%7D~1versions~1%7Bversion%7D~1rollback
+  /admin/catalog/tiers:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1tiers
+  /admin/catalog/tiers/{tierId}/versions:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1tiers~1%7BtierId%7D~1versions
+  /admin/catalog/tiers/{tierId}/releases:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1tiers~1%7BtierId%7D~1releases
+  /admin/catalog/tier-releases/{releaseId}/publish:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1tier-releases~1%7BreleaseId%7D~1publish
+  /admin/catalog/package-prices:
+    $ref: ./paths/payment.yaml#/~1admin~1catalog~1package-prices
+  /admin/catalog/package-prices/{versionId}/publish:
+    $ref: ./paths/payment.yaml#/~1admin~1catalog~1package-prices~1%7BversionId%7D~1publish
+  /admin/payment-orders/{orderId}:
+    $ref: ./paths/payment.yaml#/~1admin~1payment-orders~1%7BorderId%7D
+  /admin/workspaces/{workspaceId}/payment-orders:
+    $ref: ./paths/payment.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1payment-orders
+  /admin/payment-orders/{orderId}/reissue:
+    $ref: ./paths/payment.yaml#/~1admin~1payment-orders~1%7BorderId%7D~1reissue
+  /admin/refunds/{refundId}/approve:
+    $ref: ./paths/payment.yaml#/~1admin~1refunds~1%7BrefundId%7D~1approve
+  /admin/refunds/{refundId}:
+    $ref: ./paths/payment.yaml#/~1admin~1refunds~1%7BrefundId%7D
+  /admin/refunds/{refundId}/result:
+    $ref: ./paths/payment.yaml#/~1admin~1refunds~1%7BrefundId%7D~1result
+  /admin/catalog/skill-options:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1skill-options
+  /admin/catalog/skills:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1skills
+  /admin/catalog/skills/{skillId}:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1skills~1%7BskillId%7D
+  /admin/catalog/skills/{skillId}/versions:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1skills~1%7BskillId%7D~1versions
+  /admin/catalog/skills/{skillId}/versions/{versionId}/preview:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1skills~1%7BskillId%7D~1versions~1%7BversionId%7D~1preview
+  /admin/catalog/skills/{skillId}/publish:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1skills~1%7BskillId%7D~1publish
+  /admin/catalog/verifications:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1verifications
+  /admin/catalog/skills/{skillId}/status:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1skills~1%7BskillId%7D~1status
+  /admin/catalog/skills/{skillId}/template-dependencies:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1skills~1%7BskillId%7D~1template-dependencies
+  /workspaces/{workspaceId}/explore/templates:
+    $ref: ./paths/catalog.yaml#/~1workspaces~1%7BworkspaceId%7D~1explore~1templates
+  /workspaces/{workspaceId}/explore/favorites:
+    $ref: ./paths/catalog.yaml#/~1workspaces~1%7BworkspaceId%7D~1explore~1favorites
+  /workspaces/{workspaceId}/explore/templates/{templateId}/favorite:
+    $ref: ./paths/catalog.yaml#/~1workspaces~1%7BworkspaceId%7D~1explore~1templates~1%7BtemplateId%7D~1favorite
+  /workspaces/{workspaceId}/explore/templates/{templateId}/use:
+    $ref: ./paths/catalog.yaml#/~1workspaces~1%7BworkspaceId%7D~1explore~1templates~1%7BtemplateId%7D~1use
+  /workspaces/{workspaceId}/catalog/skills/{skillId}:
+    $ref: ./paths/catalog.yaml#/~1workspaces~1%7BworkspaceId%7D~1catalog~1skills~1%7BskillId%7D
+  /workspaces/{workspaceId}/catalog/skill-versions/{versionId}:
+    $ref: ./paths/catalog.yaml#/~1workspaces~1%7BworkspaceId%7D~1catalog~1skill-versions~1%7BversionId%7D
+  /workspaces/{workspaceId}/reference-selection-check:
+    $ref: ./paths/assets.yaml#/~1workspaces~1{workspaceId}~1reference-selection-check
+  /workspaces/{workspaceId}/assets:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1assets
+  /workspaces/{workspaceId}/asset-profiles/{profileId}:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-profiles~1%7BprofileId%7D
+  /workspaces/{workspaceId}/asset-profiles/{profileId}/versions/{versionId}:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-profiles~1%7BprofileId%7D~1versions~1%7BversionId%7D
+  /workspaces/{workspaceId}/asset-profiles/{profileId}/versions/{versionId}/files/{fileVersionId}/preview:
+    $ref: >-
+      ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-profiles~1%7BprofileId%7D~1versions~1%7BversionId%7D~1files~1%7BfileVersionId%7D~1preview
+  /workspaces/{workspaceId}/projects:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects
+  /workspaces/{workspaceId}/projects/{projectId}:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D
+  /workspaces/{workspaceId}/projects/{projectId}/profile-snapshots:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1profile-snapshots
+  /workspaces/{workspaceId}/projects/{projectId}/profile-diff:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1profile-diff
+  /workspaces/{workspaceId}/asset-profiles:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-profiles
+  /workspaces/{workspaceId}/asset-profiles/{profileId}/versions:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-profiles~1%7BprofileId%7D~1versions
+  /workspaces/{workspaceId}/asset-snapshots:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-snapshots
+  /workspaces/{workspaceId}/asset-snapshots/{snapshotId}:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-snapshots~1%7BsnapshotId%7D
+  /workspaces/{workspaceId}/asset-licenses:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-licenses
+  /workspaces/{workspaceId}/asset-licenses/{licenseId}/revoke:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-licenses~1%7BlicenseId%7D~1revoke
+  /workspaces/{workspaceId}/asset-licenses/{licenseId}/check:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-licenses~1%7BlicenseId%7D~1check
+  /workspaces/{workspaceId}/characters:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1characters
+  /workspaces/{workspaceId}/characters/{characterId}:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1characters~1%7BcharacterId%7D
+  /workspaces/{workspaceId}/characters/{characterId}/versions:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1characters~1%7BcharacterId%7D~1versions
+  /workspaces/{workspaceId}/characters/{characterId}/files/{fileVersionId}/preview:
+    $ref: >-
+      ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1characters~1%7BcharacterId%7D~1files~1%7BfileVersionId%7D~1preview
+  /workspaces/{workspaceId}/projects/{projectId}/licenses:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1licenses
+  /workspaces/{workspaceId}/projects/{projectId}/license-requirements:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1license-requirements
+  /workspaces/{workspaceId}/projects/{projectId}/license-requirements/remove:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1license-requirements~1remove
+  /workspaces/{workspaceId}/projects/{projectId}/license-checks:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1license-checks
+  /workspaces/{workspaceId}/projects/{projectId}/license-checks/{checkId}/confirm:
+    $ref: >-
+      ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1license-checks~1%7BcheckId%7D~1confirm
+  /workspaces/{workspaceId}/system-assets:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1system-assets
+  /workspaces/{workspaceId}/system-assets/{systemAssetId}/preview:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1system-assets~1%7BsystemAssetId%7D~1preview
+  /workspaces/{workspaceId}/system-assets/{systemAssetId}/selections:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1system-assets~1%7BsystemAssetId%7D~1selections
+  /workspaces/{workspaceId}/projects/{projectId}/system-assets:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1system-assets
+  /workspaces/{workspaceId}/asset-folders:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-folders
+  /workspaces/{workspaceId}/uploads/{uploadId}/organization:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1uploads~1%7BuploadId%7D~1organization
+  /workspaces/{workspaceId}/uploads/{uploadId}/purpose:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1uploads~1%7BuploadId%7D~1purpose
+  /workspaces/{workspaceId}/uploads/{uploadId}/preview:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1uploads~1%7BuploadId%7D~1preview
+  /workspaces/{workspaceId}/uploads/{uploadId}/retry:
+    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1uploads~1%7BuploadId%7D~1retry
+  /workspaces/{workspaceId}/uploads:
+    $ref: ./paths/filevault.yaml#/~1workspaces~1%7BworkspaceId%7D~1uploads
+  /workspaces/{workspaceId}/uploads/{uploadId}:
+    $ref: ./paths/filevault.yaml#/~1workspaces~1%7BworkspaceId%7D~1uploads~1%7BuploadId%7D
+  /workspaces/{workspaceId}/uploads/{uploadId}/content:
+    $ref: ./paths/filevault.yaml#/~1workspaces~1%7BworkspaceId%7D~1uploads~1%7BuploadId%7D~1content
+  /workspaces/{workspaceId}/uploads/{uploadId}/complete:
+    $ref: ./paths/filevault.yaml#/~1workspaces~1%7BworkspaceId%7D~1uploads~1%7BuploadId%7D~1complete
+  /workspaces:
+    $ref: ./paths/workspace.yaml#/~1workspaces
+  /workspaces/ensure:
+    $ref: ./paths/workspace.yaml#/~1workspaces~1ensure
+  /workspaces/{workspaceId}:
+    $ref: ./paths/workspace.yaml#/~1workspaces~1%7BworkspaceId%7D
+  /workspaces/{workspaceId}/members:
+    $ref: ./paths/workspace.yaml#/~1workspaces~1%7BworkspaceId%7D~1members
+  /workspaces/{workspaceId}/members/{memberUserId}:
+    $ref: ./paths/workspace.yaml#/~1workspaces~1%7BworkspaceId%7D~1members~1%7BmemberUserId%7D
+  /workspaces/{workspaceId}/members/{memberUserId}/fee-limits:
+    $ref: ./paths/workspace.yaml#/~1workspaces~1%7BworkspaceId%7D~1members~1%7BmemberUserId%7D~1fee-limits
+  /workspaces/{workspaceId}/invitations:
+    $ref: ./paths/workspace.yaml#/~1workspaces~1%7BworkspaceId%7D~1invitations
+  /workspaces/{workspaceId}/invitations/{invitationId}:
+    $ref: ./paths/workspace.yaml#/~1workspaces~1%7BworkspaceId%7D~1invitations~1%7BinvitationId%7D
+  /auth/invitations/preview:
+    $ref: ./paths/workspace.yaml#/~1auth~1invitations~1preview
+  /auth/invitations/accept:
+    $ref: ./paths/workspace.yaml#/~1auth~1invitations~1accept
+  /admin/catalog/templates:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1templates
+  /admin/catalog/templates/{id}:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1templates~1%7Bid%7D
+  /admin/catalog/templates/{id}/listing:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1templates~1%7Bid%7D~1listing
+  /admin/catalog/templates/{id}/versions:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1templates~1%7Bid%7D~1versions
+  /admin/catalog/templates/{id}/publish:
+    $ref: ./paths/catalog.yaml#/~1admin~1catalog~1templates~1%7Bid%7D~1publish
+  /admin/system-assets:
+    $ref: ./paths/assets.yaml#/~1admin~1system-assets
+  /admin/system-assets/{id}/versions:
+    $ref: ./paths/assets.yaml#/~1admin~1system-assets~1%7Bid%7D~1versions
+  /admin/system-assets/{id}/versions/{version}/publish:
+    $ref: ./paths/assets.yaml#/~1admin~1system-assets~1%7Bid%7D~1versions~1%7Bversion%7D~1publish
+  /workspaces/{workspaceId}/creative-drafts:
+    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1creative-drafts
+  /workspaces/{workspaceId}/creative-drafts/{draftId}:
+    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1creative-drafts~1%7BdraftId%7D
+  /workspaces/{workspaceId}/creative-drafts/{draftId}/summary:
+    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1creative-drafts~1%7BdraftId%7D~1summary
+  /workspaces/{workspaceId}/creative-input-skills:
+    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1creative-input-skills
+  /workspaces/{workspaceId}/projects/{projectId}/storyboard:
+    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1storyboard
+  /workspaces/{workspaceId}/projects/{projectId}/storyboard/{storyboardId}/confirm:
+    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1storyboard~1%7BstoryboardId%7D~1confirm
+  /workspaces/{workspaceId}/projects/{projectId}/storyboard/{storyboardId}/revisions:
+    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1storyboard~1%7BstoryboardId%7D~1revisions
+  /workspaces/{workspaceId}/creative-skills:
+    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1creative-skills
+  /workspaces/{workspaceId}/creative-skills/{skillId}/favorite:
+    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1creative-skills~1%7BskillId%7D~1favorite
+  /workspaces/{workspaceId}/projects/{projectId}/storyboard/document:
+    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1document
+
+  /workspaces/{workspaceId}/projects/{projectId}/storyboard/document/confirm:
+    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1document~1confirm
+  /workspaces/{workspaceId}/projects/{projectId}/storyboard/native-video-plan:
+    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1native-video-plan
+  /workspaces/{workspaceId}/projects/{projectId}/storyboard/document/narration-alignment-candidates:
+    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1document~1narration-alignment-candidates
+  /workspaces/{workspaceId}/projects/{projectId}/storyboard/document/narration-alignment:
+    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1document~1narration-alignment
+
+  /workspaces/{workspaceId}/projects/{projectId}/storyboard/document/versions/{revision}:
+    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1document~1versions~1{revision}
+  /workspaces/{workspaceId}/projects/{projectId}/storyboard/document/versions/{revision}/audio/{trackId}/preview:
+    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1document~1versions~1{revision}~1audio~1{trackId}~1preview
+
+  /workspaces/{workspaceId}/projects/{projectId}/storyboard/budgets:
+    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1budgets
+
+  /workspaces/{workspaceId}/projects/{projectId}/storyboard/budget-quotes:
+    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1budget-quotes
+
+  /workspaces/{workspaceId}/projects/{projectId}/storyboard/production:
+    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1production
+
+  /workspaces/{workspaceId}/projects/{projectId}/storyboard/production/{videoTaskId}/{revision}:
+    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1production~1{videoTaskId}~1{revision}
+
+  /workspaces/{workspaceId}/works/{workId}/versions:
+    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1works~1{workId}~1versions
+  /workspaces/{workspaceId}/works:
+    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1works
+  /workspaces/{workspaceId}/projects/{projectId}/work-package:
+    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1work-package
+  /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}:
+    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1works~1{workVersionId}
+  /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/inspections:
+    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1works~1{workVersionId}~1inspections
+  /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/sample-continuation:
+    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1works~1{workVersionId}~1sample-continuation
+  /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/acceptance:
+    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1works~1{workVersionId}~1acceptance
+  /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/quality-appeals:
+    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1works~1{workVersionId}~1quality-appeals
+  /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/file:
+    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1works~1{workVersionId}~1file
+  /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/material:
+    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1works~1{workVersionId}~1material
+  /workspaces/{workspaceId}/work-materials:
+    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1work-materials
+
+  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests:
+    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests
+
+  /workspaces/{workspaceId}/projects/{projectId}/input-supplements:
+    $ref: ./paths/task-input-supplements.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1input-supplements
+  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/input-supplement:
+    $ref: ./paths/task-input-supplements.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1input-supplement
+  /admin/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/input-supplement:
+    $ref: ./paths/task-input-supplements.yaml#/~1admin~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1input-supplement
+  /admin/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/input-supplement/review:
+    $ref: ./paths/task-input-supplements.yaml#/~1admin~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1input-supplement~1review
+  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/quote-summary:
+    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1quote-summary
+  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/status:
+    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1status
+  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/stage-preview:
+    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1stage-preview
+  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/stage-preview/regenerations:
+    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1stage-preview~1regenerations
+  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/stage-preview/regeneration-quotes:
+    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1stage-preview~1regeneration-quotes
+  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/stage-preview/regeneration-quotes/{quoteId}/confirm:
+    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1stage-preview~1regeneration-quotes~1{quoteId}~1confirm
+  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/stage-preview/keyframes/{outputId}:
+    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1stage-preview~1keyframes~1{outputId}
+  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/total-quotes:
+    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1total-quotes
+  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/total-quotes/{quoteId}/confirm:
+    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1total-quotes~1{quoteId}~1confirm
+  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/wait-recovery:
+    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1wait-recovery
+  /workspaces/{workspaceId}/projects/{projectId}/wait-recoveries:
+    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1wait-recoveries
+  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/wait-recovery-quotes:
+    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1wait-recovery-quotes
+  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/wait-recovery-quotes/{quoteId}/confirm:
+    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1wait-recovery-quotes~1{quoteId}~1confirm
+components:
+  securitySchemes:
+    MerchantSession:
+      $ref: ./components/identity.yaml#/securitySchemes/MerchantSession
+    AdminSession:
+      $ref: ./components/identity.yaml#/securitySchemes/AdminSession
+  parameters:
+    SkillId:
+      $ref: ./components/catalog.yaml#/parameters/SkillId
+    AdminId:
+      $ref: ./components/platform-admin.yaml#/parameters/AdminId
+    MerchantUserId:
+      $ref: ./components/platform-admin.yaml#/parameters/MerchantUserId
+    AdminWorkspaceId:
+      $ref: ./components/platform-admin.yaml#/parameters/AdminWorkspaceId
+    ConsoleSearch:
+      $ref: ./components/platform-admin.yaml#/parameters/ConsoleSearch
+    MemberUserId:
+      $ref: ./components/workspace.yaml#/parameters/MemberUserId
+    InvitationId:
+      $ref: ./components/workspace.yaml#/parameters/InvitationId
+    MemberSearch:
+      $ref: ./components/workspace.yaml#/parameters/MemberSearch
+    WorkspaceId:
+      $ref: ./components/workspace.yaml#/parameters/WorkspaceId
+    CSRFToken:
+      $ref: ./components/shared.yaml#/parameters/CSRFToken
+    OptionalIdempotencyKey:
+      $ref: ./components/shared.yaml#/parameters/OptionalIdempotencyKey
+    IdempotencyKey:
+      $ref: ./components/shared.yaml#/parameters/IdempotencyKey
+    PageCursor:
+      $ref: ./components/shared.yaml#/parameters/PageCursor
+    PageLimit:
+      $ref: ./components/shared.yaml#/parameters/PageLimit
+  responses:
+    NotFound:
+      $ref: ./components/shared.yaml#/responses/NotFound
+    InternalError:
+      $ref: ./components/shared.yaml#/responses/InternalError
+    Unavailable:
+      $ref: ./components/shared.yaml#/responses/Unavailable
+    RateLimited:
+      $ref: ./components/shared.yaml#/responses/RateLimited
+    InvalidInput:
+      $ref: ./components/shared.yaml#/responses/InvalidInput
+    Unauthenticated:
+      $ref: ./components/shared.yaml#/responses/Unauthenticated
+    Forbidden:
+      $ref: ./components/shared.yaml#/responses/Forbidden
+    Conflict:
+      $ref: ./components/shared.yaml#/responses/Conflict
+    LicenseBlocked:
+      $ref: ./components/assets.yaml#/responses/LicenseBlocked
+    SystemAssetRejected:
+      $ref: ./components/assets.yaml#/responses/SystemAssetRejected
+    SystemAssetArchived:
+      $ref: ./components/assets.yaml#/responses/SystemAssetArchived
+    CatalogPricingBlocked:
+      $ref: ./components/catalog.yaml#/responses/CatalogPricingBlocked
+    CatalogPublishBlocked:
+      $ref: ./components/catalog.yaml#/responses/CatalogPublishBlocked
+  schemas:
+    RequestTaskInput:
+      $ref: ./components/task-input-supplements.yaml#/schemas/RequestTaskInput
+    SubmitTaskInput:
+      $ref: ./components/task-input-supplements.yaml#/schemas/SubmitTaskInput
+    ReviewTaskInput:
+      $ref: ./components/task-input-supplements.yaml#/schemas/ReviewTaskInput
+    TaskInputAction:
+      $ref: ./components/task-input-supplements.yaml#/schemas/TaskInputAction
+    TaskInputSupplement:
+      $ref: ./components/task-input-supplements.yaml#/schemas/TaskInputSupplement
+    TaskInputSupplementList:
+      $ref: ./components/task-input-supplements.yaml#/schemas/TaskInputSupplementList
+    AdminPermission:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminPermission
+    AdminAccountStatus:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminAccountStatus
+    ConsoleReason:
+      $ref: ./components/platform-admin.yaml#/schemas/ConsoleReason
+    AdminAccount:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminAccount
+    AdminAccountPage:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminAccountPage
+    AdminAuditEntry:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminAuditEntry
+    AdminAccountDetail:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminAccountDetail
+    AdminProvisionInput:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminProvisionInput
+    AdminPermissionsInput:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminPermissionsInput
+    ConsoleReasonInput:
+      $ref: ./components/platform-admin.yaml#/schemas/ConsoleReasonInput
+    ConsoleOptionalReasonInput:
+      $ref: ./components/platform-admin.yaml#/schemas/ConsoleOptionalReasonInput
+    AdminActivationTokenInput:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminActivationTokenInput
+    AdminActivationEnrollment:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminActivationEnrollment
+    AdminActivationCompleteInput:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminActivationCompleteInput
+    MerchantUserSummary:
+      $ref: ./components/platform-admin.yaml#/schemas/MerchantUserSummary
+    MerchantUserPage:
+      $ref: ./components/platform-admin.yaml#/schemas/MerchantUserPage
+    MerchantMembership:
+      $ref: ./components/platform-admin.yaml#/schemas/MerchantMembership
+    MerchantInvitationRecord:
+      $ref: ./components/platform-admin.yaml#/schemas/MerchantInvitationRecord
+    MerchantUserDetail:
+      $ref: ./components/platform-admin.yaml#/schemas/MerchantUserDetail
+    WorkspaceRestriction:
+      $ref: ./components/platform-admin.yaml#/schemas/WorkspaceRestriction
+    AdminWorkspaceSummary:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminWorkspaceSummary
+    AdminWorkspacePage:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminWorkspacePage
+    AdminWorkspaceMember:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminWorkspaceMember
+    BillingQuoteQuantity:
+      $ref: ./components/billing.yaml#/schemas/BillingQuoteQuantity
+    BillingQuoteLine:
+      $ref: ./components/billing.yaml#/schemas/BillingQuoteLine
+    BillingQuoteLineSelection:
+      $ref: ./components/billing.yaml#/schemas/BillingQuoteLineSelection
+    MerchantCreditUsage:
+      $ref: ./components/billing.yaml#/schemas/MerchantCreditUsage
+    BillingLedgerEntry:
+      $ref: ./components/billing.yaml#/schemas/BillingLedgerEntry
+    OperationalCreditInput:
+      $ref: ./components/credit-operations.yaml#/schemas/OperationalCreditInput
+    OperationalCreditReceipt:
+      $ref: ./components/credit-operations.yaml#/schemas/OperationalCreditReceipt
+    OperationalCreditPage:
+      $ref: ./components/credit-operations.yaml#/schemas/OperationalCreditPage
+    OperationalCreditSourcePage:
+      $ref: ./components/credit-operations.yaml#/schemas/OperationalCreditSourcePage
+    BillingLedgerAllocation:
+      $ref: ./components/billing.yaml#/schemas/BillingLedgerAllocation
+    CreditsBalance:
+      $ref: ./components/platform-admin.yaml#/schemas/CreditsBalance
+    UsageSummaryItem:
+      $ref: ./components/platform-admin.yaml#/schemas/UsageSummaryItem
+    AdminWorkspaceDetail:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminWorkspaceDetail
+    AdminWorkspaceTask:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminWorkspaceTask
+    AdminWorkspaceTaskPage:
+      $ref: ./components/platform-admin.yaml#/schemas/AdminWorkspaceTaskPage
+    AssetTag:
+      $ref: ./components/assets.yaml#/schemas/AssetTag
+    MaterialFolder:
+      $ref: ./components/assets.yaml#/schemas/MaterialFolder
+    AssetProfileFile:
+      $ref: ./components/assets.yaml#/schemas/AssetProfileFile
+    AssetProfileData:
+      $ref: ./components/assets.yaml#/schemas/AssetProfileData
+    AssetProfileVersionInput:
+      $ref: ./components/assets.yaml#/schemas/AssetProfileVersionInput
+    ReferenceSelectionCheck:
+      $ref: ./components/assets.yaml#/schemas/ReferenceSelectionCheck
+    AssetProfile:
+      $ref: ./components/assets.yaml#/schemas/AssetProfile
+    AssetProfilePage:
+      $ref: ./components/assets.yaml#/schemas/AssetProfilePage
+    AssetProfileVersion:
+      $ref: ./components/assets.yaml#/schemas/AssetProfileVersion
+    AssetProfileVersionPage:
+      $ref: ./components/assets.yaml#/schemas/AssetProfileVersionPage
+    AssetProfileSnapshotPage:
+      $ref: ./components/assets.yaml#/schemas/AssetProfileSnapshotPage
+    AssetProfileSnapshot:
+      $ref: ./components/assets.yaml#/schemas/AssetProfileSnapshot
+    ProfileProject:
+      $ref: ./components/assets.yaml#/schemas/ProfileProject
+    ProfileProjectPage:
+      $ref: ./components/assets.yaml#/schemas/ProfileProjectPage
+    ProfileAdoptionInput:
+      $ref: ./components/assets.yaml#/schemas/ProfileAdoptionInput
+    ProfileAdoptionPreview:
+      $ref: ./components/assets.yaml#/schemas/ProfileAdoptionPreview
+    LicenseSubjectType:
+      $ref: ./components/assets.yaml#/schemas/LicenseSubjectType
+    LicenseResult:
+      $ref: ./components/assets.yaml#/schemas/LicenseResult
+    AssetLicenseInput:
+      $ref: ./components/assets.yaml#/schemas/AssetLicenseInput
+    AssetLicense:
+      $ref: ./components/assets.yaml#/schemas/AssetLicense
+    LicenseSubject:
+      $ref: ./components/assets.yaml#/schemas/LicenseSubject
+    LicenseItem:
+      $ref: ./components/assets.yaml#/schemas/LicenseItem
+    LicenseBlockedError:
+      $ref: ./components/assets.yaml#/schemas/LicenseBlockedError
+    LicenseRequirement:
+      $ref: ./components/assets.yaml#/schemas/LicenseRequirement
+    ProjectRevisionInput:
+      $ref: ./components/assets.yaml#/schemas/ProjectRevisionInput
+    ProjectLicenseCheck:
+      $ref: ./components/assets.yaml#/schemas/ProjectLicenseCheck
+    ProjectLicenses:
+      $ref: ./components/assets.yaml#/schemas/ProjectLicenses
+    CharacterInput:
+      $ref: ./components/assets.yaml#/schemas/CharacterInput
+    CharacterVersion:
+      $ref: ./components/assets.yaml#/schemas/CharacterVersion
+    Character:
+      $ref: ./components/assets.yaml#/schemas/Character
+    CharacterPage:
+      $ref: ./components/assets.yaml#/schemas/CharacterPage
+    MaterialOrganizationInput:
+      $ref: ./components/assets.yaml#/schemas/MaterialOrganizationInput
+    MaterialAsset:
+      $ref: ./components/assets.yaml#/schemas/MaterialAsset
+    MaterialAssetPage:
+      $ref: ./components/assets.yaml#/schemas/MaterialAssetPage
+    DevelopmentUploadInput:
+      $ref: ./components/filevault.yaml#/schemas/DevelopmentUploadInput
+    DevelopmentUpload:
+      $ref: ./components/filevault.yaml#/schemas/DevelopmentUpload
+    SystemAssetKind:
+      $ref: ./components/assets.yaml#/schemas/SystemAssetKind
+    SystemAsset:
+      $ref: ./components/assets.yaml#/schemas/SystemAsset
+    SystemAssetPage:
+      $ref: ./components/assets.yaml#/schemas/SystemAssetPage
+    SystemAssetSelectionInput:
+      $ref: ./components/assets.yaml#/schemas/SystemAssetSelectionInput
+    SystemAssetReference:
+      $ref: ./components/assets.yaml#/schemas/SystemAssetReference
+    ProjectSystemAsset:
+      $ref: ./components/assets.yaml#/schemas/ProjectSystemAsset
+    ProjectSystemAssets:
+      $ref: ./components/assets.yaml#/schemas/ProjectSystemAssets
+    DevelopmentMedia:
+      $ref: ./components/filevault.yaml#/schemas/DevelopmentMedia
+    PersonalProfile:
+      $ref: ./components/identity.yaml#/schemas/PersonalProfile
+    PersonalProfileInput:
+      $ref: ./components/identity.yaml#/schemas/PersonalProfileInput
+    TeamMember:
+      $ref: ./components/workspace.yaml#/schemas/TeamMember
+    TeamInvitation:
+      $ref: ./components/workspace.yaml#/schemas/TeamInvitation
+    TeamMembersPage:
+      $ref: ./components/workspace.yaml#/schemas/TeamMembersPage
+    TeamInvitationsPage:
+      $ref: ./components/workspace.yaml#/schemas/TeamInvitationsPage
+    InvitationReceipt:
+      $ref: ./components/workspace.yaml#/schemas/InvitationReceipt
+    TeamInviteInput:
+      $ref: ./components/workspace.yaml#/schemas/TeamInviteInput
+    TeamRoleInput:
+      $ref: ./components/workspace.yaml#/schemas/TeamRoleInput
+    TeamRevisionInput:
+      $ref: ./components/workspace.yaml#/schemas/TeamRevisionInput
+    InvitationTokenInput:
+      $ref: ./components/workspace.yaml#/schemas/InvitationTokenInput
+    WorkspaceEntry:
+      $ref: ./components/workspace.yaml#/schemas/WorkspaceEntry
+    TeamInvitationPreview:
+      $ref: ./components/workspace.yaml#/schemas/TeamInvitationPreview
+    InvitedRegistrationInput:
+      $ref: ./components/identity.yaml#/schemas/InvitedRegistrationInput
+    RegistrationResult:
+      $ref: ./components/identity.yaml#/schemas/RegistrationResult
+    WorkspaceRole:
+      $ref: ./components/workspace.yaml#/schemas/WorkspaceRole
+    ResourceRevision:
+      $ref: ./components/shared.yaml#/schemas/ResourceRevision
+    WorkspaceName:
+      $ref: ./components/workspace.yaml#/schemas/WorkspaceName
+    Workspace:
+      $ref: ./components/workspace.yaml#/schemas/Workspace
+    WorkspaceNameInput:
+      $ref: ./components/workspace.yaml#/schemas/WorkspaceNameInput
+    WorkspaceRenameInput:
+      $ref: ./components/workspace.yaml#/schemas/WorkspaceRenameInput
+    WorkspaceCreation:
+      $ref: ./components/workspace.yaml#/schemas/WorkspaceCreation
+    WorkspacePage:
+      $ref: ./components/workspace.yaml#/schemas/WorkspacePage
+    CSRFResponse:
+      $ref: ./components/identity.yaml#/schemas/CSRFResponse
+    LoginInput:
+      $ref: ./components/identity.yaml#/schemas/LoginInput
+    ReauthInput:
+      $ref: ./components/identity.yaml#/schemas/ReauthInput
+    PasswordInput:
+      $ref: ./components/identity.yaml#/schemas/PasswordInput
+    EmailRequest:
+      $ref: ./components/identity.yaml#/schemas/EmailRequest
+    EmailConsume:
+      $ref: ./components/identity.yaml#/schemas/EmailConsume
+    CatalogObjectKind:
+      $ref: ./components/catalog.yaml#/schemas/CatalogObjectKind
+    CatalogObjectStatus:
+      $ref: ./components/catalog.yaml#/schemas/CatalogObjectStatus
+    CatalogVersionState:
+      $ref: ./components/catalog.yaml#/schemas/CatalogVersionState
+    CatalogPublicationState:
+      $ref: ./components/catalog.yaml#/schemas/CatalogPublicationState
+    CatalogLocale:
+      $ref: ./components/catalog.yaml#/schemas/CatalogLocale
+    LocalizedText:
+      $ref: ./components/catalog.yaml#/schemas/LocalizedText
+    CatalogObject:
+      $ref: ./components/catalog.yaml#/schemas/CatalogObject
+    CatalogPublicationRecord:
+      $ref: ./components/catalog.yaml#/schemas/CatalogPublicationRecord
+    CapabilityCode:
+      $ref: ./components/catalog.yaml#/schemas/CapabilityCode
+    CapabilityVersion:
+      $ref: ./components/catalog.yaml#/schemas/CapabilityVersion
+    CapabilityTierVersion:
+      $ref: ./components/catalog.yaml#/schemas/CapabilityTierVersion
+    ModelTierAssignmentVersion:
+      $ref: ./components/catalog.yaml#/schemas/ModelTierAssignmentVersion
+    RouteVersion:
+      $ref: ./components/catalog.yaml#/schemas/RouteVersion
+    TierPriceVersion:
+      $ref: ./components/catalog.yaml#/schemas/TierPriceVersion
+    TemplateVersion:
+      $ref: ./components/catalog.yaml#/schemas/TemplateVersion
+    SkillCode:
+      $ref: ./components/catalog.yaml#/schemas/SkillCode
+    CatalogWorkflowKey:
+      $ref: ./components/catalog.yaml#/schemas/CatalogWorkflowKey
+    SkillDisplay:
+      $ref: ./components/catalog.yaml#/schemas/SkillDisplay
+    SkillDisplayByLocale:
+      $ref: ./components/catalog.yaml#/schemas/SkillDisplayByLocale
+    SkillInput:
+      $ref: ./components/catalog.yaml#/schemas/SkillInput
+    SkillConfirmation:
+      $ref: ./components/catalog.yaml#/schemas/SkillConfirmation
+    SkillDraft:
+      $ref: ./components/catalog.yaml#/schemas/SkillDraft
+    SkillCreateInput:
+      $ref: ./components/catalog.yaml#/schemas/SkillCreateInput
+    SkillDraftInput:
+      $ref: ./components/catalog.yaml#/schemas/SkillDraftInput
+    SkillPublishInput:
+      $ref: ./components/catalog.yaml#/schemas/SkillPublishInput
+    SkillVersion:
+      $ref: ./components/catalog.yaml#/schemas/SkillVersion
+    SkillSummary:
+      $ref: ./components/catalog.yaml#/schemas/SkillSummary
+    SkillPage:
+      $ref: ./components/catalog.yaml#/schemas/SkillPage
+    SkillPublication:
+      $ref: ./components/catalog.yaml#/schemas/SkillPublication
+    SkillDetail:
+      $ref: ./components/catalog.yaml#/schemas/SkillDetail
+    CatalogLocaleView:
+      $ref: ./components/catalog.yaml#/schemas/CatalogLocaleView
+    CatalogMissingItem:
+      $ref: ./components/catalog.yaml#/schemas/CatalogMissingItem
+    CatalogReadiness:
+      $ref: ./components/catalog.yaml#/schemas/CatalogReadiness
+    SkillPreview:
+      $ref: ./components/catalog.yaml#/schemas/SkillPreview
+    SkillOptions:
+      $ref: ./components/catalog.yaml#/schemas/SkillOptions
+    ExploreTemplate:
+      $ref: ./components/catalog.yaml#/schemas/ExploreTemplate
+    ExploreTemplateAction:
+      $ref: ./components/catalog.yaml#/schemas/ExploreTemplateAction
+    CatalogMarginCheck:
+      $ref: ./components/catalog.yaml#/schemas/CatalogMarginCheck
+    CatalogMarginBlockedError:
+      $ref: ./components/catalog.yaml#/schemas/CatalogMarginBlockedError
+    TierModelDraft:
+      $ref: ./components/catalog.yaml#/schemas/TierModelDraft
+    TierConfigDraft:
+      $ref: ./components/catalog.yaml#/schemas/TierConfigDraft
+    TierRelease:
+      $ref: ./components/catalog.yaml#/schemas/TierRelease
+    TierCreateInput:
+      $ref: ./components/catalog.yaml#/schemas/TierCreateInput
+    TierDraftInput:
+      $ref: ./components/catalog.yaml#/schemas/TierDraftInput
+    TierPublishInput:
+      $ref: ./components/catalog.yaml#/schemas/TierPublishInput
+    PricingExceptionInput:
+      $ref: ./components/catalog.yaml#/schemas/PricingExceptionInput
+    CatalogPackagePriceDraft:
+      $ref: ./components/payment.yaml#/schemas/CatalogPackagePriceDraft
+    CatalogPackagePrice:
+      $ref: ./components/payment.yaml#/schemas/CatalogPackagePrice
+    CatalogPackageDraftInput:
+      $ref: ./components/payment.yaml#/schemas/CatalogPackageDraftInput
+    OperationParameter:
+      $ref: ./components/platformconfig.yaml#/schemas/OperationParameter
+    OperationParameterRollbackInput:
+      $ref: ./components/platformconfig.yaml#/schemas/OperationParameterRollbackInput
+    OperationParameterInput:
+      $ref: ./components/platformconfig.yaml#/schemas/OperationParameterInput
+    CatalogVerificationInput:
+      $ref: ./components/catalog.yaml#/schemas/CatalogVerificationInput
+    CatalogVerification:
+      $ref: ./components/catalog.yaml#/schemas/CatalogVerification
+    CatalogSkillStatusInput:
+      $ref: ./components/catalog.yaml#/schemas/CatalogSkillStatusInput
+    CatalogTemplateDependency:
+      $ref: ./components/catalog.yaml#/schemas/CatalogTemplateDependency
+    CatalogSkillStatusResult:
+      $ref: ./components/catalog.yaml#/schemas/CatalogSkillStatusResult
+    CatalogPublishBlockedError:
+      $ref: ./components/catalog.yaml#/schemas/CatalogPublishBlockedError
+    PublishedSkill:
+      $ref: ./components/catalog.yaml#/schemas/PublishedSkill
+    ResourceId:
+      $ref: ./components/shared.yaml#/schemas/ResourceId
+    Credits:
+      $ref: ./components/shared.yaml#/schemas/Credits
+    Decimal:
+      $ref: ./components/shared.yaml#/schemas/Decimal
+    AmountMinor:
+      $ref: ./components/shared.yaml#/schemas/AmountMinor
+    Timestamp:
+      $ref: ./components/shared.yaml#/schemas/Timestamp
+    IdentityDomain:
+      $ref: ./components/identity.yaml#/schemas/IdentityDomain
+    Session:
+      $ref: ./components/identity.yaml#/schemas/Session
+    PageInfo:
+      $ref: ./components/shared.yaml#/schemas/PageInfo
+    APIError:
+      $ref: ./components/shared.yaml#/schemas/APIError
+    ErrorDetail:
+      $ref: ./components/shared.yaml#/schemas/ErrorDetail
+    CreativeDraftId:
+      $ref: ./components/creation.yaml#/schemas/CreativeDraftId
+    CreativeInputAttachment:
+      $ref: ./components/creation.yaml#/schemas/CreativeInputAttachment
+    CreativeInputMention:
+      $ref: ./components/creation.yaml#/schemas/CreativeInputMention
+    CreativeInputContent:
+      $ref: ./components/creation.yaml#/schemas/CreativeInputContent
+    CreativeDraftWrite:
+      $ref: ./components/creation.yaml#/schemas/CreativeDraftWrite
+    CreativeDraftMetadata:
+      $ref: ./components/creation.yaml#/schemas/CreativeDraftMetadata
+    CreativeDraft:
+      $ref: ./components/creation.yaml#/schemas/CreativeDraft
+    CreativeDraftPage:
+      $ref: ./components/creation.yaml#/schemas/CreativeDraftPage
+    CreativeInputSkill:
+      $ref: ./components/creation.yaml#/schemas/CreativeInputSkill
+    CreativePreferenceCombination:
+      $ref: ./components/creation.yaml#/schemas/CreativePreferenceCombination
+    CreativePreferenceSupport:
+      $ref: ./components/creation.yaml#/schemas/CreativePreferenceSupport
+    CreativePreferenceReview:
+      $ref: ./components/creation.yaml#/schemas/CreativePreferenceReview
+    Storyboard:
+      $ref: ./components/creation.yaml#/schemas/Storyboard
+    StoryboardWrite:
+      $ref: ./components/creation.yaml#/schemas/StoryboardWrite
+    CreativeAttachmentCheck:
+      $ref: ./components/creation.yaml#/schemas/CreativeAttachmentCheck
+    CreativeMentionCheck:
+      $ref: ./components/creation.yaml#/schemas/CreativeMentionCheck
+    CreativeInputIssue:
+      $ref: ./components/creation.yaml#/schemas/CreativeInputIssue
+    CreativeInputSummary:
+      $ref: ./components/creation.yaml#/schemas/CreativeInputSummary
+    CreativeDraftInfo:
+      $ref: ./components/creation.yaml#/schemas/CreativeDraftInfo
+    CreativeMentionReference:
+      $ref: ./components/creation.yaml#/schemas/CreativeMentionReference
+
+    StoryboardDocument:
+      $ref: ./components/storyboard.yaml#/schemas/StoryboardDocument
+    StoryboardDocumentContent:
+      $ref: ./components/storyboard.yaml#/schemas/StoryboardDocumentContent
+    StoryboardDocumentShot:
+      $ref: ./components/storyboard.yaml#/schemas/StoryboardDocumentShot
+    StoryboardDocumentAudio:
+      $ref: ./components/storyboard.yaml#/schemas/StoryboardDocumentAudio
+    StoryboardCaptionCue:
+      $ref: ./components/storyboard.yaml#/schemas/StoryboardCaptionCue
+    StoryboardProfileReference:
+      $ref: ./components/storyboard.yaml#/schemas/StoryboardProfileReference
+    StoryboardCaptionAlignment:
+      $ref: ./components/storyboard.yaml#/schemas/StoryboardCaptionAlignment
+    NarrationSentence:
+      $ref: ./components/storyboard.yaml#/schemas/NarrationSentence
+    NarrationAlignmentInput:
+      $ref: ./components/storyboard.yaml#/schemas/NarrationAlignmentInput
+    NarrationAlignmentCandidate:
+      $ref: ./components/storyboard.yaml#/schemas/NarrationAlignmentCandidate
+    StoryboardCharacterReference:
+      $ref: ./components/storyboard.yaml#/schemas/StoryboardCharacterReference
+    StoryboardDocumentWrite:
+      $ref: ./components/storyboard.yaml#/schemas/StoryboardDocumentWrite
+    StoryboardDocumentConfirmation:
+      $ref: ./components/storyboard.yaml#/schemas/StoryboardDocumentConfirmation
+    MarketingBudget:
+      $ref: ./components/storyboard.yaml#/schemas/MarketingBudget
+    MarketingBudgetLine:
+      $ref: ./components/storyboard.yaml#/schemas/MarketingBudgetLine
+    StoryboardProductionInput:
+      $ref: ./components/storyboard.yaml#/schemas/StoryboardProductionInput
+    StoryboardBudgetQuote:
+      $ref: ./components/storyboard.yaml#/schemas/StoryboardBudgetQuote
+    StoryboardProductionReceipt:
+      $ref: ./components/storyboard.yaml#/schemas/StoryboardProductionReceipt
+    StoryboardProductionStatus:
+      $ref: ./components/storyboard.yaml#/schemas/StoryboardProductionStatus
+    WorkVersionHistory:
+      $ref: ./components/works.yaml#/schemas/WorkVersionHistory
+    WorkReviewList:
+      $ref: ./components/works.yaml#/schemas/WorkReviewList
+    WorkReviewEntry:
+      $ref: ./components/works.yaml#/schemas/WorkReviewEntry
+    WorkReviewVersion:
+      $ref: ./components/works.yaml#/schemas/WorkReviewVersion
+    WorkReviewFile:
+      $ref: ./components/works.yaml#/schemas/WorkReviewFile
+    AdminWorkReview:
+      $ref: ./components/works.yaml#/schemas/AdminWorkReview
+    AdminWorkDecisionInput:
+      $ref: ./components/works.yaml#/schemas/AdminWorkDecisionInput
+    AdminWorkDecisionReceipt:
+      $ref: ./components/works.yaml#/schemas/AdminWorkDecisionReceipt
+    WorkInspectionView:
+      $ref: ./components/works.yaml#/schemas/WorkInspectionView
+    WorkInspectionRecordInput:
+      $ref: ./components/works.yaml#/schemas/WorkInspectionRecordInput
+    WorkInspectionReport:
+      $ref: ./components/works.yaml#/schemas/WorkInspectionReport
+    SampleContinuationInput:
+      $ref: ./components/works.yaml#/schemas/SampleContinuationInput
+    SampleContinuationReceipt:
+      $ref: ./components/works.yaml#/schemas/SampleContinuationReceipt
+    AdminWorkAppealRepairRequest:
+      $ref: ./components/works.yaml#/schemas/AdminWorkAppealRepairRequest
+    AdminWorkAppealRepairReceipt:
+      $ref: ./components/works.yaml#/schemas/AdminWorkAppealRepairReceipt
+    WorkAcceptanceInput:
+      $ref: ./components/works.yaml#/schemas/WorkAcceptanceInput
+    WorkAcceptanceReceipt:
+      $ref: ./components/works.yaml#/schemas/WorkAcceptanceReceipt
+    WorkAppealReason:
+      $ref: ./components/works.yaml#/schemas/WorkAppealReason
+    WorkAppealInput:
+      $ref: ./components/works.yaml#/schemas/WorkAppealInput
+    WorkAppealReceipt:
+      $ref: ./components/works.yaml#/schemas/WorkAppealReceipt
+    MarketingRequestInput:
+      $ref: ./components/marketing.yaml#/schemas/MarketingRequestInput
+    MarketingRequestReceipt:
+      $ref: ./components/marketing.yaml#/schemas/MarketingRequestReceipt
+    MarketingPlan:
+      $ref: ./components/catalog.yaml#/schemas/MarketingPlan
+    MarketingQuoteSummary:
+      $ref: ./components/marketing.yaml#/schemas/MarketingQuoteSummary
+    MarketingTaskStatus:
+      $ref: ./components/marketing.yaml#/schemas/MarketingTaskStatus
+    MarketingStagePreview:
+      $ref: ./components/marketing.yaml#/schemas/MarketingStagePreview
+    MarketingTotalQuoteInput:
+      $ref: ./components/marketing.yaml#/schemas/MarketingTotalQuoteInput
+    MarketingTotalQuote:
+      $ref: ./components/marketing.yaml#/schemas/MarketingTotalQuote
+    MarketingQuoteConfirmationReceipt:
+      $ref: ./components/marketing.yaml#/schemas/MarketingQuoteConfirmationReceipt
+    MarketingWaitRecoveryOffer:
+      $ref: ./components/marketing.yaml#/schemas/MarketingWaitRecoveryOffer
+    MarketingWaitRecoveryPage:
+      $ref: ./components/marketing.yaml#/schemas/MarketingWaitRecoveryPage
+    MarketingWaitRecoveryQuoteInput:
+      $ref: ./components/marketing.yaml#/schemas/MarketingWaitRecoveryQuoteInput
+    MarketingWaitRecoveryQuote:
+      $ref: ./components/marketing.yaml#/schemas/MarketingWaitRecoveryQuote
+    MerchantNotification:
+      $ref: ./components/notifications.yaml#/schemas/MerchantNotification
+    MerchantNotificationPage:
+      $ref: ./components/notifications.yaml#/schemas/MerchantNotificationPage
+    MerchantNotificationRead:
+      $ref: ./components/notifications.yaml#/schemas/MerchantNotificationRead

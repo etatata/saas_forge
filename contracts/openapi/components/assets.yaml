@@ -1,0 +1,1097 @@
+responses:
+  LicenseBlocked:
+    description: 输入修订已变化（CONFLICT），或按当前许可求值不通过（LICENSE_BLOCKED，details 为逐项结果）。
+    content:
+      application/json:
+        schema:
+          anyOf:
+            - $ref: ../components/shared.yaml#/schemas/APIError
+            - $ref: ../components/assets.yaml#/schemas/LicenseBlockedError
+  SystemAssetRejected:
+    description: 平台开关关闭（SYSTEM_ASSETS_CLOSED）、资料不在可预览范围（SYSTEM_ASSET_NOT_PREVIEWABLE）或不可用于该生成用途（SYSTEM_ASSET_NOT_USABLE）。
+    content:
+      application/json:
+        schema:
+          $ref: ../components/shared.yaml#/schemas/APIError
+  SystemAssetArchived:
+    description: 系统资料已下架（SYSTEM_ASSET_ARCHIVED）；已有项目引用保留，但不能预览或新选入。
+    content:
+      application/json:
+        schema:
+          $ref: ../components/shared.yaml#/schemas/APIError
+schemas:
+  ReferenceSelectionCheck:
+    type: object
+    additionalProperties: false
+    description: 当前授权事务内的精确素材/资料用途与许可核对，只读且不构成生成授权；提交和外发须再次校验。
+    required: [kind, id, versionId, purpose, region, name, available, reason]
+    properties:
+      kind:
+        type: string
+        enum: [file, product, store, brand, character]
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      versionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      purpose:
+        type: string
+        enum: [facts, first_frame, composition_audio, visual_reference]
+      region:
+        type: string
+        pattern: '^[A-Z]{2}$'
+      name:
+        type: string
+      available:
+        type: boolean
+      reason:
+        type: string
+  AssetTag:
+    type: string
+    minLength: 1
+    maxLength: 64
+  MaterialFolder:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - name
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      name:
+        type: string
+        minLength: 1
+        maxLength: 80
+  AssetProfileFile:
+    type: object
+    additionalProperties: false
+    required:
+      - role
+      - fileVersionId
+    properties:
+      role:
+        type: string
+        enum:
+          - image
+          - photo
+          - logo
+          - light_logo
+          - dark_logo
+      fileVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  AssetProfileData:
+    type: object
+    additionalProperties: false
+    required:
+      - name
+    dependentRequired:
+      price:
+        - currency
+    properties:
+      name:
+        type: string
+        minLength: 1
+        maxLength: 255
+      price:
+        type: string
+        maxLength: 128
+        pattern: ^(0|[1-9][0-9]*)(\.[0-9]+)?$
+      currency:
+        type: string
+        enum:
+          - CNY
+      description:
+        type: string
+        maxLength: 8000
+      sellingPoints:
+        type: string
+        maxLength: 8000
+      address:
+        type: string
+        maxLength: 2000
+      openingHours:
+        type: string
+        maxLength: 2000
+      features:
+        type: string
+        maxLength: 8000
+      salesStatus:
+        type: string
+        maxLength: 128
+      promotionEndsAt:
+        type: string
+        format: date-time
+        description: 商品资料中的活动截止时间。写入时包含时区，读取时为 UTC。
+      brandId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      storeIds:
+        type: array
+        maxItems: 100
+        items:
+          $ref: ../components/shared.yaml#/schemas/ResourceId
+      brandColor:
+        type: string
+        maxLength: 128
+  AssetProfileVersionInput:
+    type: object
+    additionalProperties: false
+    required:
+      - expectedRevision
+      - data
+      - files
+    properties:
+      expectedRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      data:
+        $ref: ../components/assets.yaml#/schemas/AssetProfileData
+      files:
+        type: array
+        maxItems: 20
+        items:
+          $ref: ../components/assets.yaml#/schemas/AssetProfileFile
+  AssetProfile:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - workspaceId
+      - kind
+      - name
+      - revision
+      - currentVersion
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      workspaceId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      kind:
+        type: string
+        enum:
+          - product
+          - store
+          - brand
+      name:
+        type: string
+      revision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      currentVersion:
+        oneOf:
+          - $ref: ../components/assets.yaml#/schemas/AssetProfileVersion
+          - type: 'null'
+  AssetProfilePage:
+    type: object
+    additionalProperties: false
+    required:
+      - items
+      - nextCursor
+    properties:
+      items:
+        type: array
+        items:
+          $ref: ../components/assets.yaml#/schemas/AssetProfile
+      nextCursor:
+        type:
+          - string
+          - 'null'
+  AssetProfileVersion:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - profileId
+      - revision
+      - data
+      - files
+      - schemaVersion
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      profileId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      revision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      schemaVersion:
+        type: integer
+        enum:
+          - 1
+          - 2
+        description: 1 保留迁移前历史 JSON；2 为本轮已校验字段，不把旧字符串图片当文件引用。
+      data:
+        type: object
+        additionalProperties: true
+        description: 历史读取保留原值；schemaVersion=2 使用 AssetProfileData 的已校验字段。新写入只接受 AssetProfileVersionInput。
+      files:
+        type: array
+        items:
+          $ref: ../components/assets.yaml#/schemas/AssetProfileFile
+  AssetProfileVersionPage:
+    type: object
+    additionalProperties: false
+    required:
+      - items
+      - nextCursor
+    properties:
+      items:
+        type: array
+        items:
+          $ref: ../components/assets.yaml#/schemas/AssetProfileVersion
+      nextCursor:
+        type:
+          - string
+          - 'null'
+  AssetProfileSnapshotPage:
+    type: object
+    additionalProperties: false
+    required:
+      - items
+      - nextCursor
+    properties:
+      items:
+        type: array
+        items:
+          $ref: ../components/assets.yaml#/schemas/AssetProfileSnapshot
+      nextCursor:
+        type:
+          - string
+          - 'null'
+  AssetProfileSnapshot:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - workspaceId
+      - projectRef
+      - projectRevision
+      - profileId
+      - profileVersionId
+      - data
+      - files
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      workspaceId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      projectRef:
+        type: string
+        description: 新建快照须为实际项目 UUID，历史读取保留原引用。
+      projectRevision:
+        type: string
+        pattern: ^$|^(0|[1-9][0-9]*)$
+        description: 新快照为项目修订字符串；迁移前无项目修订的历史记录为空。
+      profileId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      profileVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      data:
+        type: object
+        additionalProperties: true
+      files:
+        type: array
+        items:
+          $ref: ../components/assets.yaml#/schemas/AssetProfileFile
+  ProjectQuoteReview:
+    type: object
+    additionalProperties: false
+    required: [status, scopes]
+    properties:
+      status:
+        type: string
+        enum: [checked, unverifiable, unavailable]
+        description: checked 仅表示当前范围读取完成，不授予确认；历史关联不足或未装配读取端口时明确受限。
+      scopes:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [requestId, videoTaskId, stage, kind, quoteId, projectRevision, reasons]
+          properties:
+            requestId:
+              $ref: ../components/shared.yaml#/schemas/ResourceId
+            videoTaskId:
+              $ref: ../components/shared.yaml#/schemas/ResourceId
+            stage:
+              type: string
+            kind:
+              type: string
+              enum: [stage, marketing_increment]
+            quoteId:
+              type: string
+            projectRevision:
+              $ref: ../components/shared.yaml#/schemas/ResourceRevision
+            reasons:
+              type: array
+              minItems: 1
+              uniqueItems: true
+              items:
+                type: string
+                enum: [project_revision, expired]
+  ProfileProject:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - name
+      - revision
+      - confirmationRequired
+      - requiredConfirmations
+      - selections
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      name:
+        type: string
+      revision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      confirmationRequired:
+        type: boolean
+        description: 等价于 requiredConfirmations 非空；读取时实时计算，不是持久标记。
+      quoteReview:
+        $ref: ../components/assets.yaml#/schemas/ProjectQuoteReview
+      requiredConfirmations:
+        type: array
+        description: >-
+          所记录的项目修订号落后于当前修订号的项（含未确认草稿，其确认会被拒绝，须按新输入重新保存）。分镜按项目修订号判定；授权检查（licenses）在最近一次检查的修订号落后或许可依赖集合变化时出现，从未检查不算；报价按各当前待费用确认范围最新报价与项目修订比较；过期单独显示在 quoteReview，不回退旧报价。
+        items:
+          type: string
+          enum:
+            - storyboard
+            - licenses
+            - quote
+      selections:
+        type: array
+        description: 仅项目详情展开当前采用的资料快照；listProfileProjects 的列表项恒为空数组，不表示项目未采用资料。
+        items:
+          $ref: ../components/assets.yaml#/schemas/AssetProfileSnapshot
+  ProfileProjectPage:
+    type: object
+    additionalProperties: false
+    required:
+      - items
+      - nextCursor
+    properties:
+      items:
+        type: array
+        items:
+          $ref: ../components/assets.yaml#/schemas/ProfileProject
+      nextCursor:
+        type:
+          - string
+          - 'null'
+  ProfileAdoptionInput:
+    type: object
+    additionalProperties: false
+    required:
+      - projectRef
+      - profileId
+      - profileVersionId
+      - expectedProjectRevision
+      - previousSnapshotId
+      - confirmChanges
+    properties:
+      projectRef:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      profileId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      profileVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      expectedProjectRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      previousSnapshotId:
+        type: string
+        description: 当前选择的快照 ID；初次采用时显式为空字符串。
+      confirmChanges:
+        type: boolean
+        description: 初次及替换采纳均须先展示差异并明确确认；不授予生成、授权或收费许可。
+  ProfileAdoptionPreview:
+    type: object
+    additionalProperties: false
+    required:
+      - projectRevision
+      - previousSnapshotId
+      - target
+      - previous
+      - fields
+      - filesChanged
+      - requiredConfirmations
+    properties:
+      projectRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      previousSnapshotId:
+        type: string
+      target:
+        $ref: ../components/assets.yaml#/schemas/AssetProfileVersion
+      previous:
+        oneOf:
+          - $ref: ../components/assets.yaml#/schemas/AssetProfileSnapshot
+          - type: 'null'
+      fields:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required:
+            - field
+            - before
+            - after
+          properties:
+            field:
+              type: string
+            before: {}
+            after: {}
+      filesChanged:
+        type: boolean
+      quoteReview:
+        $ref: ../components/assets.yaml#/schemas/ProjectQuoteReview
+      requiredConfirmations:
+        type: array
+        description: 采纳后项目修订号前进，将因修订号落后而需重新确认的项；语义同 ProfileProject.requiredConfirmations。
+        items:
+          type: string
+          enum:
+            - storyboard
+            - licenses
+            - quote
+  LicenseSubjectType:
+    type: string
+    enum:
+      - character
+      - voice
+      - file
+    description: character/voice 的主体为角色 ID，file 的主体为精确文件版本 ID。
+  LicenseResult:
+    type: string
+    enum:
+      - valid
+      - missing
+      - not_started
+      - expired
+      - revoked
+      - out_of_scope
+      - incomplete
+      - subject_missing
+      - chain_too_deep
+      - archived
+      - closed
+      - not_usable
+    description: >-
+      incomplete 表示许可缺少权利依据、范围或证据（如历史记录）；派生主体的结果取第一个不通过的来源。archived、closed、not_usable
+      只用于系统资料引用，分别表示已下架、平台开关关闭、不再可用于该生成用途。
+  AssetLicenseInput:
+    type: object
+    additionalProperties: false
+    required:
+      - subjectType
+      - subjectId
+      - rightsBasis
+      - purpose
+      - scope
+      - region
+      - startsAt
+      - expiresAt
+      - evidenceRef
+    properties:
+      subjectType:
+        $ref: ../components/assets.yaml#/schemas/LicenseSubjectType
+      subjectId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      rightsBasis:
+        type: string
+        enum:
+          - self_owned
+          - synthetic
+      purpose:
+        type: string
+        enum:
+          - marketing
+      scope:
+        type: string
+        enum:
+          - workspace
+      region:
+        type: string
+        pattern: ^[A-Z]{2}$
+      startsAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      expiresAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      evidenceRef:
+        type: string
+        minLength: 1
+        maxLength: 255
+  AssetLicense:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - subjectType
+      - subjectId
+      - rightsBasis
+      - purpose
+      - scope
+      - region
+      - startsAt
+      - expiresAt
+      - status
+      - state
+      - evidenceRef
+      - revokedAt
+      - createdAt
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      subjectType:
+        $ref: ../components/assets.yaml#/schemas/LicenseSubjectType
+      subjectId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      rightsBasis:
+        type:
+          - string
+          - 'null'
+        enum:
+          - self_owned
+          - synthetic
+          - null
+        description: 历史记录可能为空，此时 state 为 incomplete。
+      purpose:
+        type: string
+      scope:
+        type:
+          - string
+          - 'null'
+        enum:
+          - workspace
+          - null
+      region:
+        type: string
+      startsAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      expiresAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      status:
+        type: string
+        enum:
+          - active
+          - revoked
+        description: 存储状态，只能由 active 变为 revoked。
+      state:
+        type: string
+        enum:
+          - valid
+          - not_started
+          - expired
+          - revoked
+          - incomplete
+        description: 读取时按服务端当前时刻计算。
+      evidenceRef:
+        type: string
+      revokedAt:
+        oneOf:
+          - $ref: ../components/shared.yaml#/schemas/Timestamp
+          - type: 'null'
+      createdAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+  LicenseSubject:
+    type: object
+    additionalProperties: false
+    required:
+      - subjectType
+      - subjectId
+    properties:
+      subjectType:
+        $ref: ../components/assets.yaml#/schemas/LicenseSubjectType
+      subjectId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  LicenseItem:
+    type: object
+    additionalProperties: false
+    required:
+      - subjectType
+      - subjectId
+      - purpose
+      - region
+      - result
+      - licenseId
+      - via
+    properties:
+      subjectType:
+        type: string
+        enum:
+          - character
+          - voice
+          - file
+          - system_asset
+        description: system_asset 为项目选入的平台系统资料引用，主体为系统资料 ID，region 为空字符串，licenseId 为 null。
+      subjectId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      purpose:
+        type: string
+      region:
+        type: string
+      result:
+        $ref: ../components/assets.yaml#/schemas/LicenseResult
+      licenseId:
+        oneOf:
+          - $ref: ../components/shared.yaml#/schemas/ResourceId
+          - type: 'null'
+      via:
+        type: array
+        description: 派生主体到判定来源的路径；直接主体为空数组。
+        items:
+          $ref: ../components/assets.yaml#/schemas/LicenseSubject
+  LicenseBlockedError:
+    type: object
+    additionalProperties: false
+    required:
+      - code
+      - messageKey
+      - params
+      - details
+      - requestId
+    properties:
+      code:
+        type: string
+        const: LICENSE_BLOCKED
+      messageKey:
+        type: string
+      params:
+        type: object
+      details:
+        type: array
+        items:
+          $ref: ../components/assets.yaml#/schemas/LicenseItem
+      requestId:
+        type: string
+  LicenseRequirement:
+    type: object
+    additionalProperties: false
+    required:
+      - subjectType
+      - subjectId
+      - purpose
+      - region
+    properties:
+      subjectType:
+        $ref: ../components/assets.yaml#/schemas/LicenseSubjectType
+      subjectId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      purpose:
+        type: string
+        enum:
+          - marketing
+      region:
+        type: string
+        pattern: ^[A-Z]{2}$
+      sources:
+        type: array
+        readOnly: true
+        minItems: 1
+        uniqueItems: true
+        description: 响应中的当前要求来源；历史混存保留为待人工核对，人工移除仅处理手工和历史来源，分镜来源由保存分镜维护。请求不得指定。
+        items:
+          type: string
+          enum:
+            - legacy
+            - manual
+            - storyboard
+  ProjectRevisionInput:
+    type: object
+    additionalProperties: false
+    required:
+      - expectedProjectRevision
+    properties:
+      expectedProjectRevision:
+        type: string
+        pattern: ^(0|[1-9][0-9]*)$
+  ProjectLicenseCheck:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - projectRevision
+      - requirementsDigest
+      - passed
+      - items
+      - checkedAt
+      - confirmedAt
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      projectRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      requirementsDigest:
+        type: string
+        pattern: ^[0-9a-f]{64}$
+      passed:
+        type: boolean
+      items:
+        type: array
+        items:
+          $ref: ../components/assets.yaml#/schemas/LicenseItem
+      checkedAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      confirmedAt:
+        oneOf:
+          - $ref: ../components/shared.yaml#/schemas/Timestamp
+          - type: 'null'
+  ProjectLicenses:
+    type: object
+    additionalProperties: false
+    required:
+      - projectId
+      - projectRevision
+      - requirements
+      - requirementsDigest
+      - latestCheck
+      - state
+    properties:
+      projectId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      projectRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      requirements:
+        type: array
+        items:
+          $ref: ../components/assets.yaml#/schemas/LicenseRequirement
+      requirementsDigest:
+        type: string
+        pattern: ^[0-9a-f]{64}$
+        description: 覆盖许可依赖和项目已选入的系统资料引用；系统资料引用见 listProjectSystemAssets，不列入 requirements。
+      latestCheck:
+        oneOf:
+          - $ref: ../components/assets.yaml#/schemas/ProjectLicenseCheck
+          - type: 'null'
+      state:
+        type: string
+        enum:
+          - none
+          - stale
+          - blocked
+          - unconfirmed
+          - confirmed
+        description: 相对当前项目修订号与依赖摘要；stale 即项目 requiredConfirmations 中的 licenses。提交与重试只接受 confirmed 且按当时时刻重新求值通过。
+  CharacterInput:
+    type: object
+    additionalProperties: false
+    required:
+      - name
+      - imageFileVersionId
+      - voiceFileVersionId
+    properties:
+      expectedRevision:
+        type: string
+        pattern: ^[1-9][0-9]*$
+        description: 仅创建新版本时必填。
+      name:
+        type: string
+        minLength: 1
+        maxLength: 100
+      imageFileVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      voiceFileVersionId:
+        oneOf:
+          - $ref: ../components/shared.yaml#/schemas/ResourceId
+          - type: 'null'
+  CharacterVersion:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - revision
+      - name
+      - imageFileVersionId
+      - voiceFileVersionId
+      - createdAt
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      revision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      name:
+        type: string
+      imageFileVersionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      voiceFileVersionId:
+        oneOf:
+          - $ref: ../components/shared.yaml#/schemas/ResourceId
+          - type: 'null'
+      createdAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+  Character:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - name
+      - revision
+      - currentVersion
+      - licenses
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      name:
+        type: string
+      revision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      currentVersion:
+        $ref: ../components/assets.yaml#/schemas/CharacterVersion
+      licenses:
+        type: array
+        description: 形象（character）与声音（voice）许可，按创建时间倒序。创建及新版本响应（含幂等重放）恒为空数组，许可以列表或详情读取为准。
+        items:
+          $ref: ../components/assets.yaml#/schemas/AssetLicense
+  CharacterPage:
+    type: object
+    additionalProperties: false
+    required:
+      - items
+      - nextCursor
+    properties:
+      items:
+        type: array
+        items:
+          $ref: ../components/assets.yaml#/schemas/Character
+      nextCursor:
+        type:
+          - string
+          - 'null'
+  MaterialOrganizationInput:
+    type: object
+    additionalProperties: false
+    required:
+      - expectedRevision
+      - folderId
+      - tags
+    properties:
+      expectedRevision:
+        type: string
+        pattern: ^(0|[1-9][0-9]*)$
+      folderId:
+        oneOf:
+          - $ref: ../components/shared.yaml#/schemas/ResourceId
+          - type: 'null'
+      tags:
+        type: array
+        maxItems: 32
+        uniqueItems: true
+        items:
+          $ref: ../components/assets.yaml#/schemas/AssetTag
+  MaterialAsset:
+    type: object
+    additionalProperties: false
+    required:
+      - upload
+      - name
+      - contentType
+      - createdAt
+      - folderId
+      - organizationRevision
+    properties:
+      upload:
+        $ref: ../components/filevault.yaml#/schemas/DevelopmentUpload
+      name:
+        type: string
+      contentType:
+        type: string
+        enum:
+          - image/png
+          - image/jpeg
+          - audio/wav
+          - video/mp4
+      createdAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      folderId:
+        oneOf:
+          - $ref: ../components/shared.yaml#/schemas/ResourceId
+          - type: 'null'
+      organizationRevision:
+        type: string
+        pattern: ^(0|[1-9][0-9]*)$
+  MaterialAssetPage:
+    type: object
+    additionalProperties: false
+    required:
+      - items
+      - nextCursor
+    properties:
+      items:
+        type: array
+        items:
+          $ref: ../components/filevault.yaml#/schemas/DevelopmentUpload
+      nextCursor:
+        type:
+          - string
+          - 'null'
+  SystemAssetKind:
+    type: string
+    enum:
+      - music
+      - sound_effect
+      - image
+  SystemAsset:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - name
+      - kind
+      - contentType
+      - media
+      - previewable
+      - generationPurposes
+    description: 商家可见的系统资料；权利证据、存储位置与下架记录只在平台侧维护。
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      name:
+        type: string
+        minLength: 1
+        maxLength: 100
+      kind:
+        $ref: ../components/assets.yaml#/schemas/SystemAssetKind
+      contentType:
+        type: string
+        enum:
+          - audio/wav
+          - image/png
+          - image/jpeg
+      media:
+        $ref: ../components/filevault.yaml#/schemas/DevelopmentMedia
+      previewable:
+        type: boolean
+        description: 可经鉴权代理试听/预览；不授予复用。
+      generationPurposes:
+        type: array
+        description: 可选入项目的生成用途；空数组表示不可选入。
+        items:
+          type: string
+          enum:
+            - marketing
+  SystemAssetPage:
+    type: object
+    additionalProperties: false
+    required:
+      - open
+      - items
+      - nextCursor
+    properties:
+      open:
+        type: boolean
+        description: 平台开关；false 时 items 恒为空数组，页面显示“暂未开放”。
+      items:
+        type: array
+        items:
+          $ref: ../components/assets.yaml#/schemas/SystemAsset
+      nextCursor:
+        type:
+          - string
+          - 'null'
+  SystemAssetSelectionInput:
+    type: object
+    additionalProperties: false
+    required:
+      - projectId
+      - purpose
+    properties:
+      projectId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      purpose:
+        type: string
+        enum:
+          - marketing
+  SystemAssetReference:
+    type: object
+    additionalProperties: false
+    required:
+      - projectId
+      - assetId
+      - versionId
+      - fileId
+      - purpose
+      - selectedBy
+      - selectedAt
+    properties:
+      projectId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      assetId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      versionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+        description: 选入时的精确平台资料版本，不随当前头变化。
+      fileId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+        description: 选入时的精确平台文件版本。
+      purpose:
+        type: string
+        enum:
+          - marketing
+      selectedBy:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      selectedAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+  ProjectSystemAsset:
+    type: object
+    additionalProperties: false
+    required:
+      - projectId
+      - assetId
+      - versionId
+      - fileId
+      - purpose
+      - selectedBy
+      - selectedAt
+      - name
+      - kind
+      - state
+      - alternatives
+    properties:
+      projectId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      assetId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      versionId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+        description: 选入时的精确平台资料版本，不随当前头变化。
+      fileId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      purpose:
+        type: string
+        enum:
+          - marketing
+      selectedBy:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      selectedAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      name:
+        type: string
+      kind:
+        $ref: ../components/assets.yaml#/schemas/SystemAssetKind
+      state:
+        type: string
+        enum:
+          - usable
+          - archived
+          - not_usable
+          - closed
+        description: 读取时按平台开关、资料状态与生成用途实时计算。
+      alternatives:
+        type: array
+        maxItems: 5
+        description: 仅 archived 或 not_usable 时给出同类型、active、可浏览且可用于该用途的资料。
+        items:
+          $ref: ../components/assets.yaml#/schemas/SystemAsset
+  ProjectSystemAssets:
+    type: object
+    additionalProperties: false
+    required:
+      - projectId
+      - open
+      - items
+    properties:
+      projectId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      open:
+        type: boolean
+      items:
+        type: array
+        items:
+          $ref: ../components/assets.yaml#/schemas/ProjectSystemAsset

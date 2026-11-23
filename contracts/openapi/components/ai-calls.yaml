@@ -1,0 +1,154 @@
+schemas:
+  AdminSubmittedAttempt:
+    type: object
+    required: [id, workspaceId, runId, jobId, provider, model, capability, status, number, submittedAt]
+    properties:
+      id: { $ref: './shared.yaml#/schemas/ResourceId' }
+      workspaceId: { $ref: './shared.yaml#/schemas/ResourceId' }
+      runId: { $ref: './shared.yaml#/schemas/ResourceId' }
+      jobId: { $ref: './shared.yaml#/schemas/ResourceId' }
+      provider: { type: string }
+      model: { type: string }
+      capability: { type: string }
+      status: { type: string, enum: [unknown, accepted, succeeded, rejected, failed] }
+      number: { $ref: './shared.yaml#/schemas/ResourceRevision' }
+      submittedAt: { type: [string, 'null'], format: date-time }
+  AdminAICallListItem:
+    allOf:
+      - { $ref: '#/schemas/AdminSubmittedAttempt' }
+      - type: object
+        required: [accountRef, routeVersionId, externalId, preparedAt, firstResponseAt, finishedAt, usage]
+        properties:
+          accountRef: { type: string }
+          routeVersionId: { $ref: './shared.yaml#/schemas/ResourceId' }
+          externalId: { type: string }
+          preparedAt: { $ref: './shared.yaml#/schemas/Timestamp' }
+          firstResponseAt: { type: [string, 'null'], format: date-time }
+          finishedAt: { type: [string, 'null'], format: date-time }
+          errorHttpStatus: { type: integer, minimum: 400, maximum: 599 }
+          errorProviderState: { type: string, enum: [FAILED, CANCELED] }
+          usage:
+            type: [object, 'null']
+            additionalProperties: false
+            properties:
+              input_tokens: { type: integer, minimum: 1 }
+              output_tokens: { type: integer, minimum: 1 }
+              images: { type: integer, minimum: 1 }
+              video_seconds: { type: integer, minimum: 1 }
+              videos: { type: integer, minimum: 1 }
+          costs:
+            type: object
+            additionalProperties: false
+            required: [billingUnitId, originalExpenses]
+            properties:
+              billingUnitId: { $ref: './shared.yaml#/schemas/ResourceId' }
+              originalExpenses:
+                type: array
+                items: { $ref: './task-reports.yaml#/schemas/TaskReportCostTotal' }
+    unevaluatedProperties: false
+  AdminAICallPage:
+    type: object
+    additionalProperties: false
+    required: [items, nextCursor]
+    properties:
+      items:
+        type: array
+        maxItems: 100
+        items: { $ref: '#/schemas/AdminAICallListItem' }
+      nextCursor: { type: [string, 'null'], maxLength: 1024 }
+  AdminAICallEvidence:
+    type: object
+    additionalProperties: false
+    required: [id, sequence, direction, observedAt, payloadState, metadataBytes, watermark, promptPresent, mediaCount]
+    properties:
+      id: { $ref: './shared.yaml#/schemas/ResourceId' }
+      sequence: { $ref: './shared.yaml#/schemas/ResourceRevision' }
+      direction: { type: string, enum: [request, response, poll, callback, retrieval, result] }
+      observedAt: { type: string, format: date-time }
+      payloadState: { type: string, enum: [no_body] }
+      metadataCaptureStates:
+        description: 同一证据记录过的安全元数据采集状态。空数组表示没有独立的采集记录。
+        type: array
+        maxItems: 4
+        uniqueItems: true
+        items: { type: string, enum: [capture_failed, complete, too_large, truncated] }
+      metadataBytes: { type: integer, minimum: 2, maximum: 65536 }
+      model: { type: string }
+      durationSeconds: { type: integer, minimum: 1, maximum: 86400 }
+      resolution: { type: string, enum: [480P, 720P, 1080P, 4K] }
+      watermark: { type: boolean }
+      promptPresent: { type: boolean }
+      mediaCount: { type: integer, minimum: 0, maximum: 1024 }
+      httpStatus: { type: integer, minimum: 100, maximum: 599 }
+      providerState: { type: string, enum: [PENDING, RUNNING, SUCCEEDED, FAILED, CANCELED, UNKNOWN] }
+      transportState: { type: string, enum: [prepared, response_received, transport_failed] }
+  AdminAICallDetail:
+    type: object
+    additionalProperties: false
+    required: [attempt, evidence, taskId]
+    properties:
+      attempt:
+        allOf:
+          - { $ref: '#/schemas/AdminSubmittedAttempt' }
+        unevaluatedProperties: false
+      taskId:
+        oneOf:
+          - { $ref: './shared.yaml#/schemas/ResourceId' }
+          - { type: 'null' }
+      evidence:
+        type: object
+        additionalProperties: false
+        required: [items, nextSequence]
+        properties:
+          items:
+            type: array
+            maxItems: 100
+            items: { $ref: '#/schemas/AdminAICallEvidence' }
+          nextSequence:
+            type: [string, 'null']
+            pattern: ^[1-9][0-9]*$
+  AdminAICallCosts:
+    type: object
+    additionalProperties: false
+    required: [billingUnitId, asOf, sourceReadAt, expenses, originalExpenses]
+    properties:
+      billingUnitId:
+        $ref: './shared.yaml#/schemas/ResourceId'
+        description: 关联的业务账务单元，金额归该单元所有。
+      asOf: { $ref: './shared.yaml#/schemas/Timestamp' }
+      snapshotId: { $ref: './shared.yaml#/schemas/ResourceId' }
+      sourceReadAt: { $ref: './shared.yaml#/schemas/Timestamp' }
+      expenses:
+        type: array
+        maxItems: 100
+        items: { $ref: './task-reports.yaml#/schemas/TaskReportCostEvidence' }
+      originalExpenses:
+        type: array
+        items: { $ref: './task-reports.yaml#/schemas/TaskReportCostTotal' }
+  AdminCostPeriod:
+    type: object
+    additionalProperties: false
+    required: [asOf, sourceReadAt, expenses, originalExpenses, linkedCredits]
+    properties:
+      asOf: { $ref: './shared.yaml#/schemas/Timestamp' }
+      snapshotId: { $ref: './shared.yaml#/schemas/ResourceId' }
+      sourceReadAt: { $ref: './shared.yaml#/schemas/Timestamp' }
+      expenses:
+        type: array
+        maxItems: 500
+        items:
+          type: object
+          additionalProperties: false
+          required: [evidence, provider, model, attemptId]
+          properties:
+            evidence: { $ref: './task-reports.yaml#/schemas/TaskReportCostEvidence' }
+            provider: { type: string }
+            model: { type: string }
+            attemptId:
+              oneOf:
+                - { $ref: './shared.yaml#/schemas/ResourceId' }
+                - { type: 'null' }
+      originalExpenses:
+        type: array
+        items: { $ref: './task-reports.yaml#/schemas/TaskReportCostTotal' }
+      linkedCredits: { $ref: './task-reports.yaml#/schemas/TaskReportLinkedCredits' }

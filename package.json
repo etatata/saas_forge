@@ -1,0 +1,22 @@
+{
+  "name": "dianying",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "contracts:lint": "redocly lint contracts/openapi/root.yaml",
+    "contracts:generate": "pnpm contracts:bundle && openapi-typescript contracts/openapi/openapi.yaml -o packages/api-client/src/schema.d.ts",
+    "contracts:check": "pnpm contracts:lint && pnpm contracts:bundle:check && openapi-typescript contracts/openapi/openapi.yaml -o packages/api-client/src/schema.d.ts --check && pnpm --filter @dianying/api-client typecheck",
+    "test:client": "pnpm --filter @dianying/api-client test",
+    "check": "bash scripts/check.sh",
+    "contracts:bundle": "node scripts/bundle-openapi.mjs",
+    "contracts:bundle:check": "node scripts/bundle-openapi.mjs --check",
+    "test:contracts": "node --test scripts/contracts.test.mjs",
+    "test:browser": "node --test scripts/browser/lifecycle.test.mjs && node scripts/browser/run.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "@redocly/cli": "2.76.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

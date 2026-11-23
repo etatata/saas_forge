@@ -1,0 +1,125 @@
+/admin/model-costs:
+  get:
+    operationId: readAdminModelCosts
+    summary: 查询空间指定期间的费用和关联 Credits
+    description: 需要当前 cost.read，并在披露前写入审计。AI 调用链接另需 ai_call.read。费用、分摊和原账务连接均以同一业务截止为准。
+    tags: [PlatformAdmin]
+    security: [{ AdminSession: [] }]
+    parameters:
+      - { name: workspaceId, in: query, required: true, schema: { $ref: ../components/shared.yaml#/schemas/ResourceId } }
+      - { name: fromDate, in: query, required: true, schema: { type: string, format: date } }
+      - { name: beforeDate, in: query, required: true, schema: { type: string, format: date } }
+      - { name: timeZone, in: query, required: true, schema: { type: string, maxLength: 100 } }
+      - { name: asOf, in: query, schema: { $ref: ../components/shared.yaml#/schemas/Timestamp } }
+      - { name: snapshotId, in: query, schema: { $ref: ../components/shared.yaml#/schemas/ResourceId } }
+      - { name: eventId, in: query, schema: { $ref: ../components/shared.yaml#/schemas/ResourceId } }
+      - name: purpose
+        in: query
+        required: true
+        schema: { type: string, enum: [operations_review, billing_review] }
+    responses:
+      '200':
+        description: 空间费用与原始账务关联。
+        content:
+          application/json:
+            schema: { $ref: ../components/ai-calls.yaml#/schemas/AdminCostPeriod }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/admin/ai-calls:
+  get:
+    operationId: listAdminAICalls
+    summary: 列出日期区间内已提交的 AI 调用尝试
+    description: 每次读取需要当前 ai_call.read。日期按登记日期筛选，截止日期不包含在内。游标绑定账号和原筛选。
+    tags: [PlatformAdmin]
+    security: [{ AdminSession: [] }]
+    parameters:
+      - { name: fromDate, in: query, required: true, schema: { type: string, format: date } }
+      - { name: beforeDate, in: query, required: true, schema: { type: string, format: date } }
+      - { name: timeZone, in: query, required: true, schema: { type: string, maxLength: 100 } }
+      - { name: workspaceId, in: query, schema: { $ref: ../components/shared.yaml#/schemas/ResourceId } }
+      - { name: jobId, in: query, schema: { $ref: ../components/shared.yaml#/schemas/ResourceId } }
+      - { name: cursor, in: query, schema: { type: string, maxLength: 1024 } }
+      - { name: limit, in: query, schema: { type: integer, default: 20, minimum: 1, maximum: 100 } }
+      - { name: costPurpose, in: query, schema: { type: string, enum: [operations_review, billing_review] } }
+    responses:
+      '200':
+        description: 已提交调用的元数据分页。
+        content:
+          application/json:
+            schema: { $ref: ../components/ai-calls.yaml#/schemas/AdminAICallPage }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/admin/ai-calls/{attemptId}:
+  get:
+    operationId: readAdminAICall
+    summary: 读取已提交的 AI 尝试及安全元数据
+    description: 每次读取需要当前 ai_call.read 且响应禁止缓存。证据按同一尝试内的原序号分页。
+    tags: [PlatformAdmin]
+    security: [{ AdminSession: [] }]
+    parameters:
+      - name: attemptId
+        in: path
+        required: true
+        schema: { $ref: ../components/shared.yaml#/schemas/ResourceId }
+      - name: workspaceId
+        in: query
+        schema: { $ref: ../components/shared.yaml#/schemas/ResourceId }
+      - name: after
+        in: query
+        schema: { $ref: ../components/shared.yaml#/schemas/ResourceRevision }
+      - name: limit
+        in: query
+        schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
+    responses:
+      '200':
+        description: 精确尝试与安全证据分页。
+        content:
+          application/json:
+            schema: { $ref: ../components/ai-calls.yaml#/schemas/AdminAICallDetail }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/admin/ai-calls/{attemptId}/costs:
+  get:
+    operationId: readAdminAICallCosts
+    summary: 读取调用的统一费用证据和关联账务单元
+    description: 每次读取同时检查 ai_call.read 和 cost.read，成功持久化审计后才返回。响应禁止缓存。
+    tags: [PlatformAdmin]
+    security: [{ AdminSession: [] }]
+    parameters:
+      - name: attemptId
+        in: path
+        required: true
+        schema: { $ref: ../components/shared.yaml#/schemas/ResourceId }
+      - name: workspaceId
+        in: query
+        schema: { $ref: ../components/shared.yaml#/schemas/ResourceId }
+      - { name: asOf, in: query, schema: { $ref: ../components/shared.yaml#/schemas/Timestamp } }
+      - { name: snapshotId, in: query, schema: { $ref: ../components/shared.yaml#/schemas/ResourceId } }
+      - { name: eventId, in: query, schema: { $ref: ../components/shared.yaml#/schemas/ResourceId } }
+      - name: purpose
+        in: query
+        required: true
+        schema: { type: string, enum: [operations_review, billing_review] }
+    responses:
+      '200':
+        description: 从统一来源返回本次调用的原始费用及有效分摊。
+        content:
+          application/json:
+            schema: { $ref: ../components/ai-calls.yaml#/schemas/AdminAICallCosts }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }

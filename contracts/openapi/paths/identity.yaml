@@ -1,0 +1,730 @@
+/auth/profile:
+  get:
+    operationId: getPersonalProfile
+    summary: 读取当前商家本人资料
+    tags:
+      - Authentication
+    responses:
+      '200':
+        description: 当前本人结果，响应不缓存。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/identity.yaml#/schemas/PersonalProfile
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+  patch:
+    operationId: updatePersonalProfile
+    summary: 保存本人昵称与已启用偏好
+    tags:
+      - Authentication
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/identity.yaml#/schemas/PersonalProfileInput
+    responses:
+      '200':
+        description: 当前本人结果，响应不缓存。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/identity.yaml#/schemas/PersonalProfile
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/auth/profile/avatar:
+  post:
+    operationId: uploadPersonalAvatar
+    summary: 上传经服务器验证的本人头像
+    description: 仅显式启用的本机开发私有存储；JPEG/PNG 最大 5 MiB、单边 4096，解码并居中裁剪为 256px PNG。未配置时返回 PROFILE_AVATAR_UNAVAILABLE，不写公共路径或暴露原图。
+    tags:
+      - Authentication
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - in: header
+        name: X-Profile-Revision
+        required: true
+        description: 当前资料修订号，冲突后须重新读取，不能计算新值。
+        schema:
+          $ref: ../components/shared.yaml#/schemas/ResourceRevision
+    requestBody:
+      required: true
+      content:
+        image/png:
+          schema:
+            type: string
+            format: binary
+        image/jpeg:
+          schema:
+            type: string
+            format: binary
+    responses:
+      '200':
+        description: 当前本人结果，响应不缓存。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/identity.yaml#/schemas/PersonalProfile
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/auth/profile/avatar/{version}:
+  parameters:
+    - in: path
+      name: version
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  get:
+    operationId: readPersonalAvatar
+    summary: 读取本人当前头像版本
+    tags:
+      - Authentication
+    responses:
+      '200':
+        description: 当前本人结果，响应不缓存。
+        content:
+          image/png:
+            schema:
+              type: string
+              format: binary
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/auth/csrf:
+  get:
+    operationId: merchantCsrf
+    summary: 取得站点 CSRF 凭证
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security: []
+    responses:
+      '200':
+        description: 操作成功。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/identity.yaml#/schemas/CSRFResponse
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/auth/register:
+  post:
+    operationId: registerInvitedMerchant
+    summary: 显式确认邮件邀请并完成商家注册
+    tags:
+      - Authentication
+    security: []
+    description: 仅接受已成功投递、未撤销且未过期的邮箱绑定邀请；显式 POST 完成邮箱验证和注册，不自动登录。原合法载荷重试返回同一账号、空间及资格回执，不能通过重放修改密码。当前赠送规则未配置，响应不表示 Credits 到账。
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/identity.yaml#/schemas/InvitedRegistrationInput
+    responses:
+      '201':
+        description: 注册已完成，或同一合法请求的原回执；仍需显式登录。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/identity.yaml#/schemas/RegistrationResult
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '409':
+        $ref: ../components/shared.yaml#/responses/Conflict
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/auth/login:
+  post:
+    operationId: merchantLogin
+    summary: 邮箱密码登录
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/identity.yaml#/schemas/LoginInput
+    responses:
+      '200':
+        description: 操作成功。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/identity.yaml#/schemas/Session
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/auth/session:
+  get:
+    operationId: merchantSession
+    summary: 查询当前会话
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security:
+      - MerchantSession: []
+    responses:
+      '200':
+        description: 操作成功。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/identity.yaml#/schemas/Session
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/auth/logout:
+  post:
+    operationId: merchantLogout
+    summary: 注销当前会话
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security:
+      - MerchantSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    responses:
+      '204':
+        description: 操作成功。
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/auth/reauth:
+  post:
+    operationId: merchantReauth
+    summary: 高风险操作重新验证
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security:
+      - MerchantSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/identity.yaml#/schemas/ReauthInput
+    responses:
+      '204':
+        description: 操作成功。
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/auth/password:
+  post:
+    operationId: merchantPassword
+    summary: 修改密码并撤销全部会话
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security:
+      - MerchantSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/identity.yaml#/schemas/PasswordInput
+    responses:
+      '204':
+        description: 操作成功。
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/auth/email/request:
+  post:
+    operationId: merchantEmailRequest
+    summary: 受理验证或找回邮件请求
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/identity.yaml#/schemas/EmailRequest
+    responses:
+      '202':
+        description: 请求已受理；不表示账号存在或邮件送达。
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/auth/email/consume:
+  post:
+    operationId: merchantEmailConsume
+    summary: 消费单次邮件凭证
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/identity.yaml#/schemas/EmailConsume
+    responses:
+      '204':
+        description: 操作成功。
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/auth/csrf:
+  get:
+    operationId: adminCsrf
+    summary: 取得站点 CSRF 凭证
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security: []
+    responses:
+      '200':
+        description: 操作成功。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/identity.yaml#/schemas/CSRFResponse
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/auth/login:
+  post:
+    operationId: adminLogin
+    summary: 邮箱密码登录
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/identity.yaml#/schemas/LoginInput
+    responses:
+      '200':
+        description: 操作成功。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/identity.yaml#/schemas/Session
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/auth/session:
+  get:
+    operationId: adminSession
+    summary: 查询当前会话
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 操作成功。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/identity.yaml#/schemas/Session
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/auth/logout:
+  post:
+    operationId: adminLogout
+    summary: 注销当前会话
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    responses:
+      '204':
+        description: 操作成功。
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/auth/reauth:
+  post:
+    operationId: adminReauth
+    summary: 高风险操作重新验证
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/identity.yaml#/schemas/ReauthInput
+    responses:
+      '204':
+        description: 操作成功。
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/auth/password:
+  post:
+    operationId: adminPassword
+    summary: 修改密码并撤销全部会话
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security:
+      - AdminSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/identity.yaml#/schemas/PasswordInput
+    responses:
+      '204':
+        description: 操作成功。
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/auth/email/request:
+  post:
+    operationId: adminEmailRequest
+    summary: 受理验证或找回邮件请求
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/identity.yaml#/schemas/EmailRequest
+    responses:
+      '202':
+        description: 请求已受理；不表示账号存在或邮件送达。
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/auth/email/consume:
+  post:
+    operationId: adminEmailConsume
+    summary: 消费单次邮件凭证
+    tags:
+      - Authentication
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    security: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/identity.yaml#/schemas/EmailConsume
+    responses:
+      '204':
+        description: 操作成功。
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/auth/activation/start:
+  post:
+    operationId: startAdminActivation
+    summary: 凭激活链接取得 MFA 绑定密钥
+    tags:
+      - Authentication
+    description: 后台发放账号的激活第一步：校验 24 小时内、未消费且已投递的单次激活凭证，生成新的 TOTP 密钥并加密保存，只在本响应返回；再次调用重新生成并使旧密钥失效。不创建会话。
+    security: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/platform-admin.yaml#/schemas/AdminActivationTokenInput
+    responses:
+      '200':
+        description: 激活凭证有效，返回仅供本次绑定的 MFA 密钥。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/platform-admin.yaml#/schemas/AdminActivationEnrollment
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+/admin/auth/activation/complete:
+  post:
+    operationId: completeAdminActivation
+    summary: 设置密码并完成 MFA 绑定
+    tags:
+      - Authentication
+    description: 提交新密码和由激活页密钥生成的一个有效验证码；成功后设置密码、标记邮箱已验证、账号转为 active 并消费激活凭证，不创建会话，随后须用新的验证码正常登录。连续失败按账号限流。
+    security: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/platform-admin.yaml#/schemas/AdminActivationCompleteInput
+    responses:
+      '204':
+        description: 账号已激活。
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/shared.yaml#/responses/NotFound
+      '429':
+        $ref: ../components/shared.yaml#/responses/RateLimited
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable

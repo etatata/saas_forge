@@ -1,0 +1,226 @@
+securitySchemes:
+  MerchantSession:
+    type: apiKey
+    in: cookie
+    name: __Host-merchant-session
+    description: 商家 host-only、Secure、HttpOnly、Path=/、SameSite=Lax 会话；与后台独立用户及会话表。
+  AdminSession:
+    type: apiKey
+    in: cookie
+    name: __Host-admin-session
+    description: 后台 host-only、Secure、HttpOnly、Path=/、SameSite=Lax 会话；商家会话不能替代。
+schemas:
+  PersonalProfile:
+    type: object
+    additionalProperties: false
+    required:
+      - userId
+      - email
+      - nickname
+      - uiLocale
+      - revision
+      - avatarVersion
+      - avatarUploadEnabled
+    properties:
+      userId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      email:
+        type: string
+        format: email
+      nickname:
+        type: string
+        maxLength: 80
+      uiLocale:
+        type: string
+        description: M0 仅启用中文，英文在专项验收前不可设置。
+        const: zh-CN
+      revision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+      avatarVersion:
+        type:
+          - string
+          - 'null'
+        format: uuid
+      avatarUploadEnabled:
+        type: boolean
+        description: 仅说明当前本机开发头像适配已显式配置，不代表生产存储或对外启用。
+  PersonalProfileInput:
+    type: object
+    additionalProperties: false
+    required:
+      - nickname
+      - uiLocale
+      - expectedRevision
+    properties:
+      nickname:
+        type: string
+        maxLength: 80
+        description: 去首尾空白，允许未设置，拒绝控制字符。
+      uiLocale:
+        type: string
+        const: zh-CN
+      expectedRevision:
+        $ref: ../components/shared.yaml#/schemas/ResourceRevision
+  InvitedRegistrationInput:
+    type: object
+    additionalProperties: false
+    required:
+      - email
+      - password
+      - token
+    properties:
+      email:
+        type: string
+        format: email
+        maxLength: 254
+        description: 必须与收到邀请的邮箱一致。
+      password:
+        type: string
+        writeOnly: true
+        description: UTF-8 编码 12–72 字节。
+      token:
+        type: string
+        minLength: 32
+        maxLength: 128
+        writeOnly: true
+        description: 七天内有效的邮件邀请凭证，不可用作会话或后台身份。
+  RegistrationResult:
+    type: object
+    additionalProperties: false
+    required:
+      - userId
+      - workspaceId
+      - eligibilityEventId
+      - initialAllowance
+    properties:
+      userId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      workspaceId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      eligibilityEventId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      initialAllowance:
+        type: string
+        const: not_configured
+        description: 当前未配置赠送规则，没有发放；该结果不是钱包余额或到账事实。
+  CSRFResponse:
+    type: object
+    additionalProperties: false
+    required:
+      - csrfToken
+    properties:
+      csrfToken:
+        type: string
+  LoginInput:
+    type: object
+    additionalProperties: false
+    required:
+      - email
+      - password
+    properties:
+      email:
+        type: string
+        format: email
+        maxLength: 254
+      password:
+        type: string
+        writeOnly: true
+      code:
+        type: string
+        description: admin 必填的六位 TOTP；同一时间步不可重复使用。
+  ReauthInput:
+    type: object
+    additionalProperties: false
+    required:
+      - password
+    properties:
+      password:
+        type: string
+        writeOnly: true
+      code:
+        type: string
+  PasswordInput:
+    type: object
+    additionalProperties: false
+    required:
+      - currentPassword
+      - newPassword
+    properties:
+      currentPassword:
+        type: string
+        writeOnly: true
+      newPassword:
+        type: string
+        writeOnly: true
+        description: UTF-8 编码 12–72 字节；成功后全部会话撤销。admin 需五分钟内显式 MFA 重验证。
+  EmailRequest:
+    type: object
+    additionalProperties: false
+    required:
+      - email
+      - purpose
+    properties:
+      email:
+        type: string
+        format: email
+      purpose:
+        type: string
+        enum:
+          - verify_email
+          - reset_password
+  EmailConsume:
+    type: object
+    additionalProperties: false
+    required:
+      - token
+      - purpose
+    properties:
+      token:
+        type: string
+        writeOnly: true
+        minLength: 32
+        maxLength: 128
+      purpose:
+        type: string
+        enum:
+          - verify_email
+          - reset_password
+      newPassword:
+        type: string
+        writeOnly: true
+        description: reset_password 必填，UTF-8 编码 12–72 字节；verify_email 忽略。
+  IdentityDomain:
+    type: string
+    enum:
+      - merchant
+      - admin
+  Session:
+    type: object
+    additionalProperties: false
+    required:
+      - userId
+      - identityDomain
+      - email
+      - permissions
+      - expiresAt
+      - reauthenticatedAt
+    properties:
+      userId:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      identityDomain:
+        $ref: ../components/identity.yaml#/schemas/IdentityDomain
+      email:
+        type: string
+        format: email
+      expiresAt:
+        $ref: ../components/shared.yaml#/schemas/Timestamp
+      reauthenticatedAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+      permissions:
+        type: array
+        uniqueItems: true
+        items:
+          type: string
