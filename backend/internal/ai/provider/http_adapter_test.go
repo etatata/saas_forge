@@ -28,3 +28,13 @@ func TestHTTPAdapterSendsAuthorizationAndReturnsProviderRunID(t *testing.T) {
 		t.Fatalf("unexpected output: %#v", output)
 	}
 }
+
+func TestHTTPAdapterTreatsOKAsSynchronousSuccess(t *testing.T) {
+	client := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"result":"done"}`))}, nil
+	})}
+	output, err := (HTTPAdapter{ProviderKey: "openrouter", Endpoint: "https://provider.example/run", Client: client}).Execute(context.Background(), Input{Payload: []byte(`{}`)})
+	if err != nil || output.Status != "succeeded" {
+		t.Fatalf("unexpected sync output: %#v, %v", output, err)
+	}
+}

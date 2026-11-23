@@ -63,5 +63,9 @@ func (a HTTPAdapter) Execute(ctx context.Context, input Input) (Output, error) {
 	if response.StatusCode >= http.StatusBadRequest {
 		return Output{Provider: a.ProviderKey, Status: "failed", RetryableError: response.StatusCode >= 500}, fmt.Errorf("provider returned status %d", response.StatusCode)
 	}
-	return Output{Provider: a.ProviderKey, ProviderRunID: response.Header.Get("X-Provider-Run-ID"), Status: "queued", Result: body}, nil
+	status := "queued"
+	if response.StatusCode == http.StatusOK {
+		status = "succeeded"
+	}
+	return Output{Provider: a.ProviderKey, ProviderRunID: response.Header.Get("X-Provider-Run-ID"), Status: status, Result: body}, nil
 }
