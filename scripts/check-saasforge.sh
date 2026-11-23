@@ -22,6 +22,7 @@ echo "Checking SaaSForge backend"
   ./internal/subscription/usecase)
 
 echo "Checking SaaSForge web"
+(cd packages/api-client && ../../node_modules/.bin/tsc --noEmit --incremental false --pretty false -p tsconfig.json)
 (cd apps/web && ./node_modules/.bin/tsc --noEmit --incremental false --pretty false)
 (cd apps/web && node --experimental-strip-types --test test/i18n.test.ts)
 
