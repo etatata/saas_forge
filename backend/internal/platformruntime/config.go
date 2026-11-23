@@ -14,6 +14,19 @@ type Config struct {
 	R2Bucket    string
 }
 
+func (c Config) Validate(requireDatabase bool) error {
+	if c.ServiceName == "" {
+		return errors.New("service name is required")
+	}
+	if c.Addr == "" || c.AdminAddr == "" {
+		return errors.New("service address is required")
+	}
+	if requireDatabase && c.DatabaseURL == "" {
+		return errors.New("DATABASE_URL is required")
+	}
+	return nil
+}
+
 func LoadConfig(service string) (Config, error) {
 	if service == "" {
 		return Config{}, errors.New("service name is required")
@@ -25,6 +38,9 @@ func LoadConfig(service string) (Config, error) {
 		DatabaseURL: os.Getenv("DATABASE_URL"),
 		R2Endpoint:  os.Getenv("R2_ENDPOINT"),
 		R2Bucket:    os.Getenv("R2_BUCKET"),
+	}
+	if err := c.Validate(false); err != nil {
+		return Config{}, err
 	}
 	return c, nil
 }
