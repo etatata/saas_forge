@@ -1,13 +1,19 @@
 package main
 
 import (
-	"dianying.local/backend/internal/apiserver"
-	"dianying.local/backend/internal/identity"
 	"log"
+	"net/http"
+
+	"dianying.local/backend/internal/platformruntime"
 )
 
 func main() {
-	if err := apiserver.Run(identity.Admin); err != nil {
+	config, err := platformruntime.LoadConfig("admin-api")
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("admin api listening on %s", config.AdminAddr)
+	if err := http.ListenAndServe(config.AdminAddr, platformruntime.NewRouter(config.ServiceName)); err != nil {
 		log.Fatal(err)
 	}
 }

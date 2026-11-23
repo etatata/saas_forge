@@ -1,8 +1,19 @@
-// The mixed API command is retained only to make stale launch configurations fail clearly.
 package main
 
-import "log"
+import (
+	"log"
+	"net/http"
+
+	"dianying.local/backend/internal/platformruntime"
+)
 
 func main() {
-	log.Fatal("mixed API retired: start cmd/merchant-api and cmd/admin-api with separate API_ADDR values")
+	config, err := platformruntime.LoadConfig("user-api")
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("user api listening on %s", config.Addr)
+	if err := http.ListenAndServe(config.Addr, platformruntime.NewRouter(config.ServiceName)); err != nil {
+		log.Fatal(err)
+	}
 }
