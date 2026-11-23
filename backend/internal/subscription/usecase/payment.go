@@ -53,6 +53,31 @@ type Subscription struct {
 	PeriodEnd       time.Time
 }
 
+type Invoice struct {
+	ID, OrderID, Currency string
+	AmountMinor           int64
+	Status                string
+}
+
+func (s *Subscription) ChangePlan(planKey string, periodEnd time.Time) error {
+	if s.Status != "active" && s.Status != "trialing" {
+		return errors.New("subscription is not active")
+	}
+	if planKey == "" {
+		return errors.New("plan key is required")
+	}
+	s.PlanKey, s.PeriodEnd = planKey, periodEnd
+	return nil
+}
+
+func (s *Subscription) Cancel() error {
+	if s.Status == "canceled" {
+		return errors.New("subscription is already canceled")
+	}
+	s.Status = "canceled"
+	return nil
+}
+
 type Order struct {
 	ID, PlanKey, Provider string
 	Status                string
