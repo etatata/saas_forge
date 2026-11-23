@@ -53,6 +53,29 @@ type Subscription struct {
 	PeriodEnd       time.Time
 }
 
+type Order struct {
+	ID, PlanKey, Provider string
+	Status                string
+	AmountMinor           int64
+}
+
+func (o *Order) Complete(providerOrderID string) error {
+	if o.Status != "pending" || providerOrderID == "" {
+		return errors.New("order cannot be completed")
+	}
+	o.Status = "completed"
+	o.Provider = providerOrderID
+	return nil
+}
+
+func (o *Order) Refund() error {
+	if o.Status != "completed" {
+		return errors.New("only completed orders can be refunded")
+	}
+	o.Status = "refunded"
+	return nil
+}
+
 func ApplyEvent(current Subscription, status string, periodEnd time.Time) Subscription {
 	current.Status = status
 	if !periodEnd.IsZero() {
