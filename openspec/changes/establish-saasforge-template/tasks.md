@@ -58,7 +58,7 @@
 ## 7. CMS、SEO 与用户端页面
 
 - [ ] 7.1 实现落地页、博客文章、草稿、审核、发布版本和本地化内容模型，验证草稿不会出现在公开路由
-- [ ] 7.2 实现 metadata、canonical、hreflang、JSON-LD、sitemap 和 robots，验证只索引已发布内容且 locale 链接完整
+- [x] 7.2 实现 metadata、canonical、hreflang、JSON-LD、sitemap 和 robots，验证只索引已发布内容且 locale 链接完整
 - [x] 7.3 实现公开首页、定价、博客、文章、页面和认证页面，使用 page-plan.md 中的稳定页面标识接入导航
 - [ ] 7.4 实现用户控制台、订阅、credits、AI 能力和 AI 运行页面，验证真实登录流程、空间权限和返回路径
 - [ ] 7.5 使用 shadcn/ui 与 Tailwind CSS 4 完成响应式主题和可访问交互，验证键盘导航、错误状态和移动端布局

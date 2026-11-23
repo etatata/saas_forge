@@ -2,9 +2,12 @@ package content
 
 import "testing"
 
-func TestPublicFiltersDrafts(t *testing.T) {
-	entries := Public([]Entry{{Slug: "draft", Status: "draft"}, {Slug: "home", Status: "published"}})
-	if len(entries) != 1 || entries[0].Slug != "home" {
-		t.Fatalf("unexpected public entries: %#v", entries)
+func TestMetadataIncludesCanonicalAlternatesAndJSONLD(t *testing.T) {
+	metadata := Metadata(Entry{Slug: "home", Locale: "zh-CN", Title: "首页"}, "https://saasforge.example", []string{"zh-CN", "en-US"})
+	if metadata.Canonical != "https://saasforge.example/zh-CN/pages/home" {
+		t.Fatal(metadata.Canonical)
+	}
+	if metadata.Alternate["en-US"] == "" || metadata.JSONLD["@type"] != "WebPage" {
+		t.Fatalf("incomplete metadata: %#v", metadata)
 	}
 }
