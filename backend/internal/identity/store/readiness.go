@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"dianying.local/backend/internal/database"
-	"dianying.local/backend/migrations"
+	"dianying.local/backend/migrations-saasforge"
 	"errors"
 )
 

@@ -14,12 +14,12 @@ printf '%s %s\n' "$API_ADDR" "$*"
 GO
 chmod +x "$fixture/bin/go"
 export PATH="$fixture/bin:$PATH"
-[[ $(bash "$fixture/scripts/local-backend.sh" merchant-api) == '127.0.0.1:8080 run ./cmd/merchant-api' ]]
+[[ $(bash "$fixture/scripts/local-backend.sh" user-api) == '127.0.0.1:8080 run ./cmd/user-api' ]]
 [[ $(bash "$fixture/scripts/local-backend.sh" admin-api) == '127.0.0.1:8081 run ./cmd/admin-api' ]]
 [[ $(ADMIN_API_ADDR=127.0.0.1:19001 bash "$fixture/scripts/local-backend.sh" admin-api) == '127.0.0.1:19001 run ./cmd/admin-api' ]]
 # Invalid/retired commands must fail before even loading the trusted local config.
 printf 'exit 99\n' > "$fixture/deploy/.env.local"
-for command in api unknown; do
+for command in merchant-api unknown; do
  set +e
  bash "$fixture/scripts/local-backend.sh" "$command" >/dev/null 2>&1
  result=$?

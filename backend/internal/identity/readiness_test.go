@@ -10,7 +10,7 @@ import (
 
 	"dianying.local/backend/internal/database"
 	"dianying.local/backend/internal/testutil"
-	"dianying.local/backend/migrations"
+	"dianying.local/backend/migrations-saasforge"
 )
 
 func TestReadinessRejectsIncompleteOrChangedMigrations(t *testing.T) {

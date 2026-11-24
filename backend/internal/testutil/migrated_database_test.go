@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"dianying.local/backend/internal/testutil"
-	"dianying.local/backend/migrations"
+	"dianying.local/backend/migrations-saasforge"
 )
 
 func TestMigratedDatabaseIsolatesWritesAndPreservesRawFixture(t *testing.T) {

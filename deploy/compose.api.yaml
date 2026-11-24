@@ -1,11 +1,11 @@
 # Local dual-API deployment example. Combine with compose.local.yaml.
 # Prepare stable deploy/.env.local, run the explicit migrate command once first.
 services:
-  merchant-api:
+  user-api:
     build:
       context: ..
       dockerfile: deploy/api.Dockerfile
-      args: {API_COMMAND: merchant-api}
+      args: {API_COMMAND: user-api}
     env_file: .env.local
     environment:
       API_ADDR: 0.0.0.0:8080

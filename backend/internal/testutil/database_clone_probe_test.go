@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"dianying.local/backend/internal/database"
-	"dianying.local/backend/migrations"
+	"dianying.local/backend/migrations-saasforge"
 )
 
 type cloneProbeSample struct {

@@ -1,23 +1,19 @@
 package identity
 
 import (
-	assetsperms "dianying.local/backend/internal/assets/permissions"
-	catalogperms "dianying.local/backend/internal/catalog/permissions"
-	platformconfigperms "dianying.local/backend/internal/platformconfig/permissions"
-
 	"context"
 )
 
 const (
-	PermissionContentRead        = assetsperms.ContentRead
-	PermissionContentConfigure   = assetsperms.ContentConfigure
-	PermissionContentPublish     = assetsperms.ContentPublish
-	PermissionCatalogRead        = catalogperms.CatalogRead
-	PermissionCatalogConfigure   = catalogperms.CatalogConfigure
-	PermissionSkillPublish       = catalogperms.SkillPublish
-	PermissionOperationRead      = platformconfigperms.OperationRead
-	PermissionOperationConfigure = platformconfigperms.OperationConfigure
-	PermissionFinanceConfigure   = platformconfigperms.FinanceConfigure
+	PermissionContentRead        = "content.read"
+	PermissionContentConfigure   = "content.configure"
+	PermissionContentPublish     = "content.publish"
+	PermissionCatalogRead        = "catalog.read"
+	PermissionCatalogConfigure   = "catalog.configure"
+	PermissionSkillPublish       = "skill.publish"
+	PermissionOperationRead      = "operation.read"
+	PermissionOperationConfigure = "operation.configure"
+	PermissionFinanceConfigure   = "finance.configure"
 )
 
 // CheckAdminPermission checks current credentials for read-only operations.

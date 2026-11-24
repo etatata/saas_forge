@@ -13,7 +13,7 @@ import (
 	"testing/fstest"
 	"time"
 
-	"dianying.local/backend/migrations"
+	"dianying.local/backend/migrations-saasforge"
 	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
