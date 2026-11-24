@@ -17,6 +17,19 @@ type Gateway interface {
 	CreateCheckoutURL(planKey, successURL, cancelURL string) (string, error)
 }
 
+type CheckoutRequest struct {
+	PlanKey, Currency string
+	AmountMinor       int64
+	IdempotencyKey    string
+}
+
+func ValidateCheckout(request CheckoutRequest) error {
+	if request.PlanKey == "" || request.Currency == "" || request.AmountMinor <= 0 || request.IdempotencyKey == "" {
+		return errors.New("invalid checkout request")
+	}
+	return nil
+}
+
 type StripeGateway struct{ CheckoutEndpoint string }
 
 func (g StripeGateway) CreateCheckoutURL(planKey, successURL, cancelURL string) (string, error) {
