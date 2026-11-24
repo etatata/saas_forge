@@ -62,3 +62,13 @@ func (s *Service) Published(locale string) []Entry {
 	}
 	return result
 }
+
+func (s *Service) ReadyForPublish(slug string, locales []string) bool {
+	for _, locale := range locales {
+		entry, ok := s.entries[locale+":"+slug]
+		if !ok || entry.ReviewStatus != "approved" {
+			return false
+		}
+	}
+	return true
+}
