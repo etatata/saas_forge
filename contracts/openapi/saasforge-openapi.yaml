@@ -144,6 +144,25 @@ paths:
           description: 未认证
         '403':
           description: 权限不足
+  /admin/subscriptions/{subscription}/reconcile:
+    post:
+      summary: 重新同步订阅状态
+      operationId: reconcileSubscription
+      security:
+        - AdminSession: []
+      parameters:
+        - name: subscription
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '202':
+          description: 对账任务已排队
+        '401':
+          description: 未认证
+        '403':
+          description: 权限不足
   /callbacks/stripe:
     post:
       summary: 接收 Stripe webhook

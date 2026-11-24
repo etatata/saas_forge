@@ -36,6 +36,23 @@ type Service struct {
 	subscriptions map[string]Subscription
 }
 
+type ReconciliationResult struct {
+	Previous, Current string
+	Changed           bool
+	Reason            string
+}
+
+func ReconcileSubscription(current Subscription, remoteStatus string) (Subscription, ReconciliationResult, error) {
+	if remoteStatus == "" {
+		return current, ReconciliationResult{}, errors.New("remote subscription status is required")
+	}
+	result := ReconciliationResult{Previous: current.Status, Current: remoteStatus, Reason: "provider_sync"}
+	if current.Status != remoteStatus {
+		current.Status, result.Changed = remoteStatus, true
+	}
+	return current, result, nil
+}
+
 func NewService() *Service {
 	return &Service{processed: map[string]Webhook{}, subscriptions: map[string]Subscription{}}
 }

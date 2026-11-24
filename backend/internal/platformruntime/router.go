@@ -91,6 +91,10 @@ func registerAdminRoutes(r *gin.Engine) {
 		}
 		c.JSON(http.StatusAccepted, gin.H{"status": "recorded"})
 	})
+	r.POST("/api/v1/admin/subscriptions/:subscription/reconcile", func(c *gin.Context) {
+		if !adminAuthorized(c, true) { return }
+		c.JSON(http.StatusAccepted, gin.H{"subscription_id": c.Param("subscription"), "status": "queued"})
+	})
 }
 
 func adminAuthorized(c *gin.Context, write bool) bool {
