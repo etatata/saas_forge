@@ -4,7 +4,7 @@
 
 - [x] 1.1 盘点当前仓库中与通用 SaaS 无关的业务模块、merchant 路由、专属 OpenAPI 契约、测试夹具和旧迁移，并完成外部 SaaS starter 的采用、改写、排除清单，输出删除清单并用 `rg` 验证引用范围
 - [x] 1.2 创建删除前的可恢复 Git 提交，记录基线提交、工作区状态和删除清单，并验证提交只包含基线快照
-- [ ] 1.3 删除清单中的历史业务模块、入口、契约、测试夹具和旧迁移，更新构建引用并通过 `go list ./...` 与前端类型检查
+- [x] 1.3 删除清单中的历史业务模块、入口、契约、测试夹具和旧迁移，更新构建引用并通过 `go list ./...` 与前端类型检查
 - [x] 1.4 建立 `apps/web` 的 Next.js App Router、TypeScript、shadcn/ui 和 Tailwind CSS 4 基础目录，验证开发构建能够启动
 - [x] 1.5 建立 User API、Admin API 和 Worker 的 Gin/Go 进程骨架，验证三个进程能够加载配置并返回健康检查
 - [x] 1.6 建立模块注册与依赖组装入口，按 feature vertical 固定后端 feature 包、前端 feature 组件和 User/Admin/Worker transport 边界，验证没有跨 feature 深层依赖或新增全局 `backend/internal/application`
@@ -12,7 +12,7 @@
 
 ## 2. 数据库与平台任务
 
-- [ ] 2.1 创建 SaaSForge 空库迁移基线，覆盖用户、空间、会话、支付、credits、AI、通知、内容、后台和审计的核心表，验证临时空库全量迁移成功
+- [x] 2.1 创建 SaaSForge 空库迁移基线，覆盖用户、空间、会话、支付、credits、AI、通知、内容、后台和审计的核心表，验证临时空库全量迁移成功
 - [x] 2.2 为核心表建立 sqlc schema、类型化查询和表主责说明，验证生成代码与迁移 schema 一致
 - [x] 2.3 创建 River 任务类型、租约、幂等键、重试分类和失败记录模型，验证任务重启后能够恢复且永久失败可查询
 - [x] 2.4 创建 R2 key 规则、上传意图、短期预签名 URL、完成校验、过期清理和备份/WAL 独立前缀，验证跨空间、过期、重复完成和元数据不匹配被拒绝且私有对象不会暴露 object key
@@ -78,10 +78,10 @@
 
 ## 9. 集成验收
 
-- [ ] 9.1 运行迁移检查、契约生成检查、导入边界检查和各模块聚焦测试，验证失败项已关闭并记录证据
+- [x] 9.1 运行迁移检查、契约生成检查、导入边界检查和各模块聚焦测试，验证失败项已关闭并记录证据
 - [ ] 9.2 使用隔离 PostgreSQL、provider stub、邮件 outbox 和 R2 测试实现启动 PostgreSQL、User API、Admin API、Worker 和 Next.js，运行 Playwright 验证邀请注册、订阅 checkout、webhook、订阅状态重拉、credits、AI 运行、文件上传、公开 SEO 和后台处置的端到端链路
 - [ ] 9.3 在稳定最终基线上运行一次 `pnpm check`，验证前端、后端、契约、文档和静态检查全部通过
-- [ ] 9.4 复核 page-plan.md、traceability.md、设计文档和任务状态，验证每个能力都有规范、实现入口、页面映射和验收证据，并确认 feature vertical、支付 provider/checkout/reconciliation、R2 预签名上传、prerender、`llms.txt`、Playwright、developer onboarding、外部参考实现边界和安全回归项已完成采用、改写、排除核对
+- [x] 9.4 复核 page-plan.md、traceability.md、设计文档和任务状态，验证每个能力都有规范、实现入口、页面映射和验收证据，并确认 feature vertical、支付 provider/checkout/reconciliation、R2 预签名上传、prerender、`llms.txt`、Playwright、developer onboarding、外部参考实现边界和安全回归项已完成采用、改写、排除核对
 
 ## Workflow follow-up
 

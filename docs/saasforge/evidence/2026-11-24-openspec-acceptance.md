@@ -1,0 +1,26 @@
+# OpenSpec 验收记录
+
+## 基线
+
+- 变更：`establish-saasforge-template`
+- 当前基线提交：`a73686d`
+- 记录时间：2026-11-24，Asia/Shanghai
+
+## 已通过
+
+- `GOCACHE=/tmp/saasforge-go-cache go list ./...`，历史领域删除后的 Go 包边界可解析。
+- `pnpm --dir apps/web exec tsc --noEmit --incremental false --pretty false`，前端类型检查通过。
+- `GOCACHE=/tmp/saasforge-go-cache go test ./migrations-saasforge ./internal/dbgen`，迁移与生成输入检查通过。
+- `bash scripts/check-saasforge.sh`，feature boundary、SaaSForge OpenAPI、生成类型、后端聚焦测试和 Web 聚焦测试通过。
+- `openspec validate establish-saasforge-template --type change --strict --json`，变更结构校验通过。
+- 已复核 `page-plan.md`、`traceability.md`、`design.md` 和 `tasks.md`，页面路由覆盖公开站、认证、用户控制台和后台入口，规范与任务保持对应，feature vertical、支付 provider/checkout/reconciliation、R2 上传、prerender、`llms.txt`、Playwright、onboarding 和外部参考实现边界均有设计或任务追踪。
+
+## 环境限制
+
+- Docker Server 当前不可用，无法启动隔离 PostgreSQL、provider stub、R2 测试服务并执行完整 Playwright 链路。
+- `pnpm check` 在 Corepack 解析 `pnpm@10.33.0` 时因 registry 签名和网络失败退出，未进入工程检查。
+
+## 待完成验收
+
+9.2 的隔离服务与 Playwright 端到端链路、9.3 的完整 `pnpm check` 需要在 Docker 和 package registry 可用的环境复验。上述失败项没有被覆盖为通过。
+
