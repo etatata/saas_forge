@@ -27,7 +27,7 @@ func TestAdminRouterExposesProviderCatalog(t *testing.T) {
 	router := NewRouter("admin-api")
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/api/v1/admin/providers", nil)
-	request.AddCookie(&http.Cookie{Name: "saasforge_admin_session", Value: SignSession("admin-1", os.Getenv("ADMIN_SESSION_SECRET"))})
+	request.AddCookie(&http.Cookie{Name: "saasforge_admin_session", Value: SignAdminSession("admin-1", "admin", os.Getenv("ADMIN_SESSION_SECRET"))})
 	router.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("provider route returned %d", recorder.Code)
@@ -43,7 +43,7 @@ func TestAdminProviderSwitchRequiresSignedSessionAndCSRF(t *testing.T) {
 		t.Fatalf("unauthorized status = %d", unauthorized.Code)
 	}
 	request := httptest.NewRequest(http.MethodPost, "/api/v1/admin/providers/replicate/activate", nil)
-	request.AddCookie(&http.Cookie{Name: "saasforge_admin_session", Value: SignSession("admin-1", "test-secret")})
+	request.AddCookie(&http.Cookie{Name: "saasforge_admin_session", Value: SignAdminSession("admin-1", "admin", "test-secret")})
 	request.Header.Set("X-CSRF-Token", "csrf")
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, request)

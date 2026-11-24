@@ -24,3 +24,14 @@ func SignSession(id, secret string) string {
 	_, _ = mac.Write([]byte(id))
 	return id + "." + hex.EncodeToString(mac.Sum(nil))
 }
+
+func SignAdminSession(id, role, secret string) string { return SignSession(id+":"+role, secret) }
+
+func VerifyAdminSession(value, secret, requiredRole string) bool {
+	if !VerifySignedSession(value, secret) {
+		return false
+	}
+	parts := strings.SplitN(value, ".", 2)
+	identity := strings.SplitN(parts[0], ":", 2)
+	return len(identity) == 2 && (requiredRole == "" || identity[1] == requiredRole || identity[1] == "owner")
+}

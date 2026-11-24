@@ -96,7 +96,7 @@ func registerAdminRoutes(r *gin.Engine) {
 func adminAuthorized(c *gin.Context, write bool) bool {
 	session, err := c.Request.Cookie("saasforge_admin_session")
 	secret := strings.TrimSpace(os.Getenv("ADMIN_SESSION_SECRET"))
-	if err != nil || !VerifySignedSession(session.Value, secret) {
+	if err != nil || !VerifyAdminSession(session.Value, secret, "admin") {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "admin_auth_required"})
 		return false
 	}
