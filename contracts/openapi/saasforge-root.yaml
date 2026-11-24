@@ -33,6 +33,16 @@ paths:
                 email: { type: string, format: email }
                 locale: { type: string, enum: [zh-CN, en-US] }
       responses: { '202': { description: 请求已进入邮件队列 }, '400': { description: 请求无效 } }
+  /auth/magic-link/consume:
+    get:
+      summary: 消费魔法链接
+      operationId: consumeMagicLink
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema: { type: string }
+      responses: { '200': { description: 登录成功 }, '401': { description: 链接无效或已过期 } }
   /auth/register:
     post:
       summary: 注册用户

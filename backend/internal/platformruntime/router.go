@@ -1,6 +1,7 @@
 package platformruntime
 
 import (
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"os"
@@ -27,8 +28,9 @@ func NewRouterWithMetrics(surface string, metrics *Metrics) *gin.Engine {
 	r.GET("/api/v1/health/ready", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "ready", "service": surface})
 	})
+	modules := NewModules()
 	if surface == "user-api" {
-		registerUserRoutes(r)
+		registerUserRoutes(r, &modules)
 	}
 	if surface == "admin-api" {
 		registerAdminRoutes(r)
@@ -37,15 +39,68 @@ func NewRouterWithMetrics(surface string, metrics *Metrics) *gin.Engine {
 	return r
 }
 
-func registerUserRoutes(r *gin.Engine) {
+func registerUserRoutes(r *gin.Engine, modules *Modules) {
 	r.POST("/api/v1/auth/register", func(c *gin.Context) {
-		c.JSON(http.StatusCreated, gin.H{"status": "created"})
+		var input struct{ Email, Password string }
+		if err := json.NewDecoder(c.Request.Body).Decode(&input); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
+			return
+		}
+		user, err := modules.Identity.Register(input.Email, input.Password)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusCreated, gin.H{"id": user.ID, "email": user.Email, "status": "created"})
 	})
 	r.POST("/api/v1/auth/login", func(c *gin.Context) {
+		var input struct{ Email, Password string }
+		if err := json.NewDecoder(c.Request.Body).Decode(&input); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
+			return
+		}
+		session, err := modules.Identity.Login(input.Email, input.Password, time.Now())
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid_credentials"})
+			return
+		}
+		http.SetCookie(c.Writer, &http.Cookie{Name: "saasforge_session", Value: session.ID, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode, Expires: session.ExpiresAt})
 		c.JSON(http.StatusOK, gin.H{"status": "authenticated"})
 	})
 	r.POST("/api/v1/auth/magic-link", func(c *gin.Context) {
+		var input struct{ Email string }
+		if err := json.NewDecoder(c.Request.Body).Decode(&input); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
+			return
+		}
+		_, _ = modules.Identity.RequestMagicLink(input.Email, time.Now())
 		c.JSON(http.StatusAccepted, gin.H{"status": "queued"})
+	})
+	r.GET("/api/v1/auth/magic-link/consume", func(c *gin.Context) {
+		session, err := modules.Identity.ConsumeMagicLink(c.Query("token"), time.Now())
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "magic_link_rejected"})
+			return
+		}
+		http.SetCookie(c.Writer, &http.Cookie{Name: "saasforge_session", Value: session.ID, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode, Expires: session.ExpiresAt})
+		c.JSON(http.StatusOK, gin.H{"status": "authenticated"})
+	})
+	r.GET("/api/v1/auth/oauth/:provider/start", func(c *gin.Context) {
+		state, err := modules.Identity.BeginOAuth(c.Param("provider"), c.Query("redirect_uri"), c.Query("code_verifier"), time.Now())
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"state": state, "provider": c.Param("provider")})
+	})
+	r.GET("/api/v1/auth/oauth/:provider/callback", func(c *gin.Context) {
+		session, err := modules.Identity.CompleteOAuth(c.Query("state"), c.Param("provider"), c.Query("redirect_uri"), c.Query("code_verifier"), c.Query("email"), time.Now())
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "oauth_callback_rejected"})
+			return
+		}
+		http.SetCookie(c.Writer, &http.Cookie{Name: "saasforge_session", Value: session.ID, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode, Expires: session.ExpiresAt})
+		c.JSON(http.StatusOK, gin.H{"status": "authenticated"})
 	})
 	r.GET("/api/v1/me", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"authenticated": false})
@@ -92,7 +147,9 @@ func registerAdminRoutes(r *gin.Engine) {
 		c.JSON(http.StatusAccepted, gin.H{"status": "recorded"})
 	})
 	r.POST("/api/v1/admin/subscriptions/:subscription/reconcile", func(c *gin.Context) {
-		if !adminAuthorized(c, true) { return }
+		if !adminAuthorized(c, true) {
+			return
+		}
 		c.JSON(http.StatusAccepted, gin.H{"subscription_id": c.Param("subscription"), "status": "queued"})
 	})
 }
