@@ -4,7 +4,13 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
+	"time"
 )
+
+type AuditEvent struct {
+	ActorID, Action, Resource string
+	CreatedAt                 time.Time
+}
 
 type CookiePolicy struct {
 	Secure, HttpOnly bool
@@ -26,4 +32,8 @@ func VerifyCSRF(expected, received string) bool {
 		return false
 	}
 	return subtle.ConstantTimeCompare([]byte(expected), []byte(received)) == 1
+}
+
+func StepUpTokenValid(issuedAt, now time.Time, lifetime time.Duration) bool {
+	return !issuedAt.IsZero() && !now.Before(issuedAt) && now.Sub(issuedAt) <= lifetime
 }
