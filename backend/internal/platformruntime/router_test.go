@@ -3,6 +3,7 @@ package platformruntime
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 )
 
@@ -22,11 +23,32 @@ func TestUserRouterHealthAndCoreRoutes(t *testing.T) {
 }
 
 func TestAdminRouterExposesProviderCatalog(t *testing.T) {
+	t.Setenv("ADMIN_SESSION_SECRET", "test-secret")
 	router := NewRouter("admin-api")
 	recorder := httptest.NewRecorder()
-	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/admin/providers", nil))
+	request := httptest.NewRequest(http.MethodGet, "/api/v1/admin/providers", nil)
+	request.AddCookie(&http.Cookie{Name: "saasforge_admin_session", Value: SignSession("admin-1", os.Getenv("ADMIN_SESSION_SECRET"))})
+	router.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("provider route returned %d", recorder.Code)
+	}
+}
+
+func TestAdminProviderSwitchRequiresSignedSessionAndCSRF(t *testing.T) {
+	t.Setenv("ADMIN_SESSION_SECRET", "test-secret")
+	router := NewRouter("admin-api")
+	unauthorized := httptest.NewRecorder()
+	router.ServeHTTP(unauthorized, httptest.NewRequest(http.MethodPost, "/api/v1/admin/providers/replicate/activate", nil))
+	if unauthorized.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthorized status = %d", unauthorized.Code)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/admin/providers/replicate/activate", nil)
+	request.AddCookie(&http.Cookie{Name: "saasforge_admin_session", Value: SignSession("admin-1", "test-secret")})
+	request.Header.Set("X-CSRF-Token", "csrf")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("authorized status = %d", recorder.Code)
 	}
 }
 

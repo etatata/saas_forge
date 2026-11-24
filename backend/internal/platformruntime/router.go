@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -62,14 +63,48 @@ func registerUserRoutes(r *gin.Engine) {
 
 func registerAdminRoutes(r *gin.Engine) {
 	r.GET("/api/v1/admin/providers", func(c *gin.Context) {
+		if !adminAuthorized(c, false) {
+			return
+		}
 		c.JSON(http.StatusOK, gin.H{"providers": []string{"openrouter", "replicate", "fal.ai"}})
 	})
+	r.POST("/api/v1/admin/providers/:provider/activate", func(c *gin.Context) {
+		if !adminAuthorized(c, true) {
+			return
+		}
+		provider := c.Param("provider")
+		if provider != "openrouter" && provider != "replicate" && provider != "fal.ai" {
+			c.JSON(http.StatusNotFound, gin.H{"error": "provider_not_found"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"active_provider": provider})
+	})
 	r.GET("/api/v1/admin/capabilities", func(c *gin.Context) {
+		if !adminAuthorized(c, false) {
+			return
+		}
 		c.JSON(http.StatusOK, gin.H{"capabilities": []any{}})
 	})
 	r.POST("/api/v1/admin/credits/adjustments", func(c *gin.Context) {
+		if !adminAuthorized(c, true) {
+			return
+		}
 		c.JSON(http.StatusAccepted, gin.H{"status": "recorded"})
 	})
+}
+
+func adminAuthorized(c *gin.Context, write bool) bool {
+	session, err := c.Request.Cookie("saasforge_admin_session")
+	secret := strings.TrimSpace(os.Getenv("ADMIN_SESSION_SECRET"))
+	if err != nil || !VerifySignedSession(session.Value, secret) {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "admin_auth_required"})
+		return false
+	}
+	if write && c.GetHeader("X-CSRF-Token") == "" {
+		c.JSON(http.StatusForbidden, gin.H{"error": "csrf_required"})
+		return false
+	}
+	return true
 }
 
 func registerCallbacks(r *gin.Engine) {
