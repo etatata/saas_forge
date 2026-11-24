@@ -42,24 +42,30 @@ test("a hung cleanup command is killed and cannot report verified cleanup", asyn
 const databaseScript = fileURLToPath(
   new URL("../test-database.sh", import.meta.url),
 );
+const defaultDatabasePackages = [
+  "./migrations-saasforge",
+  "./internal/database",
+  "./internal/dbgen",
+  "./internal/testutil",
+];
 for (const [name, selected, wanted, fixtureMode = "", timeoutMinutes = ""] of [
   [
-    "default database gate retains every internal package",
+    "default database gate retains SaaSForge database packages",
     "",
-    "./internal/...",
+    defaultDatabasePackages,
   ],
   [
-    "browser fixture runs only its HTTP package",
-    "./internal/httpapi",
-    "./internal/httpapi",
+    "migration fixture selects only its package",
+    "./migrations-saasforge",
+    ["./migrations-saasforge"],
   ],
   [
-    "application comparison selects only its package",
-    "./internal/application",
-    "./internal/application",
+    "database comparison selects only its package",
+    "./internal/database",
+    ["./internal/database"],
   ],
-  ["schema comparison uses the original path", "", "./internal/...", "schema"],
-  ["extended database budget retains every internal package", "", "./internal/...", "", "55"],
+  ["schema comparison uses the SaaSForge packages", "", defaultDatabasePackages, "schema"],
+  ["extended database budget retains SaaSForge packages", "", defaultDatabasePackages, "", "55"],
   ["invalid database budget is rejected before creating resources", "", null, "", "0"],
   ["invalid fixture mode is rejected before creating resources", "", null, "../outside"],
   [
@@ -128,10 +134,7 @@ for (const [name, selected, wanted, fixtureMode = "", timeoutMinutes = ""] of [
           assert.equal(new URL(calls[0].migration).pathname, "/" + template);
           assert.ok(dockerCalls.some((call) => call.some((arg) => arg.includes("ALLOW_CONNECTIONS false"))));
         }
-        assert.deepEqual(
-          args.filter((arg) => arg.startsWith("./")),
-          [wanted],
-        );
+        assert.deepEqual(args.filter((arg) => arg.startsWith("./")), wanted);
         assert.ok(args.includes("-count=1"));
         assert.ok(args.includes(`-timeout=${timeoutMinutes || "40"}m`));
       }
