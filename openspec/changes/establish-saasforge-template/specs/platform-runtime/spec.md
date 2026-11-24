@@ -62,6 +62,30 @@ R2 对象 SHALL 按空间、用途和版本隔离。私有对象 MUST 通过授�
 - **WHEN** 用户请求其他空间或已撤销文件的对象
 - **THEN** 系统拒绝请求且不返回 object key
 
+### Requirement: Presigned upload lifecycle
+
+系统 SHALL 为受授权的 workspace 文件创建上传意图、短期签名 URL 和完成校验。上传意图 MUST 绑定用途、版本、大小、content type、摘要和过期时间。
+
+#### Scenario: Authorized upload is completed
+
+- **WHEN** 空间成员在上传意图有效期内完成对象上传，并提交匹配的对象元数据
+- **THEN** 系统重新检查空间权限和上传状态，记录对象版本并进入验证或 ready 状态
+
+#### Scenario: Upload intent expires
+
+- **WHEN** 客户端使用已过期、已完成或已撤销的上传意图提交对象或完成请求
+- **THEN** 系统拒绝请求，不发布对象，并将未完成对象标记为可清理
+
+#### Scenario: Upload crosses workspace boundary
+
+- **WHEN** 用户使用其他空间的上传意图、对象 key 或完成请求
+- **THEN** 系统拒绝请求且不泄露对象 key、文件元数据或上传状态
+
+#### Scenario: Uploaded metadata mismatches intent
+
+- **WHEN** 完成请求中的大小、content type 或摘要与上传意图不一致
+- **THEN** 系统拒绝发布对象并记录可追踪的校验失败原因
+
 ### Requirement: Runtime observability
 
 服务 SHALL 输出结构化日志、request ID、trace ID、基础指标和敏感字段脱敏结果。日志 MUST 不包含密码、Cookie、供应商密钥和完整外部响应。

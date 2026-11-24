@@ -8,12 +8,17 @@
 
 ### Requirement: Email authentication
 
-系统 SHALL 支持邮箱注册、登录、邮箱验证、密码重置和会话撤销。验证 token 与重置 token MUST 单次消费并具有明确有效期。
+系统 SHALL 支持受 invitation 约束的邮箱注册、登录、邮箱验证、密码重置和会话撤销。验证 token 与重置 token MUST 单次消费并具有明确有效期。
 
-#### Scenario: User registers with email
+#### Scenario: User registers with a valid invitation
 
-- **WHEN** 用户提交未注册的邮箱和符合策略的密码
-- **THEN** 系统创建未验证用户并发送邮箱验证消息
+- **WHEN** 用户提交与已投递、未使用且未过期的 bootstrap 或 workspace invitation 匹配的邮箱和符合策略的密码
+- **THEN** 系统创建用户并建立对应默认空间或空间成员关系，邀请只接受一次
+
+#### Scenario: Registration without a valid invitation
+
+- **WHEN** 用户提交没有匹配有效 invitation 的邮箱注册请求
+- **THEN** 系统拒绝创建用户、空间或成员关系，并返回可本地化的稳定错误码
 
 #### Scenario: Expired reset token
 

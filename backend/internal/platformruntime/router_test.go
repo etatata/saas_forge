@@ -1,6 +1,7 @@
 package platformruntime
 
 import (
+	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -58,5 +59,22 @@ func TestRouterMetricsCountRequests(t *testing.T) {
 	router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/api/v1/health/live", nil))
 	if metrics.RequestCount() != 1 {
 		t.Fatalf("request count = %d", metrics.RequestCount())
+	}
+}
+
+func TestUserRouterAuthenticatesEmailAndOAuthCallbacks(t *testing.T) {
+	router := NewRouter("user-api")
+	register := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", bytes.NewBufferString(`{"email":"user@example.com","password":"password"}`))
+	register.Header.Set("Content-Type", "application/json")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, register)
+	if recorder.Code != http.StatusCreated {
+		t.Fatalf("register status = %d", recorder.Code)
+	}
+	start := httptest.NewRequest(http.MethodGet, "/api/v1/auth/oauth/google/start?redirect_uri=https%3A%2F%2Fapp.example%2Fcallback&code_verifier=verifier", nil)
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, start)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("oauth start status = %d", recorder.Code)
 	}
 }

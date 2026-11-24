@@ -9,12 +9,13 @@
 | PUB-003 | 用户端 | `/[locale]/blog` | 博客列表 | content-seo |
 | PUB-004 | 用户端 | `/[locale]/blog/[slug]` | 博客文章 | content-seo、internationalization |
 | PUB-005 | 用户端 | `/[locale]/pages/[slug]` | CMS 页面 | content-seo、internationalization |
+| PUB-006 | 公开站 | `/llms.txt` | 已发布产品、文档与博客索引 | content-seo |
 | AUTH-001 | 用户端 | `/[locale]/login` | 邮箱登录与 OAuth 入口 | identity-access |
-| AUTH-002 | 用户端 | `/[locale]/register` | 邮箱注册与验证提示 | identity-access、notification-email |
+| AUTH-002 | 用户端 | `/[locale]/register` | 邀请注册、邮箱验证与密码设置 | identity-access、notification-email |
 | AUTH-003 | 用户端 | `/[locale]/magic-link` | 魔法链接请求与结果 | identity-access、notification-email |
 | AUTH-004 | 用户端 | `/[locale]/oauth/callback` | OAuth 回调处理页 | identity-access |
 | APP-001 | 用户端 | `/[locale]/app` | 用户控制台首页 | identity-access、platform-runtime |
-| APP-002 | 用户端 | `/[locale]/app/billing` | 订阅、订单和发票 | subscription-payment |
+| APP-002 | 用户端 | `/[locale]/app/billing` | 订阅、checkout、订单和发票 | subscription-payment |
 | APP-003 | 用户端 | `/[locale]/app/credits` | credits 余额与账本 | credits-metering |
 | APP-004 | 用户端 | `/[locale]/app/ai` | AI 能力目录与参数表单 | ai-catalog、ai-execution |
 | APP-005 | 用户端 | `/[locale]/app/ai/runs` | AI 运行列表与详情 | ai-execution、credits-metering |

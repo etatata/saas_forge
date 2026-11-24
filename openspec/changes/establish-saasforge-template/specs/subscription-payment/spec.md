@@ -48,6 +48,53 @@
 - **WHEN** 回调金额或币种与订单快照不一致
 - **THEN** 系统拒绝入账并将事件标记为待人工核对
 
+### Requirement: Payment provider integration
+
+系统 SHALL 统一支付 provider 的 checkout、webhook 验签、订阅查询和退款结果。provider 返回的外部标识、金额、币种和状态 MUST 映射到本地订单或订阅。
+
+#### Scenario: Unsupported provider operation
+
+- **WHEN** 当前 provider 不支持请求的 checkout、订阅查询或退款操作
+- **THEN** 系统拒绝操作并返回稳定的 provider capability 错误，不创建部分订单或权益
+
+#### Scenario: Provider request fails
+
+- **WHEN** provider 请求超时、返回不可重试错误或返回无法解析的状态
+- **THEN** 系统保留本地待处理状态、记录可追踪错误并允许后续重试或人工处置
+
+### Requirement: Checkout creation
+
+系统 SHALL 为订阅和一次性商品创建绑定 workspace、价格版本、金额、币种和幂等键的 checkout。失效价格版本和不匹配的金额 MUST 被拒绝。
+
+#### Scenario: Subscription checkout is created
+
+- **WHEN** 用户使用已发布价格版本提交有效的订阅 checkout 请求
+- **THEN** 系统创建本地待支付订单并返回可追踪的 provider checkout 结果
+
+#### Scenario: One-time checkout is created
+
+- **WHEN** 用户使用已发布的一次性商品价格版本提交有效 checkout 请求
+- **THEN** 系统创建绑定商品、金额和币种快照的本地待支付订单，并返回可追踪的 provider checkout 结果
+
+#### Scenario: Duplicate checkout request
+
+- **WHEN** 相同 workspace、价格版本和幂等键的 checkout 请求重复提交
+- **THEN** 系统返回原 checkout 结果且不创建第二笔本地订单或 provider checkout
+
+### Requirement: Subscription reconciliation
+
+系统 SHALL 支持从 provider 重新拉取订阅状态并按本地状态机更新。重新拉取 MUST 保存来源、拉取时间、远端状态和状态差异。
+
+#### Scenario: Provider status has changed
+
+- **WHEN** 后台用户或定时任务重新拉取订阅，且 provider 状态与本地状态不同
+- **THEN** 系统只执行允许的状态转换并记录 reconciliation 结果和审计信息
+
+#### Scenario: Local terminal fact is newer
+
+- **WHEN** provider 返回的订阅状态早于本地已记录的退款、拒付或人工冻结事实
+- **THEN** 系统保留本地较新的终态并记录需要人工核对的状态差异
+
 ### Requirement: Payment webhooks
 
 系统 SHALL 验证支付 webhook 签名并按供应商事件 ID 去重。重复、乱序和晚到事件 MUST 遵循本地订单与订阅状态机。
