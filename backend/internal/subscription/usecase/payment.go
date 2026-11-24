@@ -1,6 +1,7 @@
 package usecase
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"sync"
@@ -53,6 +54,21 @@ type ReconciliationResult struct {
 	Previous, Current string
 	Changed           bool
 	Reason            string
+}
+
+type SubscriptionProvider interface {
+	FetchSubscription(context.Context, string) (string, error)
+}
+
+func ReconcileFromProvider(ctx context.Context, current Subscription, subscriptionID string, provider SubscriptionProvider) (Subscription, ReconciliationResult, error) {
+	if provider == nil || subscriptionID == "" {
+		return current, ReconciliationResult{}, errors.New("reconciliation provider and subscription ID are required")
+	}
+	remoteStatus, err := provider.FetchSubscription(ctx, subscriptionID)
+	if err != nil {
+		return current, ReconciliationResult{}, err
+	}
+	return ReconcileSubscription(current, remoteStatus)
 }
 
 func ReconcileSubscription(current Subscription, remoteStatus string) (Subscription, ReconciliationResult, error) {
