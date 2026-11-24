@@ -97,7 +97,7 @@ paths:
           in: path
           required: true
           schema: { type: string, enum: [google, github] }
-      responses: { '302': { description: 重定向到 OAuth provider }, '400': { description: provider 不支持 } }
+      responses: { '200': { description: 返回 OAuth 授权地址 }, '302': { description: 重定向到 OAuth provider }, '400': { description: provider 不支持 } }
   /auth/oauth/{provider}/callback:
     get:
       summary: 完成 OAuth 回调
@@ -173,6 +173,72 @@ paths:
       operationId: listAIProviders
       security: [{ AdminSession: [] }]
       responses: { '200': { description: AI 供应商 }, '401': { description: 未认证 }, '403': { description: 权限不足 } }
+  /admin/operations:
+    get:
+      summary: 查询后台运营操作
+      operationId: listAdminOperations
+      security: [{ AdminSession: [] }]
+      responses: { '200': { description: 操作及审计摘要 }, '401': { description: 未认证 }, '403': { description: 权限不足 } }
+    post:
+      summary: 创建后台运营操作
+      operationId: createAdminOperation
+      security: [{ AdminSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminOperationRequest' }
+      responses: { '201': { description: 操作已记录 }, '400': { description: 缺少原因或幂等键 }, '403': { description: 权限不足 } }
+  /admin/refunds/{refund}:
+    post:
+      summary: 处置退款
+      operationId: processRefund
+      security: [{ AdminSession: [] }]
+      parameters:
+        - name: refund
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminOperationRequest' }
+      responses: { '202': { description: 退款操作已排队 }, '400': { description: 请求无效 }, '403': { description: 权限不足 } }
+  /admin/credits/adjustments:
+    post:
+      summary: 调整 workspace credits
+      operationId: adjustAdminCredits
+      security: [{ AdminSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/AdminOperationRequest'
+                - type: object
+                  required: [workspaceId, amount]
+                  properties:
+                    workspaceId: { type: string, format: uuid }
+                    amount: { type: integer, format: int64 }
+      responses: { '201': { description: credits 调整已记录 }, '400': { description: 请求无效 }, '403': { description: 权限不足 } }
+  /admin/jobs/{job}/retry:
+    post:
+      summary: 重试失败任务
+      operationId: retryAdminJob
+      security: [{ AdminSession: [] }]
+      parameters:
+        - name: job
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminOperationRequest' }
+      responses: { '202': { description: 任务已重新排队 }, '400': { description: 请求无效 }, '403': { description: 权限不足 } }
   /admin/subscriptions/{subscription}/reconcile:
     post:
       summary: 重新同步订阅状态
@@ -211,3 +277,11 @@ components:
       properties:
         email: { type: string, format: email }
         locale: { type: string, enum: [zh-CN, en-US] }
+    AdminOperationRequest:
+      type: object
+      required: [action, resource, reason, idempotencyKey]
+      properties:
+        action: { type: string, minLength: 1, maxLength: 100 }
+        resource: { type: string, minLength: 1, maxLength: 200 }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+        idempotencyKey: { type: string, minLength: 1, maxLength: 200 }
