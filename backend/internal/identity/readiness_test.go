@@ -2,7 +2,6 @@ package identity
 
 import (
 	"context"
-	"dianying.local/backend/internal/accesspolicy"
 	"io/fs"
 	"strings"
 	"testing"
@@ -10,7 +9,7 @@ import (
 
 	"dianying.local/backend/internal/database"
 	"dianying.local/backend/internal/testutil"
-	"dianying.local/backend/migrations-saasforge"
+	migrations "dianying.local/backend/migrations-saasforge"
 )
 
 func TestReadinessRejectsIncompleteOrChangedMigrations(t *testing.T) {
@@ -33,7 +32,7 @@ func TestReadinessRejectsIncompleteOrChangedMigrations(t *testing.T) {
 	if err := database.Migrate(ctx, db, early); err != nil {
 		t.Fatal(err)
 	}
-	s, err := newSQLFixtureService(t, db, Config{AllowedPermissions: accesspolicy.All(), Key: []byte(strings.Repeat("K", 32)), MerchantOrigin: "https://merchant.test", AdminOrigin: "https://admin.test"})
+	s, err := newSQLFixtureService(t, db, Config{AllowedPermissions: []string{"admin.manage", "catalog.read", "content.read"}, Key: []byte(strings.Repeat("K", 32)), MerchantOrigin: "https://merchant.test", AdminOrigin: "https://admin.test"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -4,13 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"dianying.local/backend/internal/database"
-	"dianying.local/backend/migrations-saasforge"
+	migrations "dianying.local/backend/migrations-saasforge"
 	"errors"
 )
 
 func (s *Store) CheckReady(ctx context.Context) error {
 	var ready bool
-	if err := s.q.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM schema_migrations) AND to_regclass('merchant_users') IS NOT NULL AND to_regclass('admin_users') IS NOT NULL").Scan(&ready); err != nil {
+	if err := s.q.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM schema_migrations) AND to_regclass('users') IS NOT NULL AND to_regclass('admin_users') IS NOT NULL").Scan(&ready); err != nil {
 		return err
 	}
 	if !ready {

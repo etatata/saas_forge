@@ -2,7 +2,6 @@ package identity
 
 import (
 	"context"
-	"dianying.local/backend/internal/accesspolicy"
 	"encoding/json"
 	"errors"
 	"strings"
@@ -21,7 +20,7 @@ func fixture(t *testing.T) (*Service, *time.Time) {
 	t.Helper()
 	db := testutil.MigratedDatabase(t)
 	now := time.Date(2026, 11, 7, 12, 0, 0, 0, time.UTC)
-	s, err := newSQLFixtureService(t, db, Config{AllowedPermissions: accesspolicy.All(), Key: []byte(strings.Repeat("K", 32)), OperatorRef: "test:operator", MerchantOrigin: "https://merchant.test", AdminOrigin: "https://admin.test", Now: func() time.Time { return now }})
+	s, err := newSQLFixtureService(t, db, Config{AllowedPermissions: []string{"admin.manage", "catalog.read", "content.read"}, Key: []byte(strings.Repeat("K", 32)), OperatorRef: "test:operator", MerchantOrigin: "https://merchant.test", AdminOrigin: "https://admin.test", Now: func() time.Time { return now }})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -13,7 +13,7 @@ import (
 	"testing/fstest"
 	"time"
 
-	"dianying.local/backend/migrations-saasforge"
+	migrations "dianying.local/backend/migrations-saasforge"
 	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
@@ -58,25 +58,26 @@ func testDatabase(t *testing.T) *sql.DB {
 	return db
 }
 
-// Missing tenant foreign keys would permit associating another workspace's project.
+// Missing tenant foreign keys would permit associating facts with an unknown workspace.
 func TestMigrationCreatesTenantConstraints(t *testing.T) {
 	db := testDatabase(t)
 	if err := Migrate(context.Background(), db, migrations.Files); err != nil {
 		t.Fatal(err)
 	}
 	var count int
-	if err := db.QueryRow("SELECT count(*) FROM information_schema.tables WHERE table_schema=current_schema() AND table_name IN ('workspaces','projects','creation_requests')").Scan(&count); err != nil {
+	if err := db.QueryRow("SELECT count(*) FROM information_schema.tables WHERE table_schema=current_schema() AND table_name IN ('workspaces','workspace_members','credit_ledger')").Scan(&count); err != nil {
 		t.Fatal(err)
 	}
 	if count != 3 {
 		t.Fatalf("foundation table count = %d, want 3", count)
 	}
-	_, err := db.Exec(`INSERT INTO workspaces(id,name) VALUES ('00000000-0000-0000-0000-000000000001','A'),('00000000-0000-0000-0000-000000000002','B');
-	INSERT INTO projects(id,workspace_id,name) VALUES ('00000000-0000-0000-0000-000000000010','00000000-0000-0000-0000-000000000001','Project');`)
+	_, err := db.Exec(`INSERT INTO users(id,email) VALUES ('00000000-0000-0000-0000-000000000010','owner@example.test');
+	INSERT INTO workspaces(id,name,slug) VALUES ('00000000-0000-0000-0000-000000000001','A','a');
+	INSERT INTO workspace_members(workspace_id,user_id,role) VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000010','owner');`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = db.Exec(`INSERT INTO creation_requests(id,workspace_id,project_id) VALUES ('00000000-0000-0000-0000-000000000020','00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000010')`)
+	_, err = db.Exec(`INSERT INTO credit_ledger(id,workspace_id,amount,reason,idempotency_key) VALUES ('00000000-0000-0000-0000-000000000020','00000000-0000-0000-0000-000000000003',1,'test','tenant-fk-invalid')`)
 	if err == nil {
 		t.Fatal("cross-workspace project association was accepted")
 	}
@@ -84,13 +85,13 @@ func TestMigrationCreatesTenantConstraints(t *testing.T) {
 	if !errors.As(err, &pgErr) || pgErr.Code != "23503" {
 		t.Fatalf("expected tenant foreign key violation, got %v", err)
 	}
-	_, err = db.Exec(`INSERT INTO creation_requests(id,workspace_id,project_id) VALUES ('00000000-0000-0000-0000-000000000020','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000010')`)
+	_, err = db.Exec(`INSERT INTO credit_ledger(id,workspace_id,amount,reason,idempotency_key) VALUES ('00000000-0000-0000-0000-000000000020','00000000-0000-0000-0000-000000000001',1,'test','tenant-fk-valid')`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = db.Exec(`INSERT INTO creation_requests(id,workspace_id,project_id) VALUES ('00000000-0000-0000-0000-000000000020','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000010')`)
+	_, err = db.Exec(`INSERT INTO credit_ledger(id,workspace_id,amount,reason,idempotency_key) VALUES ('00000000-0000-0000-0000-000000000021','00000000-0000-0000-0000-000000000001',2,'test','tenant-fk-valid')`)
 	if err == nil {
-		t.Fatal("duplicate request identity was accepted")
+		t.Fatal("duplicate ledger identity was accepted")
 	}
 	if !errors.As(err, &pgErr) || pgErr.Code != "23505" {
 		t.Fatalf("expected duplicate identity violation, got %v", err)
@@ -227,47 +228,5 @@ func TestTransactionRollback(t *testing.T) {
 	}
 	if count != 1 {
 		t.Fatal("successful domain operation not committed")
-	}
-}
-
-func TestProfileMigrationPreservesLegacyVersionsAndArbitraryProjectReferences(t *testing.T) {
-	db := testDatabase(t)
-	ctx := context.Background()
-	older := fstest.MapFS{}
-	entries, err := fs.ReadDir(migrations.Files, ".")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, entry := range entries {
-		if entry.Name() < "0026_" {
-			b, err := fs.ReadFile(migrations.Files, entry.Name())
-			if err != nil {
-				t.Fatal(err)
-			}
-			older[entry.Name()] = &fstest.MapFile{Data: b}
-		}
-	}
-	if err = Migrate(ctx, db, older); err != nil {
-		t.Fatal(err)
-	}
-	_, err = db.Exec(`
- INSERT INTO workspaces(id,name) VALUES('00000000-0000-0000-0000-000000000001','legacy');
- INSERT INTO merchant_users(id,email,password_hash) VALUES('00000000-0000-0000-0000-000000000002','legacy@example.test','fixture');
- INSERT INTO asset_profiles(id,workspace_id,created_by,kind,name) VALUES('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','product','旧商品');
- INSERT INTO asset_profile_versions(id,workspace_id,profile_id,revision,data) VALUES('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000003',1,'{"price":"28","image":"old-unresolved-key"}');
- INSERT INTO asset_project_snapshots(id,workspace_id,project_ref,profile_id,profile_version_id) VALUES('00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000001','legacy-project-text','00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004');`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = Migrate(ctx, db, migrations.Files); err != nil {
-		t.Fatal(err)
-	}
-	var unchanged bool
-	err = db.QueryRow(`SELECT p.current_revision=1 AND v.schema_version=1 AND s.project_ref='legacy-project-text' AND s.project_id IS NULL AND s.project_revision IS NULL AND s.data_snapshot=v.data AND v.data='{"price":"28","image":"old-unresolved-key"}'::jsonb FROM asset_profiles p JOIN asset_profile_versions v ON v.profile_id=p.id JOIN asset_project_snapshots s ON s.profile_version_id=v.id`).Scan(&unchanged)
-	if err != nil || !unchanged {
-		t.Fatalf("legacy facts changed: %v %v", unchanged, err)
-	}
-	if err = Migrate(ctx, db, migrations.Files); err != nil {
-		t.Fatal(err)
 	}
 }

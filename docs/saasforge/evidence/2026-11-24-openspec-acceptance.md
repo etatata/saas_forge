@@ -12,12 +12,14 @@
 - `pnpm --dir apps/web exec tsc --noEmit --incremental false --pretty false`，前端类型检查通过。
 - `GOCACHE=/tmp/saasforge-go-cache go test ./migrations-saasforge ./internal/dbgen`，迁移与生成输入检查通过。
 - `bash scripts/check-saasforge.sh`，feature boundary、SaaSForge OpenAPI、生成类型、后端聚焦测试和 Web 聚焦测试通过。
+- `bash scripts/test-database.sh`，隔离 PostgreSQL 空库迁移、tenant constraint、replay/drift、rollback、并发迁移、dbgen 和 testutil 检查通过。
+- `bash scripts/smoke-processes.sh`，User API、Admin API、Worker 的启动、健康检查、路由隔离、重启和关闭检查通过。
 - `openspec validate establish-saasforge-template --type change --strict --json`，变更结构校验通过。
 - 已复核 `page-plan.md`、`traceability.md`、`design.md` 和 `tasks.md`，页面路由覆盖公开站、认证、用户控制台和后台入口，规范与任务保持对应，feature vertical、支付 provider/checkout/reconciliation、R2 上传、prerender、`llms.txt`、Playwright、onboarding 和外部参考实现边界均有设计或任务追踪。
 
 ## 环境限制
 
-- Docker Server 当前不可用，无法启动隔离 PostgreSQL、provider stub、R2 测试服务并执行完整 Playwright 链路。
+- 隔离 PostgreSQL 和进程 smoke 已通过。provider stub、邮件 outbox、R2 与完整 Playwright 业务链路仍未执行。
 - `pnpm check` 在 Corepack 解析 `pnpm@10.33.0` 时因 registry 签名和网络失败退出，未进入工程检查。
 
 ## 待完成验收

@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"dianying.local/backend/internal/database"
-	"dianying.local/backend/migrations-saasforge"
+	migrations "dianying.local/backend/migrations-saasforge"
 )
 
 const clonedSchema = "test_000000000000000000000000"
