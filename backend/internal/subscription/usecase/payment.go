@@ -31,11 +31,38 @@ func (g StripeGateway) CreateCheckoutURL(planKey, successURL, cancelURL string) 
 }
 
 type Service struct {
-	mu        sync.Mutex
-	processed map[string]Webhook
+	mu            sync.Mutex
+	processed     map[string]Webhook
+	subscriptions map[string]Subscription
 }
 
-func NewService() *Service { return &Service{processed: map[string]Webhook{}} }
+func NewService() *Service {
+	return &Service{processed: map[string]Webhook{}, subscriptions: map[string]Subscription{}}
+}
+
+type Plan struct {
+	Key       string
+	Kind      string
+	TrialDays int
+}
+
+func (s *Service) StartSubscription(workspaceID string, plan Plan, idempotencyKey string) (Subscription, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if workspaceID == "" || plan.Key == "" || idempotencyKey == "" {
+		return Subscription{}, errors.New("subscription parameters are required")
+	}
+	if existing, ok := s.subscriptions[idempotencyKey]; ok {
+		return existing, nil
+	}
+	status := "active"
+	if plan.TrialDays > 0 {
+		status = "trialing"
+	}
+	subscription := Subscription{WorkspaceID: workspaceID, PlanKey: plan.Key, Status: status}
+	s.subscriptions[idempotencyKey] = subscription
+	return subscription, nil
+}
 
 func (s *Service) HandleWebhook(event Webhook) error {
 	s.mu.Lock()
@@ -49,6 +76,7 @@ func (s *Service) HandleWebhook(event Webhook) error {
 }
 
 type Subscription struct {
+	WorkspaceID     string
 	PlanKey, Status string
 	PeriodEnd       time.Time
 }
