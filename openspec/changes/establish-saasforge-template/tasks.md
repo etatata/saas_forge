@@ -22,7 +22,7 @@
 ## 3. 身份、空间与权限
 
 - [x] 3.1 实现已投递 invitation 约束下的邮箱注册、邮箱验证、登录、密码重置和会话撤销，验证 token 哈希存储、单次消费、过期错误码、邮箱绑定和无邀请拒绝
-- [ ] 3.2 实现 Google 与 GitHub OAuth 的 HTTP 开始与回调、provider identity 持久化和账号绑定，验证 state、PKCE、回调白名单、一次性授权码校验和重复回调拒绝
+- [x] 3.2 实现 Google 与 GitHub OAuth 的 HTTP 开始与回调、provider identity 持久化和账号绑定，验证 state、PKCE、回调白名单、一次性授权码校验和重复回调拒绝
 - [x] 3.3 实现魔法链接的生产 identity service、HTTP 请求与消费、notification outbox 和会话建立，验证只保存 token 哈希、消费后失效、过期、重复消费和未知账号不泄露
 - [x] 3.4 实现用户、空间成员、空间角色和后台角色模型，验证跨空间资源访问统一返回授权失败
 - [x] 3.5 实现安全 Cookie、CSRF、step-up 认证和身份审计事件，验证撤销会话无法访问受保护 API

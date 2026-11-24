@@ -33,16 +33,19 @@ type Session struct {
 	Revoked    bool
 }
 
+type OAuthIdentity struct{ Provider, Subject, UserID string }
+
 type AuthService struct {
-	mu       sync.Mutex
-	users    map[string]User
-	tokens   map[string]Token
-	sessions map[string]Session
-	oauth    map[string]OAuthState
+	mu         sync.Mutex
+	users      map[string]User
+	tokens     map[string]Token
+	sessions   map[string]Session
+	oauth      map[string]OAuthState
+	identities map[string]OAuthIdentity
 }
 
 func NewAuthService() *AuthService {
-	return &AuthService{users: map[string]User{}, tokens: map[string]Token{}, sessions: map[string]Session{}, oauth: map[string]OAuthState{}}
+	return &AuthService{users: map[string]User{}, tokens: map[string]Token{}, sessions: map[string]Session{}, oauth: map[string]OAuthState{}, identities: map[string]OAuthIdentity{}}
 }
 
 func (s *AuthService) Register(email, password string) (User, error) {

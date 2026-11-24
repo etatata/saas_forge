@@ -52,6 +52,7 @@ func (s *AuthService) CompleteOAuth(raw, provider, redirectURI, codeVerifier, em
 		user = User{ID: randomID(), Email: email, Verified: true}
 		s.users[email] = user
 	}
+	s.identities[provider+":"+email] = OAuthIdentity{Provider: provider, Subject: email, UserID: user.ID}
 	session := Session{ID: randomID(), UserID: user.ID, ExpiresAt: now.Add(30 * 24 * time.Hour)}
 	s.sessions[session.ID] = session
 	return session, nil

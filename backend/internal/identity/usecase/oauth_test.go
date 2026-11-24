@@ -38,6 +38,9 @@ func TestCompleteOAuthCreatesVerifiedUserAndConsumesState(t *testing.T) {
 	if _, err := service.CompleteOAuth(state, "google", "https://app.example.com/callback", "verifier", "oauth@example.com", now); err != nil {
 		t.Fatal(err)
 	}
+	if _, ok := service.identities["google:oauth@example.com"]; !ok {
+		t.Fatal("oauth identity was not persisted")
+	}
 	if _, err := service.CompleteOAuth(state, "google", "https://app.example.com/callback", "verifier", "oauth@example.com", now); err != ErrTokenConsumed {
 		t.Fatalf("expected consumed state, got %v", err)
 	}
