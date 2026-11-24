@@ -53,6 +53,63 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/PasswordAuthRequest' }
       responses: { '201': { description: 用户已创建 }, '400': { description: 请求无效 } }
+  /auth/email/verify:
+    post:
+      summary: 验证邮箱
+      operationId: verifyEmail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TokenRequest' }
+      responses: { '204': { description: 邮箱已验证 }, '400': { description: token 无效或已过期 } }
+  /auth/password-reset:
+    post:
+      summary: 请求密码重置
+      operationId: requestPasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailLocaleRequest' }
+      responses: { '202': { description: 请求已进入邮件队列 }, '400': { description: 请求无效 } }
+  /auth/password-reset/consume:
+    post:
+      summary: 消费密码重置 token
+      operationId: consumePasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string }
+                password: { type: string, minLength: 8, maxLength: 128 }
+      responses: { '204': { description: 密码已更新 }, '400': { description: token 无效或已过期 } }
+  /auth/oauth/{provider}:
+    get:
+      summary: 开始 OAuth 登录
+      operationId: startOAuth
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: { type: string, enum: [google, github] }
+      responses: { '302': { description: 重定向到 OAuth provider }, '400': { description: provider 不支持 } }
+  /auth/oauth/{provider}/callback:
+    get:
+      summary: 完成 OAuth 回调
+      operationId: completeOAuth
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: { type: string, enum: [google, github] }
+        - { name: code, in: query, required: true, schema: { type: string } }
+        - { name: state, in: query, required: true, schema: { type: string } }
+      responses: { '200': { description: 登录成功 }, '400': { description: 回调校验失败 } }
   /auth/login:
     post:
       summary: 用户登录
@@ -69,6 +126,29 @@ paths:
       operationId: getCurrentUser
       security: [{ UserSession: [] }]
       responses: { '200': { description: 当前用户 }, '401': { description: 未认证 } }
+  /auth/csrf:
+    get:
+      summary: 获取 CSRF token
+      operationId: getCSRFToken
+      security: [{ UserSession: [] }]
+      responses: { '200': { description: CSRF token }, '401': { description: 未认证 } }
+  /auth/reauth:
+    post:
+      summary: 重新认证当前会话
+      operationId: reauthenticate
+      security: [{ UserSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordAuthRequest' }
+      responses: { '204': { description: 重新认证成功 }, '401': { description: 认证失败 } }
+  /auth/logout:
+    post:
+      summary: 撤销当前会话
+      operationId: logout
+      security: [{ UserSession: [] }]
+      responses: { '204': { description: 会话已撤销 }, '401': { description: 未认证 } }
   /subscriptions:
     get:
       summary: 获取当前订阅
@@ -120,3 +200,14 @@ components:
       properties:
         email: { type: string, format: email }
         password: { type: string, minLength: 8, maxLength: 128 }
+    TokenRequest:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, minLength: 16 }
+    EmailLocaleRequest:
+      type: object
+      required: [email, locale]
+      properties:
+        email: { type: string, format: email }
+        locale: { type: string, enum: [zh-CN, en-US] }
