@@ -38,6 +38,12 @@ SaaSForge 是面向通用产品的 SaaS 开发模板。当前仓库已经具备�
 
 User API 与 Admin API 使用独立的 Gin 路由树、会话受众和权限中间件。User API 负责用户、空间、订阅、credits、AI 运行、内容读取和文件授权。Admin API 负责供应商、能力价格、退款、credits 调整、内容发布、审计和运行配置。Go Worker 只消费 River 任务并调用模块用例。HTTP 层负责解码、错误映射、来源和 CSRF 适配，领域包不直接依赖 Gin。
 
+### External SaaS starter reference boundary
+
+Open SaaS 作为外部参考实现进入设计评估。它的 feature-vertical 组织、支付适配器、webhook 事件去重、从支付方重新同步订阅状态、SEO/prerender、JSON-LD、`llms.txt`、预签名对象上传、Playwright 测试和文档 onboarding 模式可转译到 SaaSForge。参考资料包括 [Open SaaS 仓库](https://github.com/wasp-lang/open-saas)、[Guided Tour](https://docs.opensaas.sh/start/guided-tour/) 和 [Payment Integrations](https://docs.opensaas.sh/guides/payment-integrations/)。
+
+SaaSForge 将这些模式分别落到 Next.js、Gin User API、Gin Admin API、Go Worker、SQL/River、R2、OpenAPI 和模块内 `usecase`。Wasp 生成运行时、Prisma schema、PgBoss、单用户 `isAdmin` 权限、可变 `credits` 字段、AWS S3 绑定和 OpenAI demo 保留在参考资料范围，不进入核心实现。支付、credits、AI 执行、身份空间和后台边界继续以本变更的 capability spec 为准。
+
 ### PostgreSQL and migrations
 
 使用 pgx 与 sqlc 维护带类型的查询和结果。表按模块归属，跨域读取通过模块查询接口或只读 SQL 完成。订阅、支付、credits、AI 运行和 outbox 的状态变更使用数据库事务与幂等键。迁移目录从 SaaSForge 空库基线开始，使用有序版本、唯一约束、外键和检查约束。迁移检查与应用启动分离，Worker 或 API 启动不隐式执行迁移。
@@ -70,6 +76,8 @@ R2 对象 key 包含空间、用途和版本，私有对象只通过短期签名
 - [Risk] webhook、Worker 重试和外部调用可能产生重复副作用。→ [Mitigation] 使用事件 ID、业务幂等键、状态机和可重试边界，外部调用前后保存 attempt。
 - [Risk] 本地化内容和 SEO 页面可能出现缺失翻译。→ [Mitigation] 发布检查要求默认语言完整，缺失 locale 使用稳定回退并在后台显示校验结果。
 - [Risk] 删除旧迁移后环境基线不一致。→ [Mitigation] 在临时空库执行全量迁移和回滚检查，生成 schema 摘要并将数据库检查纳入验收任务。
+- [Risk] 外部 starter 的开箱即用模式可能把 Wasp、Prisma、PgBoss 或单用户权限假设带入 SaaSForge。→ [Mitigation] 在 design.md 和 traceability.md 固定采用、改写、排除清单，9.4 在最终复核时检查依赖、数据模型和服务边界。
+- [Risk] Open SaaS 曾披露通用用户更新操作允许修改 `isAdmin` 和 `subscriptionPlan` 的安全漏洞。→ [Mitigation] SaaSForge 的身份和后台操作使用字段级输入约束、独立会话受众、step-up 和权限回归测试，不复用通用 User 更新入口。[Security Incident](https://docs.opensaas.sh/blog/authors/martin/)
 
 ## Migration Plan
 

@@ -16,6 +16,7 @@
 - 建立落地页、博客、草稿、审核、发布版本、SEO metadata、sitemap、robots、canonical、hreflang 和 JSON-LD。
 - 建立独立 User API、独立 Admin API、Go Worker、PostgreSQL、River、R2 和 Docker 运行边界。
 - 使用模块内 `usecase` 组织跨领域流程，不新增全局 `backend/internal/application`。
+- 将 Open SaaS 等外部 SaaS starter 作为参考实现进行评估，只吸收 feature-vertical 组织、支付适配器、webhook 幂等、订阅状态同步、SEO/prerender、JSON-LD、`llms.txt`、预签名上传、Playwright 和文档 onboarding 模式。SaaSForge 核心继续由既定的 Next.js、Gin、Go Worker、SQL/River、R2、workspace 权限和 AI catalog/execution 规范定义。
 - **BREAKING** 删除与通用 SaaS 无关的店映业务模块、历史 merchant 入口、专属契约、测试夹具和旧迁移，重新建立 SaaSForge 的迁移基线。
 
 ## Capabilities
@@ -43,5 +44,6 @@
 - 后端使用 Gin User API、Gin Admin API 和独立 Go Worker。
 - PostgreSQL 使用新的 SaaSForge migration 基线，旧业务迁移不进入新基线。
 - OpenAPI 源契约、生成的 TypeScript Client、Docker 配置、R2 文件前缀和 River job 定义需要同步更新。
+- 外部参考实现评估只更新设计决策、追溯关系和验收复核，不新增 Wasp、Prisma、PgBoss、单用户 `isAdmin`/可变 `credits` 模型、AWS S3 或 OpenAI demo 运行时依赖。
 - 需要配置 OAuth、支付、AI 供应商、SMTP、R2 和 PostgreSQL 的服务端凭据引用。
 - 删除历史业务模块会影响旧路由、旧 API 契约、旧测试和旧部署入口。删除前需要完成引用盘点和可恢复 Git 提交。
