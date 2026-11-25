@@ -12,7 +12,7 @@
 - [ ] 2.1 将生产数据库访问统一为 pgx v5、`pgxpool.Pool`、`pgx.Tx` 和 sqlc 生成查询，补齐 identity、workspace、credits、subscription、payment、AI、filevault、notification、content 和 admin repository。
 - [ ] 2.2 建立模块语义事务端口，禁止领域 usecase 接收 concrete transaction 或直接导入 SQL 类型。
 - [ ] 2.3 实现 credits 追加账本、预占状态机、行锁、幂等 payload 校验和余额重算，并覆盖并发预占和回滚。
-- [ ] 2.4 实现 payment order、webhook、checkout、退款和 notification outbox 的幂等、claim lease、visibility timeout、重试和投递回执。
+- [x] 2.4 实现 payment order、webhook、checkout、退款和 notification outbox 的幂等、claim lease、visibility timeout、重试和投递回执。
 - [ ] 2.5 为 content、admin config、admin operations 和审计增加持久化 repository，验证数据库重启恢复和跨模块原子性。
 - [ ] 2.6 通过聚焦持久化与事务门禁后，为本组创建独立 Git commit。
 
@@ -22,7 +22,7 @@
 - [ ] 3.2 统一 workspace 角色与权限策略，分离 payment 和 subscription 状态机，补齐语义端口和状态测试。
 - [x] 3.3 增加 `ai/execution/usecase`，通过 provider、credits、filevault、queue 和 notification ports 编排运行、attempt、计量和结果。
 - [x] 3.4 将 Bailian、OpenRouter、Replicate 和 fal.ai HTTP 实现放入 provider adapter，补齐提交、查询、取消、回调验证、用量归一化和错误分类。
-- [ ] 3.5 将 filevault Location、Receipt、WriteGuard 移入中立 port，统一 notification 事件入口，生产路径删除内存 Auth、credits、subscription、outbox、content 和 admin config 实现。
+- [x] 3.5 将 filevault Location、Receipt、WriteGuard 移入中立 port，统一 notification 事件入口，生产路径删除内存 Auth、credits、subscription、outbox、content 和 admin config 实现。
 - [ ] 3.6 通过领域 import/type、跨域 SQL 和状态机门禁后，为本组创建独立 Git commit。
 
 ## 4. 组合根、HTTP 和 Worker
@@ -31,7 +31,7 @@
 - [ ] 4.2 拆分 User API、Admin API、callback 和 middleware，统一超时、SIGTERM、优雅关闭、数据库关闭和 Worker 停止。
 - [ ] 4.3 实现 readiness 的数据库连接、migration checksum、必要 repository 和外部配置检查，并接入真实 River job handler。
 - [ ] 4.4 实现 Admin 后台会话、权限、step-up、真实 CSRF、供应商/价格/credits/退款 usecase 和审计。
-- [ ] 4.5 实现 OAuth code、state、PKCE、redirect allowlist、provider subject 绑定、过期撤销检查及 User/Admin cookie 隔离。
+- [x] 4.5 实现 OAuth code、state、PKCE、redirect allowlist、provider subject 绑定、过期撤销检查及 User/Admin cookie 隔离。
 - [ ] 4.6 通过 runtime、HTTP、callback 和 Worker 聚焦门禁后，为本组创建独立 Git commit。
 
 ## 5. 契约、边界与端到端验收
