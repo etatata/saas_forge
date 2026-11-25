@@ -12,6 +12,7 @@
 - `openspec validate backend-architecture-convergence --strict`
 - `GOCACHE=/tmp/saasforge-boundary-final3 bash scripts/check-domain-imports.sh`
 - `GOCACHE=/tmp/saasforge-types-final3 bash scripts/check-domain-types.sh`
+- `GOCACHE=/tmp/saasforge-vet3 go vet ./internal/...`
 - 聚焦 `go test` 覆盖 provider、bootstrap、credits、database、HTTP API、identity infra、notification 和 payment
 - credits reservation SQL 测试覆盖行锁、追加账本、结算退款和释放回收
 - notification store 测试覆盖 claim lease、PostgreSQL 秒数 interval、投递回执和过期重排队
