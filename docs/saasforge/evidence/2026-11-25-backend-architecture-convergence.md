@@ -12,6 +12,9 @@
 - `openspec validate backend-architecture-convergence --strict`
 - `GOCACHE=/tmp/saasforge-boundary-final3 bash scripts/check-domain-imports.sh`
 - `GOCACHE=/tmp/saasforge-types-final3 bash scripts/check-domain-types.sh`
+- `bash scripts/test-domain-imports.sh`，包含 admin monitoring 只读端口和反向依赖用例
+- `bash scripts/test-database.sh`，隔离 PostgreSQL 迁移、重放、drift、回滚、并发迁移和 pgx 事务测试通过
+- `bash scripts/smoke-processes.sh`，User API、Admin API 和 Worker 缺少数据库配置时均快速失败
 - `GOCACHE=/tmp/saasforge-vet3 go vet ./internal/...`
 - 聚焦 `go test` 覆盖 provider、bootstrap、credits、database、HTTP API、identity infra、notification 和 payment
 - credits reservation SQL 测试覆盖行锁、追加账本、结算退款和释放回收
