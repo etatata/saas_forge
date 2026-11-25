@@ -30,10 +30,25 @@ func TestSettleReturnsUnusedCreditsAndAppendsRefundLedger(t *testing.T) {
 	}
 }
 
+func TestReserveRechecksConcurrentIdempotencyInsert(t *testing.T) {
+	tx := &fakeTx{rows: []pgx.Row{errorRow{err: pgx.ErrNoRows}, fakeRow{values: []any{"reservation-1", "workspace-1", int64(5), "reserved", []byte(`{"run":"1"}`)}}}}
+	reservation, err := New(nil).Reserve(context.Background(), tx, "workspace-1", 5, "run-1", []byte(`{"run":"1"}`))
+	if err != nil || reservation.ID != "reservation-1" {
+		t.Fatalf("expected concurrent idempotent reservation, got %#v err=%v", reservation, err)
+	}
+	if len(tx.queries) != 2 || !strings.Contains(tx.queries[1], "FOR UPDATE") {
+		t.Fatalf("expected idempotency recheck query, got %#v", tx.queries)
+	}
+}
+
 type fakeTx struct {
 	queries []string
 	rows    []pgx.Row
 }
+
+type errorRow struct{ err error }
+
+func (r errorRow) Scan(...any) error { return r.err }
 
 func (f *fakeTx) Begin(context.Context) (pgx.Tx, error) { return f, nil }
 func (f *fakeTx) Commit(context.Context) error          { return nil }

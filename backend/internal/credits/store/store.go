@@ -122,7 +122,12 @@ func (s *Store) Reserve(ctx context.Context, tx pgx.Tx, workspaceID string, amou
 		workspaceID, amount, idempotencyKey, metadata,
 	).Scan(&reservation.ID, &reservation.WorkspaceID, &reservation.Amount, &reservation.Status, &storedMetadata, &created)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return credits.Reservation{}, credits.ErrInsufficient
+		// A concurrent insert may win the idempotency key after this statement's
+		// snapshot was established. Re-read the row before reporting insufficiency.
+		err = tx.QueryRow(ctx, `SELECT id::text, workspace_id::text, amount, status, metadata FROM credit_reservations WHERE idempotency_key = $1 FOR UPDATE`, idempotencyKey).Scan(&reservation.ID, &reservation.WorkspaceID, &reservation.Amount, &reservation.Status, &storedMetadata)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return credits.Reservation{}, credits.ErrInsufficient
+		}
 	}
 	if err != nil {
 		return credits.Reservation{}, err
