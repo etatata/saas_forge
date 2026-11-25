@@ -55,7 +55,7 @@ func main() {
 		"queue":           {},
 		"bootstrap":       {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "payment": true, "queue": true, "subscription": true, "bootstrap": true, "database": true},
 		"platformruntime": {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "payment": true, "queue": true, "subscription": true, "platformruntime": true, "bootstrap": true, "database": true, "httpapi": true},
-		"httpapi":         {"admin": true, "identity": true, "identity/usecase": true, "payment": true, "httpapi": true},
+		"httpapi":         {"admin": true, "identity": true, "identity/usecase": true, "monitoring": true, "payment": true, "httpapi": true},
 	}
 	failed := checkModuleAndTableOwnership(repo, allowed)
 	failed = checkMigrationOwnership(repo) || failed
