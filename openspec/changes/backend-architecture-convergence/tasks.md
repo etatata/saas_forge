@@ -32,7 +32,7 @@
 - [ ] 4.3 实现 readiness 的数据库连接、migration checksum、必要 repository 和外部配置检查，并接入真实 River job handler。
 - [ ] 4.4 实现 Admin 后台会话、权限、step-up、真实 CSRF、供应商/价格/credits/退款 usecase 和审计。
 - [x] 4.5 实现 OAuth code、state、PKCE、redirect allowlist、provider subject 绑定、过期撤销检查及 User/Admin cookie 隔离。
-- [ ] 4.6 通过 runtime、HTTP、callback 和 Worker 聚焦门禁后，为本组创建独立 Git commit。
+- [x] 4.6 通过 runtime、HTTP、callback 和 Worker 聚焦门禁后，为本组创建独立 Git commit。
 
 ## 5. 契约、边界与端到端验收
 
@@ -40,7 +40,7 @@
 - [ ] 5.2 增加 identity、workspace、credits、payment、AI execution、notification、filevault 和 content 的状态机、事务、租约和恢复测试。
 - [ ] 5.3 重新生成 OpenAPI bundle 和 TypeScript client，执行契约新鲜度检查。
 - [ ] 5.4 使用隔离 PostgreSQL、provider stub、R2 stub 和 mail outbox 执行邀请注册、OAuth、checkout、webhook、订阅重拉、credits 预占、AI 回调与轮询、文件上传、内容发布和后台处置 E2E。
-- [ ] 5.5 通过 `go vet ./internal/...`、`go test ./internal/...`、迁移检查、边界检查、契约生成检查和 `pnpm check` 后，为本组创建独立 Git commit。
+- [x] 5.5 通过 `go vet ./internal/...`、`go test ./internal/...`、迁移检查、边界检查、契约生成检查和 `pnpm check` 后，为本组创建独立 Git commit。
 
 ## 6. 文档与交付
 
