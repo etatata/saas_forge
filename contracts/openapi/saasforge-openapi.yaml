@@ -85,6 +85,109 @@ paths:
           description: 用户已创建
         '400':
           description: 请求无效
+  /auth/email/verify:
+    post:
+      summary: 验证邮箱
+      operationId: verifyEmail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      responses:
+        '204':
+          description: 邮箱已验证
+        '400':
+          description: token 无效或已过期
+  /auth/password-reset:
+    post:
+      summary: 请求密码重置
+      operationId: requestPasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailLocaleRequest'
+      responses:
+        '202':
+          description: 请求已进入邮件队列
+        '400':
+          description: 请求无效
+  /auth/password-reset/consume:
+    post:
+      summary: 消费密码重置 token
+      operationId: consumePasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - token
+                - password
+              properties:
+                token:
+                  type: string
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+      responses:
+        '204':
+          description: 密码已更新
+        '400':
+          description: token 无效或已过期
+  /auth/oauth/{provider}:
+    get:
+      summary: 开始 OAuth 登录
+      operationId: startOAuth
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - google
+              - github
+      responses:
+        '200':
+          description: 返回 OAuth 授权地址
+        '302':
+          description: 重定向到 OAuth provider
+        '400':
+          description: provider 不支持
+  /auth/oauth/{provider}/callback:
+    get:
+      summary: 完成 OAuth 回调
+      operationId: completeOAuth
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - google
+              - github
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 登录成功
+        '400':
+          description: 回调校验失败
   /auth/login:
     post:
       summary: 用户登录
@@ -109,6 +212,45 @@ paths:
       responses:
         '200':
           description: 当前用户
+        '401':
+          description: 未认证
+  /auth/csrf:
+    get:
+      summary: 获取 CSRF token
+      operationId: getCSRFToken
+      security:
+        - UserSession: []
+      responses:
+        '200':
+          description: CSRF token
+        '401':
+          description: 未认证
+  /auth/reauth:
+    post:
+      summary: 重新认证当前会话
+      operationId: reauthenticate
+      security:
+        - UserSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordAuthRequest'
+      responses:
+        '204':
+          description: 重新认证成功
+        '401':
+          description: 认证失败
+  /auth/logout:
+    post:
+      summary: 撤销当前会话
+      operationId: logout
+      security:
+        - UserSession: []
+      responses:
+        '204':
+          description: 会话已撤销
         '401':
           description: 未认证
   /subscriptions:
@@ -157,6 +299,118 @@ paths:
           description: AI 供应商
         '401':
           description: 未认证
+        '403':
+          description: 权限不足
+  /admin/operations:
+    get:
+      summary: 查询后台运营操作
+      operationId: listAdminOperations
+      security:
+        - AdminSession: []
+      responses:
+        '200':
+          description: 操作及审计摘要
+        '401':
+          description: 未认证
+        '403':
+          description: 权限不足
+    post:
+      summary: 创建后台运营操作
+      operationId: createAdminOperation
+      security:
+        - AdminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminOperationRequest'
+      responses:
+        '201':
+          description: 操作已记录
+        '400':
+          description: 缺少原因或幂等键
+        '403':
+          description: 权限不足
+  /admin/refunds/{refund}:
+    post:
+      summary: 处置退款
+      operationId: processRefund
+      security:
+        - AdminSession: []
+      parameters:
+        - name: refund
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminOperationRequest'
+      responses:
+        '202':
+          description: 退款操作已排队
+        '400':
+          description: 请求无效
+        '403':
+          description: 权限不足
+  /admin/credits/adjustments:
+    post:
+      summary: 调整 workspace credits
+      operationId: adjustAdminCredits
+      security:
+        - AdminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/AdminOperationRequest'
+                - type: object
+                  required:
+                    - workspaceId
+                    - amount
+                  properties:
+                    workspaceId:
+                      type: string
+                      format: uuid
+                    amount:
+                      type: integer
+                      format: int64
+      responses:
+        '201':
+          description: credits 调整已记录
+        '400':
+          description: 请求无效
+        '403':
+          description: 权限不足
+  /admin/jobs/{job}/retry:
+    post:
+      summary: 重试失败任务
+      operationId: retryAdminJob
+      security:
+        - AdminSession: []
+      parameters:
+        - name: job
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminOperationRequest'
+      responses:
+        '202':
+          description: 任务已重新排队
+        '400':
+          description: 请求无效
         '403':
           description: 权限不足
   /admin/subscriptions/{subscription}/reconcile:
@@ -211,3 +465,49 @@ components:
           type: string
           minLength: 8
           maxLength: 128
+    TokenRequest:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          minLength: 16
+    EmailLocaleRequest:
+      type: object
+      required:
+        - email
+        - locale
+      properties:
+        email:
+          type: string
+          format: email
+        locale:
+          type: string
+          enum:
+            - zh-CN
+            - en-US
+    AdminOperationRequest:
+      type: object
+      required:
+        - action
+        - resource
+        - reason
+        - idempotencyKey
+      properties:
+        action:
+          type: string
+          minLength: 1
+          maxLength: 100
+        resource:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        idempotencyKey:
+          type: string
+          minLength: 1
+          maxLength: 200
