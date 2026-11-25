@@ -39,6 +39,7 @@ func (p configured) ClassifyError(err error) ErrorClass { return classifyError(e
 func OpenRouter() Adapter { return configured{key: "openrouter"} }
 func Replicate() Adapter  { return configured{key: "replicate"} }
 func FalAI() Adapter      { return configured{key: "fal.ai"} }
+func Bailian() Adapter    { return configured{key: "bailian"} }
 
 type HTTPAdapter struct {
 	ProviderKey string

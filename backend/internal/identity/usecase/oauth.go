@@ -32,6 +32,10 @@ func (s *AuthService) BeginOAuth(provider, redirectURI, codeVerifier string, now
 }
 
 func (s *AuthService) CompleteOAuth(raw, provider, redirectURI, codeVerifier, email string, now time.Time) (Session, error) {
+	return s.CompleteOAuthIdentity(raw, provider, redirectURI, codeVerifier, email, email, now)
+}
+
+func (s *AuthService) CompleteOAuthIdentity(raw, provider, redirectURI, codeVerifier, subject, email string, now time.Time) (Session, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	state, ok := s.oauth[hashToken(raw)]
@@ -52,7 +56,10 @@ func (s *AuthService) CompleteOAuth(raw, provider, redirectURI, codeVerifier, em
 		user = User{ID: randomID(), Email: email, Verified: true}
 		s.users[email] = user
 	}
-	s.identities[provider+":"+email] = OAuthIdentity{Provider: provider, Subject: email, UserID: user.ID}
+	if strings.TrimSpace(subject) == "" {
+		return Session{}, ErrInvalidCredentials
+	}
+	s.identities[provider+":"+subject] = OAuthIdentity{Provider: provider, Subject: subject, UserID: user.ID}
 	session := Session{ID: randomID(), UserID: user.ID, ExpiresAt: now.Add(30 * 24 * time.Hour)}
 	s.sessions[session.ID] = session
 	return session, nil

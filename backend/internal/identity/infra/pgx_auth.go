@@ -118,6 +118,10 @@ func (s *PgxAuthService) BeginOAuth(provider, redirectURI, codeVerifier string, 
 }
 
 func (s *PgxAuthService) CompleteOAuth(raw, provider, redirectURI, codeVerifier, email string, now time.Time) (identityusecase.Session, error) {
+	return s.CompleteOAuthIdentity(raw, provider, redirectURI, codeVerifier, email, email, now)
+}
+
+func (s *PgxAuthService) CompleteOAuthIdentity(raw, provider, redirectURI, codeVerifier, subject, email string, now time.Time) (identityusecase.Session, error) {
 	var session identityusecase.Session
 	err := database.WithinPgxTx(context.Background(), s.db, func(tx pgx.Tx) error {
 		var storedEmail string
@@ -133,12 +137,16 @@ func (s *PgxAuthService) CompleteOAuth(raw, provider, redirectURI, codeVerifier,
 		if err := json.Unmarshal(rawMetadata, &state); err != nil || state.Provider != provider || state.RedirectURI != redirectURI || state.CodeVerifier != codeVerifier {
 			return identityusecase.ErrInvalidCredentials
 		}
+		subject = strings.TrimSpace(subject)
 		email = normalizeEmail(email)
+		if subject == "" {
+			return identityusecase.ErrInvalidCredentials
+		}
 		if email == "" {
 			email = normalizeEmail(storedEmail)
 		}
 		var userID string
-		err = tx.QueryRow(context.Background(), `SELECT user_id::text FROM oauth_identities WHERE provider = $1 AND provider_subject = $2`, provider, email).Scan(&userID)
+		err = tx.QueryRow(context.Background(), `SELECT user_id::text FROM oauth_identities WHERE provider = $1 AND provider_subject = $2`, provider, subject).Scan(&userID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			err = tx.QueryRow(context.Background(), `SELECT id::text FROM users WHERE email = $1`, email).Scan(&userID)
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -147,7 +155,7 @@ func (s *PgxAuthService) CompleteOAuth(raw, provider, redirectURI, codeVerifier,
 			if err != nil {
 				return err
 			}
-			if _, err := tx.Exec(context.Background(), `INSERT INTO oauth_identities (user_id, provider, provider_subject, email) VALUES ($1::uuid, $2, $3, $4) ON CONFLICT (provider, provider_subject) DO NOTHING`, userID, provider, email, email); err != nil {
+			if _, err := tx.Exec(context.Background(), `INSERT INTO oauth_identities (user_id, provider, provider_subject, email) VALUES ($1::uuid, $2, $3, $4) ON CONFLICT (provider, provider_subject) DO NOTHING`, userID, provider, subject, email); err != nil {
 				return err
 			}
 		} else if err != nil {

@@ -18,6 +18,7 @@ import (
 
 type Modules struct {
 	Identity              identityusecase.AuthPort
+	OAuth                 identityusecase.OAuthExchangePort
 	Subscription          *usecase.Service
 	Credits               *credits.Ledger
 	PostgresCredits       *creditsstore.Store
@@ -32,7 +33,7 @@ type Modules struct {
 func NewModules() Modules {
 	return Modules{
 		Identity: identityusecase.NewAuthService(), Subscription: usecase.NewService(), Credits: credits.NewLedger(),
-		AIProviders: provider.NewRegistry(provider.OpenRouter(), provider.Replicate(), provider.FalAI()), AICatalog: catalog.DefaultCatalog(),
+		AIProviders: provider.NewRegistry(provider.OpenRouter(), provider.Replicate(), provider.FalAI(), provider.Bailian()), AICatalog: catalog.DefaultCatalog(),
 		Notifications: &notification.Outbox{}, Content: content.NewService(), AdminConfig: adminusecase.NewConfigService(),
 	}
 }
@@ -50,6 +51,7 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	}
 	modules := NewModules()
 	modules.Identity = components.Identity
+	modules.OAuth = components.OAuth
 	modules.Subscription = nil
 	modules.Credits = nil
 	modules.PostgresCredits = components.Credits

@@ -1,6 +1,8 @@
 package platformruntime
 
 import (
+	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"log/slog"
 	"net/http"
@@ -9,13 +11,22 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	identityusecase "saasforge.local/backend/internal/identity/usecase"
 )
 
 func NewRouter(surface string) *gin.Engine {
-	return NewRouterWithMetrics(surface, &Metrics{})
+	return NewRouterWithRuntime(surface, nil)
 }
 
 func NewRouterWithMetrics(surface string, metrics *Metrics) *gin.Engine {
+	return newRouter(surface, nil, metrics)
+}
+
+func NewRouterWithRuntime(surface string, runtime *Runtime) *gin.Engine {
+	return newRouter(surface, runtime, &Metrics{})
+}
+
+func newRouter(surface string, runtime *Runtime, metrics *Metrics) *gin.Engine {
 	r := gin.New()
 	_ = r.SetTrustedProxies(nil)
 	if metrics == nil {
@@ -26,9 +37,22 @@ func NewRouterWithMetrics(surface string, metrics *Metrics) *gin.Engine {
 		c.JSON(http.StatusOK, gin.H{"status": "alive", "service": surface})
 	})
 	r.GET("/api/v1/health/ready", func(c *gin.Context) {
+		if runtime == nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "unready", "service": surface})
+			return
+		}
+		ctx, cancel := context.WithTimeout(c.Request.Context(), time.Second)
+		defer cancel()
+		if err := runtime.Ready(ctx); err != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "unready", "service": surface})
+			return
+		}
 		c.JSON(http.StatusOK, gin.H{"status": "ready", "service": surface})
 	})
 	modules := NewModules()
+	if runtime != nil {
+		modules = runtime.Modules
+	}
 	if surface == "user-api" {
 		registerUserRoutes(r, &modules)
 	}
@@ -94,7 +118,21 @@ func registerUserRoutes(r *gin.Engine, modules *Modules) {
 		c.JSON(http.StatusOK, gin.H{"state": state, "provider": c.Param("provider")})
 	})
 	r.GET("/api/v1/auth/oauth/:provider/callback", func(c *gin.Context) {
-		session, err := modules.Identity.CompleteOAuth(c.Query("state"), c.Param("provider"), c.Query("redirect_uri"), c.Query("code_verifier"), c.Query("email"), time.Now())
+		if modules.OAuth == nil || c.Query("code") == "" {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "oauth_provider_unavailable"})
+			return
+		}
+		identity, err := modules.OAuth.Exchange(c.Request.Context(), c.Param("provider"), c.Query("code"), c.Query("redirect_uri"), c.Query("code_verifier"))
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "oauth_code_exchange_rejected"})
+			return
+		}
+		completer, ok := modules.Identity.(identityusecase.OAuthCompletionPort)
+		if !ok {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "oauth_completion_unavailable"})
+			return
+		}
+		session, err := completer.CompleteOAuthIdentity(c.Query("state"), c.Param("provider"), c.Query("redirect_uri"), c.Query("code_verifier"), identity.Subject, identity.Email, time.Now())
 		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "oauth_callback_rejected"})
 			return
@@ -163,6 +201,11 @@ func adminAuthorized(c *gin.Context, write bool) bool {
 	}
 	if write && c.GetHeader("X-CSRF-Token") == "" {
 		c.JSON(http.StatusForbidden, gin.H{"error": "csrf_required"})
+		return false
+	}
+	csrfCookie, cookieErr := c.Request.Cookie("saasforge_admin_csrf")
+	if write && (cookieErr != nil || subtle.ConstantTimeCompare([]byte(c.GetHeader("X-CSRF-Token")), []byte(csrfCookie.Value)) != 1) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "csrf_invalid"})
 		return false
 	}
 	return true

@@ -10,7 +10,7 @@ import (
 
 func TestUserRouterHealthAndCoreRoutes(t *testing.T) {
 	router := NewRouter("user-api")
-	for _, path := range []string{"/api/v1/health/live", "/api/v1/health/ready", "/api/v1/credits", "/api/v1/subscriptions"} {
+	for _, path := range []string{"/api/v1/health/live", "/api/v1/credits", "/api/v1/subscriptions"} {
 		recorder := httptest.NewRecorder()
 		request := httptest.NewRequest(http.MethodGet, path, nil)
 		router.ServeHTTP(recorder, request)
@@ -20,6 +20,11 @@ func TestUserRouterHealthAndCoreRoutes(t *testing.T) {
 		if recorder.Header().Get("X-Request-ID") == "" || recorder.Header().Get("X-Trace-ID") == "" {
 			t.Fatalf("%s did not return request tracing headers", path)
 		}
+	}
+	ready := httptest.NewRecorder()
+	router.ServeHTTP(ready, httptest.NewRequest(http.MethodGet, "/api/v1/health/ready", nil))
+	if ready.Code != http.StatusServiceUnavailable {
+		t.Fatalf("ready returned %d without a runtime", ready.Code)
 	}
 }
 
@@ -45,11 +50,24 @@ func TestAdminProviderSwitchRequiresSignedSessionAndCSRF(t *testing.T) {
 	}
 	request := httptest.NewRequest(http.MethodPost, "/api/v1/admin/providers/replicate/activate", nil)
 	request.AddCookie(&http.Cookie{Name: "saasforge_admin_session", Value: SignAdminSession("admin-1", "admin", "test-secret")})
+	request.AddCookie(&http.Cookie{Name: "saasforge_admin_csrf", Value: "csrf"})
 	request.Header.Set("X-CSRF-Token", "csrf")
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("authorized status = %d", recorder.Code)
+	}
+}
+
+func TestAdminWriteRejectsHeaderOnlyCSRF(t *testing.T) {
+	t.Setenv("ADMIN_SESSION_SECRET", "test-secret")
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/admin/providers/replicate/activate", nil)
+	request.AddCookie(&http.Cookie{Name: "saasforge_admin_session", Value: SignAdminSession("admin-1", "admin", "test-secret")})
+	request.Header.Set("X-CSRF-Token", "csrf")
+	recorder := httptest.NewRecorder()
+	NewRouter("admin-api").ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("header-only CSRF status = %d", recorder.Code)
 	}
 }
 
@@ -59,6 +77,15 @@ func TestRouterMetricsCountRequests(t *testing.T) {
 	router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/api/v1/health/live", nil))
 	if metrics.RequestCount() != 1 {
 		t.Fatalf("request count = %d", metrics.RequestCount())
+	}
+}
+
+func TestRouterReadinessReturnsServiceUnavailableWithoutRuntime(t *testing.T) {
+	router := NewRouterWithRuntime("user-api", nil)
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/health/ready", nil))
+	if recorder.Code != http.StatusServiceUnavailable {
+		t.Fatalf("readiness status = %d", recorder.Code)
 	}
 }
 
@@ -76,5 +103,15 @@ func TestUserRouterAuthenticatesEmailAndOAuthCallbacks(t *testing.T) {
 	router.ServeHTTP(recorder, start)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("oauth start status = %d", recorder.Code)
+	}
+}
+
+func TestOAuthCallbackRejectsClientSuppliedEmail(t *testing.T) {
+	router := NewRouter("user-api")
+	request := httptest.NewRequest(http.MethodGet, "/api/v1/auth/oauth/google/callback?state=s&redirect_uri=https%3A%2F%2Fapp.example%2Fcallback&code_verifier=v&email=attacker@example.com", nil)
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusServiceUnavailable {
+		t.Fatalf("OAuth callback status = %d", recorder.Code)
 	}
 }
