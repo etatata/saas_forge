@@ -23,7 +23,7 @@
 - [x] 3.3 增加 `ai/execution/usecase`，通过 provider、credits、filevault、queue 和 notification ports 编排运行、attempt、计量和结果。
 - [x] 3.4 将 Bailian、OpenRouter、Replicate 和 fal.ai HTTP 实现放入 provider adapter，补齐提交、查询、取消、回调验证、用量归一化和错误分类。
 - [x] 3.5 将 filevault Location、Receipt、WriteGuard 移入中立 port，统一 notification 事件入口，生产路径删除内存 Auth、credits、subscription、outbox、content 和 admin config 实现。
-- [ ] 3.6 通过领域 import/type、跨域 SQL 和状态机门禁后，为本组创建独立 Git commit。
+- [x] 3.6 通过领域 import/type、跨域 SQL 和状态机门禁后，为本组创建独立 Git commit。
 
 ## 4. 组合根、HTTP 和 Worker
 
