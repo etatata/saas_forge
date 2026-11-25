@@ -23,17 +23,21 @@ type Store struct{ q Querier }
 
 func New(q Querier) *Store { return &Store{q: q} }
 
-func (s *Store) Append(ctx context.Context, workspaceID string, amount int64, reason, idempotencyKey string, metadata []byte) (credits.Entry, error) {
+func (s *Store) Append(ctx context.Context, workspaceID string, amount int64, reason, idempotencyKey string, metadata ...[]byte) (credits.Entry, error) {
 	if s == nil || s.q == nil {
 		return credits.Entry{}, errors.New("credits repository is required")
 	}
 	if workspaceID == "" || reason == "" || idempotencyKey == "" {
 		return credits.Entry{}, errors.New("credit entry fields are required")
 	}
-	if len(metadata) == 0 {
-		metadata = []byte(`{}`)
+	var rawMetadata []byte
+	if len(metadata) > 0 {
+		rawMetadata = metadata[0]
 	}
-	if !json.Valid(metadata) {
+	if len(rawMetadata) == 0 {
+		rawMetadata = []byte(`{}`)
+	}
+	if !json.Valid(rawMetadata) {
 		return credits.Entry{}, errors.New("credit metadata must be valid JSON")
 	}
 	var entry credits.Entry
@@ -58,7 +62,7 @@ func (s *Store) Append(ctx context.Context, workspaceID string, amount int64, re
 		SELECT id, workspace_id, amount, reason, idempotency_key, metadata, inserted FROM inserted
 		UNION ALL
 		SELECT id, workspace_id, amount, reason, idempotency_key, metadata, inserted FROM existing`,
-		workspaceID, amount, reason, idempotencyKey, metadata,
+		workspaceID, amount, reason, idempotencyKey, rawMetadata,
 	).Scan(&entry.ID, &entry.WorkspaceID, &entry.Amount, &entry.Reason, &entry.IdempotencyKey, &storedMetadata, &inserted)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return credits.Entry{}, credits.ErrInsufficient
@@ -66,7 +70,7 @@ func (s *Store) Append(ctx context.Context, workspaceID string, amount int64, re
 	if err != nil {
 		return credits.Entry{}, err
 	}
-	if !inserted && (entry.WorkspaceID != workspaceID || entry.Amount != amount || entry.Reason != reason || string(storedMetadata) != string(metadata)) {
+	if !inserted && (entry.WorkspaceID != workspaceID || entry.Amount != amount || entry.Reason != reason || string(storedMetadata) != string(rawMetadata)) {
 		return credits.Entry{}, ErrIdempotencyConflict
 	}
 	entry.Metadata = storedMetadata

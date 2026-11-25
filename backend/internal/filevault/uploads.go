@@ -4,13 +4,13 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"dianying.local/backend/internal/filevault/storage"
-	"dianying.local/backend/internal/kernel"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
 	"regexp"
+	"saasforge.local/backend/internal/filevault/port"
+	"saasforge.local/backend/internal/kernel"
 	"strings"
 	"time"
 	"unicode"
@@ -195,7 +195,7 @@ func (s *Service) Complete(ctx context.Context, session kernel.Actor, wid, id st
 			media, validationErr = s.validator.Validate(ctx, path, r.ContentType)
 		}
 	}
-	location := storage.Location{Provider: s.store.Provider(), Key: token}
+	location := port.Location{Provider: s.store.Provider(), Key: token}
 	if validationErr == nil {
 		if publisher, ok := s.store.(finalPublisher); ok {
 			// Check the current authorization and lease before starting an external

@@ -3,11 +3,13 @@ package platformruntime
 import (
 	"errors"
 	"github.com/jackc/pgx/v5/pgxpool"
+	adminstore "saasforge.local/backend/internal/admin/store"
 	adminusecase "saasforge.local/backend/internal/admin/usecase"
 	"saasforge.local/backend/internal/ai/catalog"
 	"saasforge.local/backend/internal/ai/provider"
 	"saasforge.local/backend/internal/bootstrap"
 	"saasforge.local/backend/internal/content"
+	contentstore "saasforge.local/backend/internal/content/store"
 	"saasforge.local/backend/internal/credits"
 	creditsstore "saasforge.local/backend/internal/credits/store"
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
@@ -26,6 +28,8 @@ type Modules struct {
 	AICatalog             catalog.Catalog
 	Notifications         *notification.Outbox
 	PostgresNotifications *notificationstore.Store
+	PostgresContent       *contentstore.Store
+	PostgresAdmin         *adminstore.Store
 	Content               *content.Service
 	AdminConfig           *adminusecase.ConfigService
 }
@@ -56,6 +60,8 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	modules.Credits = nil
 	modules.PostgresCredits = components.Credits
 	modules.PostgresNotifications = components.Notifications
+	modules.PostgresContent = components.Content
+	modules.PostgresAdmin = components.Admin
 	modules.Notifications = nil
 	modules.Content = nil
 	modules.AdminConfig = nil

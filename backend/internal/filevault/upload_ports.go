@@ -2,8 +2,8 @@ package filevault
 
 import (
 	"context"
-	"dianying.local/backend/internal/filevault/storage"
-	"dianying.local/backend/internal/kernel"
+	"saasforge.local/backend/internal/filevault/port"
+	"saasforge.local/backend/internal/kernel"
 	"time"
 )
 
@@ -23,7 +23,7 @@ type VersionResult struct {
 type ReplicaRecord struct {
 	ID, WorkspaceID, VersionID, SHA256 string
 	ByteSize                           int64
-	Location                           storage.Location
+	Location                           port.Location
 	CreatedAt                          time.Time
 }
 

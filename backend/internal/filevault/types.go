@@ -2,9 +2,9 @@ package filevault
 
 import (
 	"context"
-	"dianying.local/backend/internal/filevault/storage"
 	"errors"
 	"io"
+	"saasforge.local/backend/internal/filevault/port"
 	"time"
 )
 
@@ -66,5 +66,5 @@ type ObjectStore interface {
 }
 
 type finalPublisher interface {
-	Publish(context.Context, string, string, int64, storage.WriteGuard) (storage.Location, error)
+	Publish(context.Context, string, string, int64, port.WriteGuard) (port.Location, error)
 }

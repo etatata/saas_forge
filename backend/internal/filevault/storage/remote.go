@@ -16,18 +16,14 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
+	"saasforge.local/backend/internal/filevault/port"
 )
 
-type Receipt struct {
-	SHA256 string
-	Size   int64
-}
+type Receipt = port.Receipt
 
 // Location identifies a physical object independently of its content version.
 // It never contains credentials, signed URLs, or a local staging path.
-type Location struct {
-	Provider, BackendID, Bucket, Region, Key string
-}
+type Location = port.Location
 
 // SDK errors may embed request URLs and provider response bodies. Only the
 // protocol status and a bounded code are safe to surface to operators.
@@ -46,18 +42,11 @@ func receipt(data []byte) Receipt {
 	return Receipt{hex.EncodeToString(sum[:]), int64(len(data))}
 }
 
-type Remote interface {
-	Provider() string
-	Location(string) (Location, error)
-	PutNew(context.Context, string, []byte, ...WriteGuard) (Receipt, error)
-	Get(context.Context, string) ([]byte, Receipt, error)
-	Delete(context.Context, string) error
-	Probe(context.Context) error
-}
+type Remote = port.Remote
 
 // WriteGuard rechecks a caller's current authorization immediately before PUT,
 // after provider preflight. It must release its database locks before returning.
-type WriteGuard func(context.Context) error
+type WriteGuard = port.WriteGuard
 
 func allowWrite(ctx context.Context, guards []WriteGuard) error {
 	if len(guards) > 1 {

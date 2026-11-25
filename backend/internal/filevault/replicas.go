@@ -6,13 +6,13 @@ import (
 	"encoding/hex"
 	"errors"
 
-	"dianying.local/backend/internal/filevault/storage"
+	"saasforge.local/backend/internal/filevault/port"
 )
 
 // ReplicaRef is the immutable byte fact recorded for one physical copy.
 // Location identifies the provider object and never contains credentials.
 type ReplicaRef struct {
-	Location storage.Location
+	Location port.Location
 	SHA256   string
 	ByteSize int64
 }
@@ -21,7 +21,7 @@ type ReplicaRef struct {
 // copy and failover operations below. Callers keep authorization and database
 // locks outside these functions.
 type ReplicaReader func(context.Context, string) ([]byte, error)
-type ReplicaWriter func(context.Context, string, []byte) (storage.Receipt, error)
+type ReplicaWriter func(context.Context, string, []byte) (port.Receipt, error)
 type ReplicaDeleter func(context.Context, string) error
 
 type ReplicaReadResult struct {
@@ -67,7 +67,7 @@ func ReadReplicaSet(ctx context.Context, refs []ReplicaRef, read ReplicaReader) 
 // CopyReplica reads and verifies a source copy before writing a new immutable
 // destination object. The destination is accepted only when the provider
 // receipt matches the same hash and size.
-func CopyReplica(ctx context.Context, source ReplicaRef, read ReplicaReader, write ReplicaWriter, destination storage.Location) (ReplicaRef, error) {
+func CopyReplica(ctx context.Context, source ReplicaRef, read ReplicaReader, write ReplicaWriter, destination port.Location) (ReplicaRef, error) {
 	if read == nil || write == nil || destination.Key == "" {
 		return ReplicaRef{}, ErrUnavailable
 	}
@@ -100,7 +100,7 @@ func CleanupReplica(ctx context.Context, ref ReplicaRef, delete ReplicaDeleter, 
 
 // ReadRemoteReplica adapts a configured OSS/R2 remote while preserving its
 // provider error boundary.
-func ReadRemoteReplica(remote storage.Remote) ReplicaReader {
+func ReadRemoteReplica(remote port.Remote) ReplicaReader {
 	return func(ctx context.Context, key string) ([]byte, error) {
 		if remote == nil {
 			return nil, ErrUnavailable
@@ -110,16 +110,16 @@ func ReadRemoteReplica(remote storage.Remote) ReplicaReader {
 	}
 }
 
-func WriteRemoteReplica(remote storage.Remote) ReplicaWriter {
-	return func(ctx context.Context, key string, raw []byte) (storage.Receipt, error) {
+func WriteRemoteReplica(remote port.Remote) ReplicaWriter {
+	return func(ctx context.Context, key string, raw []byte) (port.Receipt, error) {
 		if remote == nil {
-			return storage.Receipt{}, ErrUnavailable
+			return port.Receipt{}, ErrUnavailable
 		}
 		return remote.PutNew(ctx, key, raw)
 	}
 }
 
-func DeleteRemoteReplica(remote storage.Remote) ReplicaDeleter {
+func DeleteRemoteReplica(remote port.Remote) ReplicaDeleter {
 	return func(ctx context.Context, key string) error {
 		if remote == nil {
 			return ErrUnavailable

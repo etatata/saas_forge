@@ -46,7 +46,7 @@ func main() {
 		// dependency surface small while the legacy migration-only modules above
 		// remain registered for historical fixture coverage.
 		"admin":           {},
-		"content":         {},
+		"content":         {"content": true},
 		"credits":         {"credits": true},
 		"notification":    {"notification": true},
 		"subscription":    {},

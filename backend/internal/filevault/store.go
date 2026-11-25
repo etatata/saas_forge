@@ -11,7 +11,8 @@ import (
 	"path/filepath"
 	"regexp"
 
-	"dianying.local/backend/internal/filevault/storage"
+	"saasforge.local/backend/internal/filevault/port"
+	"saasforge.local/backend/internal/filevault/storage"
 )
 
 type LocalStore struct{ directory string }
@@ -25,10 +26,10 @@ func (s *LocalStore) Provider() string { return "local-development" }
 type CloudStore struct {
 	provider string
 	backend  ObjectStore
-	remote   storage.Remote
+	remote   port.Remote
 }
 
-func NewCloudStore(provider string, backend ObjectStore, remote ...storage.Remote) (*CloudStore, error) {
+func NewCloudStore(provider string, backend ObjectStore, remote ...port.Remote) (*CloudStore, error) {
 	if provider != "oss" && provider != "r2" {
 		return nil, ErrInvalidProvider
 	}
@@ -50,41 +51,41 @@ func (s *CloudStore) Snapshot(source, key string) (string, int64, error) {
 }
 func (s *CloudStore) Path(key string) (string, error) { return s.backend.Path(key) }
 
-func (s *CloudStore) Publish(ctx context.Context, key, hash string, size int64, guard storage.WriteGuard) (storage.Location, error) {
+func (s *CloudStore) Publish(ctx context.Context, key, hash string, size int64, guard port.WriteGuard) (port.Location, error) {
 	if guard == nil {
-		return storage.Location{}, ErrUnavailable
+		return port.Location{}, ErrUnavailable
 	}
 	path, err := s.backend.Path(key)
 	if err != nil {
-		return storage.Location{}, ErrUnavailable
+		return port.Location{}, ErrUnavailable
 	}
 	file, err := os.Open(path)
 	if err != nil {
-		return storage.Location{}, ErrUnavailable
+		return port.Location{}, ErrUnavailable
 	}
 	defer file.Close()
 	raw, err := io.ReadAll(io.LimitReader(file, MaxBytes+1))
 	sum := sha256.Sum256(raw)
 	if err != nil || size < 1 || size > MaxBytes || int64(len(raw)) != size || hex.EncodeToString(sum[:]) != hash {
-		return storage.Location{}, storage.ErrIntegrity
+		return port.Location{}, storage.ErrIntegrity
 	}
 	if err = s.remote.Probe(ctx); err != nil {
-		return storage.Location{}, err
+		return port.Location{}, err
 	}
-	expected := storage.Receipt{SHA256: hash, Size: size}
+	expected := port.Receipt{SHA256: hash, Size: size}
 	result, err := s.remote.PutNew(ctx, key, raw, guard)
 	if err != nil && !errors.Is(err, storage.ErrExists) {
 		return storage.Location{}, err
 	}
 	if err == nil && result != expected {
-		return storage.Location{}, storage.ErrIntegrity
+		return port.Location{}, storage.ErrIntegrity
 	}
 	got, receipt, err := s.remote.Get(ctx, key)
 	if err != nil {
-		return storage.Location{}, err
+		return port.Location{}, err
 	}
 	if receipt != expected || !bytes.Equal(got, raw) {
-		return storage.Location{}, storage.ErrIntegrity
+		return port.Location{}, storage.ErrIntegrity
 	}
 	return s.remote.Location(key)
 }

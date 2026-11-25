@@ -30,6 +30,12 @@ type Ledger struct {
 	entries  map[string]Entry
 }
 
+// Port is the minimum semantic ledger capability consumed by cross-domain
+// usecases. Persistence adapters implement the same append contract.
+type Port interface {
+	Append(string, int64, string, string, ...[]byte) (Entry, error)
+}
+
 type Reservation struct {
 	ID          string
 	WorkspaceID string
@@ -39,7 +45,7 @@ type Reservation struct {
 
 func NewLedger() *Ledger { return &Ledger{balances: map[string]int64{}, entries: map[string]Entry{}} }
 
-func (l *Ledger) Append(workspaceID string, amount int64, reason, idempotencyKey string) (Entry, error) {
+func (l *Ledger) Append(workspaceID string, amount int64, reason, idempotencyKey string, metadata ...[]byte) (Entry, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if existing, ok := l.entries[idempotencyKey]; ok {
@@ -48,7 +54,11 @@ func (l *Ledger) Append(workspaceID string, amount int64, reason, idempotencyKey
 	if l.balances[workspaceID]+amount < 0 {
 		return Entry{}, ErrInsufficient
 	}
-	e := Entry{ID: idempotencyKey, WorkspaceID: workspaceID, Amount: amount, Reason: reason, IdempotencyKey: idempotencyKey}
+	var rawMetadata []byte
+	if len(metadata) > 0 {
+		rawMetadata = metadata[0]
+	}
+	e := Entry{ID: idempotencyKey, WorkspaceID: workspaceID, Amount: amount, Reason: reason, IdempotencyKey: idempotencyKey, Metadata: rawMetadata}
 	l.entries[idempotencyKey] = e
 	l.balances[workspaceID] += amount
 	return e, nil
