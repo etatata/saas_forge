@@ -1,0 +1,30 @@
+# Traceability
+
+## 来源到任务
+
+| 用户方案要求 | OpenSpec 任务 | 主要实现入口 | 验证证据 |
+| --- | --- | --- | --- |
+| 新建架构收敛变更和责任矩阵 | 1.1、6.1 | `proposal.md`、`design.md`、`tasks.md`、检查器登记 | OpenSpec validate、矩阵检查记录 |
+| canonical schema、pgx v5、sqlc 和历史转换 | 1.2、1.3、2.1 | `backend/db/schema`、`backend/db/query`、`backend/migrations-saasforge`、`backend/sqlc.yaml` | 空库迁移、重放、schema drift、生成新鲜度 |
+| 事务端口、credits、payment、notification 持久化 | 2.2–2.5 | 对应模块 `usecase`、`store`、`repository` 和事务 port | 回滚、并发预占、重复 webhook、outbox lease、重启恢复 |
+| identity、workspace、subscription/payment、AI、filevault 边界 | 3.1–3.5 | `backend/internal/{identity,workspace,subscription,payment,ai,filevault,notification}` | import/type checker、跨域 SQL、状态机测试 |
+| bootstrap、HTTP、OAuth、Admin、readiness、Worker | 4.1–4.5 | `backend/internal/bootstrap`、`backend/internal/platformruntime`、`backend/internal/httpapi`、`backend/cmd` | runtime、callback、security、worker 测试和 smoke |
+| 契约、E2E 和最终门禁 | 5.1–5.5 | `contracts/openapi`、`packages/api-client`、`test/integration`、`scripts` | OpenAPI 生成、隔离 PostgreSQL E2E、`pnpm check` |
+| 文档、历史状态和验证证据 | 6.1–6.3 | `docs/development`、`docs/development/evidence`、本变更产物 | 证据索引、最终稳定基线门禁 |
+
+## 验证记录
+
+| 阶段 | 基线 | 命令或场景 | 结果 | 记录位置 |
+| --- | --- | --- | --- | --- |
+| 1 | 待实施 | 空库迁移、迁移重放、schema drift、表主责检查 | 待记录 | `docs/development/evidence/` |
+| 2 | 待实施 | pgx repository、事务回滚、并发预占、webhook/outbox 恢复 | 待记录 | `docs/development/evidence/` |
+| 3 | 待实施 | import/type、跨域 SQL、领域状态机 | 待记录 | `docs/development/evidence/` |
+| 4 | 待实施 | HTTP/OAuth/Admin/Worker smoke 和重启 | 待记录 | `docs/development/evidence/` |
+| 5 | 待实施 | OpenAPI、隔离 PostgreSQL E2E、完整门禁 | 待记录 | `docs/development/evidence/` |
+| 6 | 待实施 | 文档链接、traceability 和最终稳定基线 | 待记录 | `docs/development/evidence/` |
+
+## 证据规则
+
+- 每个阶段完成后保留命令、基线、环境、起止时间、退出状态和失败项。
+- 失败记录追加保存，不覆盖既有证据。后续通过结果必须引用实际覆盖的源码、配置和场景。
+- 任务只有在实现、指定条件验证和阶段 Git commit 都完成后才可从 `- [ ]` 更新为 `- [x]`。
