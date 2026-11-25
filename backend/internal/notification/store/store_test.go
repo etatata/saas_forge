@@ -50,6 +50,17 @@ func TestStoreClaimUsesSecondsForPostgresLeaseInterval(t *testing.T) {
 	}
 }
 
+func TestStoreRejectsExplicitMessageIDPayloadConflict(t *testing.T) {
+	queryer := &fakeQueryer{row: fakeRow{values: []any{
+		"message-1", "welcome", "zh-CN", "user@example.com", []byte(`{"name":"Grace"}`),
+		"pending", 1, nil, nil,
+	}}}
+	_, err := New(queryer).Enqueue(context.Background(), notification.Message{ID: "message-1", Kind: "welcome", Locale: "zh-CN", Recipient: "user@example.com", Payload: map[string]string{"name": "Ada"}})
+	if !errors.Is(err, ErrIdempotencyConflict) {
+		t.Fatalf("expected idempotency conflict, got %v", err)
+	}
+}
+
 type fakeQueryer struct {
 	query string
 	args  []any

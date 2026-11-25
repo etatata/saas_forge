@@ -20,6 +20,8 @@ type Querier interface {
 
 type Store struct{ q Querier }
 
+var ErrIdempotencyConflict = errors.New("notification idempotency payload conflicts with existing message")
+
 func New(q Querier) *Store { return &Store{q: q} }
 
 func (s *Store) Enqueue(ctx context.Context, message notification.Message) (notification.Message, error) {
@@ -61,6 +63,9 @@ func (s *Store) Enqueue(ctx context.Context, message notification.Message) (noti
 	}
 	if len(rawPayload) > 0 && json.Unmarshal(rawPayload, &result.Payload) != nil {
 		return notification.Message{}, errors.New("invalid notification payload in database")
+	}
+	if message.ID != "" && (result.Kind != message.Kind || result.Locale != message.Locale || result.Recipient != message.Recipient || string(rawPayload) != string(payload)) {
+		return notification.Message{}, ErrIdempotencyConflict
 	}
 	return result, nil
 }
