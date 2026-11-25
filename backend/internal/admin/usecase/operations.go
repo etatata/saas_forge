@@ -1,12 +1,22 @@
 package usecase
 
 import (
+	"context"
 	"errors"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 )
+
+type OperationRecord struct {
+	ActorUserID, Action, ResourceType, ResourceID, Reason, IdempotencyKey string
+	Metadata                                                              map[string]any
+}
+
+type OperationWriter interface {
+	RecordOperation(context.Context, OperationRecord) error
+}
 
 var (
 	ErrInvalidOperation = errors.New("admin operation requires actor, reason and resource")

@@ -50,7 +50,7 @@ func registeredTableOwners() map[string]relationOwner {
 		"payment_orders": "payment", "payment_webhook_events": "payment",
 		"credit_accounts": "credits", "credit_ledger": "credits", "credit_reservations": "credits",
 		"ai_providers": "ai", "ai_capabilities": "ai", "ai_models": "ai", "ai_prices": "ai", "ai_routes": "ai", "ai_runs": "ai", "ai_attempts": "ai",
-		"notification_outbox": "notification", "content_entries": "content", "storage_objects": "filevault", "audit_events": "admin", "legacy_conversion_snapshots": "admin",
+		"notification_outbox": "notification", "content_entries": "content", "storage_objects": "filevault", "audit_events": "admin", "admin_operations": "admin", "legacy_conversion_snapshots": "admin",
 		"river_migration": "queue", "river_job": "queue", "river_leader": "queue", "river_queue": "queue", "river_job_tag": "queue", "river_notification": "queue",
 	}
 	for name, owner := range canonical {

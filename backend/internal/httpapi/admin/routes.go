@@ -20,6 +20,7 @@ type Dependencies struct {
 	ResolveActor  ActorResolver
 	Auditor       Auditor
 	Provider      adminusecase.ProviderManager
+	Operations    adminusecase.OperationWriter
 }
 
 func NewRouter(deps Dependencies) *gin.Engine {
@@ -71,6 +72,9 @@ func Register(router *gin.Engine, deps Dependencies) {
 				return
 			}
 		}
+		if !recordOperation(c, deps, "provider.activate", "ai_provider", c.Param("provider")) {
+			return
+		}
 		c.JSON(http.StatusOK, gin.H{"active_provider": c.Param("provider")})
 	})
 	router.GET("/api/v1/admin/capabilities", func(c *gin.Context) {
@@ -97,6 +101,25 @@ func Register(router *gin.Engine, deps Dependencies) {
 		}
 		c.JSON(http.StatusAccepted, gin.H{"subscription_id": c.Param("subscription"), "status": "queued"})
 	})
+}
+
+func recordOperation(c *gin.Context, deps Dependencies, action, resourceType, resourceID string) bool {
+	if deps.Operations == nil {
+		return true
+	}
+	key := c.GetHeader("Idempotency-Key")
+	if key == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "idempotency_key_required"})
+		return false
+	}
+	if err := deps.Operations.RecordOperation(c.Request.Context(), adminusecase.OperationRecord{
+		ActorUserID: c.GetString("admin_actor_id"), Action: action, ResourceType: resourceType,
+		ResourceID: resourceID, IdempotencyKey: key,
+	}); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "operation_record_failed"})
+		return false
+	}
+	return true
 }
 
 func recordAudit(c *gin.Context, deps Dependencies, action, resourceType, resourceID string) bool {
