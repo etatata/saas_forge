@@ -3,8 +3,8 @@ set -euo pipefail
 
 case "${TEST_DATABASE_PACKAGE:-}" in
   '') database_packages=(./migrations-saasforge ./internal/database ./internal/dbgen ./internal/testutil) ;;
-  ./migrations-saasforge|./internal/database|./internal/dbgen|./internal/testutil) database_packages=("$TEST_DATABASE_PACKAGE") ;;
-  *) echo 'TEST_DATABASE_PACKAGE must be empty, ./migrations-saasforge, ./internal/database, ./internal/dbgen, or ./internal/testutil' >&2; exit 2 ;;
+  ./migrations-saasforge|./internal/database|./internal/dbgen|./internal/testutil|./internal/httpapi) database_packages=("$TEST_DATABASE_PACKAGE") ;;
+  *) echo 'TEST_DATABASE_PACKAGE must be empty, ./migrations-saasforge, ./internal/database, ./internal/dbgen, ./internal/testutil, or ./internal/httpapi' >&2; exit 2 ;;
 esac
 fixture_mode=${TEST_DATABASE_FIXTURE_MODE:-clone}
 case "$fixture_mode" in
@@ -39,10 +39,10 @@ fi
 export TEST_MEDIA_IMAGE
 # The script creates and deletes only its own disposable database. No production DSN is read.
 container_id=$("${database_command[@]}" \
-  --label dianying-purpose=migration-test \
-  -e POSTGRES_USER=dianying \
+  --label saasforge-purpose=migration-test \
+  -e POSTGRES_USER=saasforge \
   -e POSTGRES_PASSWORD=local-test-only \
-  -e POSTGRES_DB=dianying \
+  -e POSTGRES_DB=saasforge \
   -p 127.0.0.1::5432 postgres:17.5-alpine "${database_server[@]}")
 cleanup_database() {
   test_status=$?
@@ -64,7 +64,7 @@ fi
 
 ready=false
 for attempt in $(seq 1 60); do
-  if docker exec "$container_id" pg_isready -h 127.0.0.1 -U dianying -d dianying >/dev/null 2>&1; then
+  if docker exec "$container_id" pg_isready -h 127.0.0.1 -U saasforge -d saasforge >/dev/null 2>&1; then
     ready=true
     break
   fi
@@ -76,7 +76,7 @@ if [[ "$ready" != true ]]; then
 fi
 port=$(docker port "$container_id" 5432/tcp | sed 's/.*://')
 cd "$repo_root/backend"
-database_url="postgres://dianying:local-test-only@127.0.0.1:${port}/dianying?sslmode=disable"
+database_url="postgres://saasforge:local-test-only@127.0.0.1:${port}/saasforge?sslmode=disable"
 fixture_template=''
 if [[ "$fixture_mode" == clone ]]; then
   # Both identifiers are generated here, and this connection can only target
@@ -88,13 +88,13 @@ if [[ "$fixture_mode" == clone ]]; then
     exit 1
   fi
   template_started=$SECONDS
-  docker exec "$container_id" psql -X -v ON_ERROR_STOP=1 -U dianying -d dianying \
+  docker exec "$container_id" psql -X -v ON_ERROR_STOP=1 -U saasforge -d saasforge \
     -c "CREATE DATABASE $fixture_template TEMPLATE template0"
-  docker exec "$container_id" psql -X -v ON_ERROR_STOP=1 -U dianying -d "$fixture_template" \
+  docker exec "$container_id" psql -X -v ON_ERROR_STOP=1 -U saasforge -d "$fixture_template" \
     -c "CREATE SCHEMA $fixture_schema"
-  DATABASE_URL="postgres://dianying:local-test-only@127.0.0.1:${port}/${fixture_template}?sslmode=disable&search_path=${fixture_schema}" \
-    go run ./cmd/migrate
-  docker exec "$container_id" psql -X -v ON_ERROR_STOP=1 -U dianying -d dianying \
+  DATABASE_URL="postgres://saasforge:local-test-only@127.0.0.1:${port}/${fixture_template}?sslmode=disable&search_path=${fixture_schema}" \
+    go run ./cmd/saasforge-migrate
+  docker exec "$container_id" psql -X -v ON_ERROR_STOP=1 -U saasforge -d saasforge \
     -c "ALTER DATABASE $fixture_template ALLOW_CONNECTIONS false"
   echo "DATABASE_REGRESSION template_ready elapsed_seconds=$((SECONDS-template_started))"
 fi
