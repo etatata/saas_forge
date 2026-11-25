@@ -24,6 +24,7 @@
 - 聚焦 `go test` 覆盖 provider、bootstrap、credits、database、HTTP API、identity infra、notification 和 payment
 - credits reservation SQL 测试覆盖行锁、追加账本、结算退款和释放回收
 - credits 预占在并发幂等键冲突时会重新读取并锁定现有 reservation，payload 不一致会拒绝
+- `go test -tags=integration ./internal/credits/store` 已在临时 PostgreSQL 中通过并发预占和事务回滚场景
 - notification store 测试覆盖 claim lease、PostgreSQL 秒数 interval、投递回执和过期重排队
 - notification 显式消息 ID 的 payload 冲突会返回幂等冲突错误
 - payment store 测试覆盖订单幂等、webhook 幂等记录和处理标记
