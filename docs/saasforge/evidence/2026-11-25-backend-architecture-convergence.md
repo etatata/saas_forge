@@ -26,7 +26,7 @@
 
 ## 环境限制与未完成项
 
-- 完整 `go test ./internal/...` 被工作区已有的 `platformruntime/server_test.go` 本地监听测试阻断，当前 sandbox 拒绝 `127.0.0.1:0`，错误为 `bind: operation not permitted`。
+- 完整 `go test ./internal/...` 被当前 sandbox 的本地监听限制阻断。`platformruntime/server_test.go` 的 `127.0.0.1:0` 和 identity 的 `httptest.NewServer` 均收到 `bind: operation not permitted`。
 - `pnpm contracts:generate` 和 `pnpm check` 未完成。Corepack 解析 `pnpm@10.33.0` 时无法通过 registry 签名校验，且当前网络不可达。
 - sqlc 可执行文件及可下载的 sqlc module 不可用，生成查询新鲜度尚未重新生成验证。
 - 历史 `merchant_*`、旧 AI 和旧 filevault 的完整快照、转换计数和隔离 PostgreSQL E2E 尚未完成。当前 0010 迁移只覆盖已确认的用户和 workspace membership 转换。
