@@ -1,25 +1,32 @@
 package platformruntime
 
 import (
-	adminusecase "dianying.local/backend/internal/admin/usecase"
-	"dianying.local/backend/internal/ai/catalog"
-	"dianying.local/backend/internal/ai/provider"
-	"dianying.local/backend/internal/content"
-	"dianying.local/backend/internal/credits"
-	identityusecase "dianying.local/backend/internal/identity/usecase"
-	"dianying.local/backend/internal/notification"
-	"dianying.local/backend/internal/subscription/usecase"
+	"errors"
+	"github.com/jackc/pgx/v5/pgxpool"
+	adminusecase "saasforge.local/backend/internal/admin/usecase"
+	"saasforge.local/backend/internal/ai/catalog"
+	"saasforge.local/backend/internal/ai/provider"
+	"saasforge.local/backend/internal/bootstrap"
+	"saasforge.local/backend/internal/content"
+	"saasforge.local/backend/internal/credits"
+	creditsstore "saasforge.local/backend/internal/credits/store"
+	identityusecase "saasforge.local/backend/internal/identity/usecase"
+	"saasforge.local/backend/internal/notification"
+	notificationstore "saasforge.local/backend/internal/notification/store"
+	"saasforge.local/backend/internal/subscription/usecase"
 )
 
 type Modules struct {
-	Identity      *identityusecase.AuthService
-	Subscription  *usecase.Service
-	Credits       *credits.Ledger
-	AIProviders   *provider.Registry
-	AICatalog     catalog.Catalog
-	Notifications *notification.Outbox
-	Content       *content.Service
-	AdminConfig   *adminusecase.ConfigService
+	Identity              identityusecase.AuthPort
+	Subscription          *usecase.Service
+	Credits               *credits.Ledger
+	PostgresCredits       *creditsstore.Store
+	AIProviders           *provider.Registry
+	AICatalog             catalog.Catalog
+	Notifications         *notification.Outbox
+	PostgresNotifications *notificationstore.Store
+	Content               *content.Service
+	AdminConfig           *adminusecase.ConfigService
 }
 
 func NewModules() Modules {
@@ -28,4 +35,27 @@ func NewModules() Modules {
 		AIProviders: provider.NewRegistry(provider.OpenRouter(), provider.Replicate(), provider.FalAI()), AICatalog: catalog.DefaultCatalog(),
 		Notifications: &notification.Outbox{}, Content: content.NewService(), AdminConfig: adminusecase.NewConfigService(),
 	}
+}
+
+// NewPersistentModules builds the production dependency graph. In-memory
+// implementations remain available only through NewModules for tests and
+// local protocol fixtures.
+func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
+	if pool == nil {
+		return Modules{}, errors.New("persistent modules database is required")
+	}
+	components, err := bootstrap.Build(pool)
+	if err != nil {
+		return Modules{}, err
+	}
+	modules := NewModules()
+	modules.Identity = components.Identity
+	modules.Subscription = nil
+	modules.Credits = nil
+	modules.PostgresCredits = components.Credits
+	modules.PostgresNotifications = components.Notifications
+	modules.Notifications = nil
+	modules.Content = nil
+	modules.AdminConfig = nil
+	return modules, nil
 }

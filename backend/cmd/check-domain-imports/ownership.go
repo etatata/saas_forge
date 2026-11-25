@@ -16,7 +16,7 @@ import (
 // remain in main.go; the other classes still obey global table ownership.
 var moduleClasses = map[string]string{
 	"accesspolicy": "composition", "apiserver": "composition", "application": "composition",
-	"httpapi": "transport", "identityruntime": "composition",
+	"httpapi": "transport", "identityruntime": "composition", "bootstrap": "composition",
 	"database": "infrastructure", "kernel": "infrastructure", "telemetry": "infrastructure",
 	"testutil": "test-support",
 	"ai":       "domain", "assets": "domain", "billing": "domain", "catalog": "domain",

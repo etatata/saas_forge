@@ -53,7 +53,8 @@ func main() {
 		"dbgen":           {},
 		"i18n":            {},
 		"queue":           {},
-		"platformruntime": {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "queue": true, "subscription": true, "platformruntime": true},
+		"bootstrap":       {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "queue": true, "subscription": true, "bootstrap": true, "database": true},
+		"platformruntime": {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "queue": true, "subscription": true, "platformruntime": true, "bootstrap": true, "database": true},
 	}
 	failed := checkModuleAndTableOwnership(repo, allowed)
 	failed = checkMigrationOwnership(repo) || failed
@@ -78,7 +79,7 @@ func main() {
 			adapter := len(parts) > 2 && (parts[1] == "store" || parts[1] == "readmodel" || parts[1] == "catalogtest")
 			infrastructure := moduleClasses[domain] == "infrastructure" || domain == "identity" && len(parts) > 2 && parts[1] == "infra"
 			test := strings.HasSuffix(path, "_test.go")
-			business := domain != "application" && domain != "platformruntime" && !adapter && !infrastructure && !test
+			business := moduleClasses[domain] == "domain" && !adapter && !infrastructure && !test
 			for _, spec := range file.Imports {
 				dependency, err := strconv.Unquote(spec.Path.Value)
 				if err != nil {

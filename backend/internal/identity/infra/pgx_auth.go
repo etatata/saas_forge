@@ -1,0 +1,197 @@
+package infra
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/crypto/bcrypt"
+	"saasforge.local/backend/internal/database"
+	identityusecase "saasforge.local/backend/internal/identity/usecase"
+)
+
+type PgxDB interface {
+	database.PgxBeginner
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
+type PgxAuthService struct{ db PgxDB }
+
+func NewPgxAuthService(db PgxDB) (*PgxAuthService, error) {
+	if db == nil {
+		return nil, errors.New("identity database is required")
+	}
+	return &PgxAuthService{db: db}, nil
+}
+
+var _ identityusecase.AuthPort = (*PgxAuthService)(nil)
+var _ PgxDB = (*pgxpool.Pool)(nil)
+
+func (s *PgxAuthService) Register(email, password string) (identityusecase.User, error) {
+	email = normalizeEmail(email)
+	if email == "" || password == "" {
+		return identityusecase.User{}, identityusecase.ErrInvalidCredentials
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return identityusecase.User{}, err
+	}
+	var user identityusecase.User
+	var verified sql.NullTime
+	err = s.db.QueryRow(context.Background(), `
+		INSERT INTO users (email, password_hash)
+		VALUES ($1, $2)
+		RETURNING id::text, email, password_hash, email_verified_at`, email, string(hash)).Scan(&user.ID, &user.Email, &user.PasswordHash, &verified)
+	if err != nil {
+		return identityusecase.User{}, err
+	}
+	user.Verified = verified.Valid
+	return user, nil
+}
+
+func (s *PgxAuthService) Login(email, password string, now time.Time) (identityusecase.Session, error) {
+	var session identityusecase.Session
+	err := database.WithinPgxTx(context.Background(), s.db, func(tx pgx.Tx) error {
+		var user identityusecase.User
+		err := tx.QueryRow(context.Background(), `SELECT id::text, email, password_hash, email_verified_at IS NOT NULL FROM users WHERE email = $1`, normalizeEmail(email)).Scan(&user.ID, &user.Email, &user.PasswordHash, &user.Verified)
+		if errors.Is(err, pgx.ErrNoRows) || err != nil {
+			return identityusecase.ErrInvalidCredentials
+		}
+		if user.PasswordHash == "" || bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) != nil {
+			return identityusecase.ErrInvalidCredentials
+		}
+		session, err = createSession(context.Background(), tx, user.ID, now)
+		return err
+	})
+	return session, err
+}
+
+func (s *PgxAuthService) RequestMagicLink(email string, now time.Time) (string, error) {
+	return s.issueToken(context.Background(), normalizeEmail(email), "magic_link", now.Add(15*time.Minute), nil)
+}
+
+func (s *PgxAuthService) ConsumeMagicLink(raw string, now time.Time) (identityusecase.Session, error) {
+	var session identityusecase.Session
+	err := database.WithinPgxTx(context.Background(), s.db, func(tx pgx.Tx) error {
+		var email string
+		err := tx.QueryRow(context.Background(), `
+			UPDATE auth_tokens SET consumed_at = now()
+			WHERE token_hash = $1 AND kind = 'magic_link' AND consumed_at IS NULL AND expires_at > $2
+			RETURNING email`, hashToken(raw), now).Scan(&email)
+		if errors.Is(err, pgx.ErrNoRows) || err != nil {
+			return identityusecase.ErrTokenConsumed
+		}
+		var userID string
+		if err := tx.QueryRow(context.Background(), `SELECT id::text FROM users WHERE email = $1`, normalizeEmail(email)).Scan(&userID); err != nil {
+			return identityusecase.ErrInvalidCredentials
+		}
+		session, err = createSession(context.Background(), tx, userID, now)
+		return err
+	})
+	return session, err
+}
+
+func (s *PgxAuthService) BeginOAuth(provider, redirectURI, codeVerifier string, now time.Time) (string, error) {
+	if provider != "google" && provider != "github" || strings.TrimSpace(redirectURI) == "" || strings.TrimSpace(codeVerifier) == "" {
+		return "", errors.New("oauth state parameters are required")
+	}
+	raw := randomID() + randomID()
+	metadata, err := json.Marshal(identityusecase.OAuthState{Provider: provider, RedirectURI: redirectURI, CodeVerifier: codeVerifier, ExpiresAt: now.Add(10 * time.Minute)})
+	if err != nil {
+		return "", err
+	}
+	if _, err := s.db.Exec(context.Background(), `INSERT INTO auth_tokens (email, kind, token_hash, expires_at, metadata) VALUES ($1, 'oauth_state', $2, $3, $4)`, "", hashToken(raw), now.Add(10*time.Minute), metadata); err != nil {
+		return "", err
+	}
+	return raw, nil
+}
+
+func (s *PgxAuthService) CompleteOAuth(raw, provider, redirectURI, codeVerifier, email string, now time.Time) (identityusecase.Session, error) {
+	var session identityusecase.Session
+	err := database.WithinPgxTx(context.Background(), s.db, func(tx pgx.Tx) error {
+		var storedEmail string
+		var rawMetadata []byte
+		err := tx.QueryRow(context.Background(), `
+			UPDATE auth_tokens SET consumed_at = now()
+			WHERE token_hash = $1 AND kind = 'oauth_state' AND consumed_at IS NULL AND expires_at > $2
+			RETURNING email, metadata`, hashToken(raw), now).Scan(&storedEmail, &rawMetadata)
+		if errors.Is(err, pgx.ErrNoRows) || err != nil {
+			return identityusecase.ErrTokenConsumed
+		}
+		var state identityusecase.OAuthState
+		if err := json.Unmarshal(rawMetadata, &state); err != nil || state.Provider != provider || state.RedirectURI != redirectURI || state.CodeVerifier != codeVerifier {
+			return identityusecase.ErrInvalidCredentials
+		}
+		email = normalizeEmail(email)
+		if email == "" {
+			email = normalizeEmail(storedEmail)
+		}
+		var userID string
+		err = tx.QueryRow(context.Background(), `SELECT user_id::text FROM oauth_identities WHERE provider = $1 AND provider_subject = $2`, provider, email).Scan(&userID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = tx.QueryRow(context.Background(), `SELECT id::text FROM users WHERE email = $1`, email).Scan(&userID)
+			if errors.Is(err, pgx.ErrNoRows) {
+				err = tx.QueryRow(context.Background(), `INSERT INTO users (email, email_verified_at) VALUES ($1, now()) RETURNING id::text`, email).Scan(&userID)
+			}
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(context.Background(), `INSERT INTO oauth_identities (user_id, provider, provider_subject, email) VALUES ($1::uuid, $2, $3, $4) ON CONFLICT (provider, provider_subject) DO NOTHING`, userID, provider, email, email); err != nil {
+				return err
+			}
+		} else if err != nil {
+			return err
+		}
+		session, err = createSession(context.Background(), tx, userID, now)
+		return err
+	})
+	return session, err
+}
+
+func (s *PgxAuthService) issueToken(ctx context.Context, email, kind string, expires time.Time, metadata []byte) (string, error) {
+	if email == "" {
+		return "", identityusecase.ErrInvalidCredentials
+	}
+	raw := randomID() + randomID()
+	if metadata == nil {
+		metadata = []byte(`{}`)
+	}
+	_, err := s.db.Exec(ctx, `INSERT INTO auth_tokens (email, kind, token_hash, expires_at, metadata) VALUES ($1, $2, $3, $4, $5)`, email, kind, hashToken(raw), expires, metadata)
+	return raw, err
+}
+
+func createSession(ctx context.Context, tx pgx.Tx, userID string, now time.Time) (identityusecase.Session, error) {
+	raw := randomID()
+	expires := now.Add(30 * 24 * time.Hour)
+	_, err := tx.Exec(ctx, `INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1::uuid, $2, $3)`, userID, hashToken(raw), expires)
+	if err != nil {
+		return identityusecase.Session{}, fmt.Errorf("create session: %w", err)
+	}
+	return identityusecase.Session{ID: raw, UserID: userID, ExpiresAt: expires}, nil
+}
+
+func normalizeEmail(email string) string { return strings.ToLower(strings.TrimSpace(email)) }
+
+func hashToken(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return base64.RawURLEncoding.EncodeToString(sum[:])
+}
+
+func randomID() string {
+	b := make([]byte, 18)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	return base64.RawURLEncoding.EncodeToString(b)
+}
