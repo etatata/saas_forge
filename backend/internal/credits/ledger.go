@@ -13,6 +13,7 @@ type Entry struct {
 	Amount         int64
 	Reason         string
 	IdempotencyKey string
+	Metadata       []byte
 }
 
 type Adjustment struct {
