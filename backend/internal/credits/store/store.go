@@ -2,6 +2,7 @@
 package store
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,6 +13,17 @@ import (
 )
 
 var ErrIdempotencyConflict = errors.New("credit idempotency payload conflicts with existing entry")
+
+func sameJSON(left, right []byte) bool {
+	var normalizedLeft, normalizedRight bytes.Buffer
+	if err := json.Compact(&normalizedLeft, left); err != nil {
+		return false
+	}
+	if err := json.Compact(&normalizedRight, right); err != nil {
+		return false
+	}
+	return bytes.Equal(normalizedLeft.Bytes(), normalizedRight.Bytes())
+}
 
 type Querier interface {
 	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
@@ -69,7 +81,7 @@ func (s *Store) Append(ctx context.Context, workspaceID string, amount int64, re
 	if err != nil {
 		return credits.Entry{}, err
 	}
-	if !inserted && (entry.WorkspaceID != workspaceID || entry.Amount != amount || entry.Reason != reason || string(storedMetadata) != string(rawMetadata)) {
+	if !inserted && (entry.WorkspaceID != workspaceID || entry.Amount != amount || entry.Reason != reason || !sameJSON(storedMetadata, rawMetadata)) {
 		return credits.Entry{}, ErrIdempotencyConflict
 	}
 	entry.Metadata = storedMetadata
@@ -132,7 +144,7 @@ func (s *Store) Reserve(ctx context.Context, tx pgx.Tx, workspaceID string, amou
 	if err != nil {
 		return credits.Reservation{}, err
 	}
-	if reservation.WorkspaceID != workspaceID || reservation.Amount != amount || string(storedMetadata) != string(metadata) {
+	if reservation.WorkspaceID != workspaceID || reservation.Amount != amount || !sameJSON(storedMetadata, metadata) {
 		return credits.Reservation{}, ErrIdempotencyConflict
 	}
 	if !created {
