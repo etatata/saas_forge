@@ -39,7 +39,7 @@ func (e OperationError) Unwrap() error { return ErrUnavailable }
 
 func receipt(data []byte) Receipt {
 	sum := sha256.Sum256(data)
-	return Receipt{hex.EncodeToString(sum[:]), int64(len(data))}
+	return Receipt{SHA256: hex.EncodeToString(sum[:]), Size: int64(len(data))}
 }
 
 type Remote = port.Remote
