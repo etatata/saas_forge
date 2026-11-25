@@ -69,6 +69,12 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics) *gin.Engine {
 			VerifySession: func(value string) bool { return VerifyAdminSession(value, secret, "admin") },
 			ResolveActor:  func(value string) (string, bool) { return AdminSessionActor(value, secret, "admin") },
 		}
+		stepUpSecret := strings.TrimSpace(os.Getenv("ADMIN_STEP_UP_SECRET"))
+		if stepUpSecret != "" {
+			adminDeps.StepUp = func(_ string, proof string) bool {
+				return subtle.ConstantTimeCompare([]byte(proof), []byte(stepUpSecret)) == 1
+			}
+		}
 		if modules.PostgresAdmin != nil {
 			adminDeps.Auditor = modules.PostgresAdmin
 			adminDeps.Operations = modules.PostgresAdmin

@@ -124,7 +124,7 @@ func main() {
 					workAppealAssembly := domain == "application" && len(parts) == 2 && (parts[1] == "work_review_actions.go" || parts[1] == "work_appeal_repairs.go") && (dependency == prefix+"ops" || dependency == prefix+"ops/store")
 					taskInputAssembly := domain == "application" && len(parts) == 2 && parts[1] == "task_input_supplements.go" && (dependency == prefix+"ops" || dependency == prefix+"ops/store" || dependency == prefix+"ops/permissions")
 					metadata := (domain == "identity" || domain == "catalog") && strings.HasSuffix(dependency, "/permissions")
-					testAssembly := strings.HasSuffix(path, "_test.go") && (target == "accesspolicy" || target == "testutil" || (domain == "assets" && target == "creation") || (domain == "application" && (target == "database" || target == "ai")))
+					testAssembly := strings.HasSuffix(path, "_test.go") && (target == "accesspolicy" || target == "testutil" || (domain == "assets" && target == "creation") || (domain == "credits" && target == "database") || (domain == "application" && (target == "database" || target == "ai")))
 					forbidden = forbidden || (!dependencies[target] && !metadata && !billingQuery && !monitoringAuth && !catalogAssetRead && !catalogMetering && !captureAssembly && !controlProfile && !repairNativeAssembly && !repairGenerationAssembly && !costAssembly && !notificationAssembly && !repairAssembly && !workAppealAssembly && !taskInputAssembly && !testAssembly)
 				}
 				if forbidden {

@@ -11,6 +11,7 @@ import (
 
 type SessionVerifier func(string) bool
 type ActorResolver func(string) (string, bool)
+type StepUpVerifier func(string, string) bool
 type Auditor interface {
 	AppendAudit(context.Context, adminusecase.AuditRecord) error
 }
@@ -21,6 +22,7 @@ type Dependencies struct {
 	Auditor       Auditor
 	Provider      adminusecase.ProviderManager
 	Operations    adminusecase.OperationWriter
+	StepUp        StepUpVerifier
 }
 
 func NewRouter(deps Dependencies) *gin.Engine {
@@ -48,6 +50,10 @@ func Register(router *gin.Engine, deps Dependencies) {
 			csrf, csrfErr := c.Request.Cookie("saasforge_admin_csrf")
 			if csrfErr != nil || subtle.ConstantTimeCompare([]byte(c.GetHeader("X-CSRF-Token")), []byte(csrf.Value)) != 1 {
 				c.JSON(http.StatusForbidden, gin.H{"error": "csrf_invalid"})
+				return false
+			}
+			if deps.StepUp != nil && !deps.StepUp(cookie.Value, c.GetHeader("X-Admin-Step-Up")) {
+				c.JSON(http.StatusForbidden, gin.H{"error": "step_up_required"})
 				return false
 			}
 		}
