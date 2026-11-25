@@ -15,6 +15,7 @@
 - `bash scripts/test-domain-imports.sh`，包含 admin monitoring 只读端口和反向依赖用例
 - `bash scripts/test-database.sh`，隔离 PostgreSQL 迁移、重放、drift、回滚、并发迁移和 pgx 事务测试通过
 - `bash scripts/smoke-processes.sh`，User API、Admin API 和 Worker 缺少数据库配置时均快速失败
+- `GOCACHE=/tmp/saasforge-full-internal go test ./internal/...` 在允许本地监听的执行环境中通过
 - `GOCACHE=/tmp/saasforge-vet3 go vet ./internal/...`
 - 聚焦 `go test` 覆盖 provider、bootstrap、credits、database、HTTP API、identity infra、notification 和 payment
 - credits reservation SQL 测试覆盖行锁、追加账本、结算退款和释放回收
@@ -31,7 +32,7 @@
 
 ## 环境限制与未完成项
 
-- 完整 `go test ./internal/...` 被当前 sandbox 的本地监听限制阻断。`platformruntime/server_test.go` 的 `127.0.0.1:0` 和 identity 的 `httptest.NewServer` 均收到 `bind: operation not permitted`。
+- 受限 sandbox 中的完整 `go test ./internal/...` 会因本地监听权限失败。提升到允许本地监听的执行环境后，该命令已通过。
 - `pnpm contracts:generate` 和 `pnpm check` 未完成。Corepack 解析 `pnpm@10.33.0` 时无法通过 registry 签名校验，且当前网络不可达。
 - sqlc 可执行文件及可下载的 sqlc module 不可用，生成查询新鲜度尚未重新生成验证。
 - 历史 `merchant_*`、旧 AI 和旧 filevault 的完整快照、转换计数和隔离 PostgreSQL E2E 尚未完成。当前 0010 迁移只覆盖已确认的用户和 workspace membership 转换。
