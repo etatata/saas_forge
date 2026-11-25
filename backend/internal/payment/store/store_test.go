@@ -32,6 +32,16 @@ func TestStoreCreatesIdempotentOrderAndRecordsWebhook(t *testing.T) {
 	}
 }
 
+func TestStoreUpdatesOrderStatusThroughCanonicalPaymentTable(t *testing.T) {
+	q := &fakeQueryer{}
+	if err := New(q).UpdateOrderStatus(context.Background(), "order-1", "completed", "provider-1"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(q.queries[0], "payment_orders") || !strings.Contains(q.queries[0], "provider_order_id") {
+		t.Fatalf("unexpected payment status query %q", q.queries[0])
+	}
+}
+
 type fakeQueryer struct {
 	queries []string
 	rows    []fakeRow

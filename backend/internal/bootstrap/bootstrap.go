@@ -18,6 +18,7 @@ import (
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
 	notificationstore "saasforge.local/backend/internal/notification/store"
 	paymentstore "saasforge.local/backend/internal/payment/store"
+	paymentusecase "saasforge.local/backend/internal/payment/usecase"
 )
 
 type Components struct {
@@ -28,6 +29,7 @@ type Components struct {
 	Content         *contentstore.Store
 	Admin           *adminstore.Store
 	Payment         *paymentstore.Store
+	PaymentService  *paymentusecase.DurableService
 	PaymentCallback PaymentCallbackHandler
 	AICallback      AICallbackHandler
 	ProviderManager adminusecase.ProviderManager
@@ -59,6 +61,10 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 		oauth = identityinfra.NewOAuthHTTPExchanger(endpoints, nil)
 	}
 	payment := paymentstore.New(pool)
+	paymentService, err := paymentusecase.NewDurableService(payment)
+	if err != nil {
+		return Components{}, err
+	}
 	providers := provider.NewRegistry(provider.OpenRouter(), provider.Replicate(), provider.FalAI(), provider.Bailian())
 	return Components{
 		Identity:        identity,
@@ -68,6 +74,7 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 		Content:         contentstore.New(pool),
 		Admin:           adminstore.New(pool),
 		Payment:         payment,
+		PaymentService:  paymentService,
 		PaymentCallback: newPaymentCallbackHandler(payment, os.Getenv("STRIPE_WEBHOOK_SECRET")),
 		AICallback:      newAICallbackHandler(providers),
 		ProviderManager: aistore.NewProviderConfigStore(pool),
