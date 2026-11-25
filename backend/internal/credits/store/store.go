@@ -97,6 +97,11 @@ func (s *Store) Recompute(ctx context.Context, workspaceID string) (int64, error
 	return total, err
 }
 
+func (s *Store) AdjustCredits(ctx context.Context, workspaceID string, amount int64, reason, idempotencyKey string) error {
+	_, err := s.Append(ctx, workspaceID, amount, reason, idempotencyKey)
+	return err
+}
+
 func (s *Store) Reserve(ctx context.Context, tx pgx.Tx, workspaceID string, amount int64, idempotencyKey string, metadata []byte) (credits.Reservation, error) {
 	if tx == nil || workspaceID == "" || amount <= 0 || idempotencyKey == "" {
 		return credits.Reservation{}, errors.New("credit reservation fields are required")

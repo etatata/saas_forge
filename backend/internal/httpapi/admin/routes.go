@@ -23,6 +23,8 @@ type Dependencies struct {
 	Provider      adminusecase.ProviderManager
 	Operations    adminusecase.OperationWriter
 	StepUp        StepUpVerifier
+	Credits       adminusecase.CreditsAdjuster
+	Payment       adminusecase.RefundProcessor
 }
 
 func NewRouter(deps Dependencies) *gin.Engine {
@@ -93,10 +95,47 @@ func Register(router *gin.Engine, deps Dependencies) {
 		if !authorized(c, true) {
 			return
 		}
+		var input struct {
+			WorkspaceID    string `json:"workspace_id"`
+			Amount         int64  `json:"amount"`
+			Reason         string `json:"reason"`
+			IdempotencyKey string `json:"idempotency_key"`
+		}
+		if err := c.ShouldBindJSON(&input); err != nil || input.WorkspaceID == "" || input.Amount == 0 || input.Reason == "" || input.IdempotencyKey == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_credit_adjustment"})
+			return
+		}
+		if deps.Credits != nil {
+			if err := deps.Credits.AdjustCredits(c.Request.Context(), input.WorkspaceID, input.Amount, input.Reason, input.IdempotencyKey); err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "credit_adjustment_failed"})
+				return
+			}
+		}
+		if !recordOperation(c, deps, "credits.adjust", "workspace", input.WorkspaceID) {
+			return
+		}
 		if !recordAudit(c, deps, "credits.adjust", "credits", "") {
 			return
 		}
 		c.JSON(http.StatusAccepted, gin.H{"status": "recorded"})
+	})
+	router.POST("/api/v1/admin/refunds/:refund", func(c *gin.Context) {
+		if !authorized(c, true) {
+			return
+		}
+		if deps.Payment != nil {
+			if err := deps.Payment.Refund(c.Request.Context(), c.Param("refund")); err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "refund_failed"})
+				return
+			}
+		}
+		if !recordOperation(c, deps, "payment.refund", "payment_order", c.Param("refund")) {
+			return
+		}
+		if !recordAudit(c, deps, "payment.refund", "payment_order", c.Param("refund")) {
+			return
+		}
+		c.JSON(http.StatusAccepted, gin.H{"refund_id": c.Param("refund"), "status": "queued"})
 	})
 	router.POST("/api/v1/admin/subscriptions/:subscription/reconcile", func(c *gin.Context) {
 		if !authorized(c, true) {

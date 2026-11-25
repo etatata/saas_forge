@@ -18,6 +18,14 @@ type OperationWriter interface {
 	RecordOperation(context.Context, OperationRecord) error
 }
 
+type CreditsAdjuster interface {
+	AdjustCredits(context.Context, string, int64, string, string) error
+}
+
+type RefundProcessor interface {
+	Refund(context.Context, string) error
+}
+
 var (
 	ErrInvalidOperation = errors.New("admin operation requires actor, reason and resource")
 	ErrOperationExists  = errors.New("admin operation already exists")
