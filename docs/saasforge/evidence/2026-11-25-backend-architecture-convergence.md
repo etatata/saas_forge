@@ -35,6 +35,7 @@
 - payment durable service 已通过语义 repository 接入 checkout、webhook、完成和退款
 - `admin_operations` 已加入 canonical migration，使用唯一幂等键记录后台操作
 - Admin 敏感写操作已支持配置化 `ADMIN_STEP_UP_SECRET`，并覆盖缺失和有效 step-up 测试
+- Admin credits adjustment 和 refund 路由已通过语义 ports 接入 credits/payment durable service，并记录 operation 与 audit
 - provider 测试覆盖 OpenRouter、Replicate、fal.ai、Bailian 的稳定 key 和 HTTP 生命周期入口
 
 ## 环境限制与未完成项
