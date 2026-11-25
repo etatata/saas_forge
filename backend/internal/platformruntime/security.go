@@ -35,3 +35,15 @@ func VerifyAdminSession(value, secret, requiredRole string) bool {
 	identity := strings.SplitN(parts[0], ":", 2)
 	return len(identity) == 2 && (requiredRole == "" || identity[1] == requiredRole || identity[1] == "owner")
 }
+
+func AdminSessionActor(value, secret, requiredRole string) (string, bool) {
+	if !VerifyAdminSession(value, secret, requiredRole) {
+		return "", false
+	}
+	parts := strings.SplitN(value, ".", 2)
+	identity := strings.SplitN(parts[0], ":", 2)
+	if len(identity) != 2 || identity[0] == "" {
+		return "", false
+	}
+	return identity[0], true
+}

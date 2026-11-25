@@ -2,11 +2,34 @@
 package usecase
 
 import (
+	"context"
 	"errors"
 	"sync"
 
 	"saasforge.local/backend/internal/kernel"
 )
+
+type Repository interface {
+	CreateOrder(context.Context, OrderInput) (OrderRecord, error)
+	RecordWebhook(context.Context, WebhookInput) (bool, error)
+	MarkWebhookProcessed(context.Context, string, string) error
+	UpdateOrderStatus(context.Context, string, string, string) error
+}
+
+type OrderInput struct {
+	WorkspaceID, PlanID, Provider, IdempotencyKey, Currency string
+	AmountMinor                                             int64
+}
+
+type OrderRecord struct {
+	ID, WorkspaceID, PlanID, Provider, Status, Currency string
+	AmountMinor                                         int64
+}
+
+type WebhookInput struct {
+	Provider, EventID string
+	Payload           []byte
+}
 
 type Checkout struct {
 	WorkspaceID    string

@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS payment_orders (
     plan_id uuid REFERENCES plans(id),
     provider text NOT NULL,
     provider_order_id text,
+    idempotency_key text NOT NULL,
     status text NOT NULL,
     amount_minor bigint NOT NULL CHECK (amount_minor >= 0),
     currency text NOT NULL,
@@ -228,5 +229,6 @@ CREATE TABLE IF NOT EXISTS audit_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_ai_runs_workspace_created ON ai_runs (workspace_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS payment_orders_idempotency_key_uq ON payment_orders (idempotency_key);
 CREATE INDEX IF NOT EXISTS idx_notification_outbox_pending ON notification_outbox (status, available_at);
 CREATE INDEX IF NOT EXISTS idx_content_entries_published ON content_entries (status, locale, published_at DESC);

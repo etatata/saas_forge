@@ -15,6 +15,7 @@ import (
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
 	"saasforge.local/backend/internal/notification"
 	notificationstore "saasforge.local/backend/internal/notification/store"
+	paymentusecase "saasforge.local/backend/internal/payment/usecase"
 	"saasforge.local/backend/internal/subscription/usecase"
 )
 
@@ -30,6 +31,9 @@ type Modules struct {
 	PostgresNotifications *notificationstore.Store
 	PostgresContent       *contentstore.Store
 	PostgresAdmin         *adminstore.Store
+	PostgresPayment       paymentusecase.Repository
+	PaymentCallback       bootstrap.PaymentCallbackHandler
+	AICallback            bootstrap.AICallbackHandler
 	Content               *content.Service
 	AdminConfig           *adminusecase.ConfigService
 }
@@ -62,6 +66,9 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	modules.PostgresNotifications = components.Notifications
 	modules.PostgresContent = components.Content
 	modules.PostgresAdmin = components.Admin
+	modules.PostgresPayment = components.Payment
+	modules.PaymentCallback = components.PaymentCallback
+	modules.AICallback = components.AICallback
 	modules.Notifications = nil
 	modules.Content = nil
 	modules.AdminConfig = nil

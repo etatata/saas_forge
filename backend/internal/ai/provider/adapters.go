@@ -58,6 +58,10 @@ func FalAIHTTP(endpoint, apiKey string, client *http.Client) Adapter {
 	return HTTPAdapter{ProviderKey: "fal.ai", Endpoint: endpoint, APIKey: apiKey, Client: client}
 }
 
+func BailianHTTP(endpoint, apiKey string, client *http.Client) Adapter {
+	return HTTPAdapter{ProviderKey: "bailian", Endpoint: endpoint, APIKey: apiKey, Client: client}
+}
+
 func (a HTTPAdapter) Key() string { return a.ProviderKey }
 
 func (a HTTPAdapter) Submit(ctx context.Context, input Input) (Output, error) {

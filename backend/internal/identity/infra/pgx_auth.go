@@ -26,13 +26,31 @@ type PgxDB interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
-type PgxAuthService struct{ db PgxDB }
+type OAuthConfig struct {
+	AllowedRedirects map[string]struct{}
+}
+
+type PgxAuthService struct {
+	db    PgxDB
+	oauth OAuthConfig
+}
 
 func NewPgxAuthService(db PgxDB) (*PgxAuthService, error) {
+	return NewPgxAuthServiceWithConfig(db, OAuthConfig{})
+}
+
+func NewPgxAuthServiceWithConfig(db PgxDB, oauth OAuthConfig) (*PgxAuthService, error) {
 	if db == nil {
 		return nil, errors.New("identity database is required")
 	}
-	return &PgxAuthService{db: db}, nil
+	allowed := make(map[string]struct{}, len(oauth.AllowedRedirects))
+	for redirect := range oauth.AllowedRedirects {
+		if redirect = strings.TrimSpace(redirect); redirect != "" {
+			allowed[redirect] = struct{}{}
+		}
+	}
+	oauth.AllowedRedirects = allowed
+	return &PgxAuthService{db: db, oauth: oauth}, nil
 }
 
 var _ identityusecase.AuthPort = (*PgxAuthService)(nil)
@@ -106,6 +124,9 @@ func (s *PgxAuthService) BeginOAuth(provider, redirectURI, codeVerifier string, 
 	if provider != "google" && provider != "github" || strings.TrimSpace(redirectURI) == "" || strings.TrimSpace(codeVerifier) == "" {
 		return "", errors.New("oauth state parameters are required")
 	}
+	if !s.redirectAllowed(redirectURI) {
+		return "", errors.New("oauth redirect is not allowlisted")
+	}
 	raw := randomID() + randomID()
 	metadata, err := json.Marshal(identityusecase.OAuthState{Provider: provider, RedirectURI: redirectURI, CodeVerifier: codeVerifier, ExpiresAt: now.Add(10 * time.Minute)})
 	if err != nil {
@@ -115,6 +136,14 @@ func (s *PgxAuthService) BeginOAuth(provider, redirectURI, codeVerifier string, 
 		return "", err
 	}
 	return raw, nil
+}
+
+func (s *PgxAuthService) redirectAllowed(redirectURI string) bool {
+	if s == nil {
+		return false
+	}
+	_, ok := s.oauth.AllowedRedirects[strings.TrimSpace(redirectURI)]
+	return ok
 }
 
 func (s *PgxAuthService) CompleteOAuth(raw, provider, redirectURI, codeVerifier, email string, now time.Time) (identityusecase.Session, error) {

@@ -24,6 +24,9 @@ func TestHTTPProviderConstructorsUseStableKeys(t *testing.T) {
 	if FalAIHTTP("", "", nil).Key() != "fal.ai" {
 		t.Fatal("fal.ai key changed")
 	}
+	if BailianHTTP("", "", nil).Key() != "bailian" {
+		t.Fatal("bailian key changed")
+	}
 }
 
 func TestAdaptersReturnQueuedRuns(t *testing.T) {

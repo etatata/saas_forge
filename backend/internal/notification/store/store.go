@@ -75,7 +75,7 @@ func (s *Store) Claim(ctx context.Context, owner string, lease time.Duration) (n
 	var status string
 	err := s.q.QueryRow(ctx, `
 		UPDATE notification_outbox
-		SET status = 'processing', attempts = attempts + 1, lease_owner = $1, lease_until = now() + $2::interval
+		SET status = 'processing', attempts = attempts + 1, lease_owner = $1, lease_until = now() + ($2 * interval '1 second')
 		WHERE id = (
 			SELECT id FROM notification_outbox
 			WHERE status IN ('pending', 'retrying')
@@ -85,7 +85,7 @@ func (s *Store) Claim(ctx context.Context, owner string, lease time.Duration) (n
 			FOR UPDATE SKIP LOCKED LIMIT 1
 		)
 		RETURNING id::text, kind, locale, recipient, payload, status, attempts, available_at`,
-		owner, lease.String(),
+		owner, lease.Seconds(),
 	).Scan(&message.ID, &message.Kind, &message.Locale, &message.Recipient, &payload, &status, &message.Attempts, &availableAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return notification.Message{}, false, nil

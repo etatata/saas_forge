@@ -45,7 +45,7 @@ func main() {
 		// SaaSForge canonical modules. These entries deliberately keep the
 		// dependency surface small while the legacy migration-only modules above
 		// remain registered for historical fixture coverage.
-		"admin":           {},
+		"admin":           {"admin": true},
 		"content":         {"content": true},
 		"credits":         {"credits": true},
 		"notification":    {"notification": true},
@@ -53,8 +53,9 @@ func main() {
 		"dbgen":           {},
 		"i18n":            {},
 		"queue":           {},
-		"bootstrap":       {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "queue": true, "subscription": true, "bootstrap": true, "database": true},
-		"platformruntime": {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "queue": true, "subscription": true, "platformruntime": true, "bootstrap": true, "database": true},
+		"bootstrap":       {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "payment": true, "queue": true, "subscription": true, "bootstrap": true, "database": true},
+		"platformruntime": {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "payment": true, "queue": true, "subscription": true, "platformruntime": true, "bootstrap": true, "database": true, "httpapi": true},
+		"httpapi":         {"admin": true, "identity": true, "identity/usecase": true, "payment": true, "httpapi": true},
 	}
 	failed := checkModuleAndTableOwnership(repo, allowed)
 	failed = checkMigrationOwnership(repo) || failed
@@ -701,9 +702,10 @@ func checkHTTPBoundaries(repo string) bool {
 	allowed := map[string]map[string]bool{
 		"root":       {"apiserver": true},
 		"merchant":   {"application": true, "billing": true, "creation": true, "assets": true, "catalog": true, "identity": true, "workspace": true, "kernel": true, "httpapi/protocol": true, "httpapi/auth": true, "httpapi/middleware": true},
-		"admin":      {"assets": true, "assets/permissions": true, "catalog": true, "identity": true, "platformconfig": true, "monitoring": true, "ops": true, "billing": true, "payment": true, "payment/permissions": true, "httpapi/protocol": true, "httpapi/auth": true, "httpapi/middleware": true},
+		"admin":      {"admin/usecase": true, "assets": true, "assets/permissions": true, "catalog": true, "identity": true, "platformconfig": true, "monitoring": true, "ops": true, "billing": true, "payment": true, "payment/permissions": true, "httpapi/protocol": true, "httpapi/auth": true, "httpapi/middleware": true},
 		"auth":       {"identity": true, "httpapi/protocol": true},
 		"callbacks":  {"kernel": true, "httpapi/protocol": true},
+		"user":       {"identity/usecase": true},
 		"protocol":   {"identity": true, "catalog": true},
 		"middleware": {"identity": true, "httpapi/protocol": true, "telemetry": true},
 	}

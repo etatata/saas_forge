@@ -15,6 +15,41 @@ type PgxReadinessQuerier interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
+var canonicalReadinessTables = []string{
+	"users",
+	"sessions",
+	"workspace_members",
+	"credit_accounts",
+	"credit_ledger",
+	"credit_reservations",
+	"payment_orders",
+	"payment_webhook_events",
+	"notification_outbox",
+	"content_entries",
+	"storage_objects",
+	"audit_events",
+	"ai_runs",
+	"ai_attempts",
+}
+
+// CheckCanonicalTablesPgx verifies that every repository table required by the
+// running SaaSForge modules exists in the public schema.
+func CheckCanonicalTablesPgx(ctx context.Context, q PgxReadinessQuerier) error {
+	if q == nil {
+		return errors.New("pgx readiness querier is required")
+	}
+	for _, table := range canonicalReadinessTables {
+		var available bool
+		if err := q.QueryRow(ctx, `SELECT to_regclass($1) IS NOT NULL`, table).Scan(&available); err != nil {
+			return fmt.Errorf("check canonical table %s: %w", table, err)
+		}
+		if !available {
+			return fmt.Errorf("canonical table is unavailable: %s", table)
+		}
+	}
+	return nil
+}
+
 // CheckMigrationsPgx validates the canonical migration history without
 // writing to the database. It is used by API and worker readiness probes.
 func CheckMigrationsPgx(ctx context.Context, q PgxReadinessQuerier, files fs.FS) error {

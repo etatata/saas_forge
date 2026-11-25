@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -26,6 +27,26 @@ func TestStoreEnqueueUsesCanonicalOutboxAndReturnsMessage(t *testing.T) {
 	}
 	if queryer.query == "" || queryer.args == nil {
 		t.Fatal("enqueue did not execute a query")
+	}
+}
+
+func TestStoreClaimUsesSecondsForPostgresLeaseInterval(t *testing.T) {
+	queryer := &fakeQueryer{row: fakeRow{values: []any{
+		"00000000-0000-0000-0000-000000000001", "welcome", "zh-CN", "user@example.com", []byte(`{"name":"Ada"}`),
+		"processing", 1, time.Time{},
+	}}}
+	_, claimed, err := New(queryer).Claim(context.Background(), "worker-1", 90*time.Second)
+	if err != nil || !claimed {
+		t.Fatalf("expected claimed message, claimed=%v err=%v", claimed, err)
+	}
+	if !strings.Contains(queryer.query, "interval '1 second'") {
+		t.Fatalf("lease query must use a PostgreSQL-compatible seconds interval: %s", queryer.query)
+	}
+	if len(queryer.args) != 2 {
+		t.Fatalf("unexpected claim args: %#v", queryer.args)
+	}
+	if seconds, ok := queryer.args[1].(float64); !ok || seconds != 90 {
+		t.Fatalf("expected lease seconds, got %#v", queryer.args[1])
 	}
 }
 

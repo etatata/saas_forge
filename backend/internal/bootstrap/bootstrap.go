@@ -5,30 +5,42 @@ package bootstrap
 import (
 	"errors"
 	"os"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	adminstore "saasforge.local/backend/internal/admin/store"
+	"saasforge.local/backend/internal/ai/provider"
 	contentstore "saasforge.local/backend/internal/content/store"
 	"saasforge.local/backend/internal/credits/store"
 	identityinfra "saasforge.local/backend/internal/identity/infra"
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
 	notificationstore "saasforge.local/backend/internal/notification/store"
+	paymentstore "saasforge.local/backend/internal/payment/store"
 )
 
 type Components struct {
-	Identity      identityusecase.AuthPort
-	OAuth         identityusecase.OAuthExchangePort
-	Credits       *store.Store
-	Notifications *notificationstore.Store
-	Content       *contentstore.Store
-	Admin         *adminstore.Store
+	Identity        identityusecase.AuthPort
+	OAuth           identityusecase.OAuthExchangePort
+	Credits         *store.Store
+	Notifications   *notificationstore.Store
+	Content         *contentstore.Store
+	Admin           *adminstore.Store
+	Payment         *paymentstore.Store
+	PaymentCallback PaymentCallbackHandler
+	AICallback      AICallbackHandler
 }
 
 func Build(pool *pgxpool.Pool) (Components, error) {
 	if pool == nil {
 		return Components{}, errors.New("bootstrap database pool is required")
 	}
-	identity, err := identityinfra.NewPgxAuthService(pool)
+	allowedRedirects := map[string]struct{}{}
+	for _, redirect := range strings.Split(os.Getenv("OAUTH_REDIRECT_ALLOWLIST"), ",") {
+		if redirect = strings.TrimSpace(redirect); redirect != "" {
+			allowedRedirects[redirect] = struct{}{}
+		}
+	}
+	identity, err := identityinfra.NewPgxAuthServiceWithConfig(pool, identityinfra.OAuthConfig{AllowedRedirects: allowedRedirects})
 	if err != nil {
 		return Components{}, err
 	}
@@ -43,12 +55,17 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 	if len(endpoints) > 0 {
 		oauth = identityinfra.NewOAuthHTTPExchanger(endpoints, nil)
 	}
+	payment := paymentstore.New(pool)
+	providers := provider.NewRegistry(provider.OpenRouter(), provider.Replicate(), provider.FalAI(), provider.Bailian())
 	return Components{
-		Identity:      identity,
-		OAuth:         oauth,
-		Credits:       store.New(pool),
-		Notifications: notificationstore.New(pool),
-		Content:       contentstore.New(pool),
-		Admin:         adminstore.New(pool),
+		Identity:        identity,
+		OAuth:           oauth,
+		Credits:         store.New(pool),
+		Notifications:   notificationstore.New(pool),
+		Content:         contentstore.New(pool),
+		Admin:           adminstore.New(pool),
+		Payment:         payment,
+		PaymentCallback: newPaymentCallbackHandler(payment, os.Getenv("STRIPE_WEBHOOK_SECRET")),
+		AICallback:      newAICallbackHandler(providers),
 	}, nil
 }

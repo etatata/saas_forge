@@ -11,6 +11,9 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	adminapi "saasforge.local/backend/internal/httpapi/admin"
+	callbackapi "saasforge.local/backend/internal/httpapi/callbacks"
+	userapi "saasforge.local/backend/internal/httpapi/user"
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
 )
 
@@ -54,16 +57,33 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics) *gin.Engine {
 		modules = runtime.Modules
 	}
 	if surface == "user-api" {
-		registerUserRoutes(r, &modules)
+		secureCookies := false
+		if runtime != nil {
+			secureCookies = runtime.Config.EffectiveCookieSecure()
+		}
+		userapi.Register(r, userapi.Dependencies{Identity: modules.Identity, OAuth: modules.OAuth, CookieSecure: secureCookies})
 	}
 	if surface == "admin-api" {
-		registerAdminRoutes(r)
+		secret := strings.TrimSpace(os.Getenv("ADMIN_SESSION_SECRET"))
+		adminDeps := adminapi.Dependencies{
+			VerifySession: func(value string) bool { return VerifyAdminSession(value, secret, "admin") },
+			ResolveActor:  func(value string) (string, bool) { return AdminSessionActor(value, secret, "admin") },
+		}
+		if modules.PostgresAdmin != nil {
+			adminDeps.Auditor = modules.PostgresAdmin
+		}
+		adminapi.Register(r, adminDeps)
 	}
-	registerCallbacks(r)
+	callbackDeps := callbackapi.Dependencies{}
+	if runtime != nil {
+		callbackDeps.Payment = runtime.Modules.PaymentCallback
+		callbackDeps.AI = runtime.Modules.AICallback
+	}
+	callbackapi.Register(r, callbackDeps)
 	return r
 }
 
-func registerUserRoutes(r *gin.Engine, modules *Modules) {
+func registerLegacyUserRoutes(r *gin.Engine, modules *Modules) {
 	r.POST("/api/v1/auth/register", func(c *gin.Context) {
 		var input struct{ Email, Password string }
 		if err := json.NewDecoder(c.Request.Body).Decode(&input); err != nil {
@@ -154,7 +174,7 @@ func registerUserRoutes(r *gin.Engine, modules *Modules) {
 	})
 }
 
-func registerAdminRoutes(r *gin.Engine) {
+func registerLegacyAdminRoutes(r *gin.Engine) {
 	r.GET("/api/v1/admin/providers", func(c *gin.Context) {
 		if !adminAuthorized(c, false) {
 			return

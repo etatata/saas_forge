@@ -7,6 +7,7 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5/pgconn"
+	adminusecase "saasforge.local/backend/internal/admin/usecase"
 )
 
 type Querier interface {
@@ -15,14 +16,7 @@ type Querier interface {
 
 type Store struct{ q Querier }
 
-type AuditRecord struct {
-	ActorUserID  string
-	WorkspaceID  string
-	Action       string
-	ResourceType string
-	ResourceID   string
-	Metadata     map[string]any
-}
+type AuditRecord = adminusecase.AuditRecord
 
 func New(q Querier) *Store { return &Store{q: q} }
 

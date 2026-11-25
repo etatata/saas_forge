@@ -2,29 +2,43 @@ package platformruntime
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"time"
 
-	"dianying.local/backend/internal/queue"
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+	"saasforge.local/backend/internal/queue"
 )
 
-func RunWorker(ctx context.Context, logger *slog.Logger) error {
+func RunWorker(ctx context.Context, runtime *Runtime, logger *slog.Logger, overrides ...queue.WorkerHandlers) error {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	if _, err := queue.RegisterDefaultWorkers(); err != nil {
+	if runtime == nil || runtime.DB == nil {
+		return fmt.Errorf("worker runtime database is unavailable")
+	}
+	handlers := runtime.WorkerHandlers
+	if len(overrides) > 0 {
+		handlers = overrides[0]
+	}
+	workers, err := queue.RegisterDefaultWorkers(handlers)
+	if err != nil {
 		return err
 	}
-	ticker := time.NewTicker(15 * time.Second)
-	defer ticker.Stop()
-	logger.InfoContext(ctx, "worker ready", "queues", []string{"ai", "email", "payment", "subscription", "r2"})
-	for {
-		select {
-		case <-ctx.Done():
-			logger.InfoContext(ctx, "worker stopped")
-			return nil
-		case <-ticker.C:
-			logger.DebugContext(ctx, "worker poll")
-		}
+	client, err := river.NewClient(riverpgxv5.New(runtime.DB), &river.Config{
+		Queues:          map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 10}},
+		Workers:         workers,
+		SoftStopTimeout: 10 * time.Second,
+	})
+	if err != nil {
+		return fmt.Errorf("create river client: %w", err)
 	}
+	if err := client.Start(ctx); err != nil {
+		return fmt.Errorf("start river client: %w", err)
+	}
+	logger.InfoContext(ctx, "worker ready", "queues", []string{"ai", "email", "payment", "subscription", "r2"})
+	<-client.Stopped()
+	logger.Info("worker stopped")
+	return nil
 }

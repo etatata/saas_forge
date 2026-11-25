@@ -21,7 +21,7 @@ RETURNING id, kind, locale, recipient, payload, status, attempts, available_at, 
 
 -- name: ClaimNotificationOutbox :one
 UPDATE notification_outbox
-SET status = 'processing', attempts = attempts + 1, lease_owner = $1, lease_until = $2
+SET status = 'processing', attempts = attempts + 1, lease_owner = $1, lease_until = now() + ($2 * interval '1 second')
 WHERE id = (
     SELECT id FROM notification_outbox
     WHERE status IN ('pending', 'retrying')

@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -107,6 +106,15 @@ func (s *Store) Reserve(ctx context.Context, tx pgx.Tx, workspaceID string, amou
 			SELECT $1::uuid, $2, 'reserved', $3, $4::jsonb FROM locked
 			ON CONFLICT (idempotency_key) DO NOTHING
 			RETURNING id::text, workspace_id::text, amount, status, metadata, true AS created
+		), debited AS (
+			UPDATE credit_accounts
+			SET balance = balance - $2, updated_at = now()
+			WHERE workspace_id = $1 AND EXISTS (SELECT 1 FROM created)
+			RETURNING workspace_id
+		), ledger AS (
+			INSERT INTO credit_ledger (workspace_id, amount, reason, idempotency_key, metadata)
+			SELECT $1::uuid, -$2, 'credit_reservation', 'reservation:' || $3, $4::jsonb
+			FROM debited
 		)
 		SELECT id, workspace_id, amount, status, metadata, created FROM created
 		UNION ALL
@@ -125,9 +133,6 @@ func (s *Store) Reserve(ctx context.Context, tx pgx.Tx, workspaceID string, amou
 	if !created {
 		return reservation, nil
 	}
-	if _, err := tx.Exec(ctx, `UPDATE credit_accounts SET balance = balance - $2, updated_at = now() WHERE workspace_id = $1`, workspaceID, amount); err != nil {
-		return credits.Reservation{}, fmt.Errorf("debit credit reservation: %w", err)
-	}
 	return reservation, nil
 }
 
@@ -135,21 +140,59 @@ func (s *Store) Settle(ctx context.Context, tx pgx.Tx, reservationID string, act
 	if tx == nil || reservationID == "" || actual < 0 {
 		return errors.New("credit settlement fields are required")
 	}
-	_, err := tx.Exec(ctx, `UPDATE credit_reservations SET status = 'settled' WHERE id = $1::uuid AND status = 'reserved' AND amount >= $2`, reservationID, actual)
-	return err
+	var changed int64
+	err := tx.QueryRow(ctx, `
+		WITH settled AS (
+			UPDATE credit_reservations
+			SET status = 'settled'
+			WHERE id = $1::uuid AND status = 'reserved' AND amount >= $2
+			RETURNING workspace_id, amount
+		), refunded AS (
+			UPDATE credit_accounts AS accounts
+			SET balance = accounts.balance + (settled.amount - $2), updated_at = now()
+			FROM settled
+			WHERE accounts.workspace_id = settled.workspace_id AND settled.amount > $2
+			RETURNING accounts.workspace_id, settled.amount - $2 AS amount
+		), ledger AS (
+			INSERT INTO credit_ledger (workspace_id, amount, reason, idempotency_key, metadata)
+			SELECT workspace_id, amount, 'credit_reservation_refund', 'reservation:' || $1 || ':settle', '{}'::jsonb
+			FROM refunded
+		)
+		SELECT COUNT(*) FROM settled`, reservationID, actual).Scan(&changed)
+	if err != nil {
+		return err
+	}
+	if changed == 0 {
+		return errors.New("credit reservation cannot be settled")
+	}
+	return nil
 }
 
 func (s *Store) Release(ctx context.Context, tx pgx.Tx, reservationID string) error {
 	if tx == nil || reservationID == "" {
 		return errors.New("credit release fields are required")
 	}
-	_, err := tx.Exec(ctx, `
+	var changed int64
+	err := tx.QueryRow(ctx, `
 		WITH released AS (
 			UPDATE credit_reservations SET status = 'released'
 			WHERE id = $1::uuid AND status = 'reserved'
 			RETURNING workspace_id, amount
+		), refunded AS (
+			UPDATE credit_accounts SET balance = balance + released.amount, updated_at = now()
+			FROM released WHERE credit_accounts.workspace_id = released.workspace_id
+			RETURNING credit_accounts.workspace_id, released.amount
+		), ledger AS (
+			INSERT INTO credit_ledger (workspace_id, amount, reason, idempotency_key, metadata)
+			SELECT workspace_id, amount, 'credit_reservation_release', 'reservation:' || $1 || ':release', '{}'::jsonb
+			FROM refunded
 		)
-		UPDATE credit_accounts SET balance = balance + released.amount, updated_at = now()
-		FROM released WHERE credit_accounts.workspace_id = released.workspace_id`, reservationID)
-	return err
+		SELECT COUNT(*) FROM released`, reservationID).Scan(&changed)
+	if err != nil {
+		return err
+	}
+	if changed == 0 {
+		return errors.New("credit reservation cannot be released")
+	}
+	return nil
 }
