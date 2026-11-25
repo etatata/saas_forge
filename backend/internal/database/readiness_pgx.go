@@ -28,6 +28,7 @@ var canonicalReadinessTables = []string{
 	"content_entries",
 	"storage_objects",
 	"audit_events",
+	"admin_operations",
 	"ai_runs",
 	"ai_attempts",
 }
