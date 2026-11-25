@@ -20,8 +20,8 @@
 | 2 | `f4f9bc0` | pgx repository、credits、payment 和 notification 聚焦测试 | 部分通过 | `docs/saasforge/evidence/2026-11-25-backend-architecture-convergence.md` |
 | 3 | `f4f9bc0` | provider、AI execution、filevault port 和 domain import/type 检查 | 部分通过 | `docs/saasforge/evidence/2026-11-25-backend-architecture-convergence.md` |
 | 4 | `f4f9bc0` | bootstrap、HTTP、OAuth、Admin、readiness 和 River 注册聚焦测试 | 部分通过 | `docs/saasforge/evidence/2026-11-25-backend-architecture-convergence.md` |
-| 5 | 待实施 | OpenAPI、隔离 PostgreSQL E2E、完整门禁 | 待记录 | `docs/development/evidence/` |
-| 6 | 待实施 | 文档链接、traceability 和最终稳定基线 | 待记录 | `docs/development/evidence/` |
+| 5 | `58a9341` | OpenAPI、完整内部 Go、迁移、边界和 `pnpm check` 已通过。浏览器主链路 fixture 仍被历史 `accesspolicy` 依赖阻断 | 部分通过 | `docs/saasforge/evidence/2026-11-25-backend-architecture-convergence.md` |
+| 6 | `f3d104e` | 运维指南、traceability、失败和成功证据已更新。最终稳定基线仍等待 E2E blocker 关闭 | 部分通过 | `docs/saasforge/evidence/2026-11-25-backend-architecture-convergence.md` |
 
 ## 证据规则
 
