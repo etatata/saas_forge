@@ -2,7 +2,7 @@
 
 ## 1. 基线与数据事实源
 
-- [ ] 1.1 建立 canonical schema、migration、query、模块和表主责矩阵，并为每个登记项增加正向和反向检查用例。
+- [x] 1.1 建立 canonical schema、migration、query、模块和表主责矩阵，并为每个登记项增加正向和反向检查用例。
 - [ ] 1.2 核对 SaaSForge baseline、sqlc 配置、迁移 checksum 和生成查询，删除生产路径中的旧表查询入口。
 - [ ] 1.3 编写历史 `merchant_*`、`workspace_memberships`、旧 AI 和旧 filevault 到 canonical 表的一次性前向转换迁移，保存删除前快照和重放证据。
 - [ ] 1.4 通过空库迁移、迁移重放、schema drift 和表主责检查后，为本组创建独立 Git commit。
@@ -20,8 +20,8 @@
 
 - [ ] 3.1 让 identity.Service 成为唯一身份主责，拆分 Auth、Registration、Profile、Admin 和 Notification ports，并让 workspace 只通过 actor port 获取身份。
 - [ ] 3.2 统一 workspace 角色与权限策略，分离 payment 和 subscription 状态机，补齐语义端口和状态测试。
-- [ ] 3.3 增加 `ai/execution/usecase`，通过 provider、credits、filevault、queue 和 notification ports 编排运行、attempt、计量和结果。
-- [ ] 3.4 将 Bailian、OpenRouter、Replicate 和 fal.ai HTTP 实现放入 provider adapter，补齐提交、查询、取消、回调验证、用量归一化和错误分类。
+- [x] 3.3 增加 `ai/execution/usecase`，通过 provider、credits、filevault、queue 和 notification ports 编排运行、attempt、计量和结果。
+- [x] 3.4 将 Bailian、OpenRouter、Replicate 和 fal.ai HTTP 实现放入 provider adapter，补齐提交、查询、取消、回调验证、用量归一化和错误分类。
 - [ ] 3.5 将 filevault Location、Receipt、WriteGuard 移入中立 port，统一 notification 事件入口，生产路径删除内存 Auth、credits、subscription、outbox、content 和 admin config 实现。
 - [ ] 3.6 通过领域 import/type、跨域 SQL 和状态机门禁后，为本组创建独立 Git commit。
 
@@ -36,7 +36,7 @@
 
 ## 5. 契约、边界与端到端验收
 
-- [ ] 5.1 恢复 domain import/type checker，覆盖真实正向和反向用例以及跨域 SQL 约束。
+- [x] 5.1 恢复 domain import/type checker，覆盖真实正向和反向用例以及跨域 SQL 约束。
 - [ ] 5.2 增加 identity、workspace、credits、payment、AI execution、notification、filevault 和 content 的状态机、事务、租约和恢复测试。
 - [ ] 5.3 重新生成 OpenAPI bundle 和 TypeScript client，执行契约新鲜度检查。
 - [ ] 5.4 使用隔离 PostgreSQL、provider stub、R2 stub 和 mail outbox 执行邀请注册、OAuth、checkout、webhook、订阅重拉、credits 预占、AI 回调与轮询、文件上传、内容发布和后台处置 E2E。

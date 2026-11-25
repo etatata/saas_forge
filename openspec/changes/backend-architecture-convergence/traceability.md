@@ -16,10 +16,10 @@
 
 | 阶段 | 基线 | 命令或场景 | 结果 | 记录位置 |
 | --- | --- | --- | --- | --- |
-| 1 | 待实施 | 空库迁移、迁移重放、schema drift、表主责检查 | 待记录 | `docs/development/evidence/` |
-| 2 | 待实施 | pgx repository、事务回滚、并发预占、webhook/outbox 恢复 | 待记录 | `docs/development/evidence/` |
-| 3 | 待实施 | import/type、跨域 SQL、领域状态机 | 待记录 | `docs/development/evidence/` |
-| 4 | 待实施 | HTTP/OAuth/Admin/Worker smoke 和重启 | 待记录 | `docs/development/evidence/` |
+| 1 | `f4f9bc0` | 表主责、迁移清单和 schema 入口已登记。完整空库迁移与历史转换证据待补 | 部分通过 | `docs/saasforge/evidence/2026-11-25-backend-architecture-convergence.md` |
+| 2 | `f4f9bc0` | pgx repository、credits、payment 和 notification 聚焦测试 | 部分通过 | `docs/saasforge/evidence/2026-11-25-backend-architecture-convergence.md` |
+| 3 | `f4f9bc0` | provider、AI execution、filevault port 和 domain import/type 检查 | 部分通过 | `docs/saasforge/evidence/2026-11-25-backend-architecture-convergence.md` |
+| 4 | `f4f9bc0` | bootstrap、HTTP、OAuth、Admin、readiness 和 River 注册聚焦测试 | 部分通过 | `docs/saasforge/evidence/2026-11-25-backend-architecture-convergence.md` |
 | 5 | 待实施 | OpenAPI、隔离 PostgreSQL E2E、完整门禁 | 待记录 | `docs/development/evidence/` |
 | 6 | 待实施 | 文档链接、traceability 和最终稳定基线 | 待记录 | `docs/development/evidence/` |
 
