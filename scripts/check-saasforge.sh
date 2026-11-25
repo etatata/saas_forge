@@ -15,12 +15,14 @@ node_modules/.bin/openapi-typescript contracts/openapi/saasforge-root.yaml \
 
 echo "Checking SaaSForge backend"
 (cd backend && GOCACHE=/tmp/saasforge-go-cache go test \
-  ./cmd/api ./cmd/admin-api ./cmd/user-api ./cmd/saasforge-admin-api \
-  ./cmd/saasforge-worker ./cmd/saasforge-migrate ./cmd/migrate \
-  ./migrations-saasforge \
+  ./cmd/user-api ./cmd/admin-api ./cmd/saasforge-worker \
+  ./cmd/saasforge-migrate \
+  ./migrations-saasforge ./internal/database ./internal/dbgen \
   ./internal/admin/usecase ./internal/ai/catalog ./internal/ai/provider \
-  ./internal/content ./internal/credits ./internal/filevault \
-  ./internal/i18n ./internal/identity/usecase ./internal/notification \
+  ./internal/bootstrap ./internal/content ./internal/credits ./internal/credits/store \
+  ./internal/filevault ./internal/i18n ./internal/identity/infra \
+  ./internal/identity/usecase ./internal/httpapi/... ./internal/notification ./internal/notification/store \
+  ./internal/payment/... \
   ./internal/platformruntime ./internal/queue ./internal/subscription \
   ./internal/subscription/usecase)
 
