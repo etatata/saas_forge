@@ -3,7 +3,7 @@
 ## 基线
 
 - OpenSpec 变更：`backend-architecture-convergence`
-- 实施提交：`3fce21d`、`deb3703`、`7511645`、`e06b975`、`2b60e88`、`83bd9c5`、`6a44205`、`bbd4d1a`、`9ea4787`、`f4f9bc0`、`a8567de`、`44a7c9b`
+- 实施提交：`3fce21d`、`deb3703`、`7511645`、`e06b975`、`2b60e88`、`83bd9c5`、`6a44205`、`bbd4d1a`、`9ea4787`、`f4f9bc0`、`a8567de`、`44a7c9b`、`b8239e2`
 - 记录时间：2026-11-25，Asia/Shanghai
 - 数据库方案：PostgreSQL、pgx v5、SaaSForge migrations
 
@@ -21,6 +21,7 @@
 - Admin HTTP 测试覆盖签名会话、双提交 CSRF 和审计 actor
 - Admin provider activation 已通过 `ai_providers` 主责 repository 写入，并保留审计记录
 - payment durable service 已通过语义 repository 接入 checkout、webhook、完成和退款
+- `admin_operations` 已加入 canonical migration，使用唯一幂等键记录后台操作
 - provider 测试覆盖 OpenRouter、Replicate、fal.ai、Bailian 的稳定 key 和 HTTP 生命周期入口
 
 ## 环境限制与未完成项
