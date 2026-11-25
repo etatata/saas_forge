@@ -9,7 +9,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	adminstore "saasforge.local/backend/internal/admin/store"
+	adminusecase "saasforge.local/backend/internal/admin/usecase"
 	"saasforge.local/backend/internal/ai/provider"
+	aistore "saasforge.local/backend/internal/ai/store"
 	contentstore "saasforge.local/backend/internal/content/store"
 	"saasforge.local/backend/internal/credits/store"
 	identityinfra "saasforge.local/backend/internal/identity/infra"
@@ -28,6 +30,7 @@ type Components struct {
 	Payment         *paymentstore.Store
 	PaymentCallback PaymentCallbackHandler
 	AICallback      AICallbackHandler
+	ProviderManager adminusecase.ProviderManager
 }
 
 func Build(pool *pgxpool.Pool) (Components, error) {
@@ -67,5 +70,6 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 		Payment:         payment,
 		PaymentCallback: newPaymentCallbackHandler(payment, os.Getenv("STRIPE_WEBHOOK_SECRET")),
 		AICallback:      newAICallbackHandler(providers),
+		ProviderManager: aistore.NewProviderConfigStore(pool),
 	}, nil
 }

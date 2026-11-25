@@ -18,6 +18,8 @@ type Store struct{ q Querier }
 
 type AuditRecord = adminusecase.AuditRecord
 
+var _ adminusecase.Auditor = (*Store)(nil)
+
 func New(q Querier) *Store { return &Store{q: q} }
 
 func (s *Store) AppendAudit(ctx context.Context, record AuditRecord) error {

@@ -72,6 +72,7 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics) *gin.Engine {
 		if modules.PostgresAdmin != nil {
 			adminDeps.Auditor = modules.PostgresAdmin
 		}
+		adminDeps.Provider = modules.ProviderManager
 		adminapi.Register(r, adminDeps)
 	}
 	callbackDeps := callbackapi.Dependencies{}

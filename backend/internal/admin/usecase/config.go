@@ -1,6 +1,13 @@
 package usecase
 
-import "sync"
+import (
+	"context"
+	"sync"
+)
+
+type ProviderManager interface {
+	ActivateProvider(context.Context, string) error
+}
 
 type ProviderConfig struct {
 	Key       string

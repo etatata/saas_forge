@@ -19,6 +19,7 @@ type Dependencies struct {
 	VerifySession SessionVerifier
 	ResolveActor  ActorResolver
 	Auditor       Auditor
+	Provider      adminusecase.ProviderManager
 }
 
 func NewRouter(deps Dependencies) *gin.Engine {
@@ -63,6 +64,12 @@ func Register(router *gin.Engine, deps Dependencies) {
 		}
 		if !recordAudit(c, deps, "provider.activate", "ai_provider", c.Param("provider")) {
 			return
+		}
+		if deps.Provider != nil {
+			if err := deps.Provider.ActivateProvider(c.Request.Context(), c.Param("provider")); err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "provider_activation_failed"})
+				return
+			}
 		}
 		c.JSON(http.StatusOK, gin.H{"active_provider": c.Param("provider")})
 	})
