@@ -53,3 +53,14 @@ func TestSiteDesignRejectsUnknownKeysAndInvalidPreviewScope(t *testing.T) {
 		t.Fatal("cross-scope preview should fail")
 	}
 }
+
+func TestSiteDesignPublicMissingConfigIsSafeToFallback(t *testing.T) {
+	service := NewSiteDesignService()
+	_, ok := service.Public(SiteDesignScope{Environment: "test", ScopeType: "global", ScopeID: "global", Locale: "zh-CN"})
+	if ok {
+		t.Fatal("empty config should not be reported as published")
+	}
+	if err := ValidateSiteDesign(validSiteConfig(1, "fallback")); err != nil {
+		t.Fatal(err)
+	}
+}
