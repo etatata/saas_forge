@@ -18,6 +18,7 @@
 - `GOCACHE=/tmp/saasforge-full-internal go test ./internal/...` 在允许本地监听的执行环境中通过
 - `pnpm install --offline --frozen-lockfile` 从本地缓存恢复锁定 Node 依赖
 - `pnpm check` 完整通过，包含 SaaSForge OpenAPI、生成类型、后端聚焦测试和 Web 检查
+- 最新 Admin credits/refund/step-up 接线后的 `GOTMPDIR=/tmp/go-tmp pnpm check` 仍完整通过
 - `pnpm contracts:bundle:saasforge`、SaaSForge `openapi-typescript` 生成和 `--check` 通过，bundle 已提交为 `92c88c7`
 - `pnpm test:browser` 的 lifecycle 10 项通过。主链路 fixture 在编译阶段因历史 fixture 依赖已删除的 `internal/accesspolicy` 包失败，失败日志已保留在 `.local/browser-mainline/2026-11-25T22-33-42.325Z-64029/fixture.log`。
 - `GOCACHE=/tmp/saasforge-vet3 go vet ./internal/...`
