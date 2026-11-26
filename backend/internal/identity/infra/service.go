@@ -1,4 +1,9 @@
-// Package infra owns identity transaction lifecycle and binds SQL adapters.
+//go:build legacy
+
+// Package infra owns the legacy identity transaction lifecycle and SQL adapters.
+//
+// The production composition root uses pgx_auth.go. This compatibility surface
+// is available only to explicit legacy builds while its callers migrate.
 package infra
 
 import (

@@ -5,6 +5,7 @@ repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$repo_root"
 
 bash scripts/check-feature-boundaries.sh
+bash scripts/check-runtime-persistence-deps.sh
 
 echo "Checking SaaSForge OpenAPI"
 node_modules/.bin/redocly lint contracts/openapi/saasforge-root.yaml
