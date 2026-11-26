@@ -44,6 +44,8 @@
 - Admin price publication 已通过 AI provider repository 关闭旧价格版本并写入新 `ai_prices` 版本，路由测试已通过
 - bootstrap 已根据 `OPENROUTER_ENDPOINT`、`REPLICATE_ENDPOINT`、`FALAI_ENDPOINT`、`BAILIAN_ENDPOINT` 装配 HTTP provider adapter，未配置时保留稳定 configured adapter
 - provider 测试覆盖 OpenRouter、Replicate、fal.ai、Bailian 的稳定 key 和 HTTP 生命周期入口
+- `a84ddab` 为 notification outbox 增加按消息 ID 的 canonical 读取和真实邮件投递入口，成功后写入 delivered 回执，发送失败写入 retrying 回执；bootstrap 支持 Resend 和 SMTP adapter 装配
+- `Runtime.Ready` 现在检查持久化 repository 组合，生产环境强制配置 R2 endpoint、bucket 和邮件 sender。聚焦测试使用 `GOTMPDIR=/tmp/go-tmp GOCACHE=/tmp/go-cache-saasforge go test ./internal/platformruntime ./internal/bootstrap ./internal/notification/store -count=1`
 
 ## 环境限制与未完成项
 
@@ -51,6 +53,6 @@
 - 根 `pnpm contracts:generate` 生成的是通用 root client。SaaSForge bundle 和专属 client 已单独生成并执行新鲜度检查。
 - sqlc 可执行文件及可下载的 sqlc module 不可用，生成查询新鲜度尚未重新生成验证。
 - 历史 `merchant_*`、旧 AI 和旧 filevault 的完整快照、转换计数和隔离 PostgreSQL E2E 尚未完成。当前 0010 迁移只覆盖已确认的用户和 workspace membership 转换。
-- River AI、payment、subscription 和 R2 handler 仍需要接入实际业务 usecase。当前 runtime 对未配置外部能力返回明确的 `ErrHandlerUnavailable`。
+- River AI、payment、subscription 和 R2 handler 仍需要接入实际业务 usecase。当前 runtime 对未配置外部能力返回明确的 `ErrHandlerUnavailable`，邮件 handler 已完成真实 outbox 投递链路。
 
 失败项保留在本记录中，后续通过结果需追加新的证据记录。
