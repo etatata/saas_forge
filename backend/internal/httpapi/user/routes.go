@@ -20,6 +20,7 @@ type Dependencies struct {
 	OAuthCompletion identityusecase.OAuthCompletionPort
 	OAuth           identityusecase.OAuthExchangePort
 	CookieSecure    bool
+	SiteDesign      SiteDesignReader
 }
 
 func NewRouter(deps Dependencies) *gin.Engine {
@@ -127,6 +128,28 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusOK, gin.H{"status": "authenticated"})
 	})
 	router.GET("/api/v1/me", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"authenticated": false}) })
+	router.GET("/api/v1/site-design", func(c *gin.Context) {
+		locale := c.Query("locale")
+		if locale == "" {
+			locale = "zh-CN"
+		}
+		if locale != "zh-CN" && locale != "en-US" {
+			locale = "zh-CN"
+		}
+		request := PublicSiteDesignRequest{Environment: "development", ScopeType: "global", ScopeID: "global", Locale: locale}
+		if deps.SiteDesign != nil {
+			value, ok, err := deps.SiteDesign.ReadPublished(c.Request.Context(), request)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "site_design_unavailable"})
+				return
+			}
+			if ok {
+				c.JSON(http.StatusOK, gin.H{"locale": value.Locale, "theme_key": value.ThemeKey, "template_key": value.TemplateKey, "version": value.Version})
+				return
+			}
+		}
+		c.JSON(http.StatusOK, gin.H{"locale": locale, "theme_key": "saasforge-default", "template_key": "default", "version": 1})
+	})
 	router.POST("/api/v1/ai/runs", func(c *gin.Context) { c.JSON(http.StatusAccepted, gin.H{"status": "queued", "run_id": "pending"}) })
 	router.GET("/api/v1/subscriptions", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"subscriptions": []any{}}) })
 	router.GET("/api/v1/credits", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"balance": 0, "ledger": []any{}}) })
