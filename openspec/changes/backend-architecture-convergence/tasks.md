@@ -19,7 +19,7 @@
 ## 3. 领域边界重构
 
 - [ ] 3.1 让 identity.Service 成为唯一身份主责，拆分 Auth、Registration、Profile、Admin 和 Notification ports，并让 workspace 只通过 actor port 获取身份。
-- [ ] 3.2 统一 workspace 角色与权限策略，分离 payment 和 subscription 状态机，补齐语义端口和状态测试。
+- [x] 3.2 统一 workspace 角色与权限策略，分离 payment 和 subscription 状态机，补齐语义端口和状态测试。
 - [x] 3.3 增加 `ai/execution/usecase`，通过 provider、credits、filevault、queue 和 notification ports 编排运行、attempt、计量和结果。
 - [x] 3.4 将 Bailian、OpenRouter、Replicate 和 fal.ai HTTP 实现放入 provider adapter，补齐提交、查询、取消、回调验证、用量归一化和错误分类。
 - [x] 3.5 将 filevault Location、Receipt、WriteGuard 移入中立 port，统一 notification 事件入口，生产路径删除内存 Auth、credits、subscription、outbox、content 和 admin config 实现。
