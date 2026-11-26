@@ -26,6 +26,7 @@ type Dependencies struct {
 	Credits       adminusecase.CreditsAdjuster
 	Payment       adminusecase.RefundProcessor
 	Prices        adminusecase.PricePublisher
+	SiteDesign    SiteDesignManager
 }
 
 func NewRouter(deps Dependencies) *gin.Engine {
@@ -67,6 +68,109 @@ func Register(router *gin.Engine, deps Dependencies) {
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"providers": []string{"openrouter", "replicate", "fal.ai", "bailian"}})
+	})
+	router.GET("/api/v1/admin/site-design", func(c *gin.Context) {
+		if !authorized(c, false) {
+			return
+		}
+		if deps.SiteDesign == nil {
+			c.JSON(http.StatusOK, gin.H{"items": []SiteDesignRecord{}})
+			return
+		}
+		items, err := deps.SiteDesign.List(c.Request.Context(), c.Query("environment"), c.Query("scope_type"), c.Query("scope_id"), c.Query("locale"))
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "site_design_read_failed"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"items": items})
+	})
+	for _, action := range []struct {
+		name string
+		run  func(context.Context, SiteDesignInput) (SiteDesignRecord, error)
+	}{
+		{"draft", func(ctx context.Context, input SiteDesignInput) (SiteDesignRecord, error) {
+			if deps.SiteDesign == nil {
+				return SiteDesignRecord{}, nil
+			}
+			return deps.SiteDesign.SaveDraft(ctx, input)
+		}},
+		{"validate", func(ctx context.Context, input SiteDesignInput) (SiteDesignRecord, error) {
+			if deps.SiteDesign == nil {
+				return SiteDesignRecord{}, nil
+			}
+			return deps.SiteDesign.Validate(ctx, input)
+		}},
+		{"publish", func(ctx context.Context, input SiteDesignInput) (SiteDesignRecord, error) {
+			if deps.SiteDesign == nil {
+				return SiteDesignRecord{}, nil
+			}
+			return deps.SiteDesign.Publish(ctx, input)
+		}},
+		{"revoke", func(ctx context.Context, input SiteDesignInput) (SiteDesignRecord, error) {
+			if deps.SiteDesign == nil {
+				return SiteDesignRecord{}, nil
+			}
+			return deps.SiteDesign.Revoke(ctx, input)
+		}},
+		{"rollback", func(ctx context.Context, input SiteDesignInput) (SiteDesignRecord, error) {
+			if deps.SiteDesign == nil {
+				return SiteDesignRecord{}, nil
+			}
+			return deps.SiteDesign.Rollback(ctx, input)
+		}},
+	} {
+		action := action
+		router.POST("/api/v1/admin/site-design/"+action.name, func(c *gin.Context) {
+			if !authorized(c, true) {
+				return
+			}
+			var input SiteDesignInput
+			if err := c.ShouldBindJSON(&input); err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_site_design"})
+				return
+			}
+			if input.IdempotencyKey == "" {
+				input.IdempotencyKey = c.GetHeader("Idempotency-Key")
+			}
+			if input.IdempotencyKey == "" {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "idempotency_key_required"})
+				return
+			}
+			result, err := action.run(c.Request.Context(), input)
+			if err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "site_design_" + action.name + "_failed"})
+				return
+			}
+			if !recordAudit(c, deps, "site_design."+action.name, "site_design", input.ScopeID) {
+				return
+			}
+			c.JSON(http.StatusOK, gin.H{"item": result, "status": action.name})
+		})
+	}
+	router.POST("/api/v1/admin/site-design/preview", func(c *gin.Context) {
+		if !authorized(c, true) {
+			return
+		}
+		var input SiteDesignInput
+		if err := c.ShouldBindJSON(&input); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_site_design"})
+			return
+		}
+		if deps.SiteDesign == nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "site_design_unavailable"})
+			return
+		}
+		value, err := deps.SiteDesign.Preview(c.Request.Context(), input)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "site_design_preview_failed"})
+			return
+		}
+		if !recordAudit(c, deps, "site_design.preview", "site_design", input.ScopeID) {
+			return
+		}
+		c.Header("X-Robots-Tag", "noindex, nofollow, noarchive")
+		c.Header("Cache-Control", "private, no-store")
+		c.JSON(http.StatusOK, value)
 	})
 	router.POST("/api/v1/admin/providers/:provider/activate", func(c *gin.Context) {
 		if !authorized(c, true) {
