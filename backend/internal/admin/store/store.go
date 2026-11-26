@@ -17,6 +17,7 @@ type Querier interface {
 type Store struct{ q Querier }
 
 type AuditRecord = adminusecase.AuditRecord
+type OperationRecord = adminusecase.OperationRecord
 
 var _ adminusecase.Auditor = (*Store)(nil)
 var _ adminusecase.OperationWriter = (*Store)(nil)

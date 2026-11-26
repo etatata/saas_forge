@@ -3,8 +3,8 @@ set -euo pipefail
 
 case "${TEST_DATABASE_PACKAGE:-}" in
   '') database_packages=(./migrations-saasforge ./internal/database ./internal/dbgen ./internal/testutil) ;;
-  ./migrations-saasforge|./internal/database|./internal/dbgen|./internal/testutil|./internal/httpapi) database_packages=("$TEST_DATABASE_PACKAGE") ;;
-  *) echo 'TEST_DATABASE_PACKAGE must be empty, ./migrations-saasforge, ./internal/database, ./internal/dbgen, ./internal/testutil, or ./internal/httpapi' >&2; exit 2 ;;
+  ./migrations-saasforge|./internal/database|./internal/dbgen|./internal/testutil|./internal/httpapi|./internal/content/store) database_packages=("$TEST_DATABASE_PACKAGE") ;;
+  *) echo 'TEST_DATABASE_PACKAGE must be empty, ./migrations-saasforge, ./internal/database, ./internal/dbgen, ./internal/testutil, ./internal/httpapi, or ./internal/content/store' >&2; exit 2 ;;
 esac
 fixture_mode=${TEST_DATABASE_FIXTURE_MODE:-clone}
 case "$fixture_mode" in
