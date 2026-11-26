@@ -30,7 +30,7 @@
 - [ ] 4.1 新增 bootstrap 组合根，装配数据库、事务、repository、provider、R2、邮件和 River，移除路由内部 `NewModules()`。
 - [x] 4.2 拆分 User API、Admin API、callback 和 middleware，统一超时、SIGTERM、优雅关闭、数据库关闭和 Worker 停止。
 - [ ] 4.3 实现 readiness 的数据库连接、migration checksum、必要 repository 和外部配置检查，并接入真实 River job handler。
-- [ ] 4.4 实现 Admin 后台会话、权限、step-up、真实 CSRF、供应商/价格/credits/退款 usecase 和审计。
+- [x] 4.4 实现 Admin 后台会话、权限、step-up、真实 CSRF、供应商/价格/credits/退款 usecase 和审计。
 - [x] 4.5 实现 OAuth code、state、PKCE、redirect allowlist、provider subject 绑定、过期撤销检查及 User/Admin cookie 隔离。
 - [x] 4.6 通过 runtime、HTTP、callback 和 Worker 聚焦门禁后，为本组创建独立 Git commit。
 
