@@ -72,14 +72,26 @@ func ReconcileFromProvider(ctx context.Context, current Subscription, subscripti
 }
 
 func ReconcileSubscription(current Subscription, remoteStatus string) (Subscription, ReconciliationResult, error) {
-	if remoteStatus == "" {
+	if !validSubscriptionStatus(remoteStatus) {
 		return current, ReconciliationResult{}, errors.New("remote subscription status is required")
+	}
+	if current.Status == "canceled" && remoteStatus != "canceled" {
+		return current, ReconciliationResult{}, errors.New("canceled subscription cannot regress")
 	}
 	result := ReconciliationResult{Previous: current.Status, Current: remoteStatus, Reason: "provider_sync"}
 	if current.Status != remoteStatus {
 		current.Status, result.Changed = remoteStatus, true
 	}
 	return current, result, nil
+}
+
+func validSubscriptionStatus(status string) bool {
+	switch status {
+	case "trialing", "active", "past_due", "canceled", "unpaid", "incomplete", "incomplete_expired":
+		return true
+	default:
+		return false
+	}
 }
 
 func NewService() *Service {
