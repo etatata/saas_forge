@@ -80,8 +80,12 @@ func (r *Runtime) defaultWorkerHandlers() queue.WorkerHandlers {
 		Payment: func(context.Context, queue.PaymentReconciliationJobArgs) error {
 			return queue.ErrHandlerUnavailable
 		},
-		Subscription: func(context.Context, queue.SubscriptionReconciliationJobArgs) error {
-			return queue.ErrHandlerUnavailable
+		Subscription: func(ctx context.Context, args queue.SubscriptionReconciliationJobArgs) error {
+			if r.Modules.SubscriptionService == nil || r.Modules.SubscriptionProvider == nil || args.SubscriptionID == "" {
+				return queue.ErrHandlerUnavailable
+			}
+			_, _, err := r.Modules.SubscriptionService.ReconcileFromProvider(ctx, args.SubscriptionID, r.Modules.SubscriptionProvider)
+			return err
 		},
 		R2: func(context.Context, queue.R2BackupJobArgs) error {
 			return queue.ErrHandlerUnavailable

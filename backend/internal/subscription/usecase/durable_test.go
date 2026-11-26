@@ -25,6 +25,18 @@ func TestDurableServiceReconcilesSubscriptionThroughSemanticRepository(t *testin
 	}
 }
 
+func TestDurableServiceReconcilesFromProviderThroughRepository(t *testing.T) {
+	repo := &subscriptionRepositoryStub{current: Subscription{ID: "sub-1", Status: "active"}}
+	service, err := NewDurableService(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, changed, err := service.ReconcileFromProvider(context.Background(), "sub-1", subscriptionProviderStub{status: "past_due"})
+	if err != nil || !changed || result.Status != "past_due" || repo.updatedStatus != "past_due" {
+		t.Fatalf("unexpected provider reconciliation: result=%#v changed=%v repo=%#v err=%v", result, changed, repo, err)
+	}
+}
+
 type subscriptionRepositoryStub struct {
 	current       Subscription
 	updatedID     string

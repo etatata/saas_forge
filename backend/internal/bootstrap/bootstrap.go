@@ -4,7 +4,9 @@ package bootstrap
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
@@ -31,21 +33,22 @@ import (
 )
 
 type Components struct {
-	Identity        identityusecase.AuthPort
-	OAuth           identityusecase.OAuthExchangePort
-	Credits         *store.Store
-	Notifications   *notificationstore.Store
-	Content         *contentstore.Store
-	Admin           *adminstore.Store
-	Payment         *paymentstore.Store
-	PaymentService  *paymentusecase.DurableService
-	PaymentCallback PaymentCallbackHandler
-	AICallback      AICallbackHandler
-	ProviderManager adminusecase.ProviderManager
-	PricePublisher  adminusecase.PricePublisher
-	Mail            func(context.Context, notification.Message) error
-	Subscription    *subscriptionusecase.DurableService
-	R2              port.Remote
+	Identity             identityusecase.AuthPort
+	OAuth                identityusecase.OAuthExchangePort
+	Credits              *store.Store
+	Notifications        *notificationstore.Store
+	Content              *contentstore.Store
+	Admin                *adminstore.Store
+	Payment              *paymentstore.Store
+	PaymentService       *paymentusecase.DurableService
+	PaymentCallback      PaymentCallbackHandler
+	AICallback           AICallbackHandler
+	ProviderManager      adminusecase.ProviderManager
+	PricePublisher       adminusecase.PricePublisher
+	Mail                 func(context.Context, notification.Message) error
+	Subscription         *subscriptionusecase.DurableService
+	SubscriptionProvider subscriptionusecase.SubscriptionProvider
+	R2                   port.Remote
 }
 
 func Build(pool *pgxpool.Pool) (Components, error) {
@@ -90,24 +93,61 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 	if err != nil {
 		return Components{}, err
 	}
+	var subscriptionProvider subscriptionusecase.SubscriptionProvider
+	if endpoint := strings.TrimSpace(os.Getenv("SUBSCRIPTION_STATUS_ENDPOINT")); endpoint != "" {
+		subscriptionProvider = httpSubscriptionProvider{endpoint: endpoint, token: os.Getenv("SUBSCRIPTION_STATUS_API_KEY")}
+	}
 	providers := provider.NewRegistry(configuredProvider("openrouter", provider.OpenRouterHTTP), configuredProvider("replicate", provider.ReplicateHTTP), configuredProvider("fal.ai", provider.FalAIHTTP), configuredProvider("bailian", provider.BailianHTTP))
 	return Components{
-		Identity:        identity,
-		OAuth:           oauth,
-		Credits:         store.New(pool),
-		Notifications:   notificationstore.New(pool),
-		Content:         contentstore.New(pool),
-		Admin:           adminstore.New(pool),
-		Payment:         payment,
-		PaymentService:  paymentService,
-		PaymentCallback: newPaymentCallbackHandler(payment, os.Getenv("STRIPE_WEBHOOK_SECRET")),
-		AICallback:      newAICallbackHandler(providers),
-		ProviderManager: aistore.NewProviderConfigStore(pool),
-		PricePublisher:  aistore.NewProviderConfigStore(pool),
-		Mail:            mail,
-		Subscription:    subscriptionService,
-		R2:              r2,
+		Identity:             identity,
+		OAuth:                oauth,
+		Credits:              store.New(pool),
+		Notifications:        notificationstore.New(pool),
+		Content:              contentstore.New(pool),
+		Admin:                adminstore.New(pool),
+		Payment:              payment,
+		PaymentService:       paymentService,
+		PaymentCallback:      newPaymentCallbackHandler(payment, os.Getenv("STRIPE_WEBHOOK_SECRET")),
+		AICallback:           newAICallbackHandler(providers),
+		ProviderManager:      aistore.NewProviderConfigStore(pool),
+		PricePublisher:       aistore.NewProviderConfigStore(pool),
+		Mail:                 mail,
+		Subscription:         subscriptionService,
+		SubscriptionProvider: subscriptionProvider,
+		R2:                   r2,
 	}, nil
+}
+
+type httpSubscriptionProvider struct {
+	endpoint string
+	token    string
+}
+
+var _ subscriptionusecase.SubscriptionProvider = httpSubscriptionProvider{}
+
+func (p httpSubscriptionProvider) FetchSubscription(ctx context.Context, id string) (string, error) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(p.endpoint, "/")+"/"+id, nil)
+	if err != nil {
+		return "", err
+	}
+	if p.token != "" {
+		request.Header.Set("Authorization", "Bearer "+p.token)
+	}
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		return "", err
+	}
+	defer response.Body.Close()
+	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
+		return "", fmt.Errorf("subscription provider returned status %d", response.StatusCode)
+	}
+	var payload struct {
+		Status string `json:"status"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&payload); err != nil || payload.Status == "" {
+		return "", errors.New("subscription provider returned invalid status")
+	}
+	return payload.Status, nil
 }
 
 func configuredR2() (port.Remote, error) {

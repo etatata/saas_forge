@@ -38,6 +38,7 @@ type Modules struct {
 	PostgresPayment       paymentusecase.Repository
 	PaymentService        *paymentusecase.DurableService
 	SubscriptionService   *usecase.DurableService
+	SubscriptionProvider  usecase.SubscriptionProvider
 	ProviderManager       adminusecase.ProviderManager
 	PricePublisher        adminusecase.PricePublisher
 	PaymentCallback       bootstrap.PaymentCallbackHandler
@@ -79,6 +80,7 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	modules.PostgresPayment = components.Payment
 	modules.PaymentService = components.PaymentService
 	modules.SubscriptionService = components.Subscription
+	modules.SubscriptionProvider = components.SubscriptionProvider
 	modules.ProviderManager = components.ProviderManager
 	modules.PricePublisher = components.PricePublisher
 	modules.PaymentCallback = components.PaymentCallback

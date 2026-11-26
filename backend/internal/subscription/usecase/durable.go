@@ -64,3 +64,18 @@ func (s *DurableService) Reconcile(ctx context.Context, id, remoteStatus string,
 	}
 	return updated, true, nil
 }
+
+func (s *DurableService) ReconcileFromProvider(ctx context.Context, id string, provider SubscriptionProvider) (Subscription, bool, error) {
+	if provider == nil || id == "" {
+		return Subscription{}, false, errors.New("subscription provider and ID are required")
+	}
+	current, err := s.repository.Get(ctx, id)
+	if err != nil {
+		return Subscription{}, false, err
+	}
+	remoteStatus, err := provider.FetchSubscription(ctx, current.ProviderSubscriptionID)
+	if err != nil {
+		return Subscription{}, false, err
+	}
+	return s.Reconcile(ctx, id, remoteStatus, current.PeriodEnd)
+}
