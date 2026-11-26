@@ -1,12 +1,14 @@
 package usecase
 
-type Role string
+import perms "saasforge.local/backend/internal/workspace/permissions"
+
+type Role = perms.Role
 
 const (
-	Owner  Role = "owner"
-	Admin  Role = "admin"
-	Member Role = "member"
-	Viewer Role = "viewer"
+	Owner  = perms.Owner
+	Admin  = perms.Admin
+	Member = perms.Member
+	Viewer = perms.Viewer
 )
 
 type WorkspaceMember struct {
@@ -15,16 +17,7 @@ type WorkspaceMember struct {
 }
 
 func Can(member WorkspaceMember, permission string) bool {
-	if member.Role == Owner {
-		return true
-	}
-	if member.Role == Admin {
-		return permission != "workspace.delete"
-	}
-	if member.Role == Member {
-		return permission == "workspace.read" || permission == "ai.run"
-	}
-	return permission == "workspace.read"
+	return perms.Allows(member.Role, permission)
 }
 
 func Authorize(member WorkspaceMember, resourceWorkspaceID, permission string) bool {
