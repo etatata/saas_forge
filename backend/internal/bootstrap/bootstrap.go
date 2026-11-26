@@ -48,6 +48,7 @@ type Components struct {
 	Mail                 func(context.Context, notification.Message) error
 	Subscription         *subscriptionusecase.DurableService
 	SubscriptionProvider subscriptionusecase.SubscriptionProvider
+	PaymentProvider      paymentusecase.Provider
 	R2                   port.Remote
 }
 
@@ -97,6 +98,10 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 	if endpoint := strings.TrimSpace(os.Getenv("SUBSCRIPTION_STATUS_ENDPOINT")); endpoint != "" {
 		subscriptionProvider = httpSubscriptionProvider{endpoint: endpoint, token: os.Getenv("SUBSCRIPTION_STATUS_API_KEY")}
 	}
+	var paymentProvider paymentusecase.Provider
+	if endpoint := strings.TrimSpace(os.Getenv("PAYMENT_STATUS_ENDPOINT")); endpoint != "" {
+		paymentProvider = httpPaymentProvider{endpoint: endpoint, token: os.Getenv("PAYMENT_STATUS_API_KEY")}
+	}
 	providers := provider.NewRegistry(configuredProvider("openrouter", provider.OpenRouterHTTP), configuredProvider("replicate", provider.ReplicateHTTP), configuredProvider("fal.ai", provider.FalAIHTTP), configuredProvider("bailian", provider.BailianHTTP))
 	return Components{
 		Identity:             identity,
@@ -114,8 +119,39 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 		Mail:                 mail,
 		Subscription:         subscriptionService,
 		SubscriptionProvider: subscriptionProvider,
+		PaymentProvider:      paymentProvider,
 		R2:                   r2,
 	}, nil
+}
+
+type httpPaymentProvider struct{ endpoint, token string }
+
+var _ paymentusecase.Provider = httpPaymentProvider{}
+
+func (p httpPaymentProvider) FetchOrder(ctx context.Context, id string) (string, string, error) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(p.endpoint, "/")+"/"+id, nil)
+	if err != nil {
+		return "", "", err
+	}
+	if p.token != "" {
+		request.Header.Set("Authorization", "Bearer "+p.token)
+	}
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		return "", "", err
+	}
+	defer response.Body.Close()
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		return "", "", fmt.Errorf("payment provider returned status %d", response.StatusCode)
+	}
+	var payload struct {
+		Status  string `json:"status"`
+		OrderID string `json:"provider_order_id"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&payload); err != nil || payload.Status == "" {
+		return "", "", errors.New("payment provider returned invalid status")
+	}
+	return payload.Status, payload.OrderID, nil
 }
 
 type httpSubscriptionProvider struct {

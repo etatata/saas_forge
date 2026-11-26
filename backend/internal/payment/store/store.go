@@ -14,6 +14,7 @@ import (
 type Querier interface {
 	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
 	QueryRow(context.Context, string, ...any) pgx.Row
+	Query(context.Context, string, ...any) (pgx.Rows, error)
 }
 
 type Store struct{ q Querier }
@@ -87,4 +88,27 @@ func (s *Store) UpdateOrderStatus(ctx context.Context, orderID, status, provider
 	}
 	_, err := s.q.Exec(ctx, `UPDATE payment_orders SET status = $2, provider_order_id = NULLIF($3, '') WHERE id = $1::uuid`, orderID, status, providerOrderID)
 	return err
+}
+
+func (s *Store) ListPending(ctx context.Context, provider string) ([]Order, error) {
+	if s == nil || s.q == nil {
+		return nil, errors.New("payment repository is required")
+	}
+	if provider == "" {
+		return nil, errors.New("payment provider is required")
+	}
+	rows, err := s.q.Query(ctx, `SELECT id::text, workspace_id::text, COALESCE(plan_id::text, ''), provider, status, amount_minor, currency FROM payment_orders WHERE provider = $1 AND status = 'pending' ORDER BY created_at, id`, provider)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var orders []Order
+	for rows.Next() {
+		var order Order
+		if err := rows.Scan(&order.ID, &order.WorkspaceID, &order.PlanID, &order.Provider, &order.Status, &order.AmountMinor, &order.Currency); err != nil {
+			return nil, err
+		}
+		orders = append(orders, order)
+	}
+	return orders, rows.Err()
 }

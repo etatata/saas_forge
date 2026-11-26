@@ -14,6 +14,11 @@ type Repository interface {
 	RecordWebhook(context.Context, WebhookInput) (bool, error)
 	MarkWebhookProcessed(context.Context, string, string) error
 	UpdateOrderStatus(context.Context, string, string, string) error
+	ListPending(context.Context, string) ([]OrderRecord, error)
+}
+
+type Provider interface {
+	FetchOrder(context.Context, string) (string, string, error)
 }
 
 type OrderInput struct {

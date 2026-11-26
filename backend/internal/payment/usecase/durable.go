@@ -47,3 +47,26 @@ func (s *DurableService) Refund(ctx context.Context, orderID string) error {
 	}
 	return s.repository.UpdateOrderStatus(ctx, orderID, "refunded", "")
 }
+
+func (s *DurableService) Reconcile(ctx context.Context, providerName string, provider Provider) error {
+	if s == nil || s.repository == nil || provider == nil || providerName == "" {
+		return errors.New("payment reconciliation dependencies are required")
+	}
+	orders, err := s.repository.ListPending(ctx, providerName)
+	if err != nil {
+		return err
+	}
+	for _, order := range orders {
+		status, providerOrderID, err := provider.FetchOrder(ctx, order.ID)
+		if err != nil {
+			return err
+		}
+		if status != "completed" && status != "refunded" {
+			continue
+		}
+		if err := s.repository.UpdateOrderStatus(ctx, order.ID, status, providerOrderID); err != nil {
+			return err
+		}
+	}
+	return nil
+}

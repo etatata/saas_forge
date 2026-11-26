@@ -59,6 +59,10 @@ func (f *fakeQueryer) QueryRow(_ context.Context, query string, _ ...any) pgx.Ro
 	return row
 }
 
+func (f *fakeQueryer) Query(context.Context, string, ...any) (pgx.Rows, error) {
+	return nil, errors.New("query rows not implemented in fake")
+}
+
 type fakeRow struct{ values []any }
 
 func (r fakeRow) Scan(dest ...any) error {

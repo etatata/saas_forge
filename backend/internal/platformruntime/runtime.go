@@ -77,8 +77,11 @@ func (r *Runtime) defaultWorkerHandlers() queue.WorkerHandlers {
 		Email: func(ctx context.Context, args queue.EmailJobArgs) error {
 			return deliverEmail(ctx, r.Modules.PostgresNotifications, r.Modules.Mail, args.MessageID)
 		},
-		Payment: func(context.Context, queue.PaymentReconciliationJobArgs) error {
-			return queue.ErrHandlerUnavailable
+		Payment: func(ctx context.Context, args queue.PaymentReconciliationJobArgs) error {
+			if r.Modules.PaymentService == nil || r.Modules.PaymentProvider == nil || args.Provider == "" {
+				return queue.ErrHandlerUnavailable
+			}
+			return r.Modules.PaymentService.Reconcile(ctx, args.Provider, r.Modules.PaymentProvider)
 		},
 		Subscription: func(ctx context.Context, args queue.SubscriptionReconciliationJobArgs) error {
 			if r.Modules.SubscriptionService == nil || r.Modules.SubscriptionProvider == nil || args.SubscriptionID == "" {
