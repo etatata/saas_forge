@@ -46,6 +46,7 @@
 - provider 测试覆盖 OpenRouter、Replicate、fal.ai、Bailian 的稳定 key 和 HTTP 生命周期入口
 - `a84ddab` 为 notification outbox 增加按消息 ID 的 canonical 读取和真实邮件投递入口，成功后写入 delivered 回执，发送失败写入 retrying 回执；bootstrap 支持 Resend 和 SMTP adapter 装配
 - `Runtime.Ready` 现在检查持久化 repository 组合，生产环境强制配置 R2 endpoint、bucket 和邮件 sender。聚焦测试使用 `GOTMPDIR=/tmp/go-tmp GOCACHE=/tmp/go-cache-saasforge go test ./internal/platformruntime ./internal/bootstrap ./internal/notification/store -count=1`
+- 在允许本地临时监听的执行环境中，基线 `0c7edff` 执行 `node /Users/ll/.cache/node/corepack/v1/pnpm/10.33.0/bin/pnpm.cjs check` 通过，覆盖 OpenAPI、后端、平台 runtime 和 Web 检查；受限 sandbox 的同一命令仅因 `TestServeHTTPStopsWhenContextIsCanceled` 无法绑定 `127.0.0.1:0` 失败。
 
 ## 环境限制与未完成项
 
