@@ -28,6 +28,7 @@
 - credits 预占在并发幂等键冲突时会重新读取并锁定现有 reservation，payload 不一致会拒绝
 - `go test -tags=integration ./internal/credits/store` 已在临时 PostgreSQL 中通过并发预占和事务回滚场景
 - `TEST_DATABASE_PACKAGE=./internal/content/store ... -tags=integration` 已在临时 PostgreSQL 中通过 content publish、admin audit、admin operation 连接重建恢复场景
+- 同一临时 PostgreSQL 的 `pgx.Tx` content/admin 写入回滚场景通过，确认跨模块事务原子性
 - sqlc Docker 生成器 `sqlc/sqlc:1.27.0` 已重新生成 pgx `dbgen` 查询、模型和 DBTX 文件，生成结果已通过 dbgen、vet、内部测试和 `pnpm check`
 - notification store 测试覆盖 claim lease、PostgreSQL 秒数 interval、投递回执和过期重排队
 - notification 显式消息 ID 的 payload 冲突会返回幂等冲突错误
