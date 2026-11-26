@@ -28,7 +28,7 @@
 
 ## 验证结果
 
-在隔离 PostgreSQL 中先应用 0001-0013，再创建历史来源表和代表性数据，最后应用 0014。测试确认所有可映射来源的计数和状态、三个暂未映射来源的 issue 计数，以及删除 0014 migration tracking 后重新执行的幂等结果。
+在隔离 PostgreSQL 中先应用 0001-0009，再创建历史来源表和代表性数据，最后按真实顺序应用 0010-0014。测试确认所有可映射来源的计数和状态、三个暂未映射来源的 issue 计数，以及删除 0014 migration tracking 后重新执行的幂等结果。
 
 ```text
 TEST_DATABASE_PACKAGE=./internal/database TEST_DATABASE_FIXTURE_MODE=clone bash scripts/test-database.sh -run TestLegacyConversionAuditMapsRowsAndReplays -count=1
