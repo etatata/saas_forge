@@ -33,7 +33,7 @@ func (c Config) Validate() error {
 
 // ValidateExternalDependencies enforces production-only dependencies that
 // cannot be safely replaced by local stubs.
-func (c Config) ValidateExternalDependencies(mailConfigured bool) error {
+func (c Config) ValidateExternalDependencies(mailConfigured bool, storageConfigured ...bool) error {
 	if !strings.EqualFold(c.Environment, "production") {
 		return nil
 	}
@@ -42,6 +42,9 @@ func (c Config) ValidateExternalDependencies(mailConfigured bool) error {
 	}
 	if !mailConfigured {
 		return errors.New("production mail sender is required")
+	}
+	if len(storageConfigured) > 0 && !storageConfigured[0] {
+		return errors.New("production R2 adapter is required")
 	}
 	return nil
 }

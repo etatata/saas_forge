@@ -17,6 +17,8 @@ import (
 	aistore "saasforge.local/backend/internal/ai/store"
 	contentstore "saasforge.local/backend/internal/content/store"
 	"saasforge.local/backend/internal/credits/store"
+	"saasforge.local/backend/internal/filevault/port"
+	filevaultstorage "saasforge.local/backend/internal/filevault/storage"
 	"saasforge.local/backend/internal/identity"
 	identityinfra "saasforge.local/backend/internal/identity/infra"
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
@@ -24,6 +26,8 @@ import (
 	notificationstore "saasforge.local/backend/internal/notification/store"
 	paymentstore "saasforge.local/backend/internal/payment/store"
 	paymentusecase "saasforge.local/backend/internal/payment/usecase"
+	subscriptionstore "saasforge.local/backend/internal/subscription/store"
+	subscriptionusecase "saasforge.local/backend/internal/subscription/usecase"
 )
 
 type Components struct {
@@ -40,6 +44,8 @@ type Components struct {
 	ProviderManager adminusecase.ProviderManager
 	PricePublisher  adminusecase.PricePublisher
 	Mail            func(context.Context, notification.Message) error
+	Subscription    *subscriptionusecase.DurableService
+	R2              port.Remote
 }
 
 func Build(pool *pgxpool.Pool) (Components, error) {
@@ -60,6 +66,10 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 	if err != nil {
 		return Components{}, err
 	}
+	r2, err := configuredR2()
+	if err != nil {
+		return Components{}, err
+	}
 	endpoints := map[string]string{}
 	if endpoint := os.Getenv("GOOGLE_OAUTH_EXCHANGE_URL"); endpoint != "" {
 		endpoints["google"] = endpoint
@@ -73,6 +83,10 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 	}
 	payment := paymentstore.New(pool)
 	paymentService, err := paymentusecase.NewDurableService(payment)
+	if err != nil {
+		return Components{}, err
+	}
+	subscriptionService, err := subscriptionusecase.NewDurableService(subscriptionstore.New(pool))
 	if err != nil {
 		return Components{}, err
 	}
@@ -91,7 +105,29 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 		ProviderManager: aistore.NewProviderConfigStore(pool),
 		PricePublisher:  aistore.NewProviderConfigStore(pool),
 		Mail:            mail,
+		Subscription:    subscriptionService,
+		R2:              r2,
 	}, nil
+}
+
+func configuredR2() (port.Remote, error) {
+	endpoint := strings.TrimSpace(os.Getenv("R2_ENDPOINT"))
+	bucket := strings.TrimSpace(os.Getenv("R2_BUCKET"))
+	accessKey := strings.TrimSpace(os.Getenv("R2_ACCESS_KEY_ID"))
+	secretKey := strings.TrimSpace(os.Getenv("R2_SECRET_ACCESS_KEY"))
+	if endpoint == "" && bucket == "" && accessKey == "" && secretKey == "" {
+		return nil, nil
+	}
+	if endpoint == "" || bucket == "" || accessKey == "" || secretKey == "" {
+		return nil, errors.New("R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY must be configured together")
+	}
+	backend := filevaultstorage.Backend{
+		ID: "r2-runtime", Provider: "cloudflare_r2", Bucket: bucket,
+		Endpoint: endpoint, Region: "auto",
+	}
+	backend.Credentials.IDEnv = "R2_ACCESS_KEY_ID"
+	backend.Credentials.SecretEnv = "R2_SECRET_ACCESS_KEY"
+	return filevaultstorage.NewRemote(backend, os.Getenv, "runtime/backups/", nil)
 }
 
 func configuredMail() (func(context.Context, notification.Message) error, error) {

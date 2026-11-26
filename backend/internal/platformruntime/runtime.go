@@ -99,10 +99,10 @@ func (r *Runtime) Ready(ctx context.Context) error {
 	if r == nil || r.DB == nil {
 		return fmt.Errorf("runtime database is unavailable")
 	}
-	if err := r.Config.ValidateExternalDependencies(r.Modules.Mail != nil); err != nil {
+	if err := r.Config.ValidateExternalDependencies(r.Modules.Mail != nil, r.Modules.R2 != nil); err != nil {
 		return err
 	}
-	if r.Modules.PostgresCredits == nil || r.Modules.PostgresNotifications == nil || r.Modules.PostgresContent == nil || r.Modules.PostgresAdmin == nil || r.Modules.PaymentService == nil || r.Modules.ProviderManager == nil || r.Modules.PricePublisher == nil {
+	if r.Modules.PostgresCredits == nil || r.Modules.PostgresNotifications == nil || r.Modules.PostgresContent == nil || r.Modules.PostgresAdmin == nil || r.Modules.PaymentService == nil || r.Modules.SubscriptionService == nil || r.Modules.ProviderManager == nil || r.Modules.PricePublisher == nil {
 		return fmt.Errorf("runtime repository composition is incomplete")
 	}
 	if err := r.DB.Ping(ctx); err != nil {

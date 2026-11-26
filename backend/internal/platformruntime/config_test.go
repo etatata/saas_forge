@@ -34,10 +34,13 @@ func TestProductionDependenciesRequireR2AndMail(t *testing.T) {
 	}
 	config.R2Endpoint = "https://account.r2.cloudflarestorage.com"
 	config.R2Bucket = "private-assets"
-	if err := config.ValidateExternalDependencies(false); err == nil {
+	if err := config.ValidateExternalDependencies(false, true); err == nil {
 		t.Fatal("production readiness should require a configured mail sender")
 	}
-	if err := config.ValidateExternalDependencies(true); err != nil {
+	if err := config.ValidateExternalDependencies(true, false); err == nil {
+		t.Fatal("production readiness should require a configured R2 adapter")
+	}
+	if err := config.ValidateExternalDependencies(true, true); err != nil {
 		t.Fatal(err)
 	}
 }

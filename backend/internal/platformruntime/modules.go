@@ -13,6 +13,7 @@ import (
 	contentstore "saasforge.local/backend/internal/content/store"
 	"saasforge.local/backend/internal/credits"
 	creditsstore "saasforge.local/backend/internal/credits/store"
+	"saasforge.local/backend/internal/filevault/port"
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
 	"saasforge.local/backend/internal/notification"
 	notificationstore "saasforge.local/backend/internal/notification/store"
@@ -31,10 +32,12 @@ type Modules struct {
 	Notifications         *notification.Outbox
 	PostgresNotifications *notificationstore.Store
 	Mail                  func(context.Context, notification.Message) error
+	R2                    port.Remote
 	PostgresContent       *contentstore.Store
 	PostgresAdmin         *adminstore.Store
 	PostgresPayment       paymentusecase.Repository
 	PaymentService        *paymentusecase.DurableService
+	SubscriptionService   *usecase.DurableService
 	ProviderManager       adminusecase.ProviderManager
 	PricePublisher        adminusecase.PricePublisher
 	PaymentCallback       bootstrap.PaymentCallbackHandler
@@ -70,10 +73,12 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	modules.PostgresCredits = components.Credits
 	modules.PostgresNotifications = components.Notifications
 	modules.Mail = components.Mail
+	modules.R2 = components.R2
 	modules.PostgresContent = components.Content
 	modules.PostgresAdmin = components.Admin
 	modules.PostgresPayment = components.Payment
 	modules.PaymentService = components.PaymentService
+	modules.SubscriptionService = components.Subscription
 	modules.ProviderManager = components.ProviderManager
 	modules.PricePublisher = components.PricePublisher
 	modules.PaymentCallback = components.PaymentCallback
