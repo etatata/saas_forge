@@ -4,6 +4,7 @@ package bootstrap
 
 import (
 	"errors"
+	"net/http"
 	"os"
 	"strings"
 
@@ -66,7 +67,7 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 	if err != nil {
 		return Components{}, err
 	}
-	providers := provider.NewRegistry(provider.OpenRouter(), provider.Replicate(), provider.FalAI(), provider.Bailian())
+	providers := provider.NewRegistry(configuredProvider("openrouter", provider.OpenRouterHTTP), configuredProvider("replicate", provider.ReplicateHTTP), configuredProvider("fal.ai", provider.FalAIHTTP), configuredProvider("bailian", provider.BailianHTTP))
 	return Components{
 		Identity:        identity,
 		OAuth:           oauth,
@@ -81,4 +82,31 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 		ProviderManager: aistore.NewProviderConfigStore(pool),
 		PricePublisher:  aistore.NewProviderConfigStore(pool),
 	}, nil
+}
+
+func configuredProvider(key string, httpFactory func(string, string, *http.Client) provider.Adapter) provider.Adapter {
+	var endpointEnv, keyEnv string
+	switch key {
+	case "openrouter":
+		endpointEnv, keyEnv = "OPENROUTER_ENDPOINT", "OPENROUTER_API_KEY"
+	case "replicate":
+		endpointEnv, keyEnv = "REPLICATE_ENDPOINT", "REPLICATE_API_KEY"
+	case "fal.ai":
+		endpointEnv, keyEnv = "FALAI_ENDPOINT", "FALAI_API_KEY"
+	case "bailian":
+		endpointEnv, keyEnv = "BAILIAN_ENDPOINT", "BAILIAN_API_KEY"
+	}
+	if endpoint := os.Getenv(endpointEnv); endpoint != "" {
+		return httpFactory(endpoint, os.Getenv(keyEnv), http.DefaultClient)
+	}
+	switch key {
+	case "openrouter":
+		return provider.OpenRouter()
+	case "replicate":
+		return provider.Replicate()
+	case "fal.ai":
+		return provider.FalAI()
+	default:
+		return provider.Bailian()
+	}
 }
