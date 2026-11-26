@@ -16,7 +16,7 @@ import (
 	adminstore "saasforge.local/backend/internal/admin/store"
 	adminusecase "saasforge.local/backend/internal/admin/usecase"
 	"saasforge.local/backend/internal/ai/provider"
-	aistore "saasforge.local/backend/internal/ai/store"
+	aicatalogstore "saasforge.local/backend/internal/ai/catalog/store"
 	contentstore "saasforge.local/backend/internal/content/store"
 	"saasforge.local/backend/internal/credits/store"
 	"saasforge.local/backend/internal/filevault/port"
@@ -114,8 +114,8 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 		PaymentService:       paymentService,
 		PaymentCallback:      newPaymentCallbackHandler(payment, os.Getenv("STRIPE_WEBHOOK_SECRET")),
 		AICallback:           newAICallbackHandler(providers),
-		ProviderManager:      aistore.NewProviderConfigStore(pool),
-		PricePublisher:       aistore.NewProviderConfigStore(pool),
+		ProviderManager:      aicatalogstore.NewProviderConfigStore(pool),
+		PricePublisher:       aicatalogstore.NewProviderConfigStore(pool),
 		Mail:                 mail,
 		Subscription:         subscriptionService,
 		SubscriptionProvider: subscriptionProvider,
