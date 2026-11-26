@@ -21,3 +21,7 @@ type SiteDesignManager interface {
 	Revoke(context.Context, SiteDesignInput) (SiteDesignRecord, error)
 	Rollback(context.Context, SiteDesignInput) (SiteDesignRecord, error)
 }
+
+type SiteDesignRevalidator interface {
+	Revalidate(context.Context, SiteDesignInput) error
+}

@@ -17,16 +17,17 @@ type Auditor interface {
 }
 
 type Dependencies struct {
-	VerifySession SessionVerifier
-	ResolveActor  ActorResolver
-	Auditor       Auditor
-	Provider      adminusecase.ProviderManager
-	Operations    adminusecase.OperationWriter
-	StepUp        StepUpVerifier
-	Credits       adminusecase.CreditsAdjuster
-	Payment       adminusecase.RefundProcessor
-	Prices        adminusecase.PricePublisher
-	SiteDesign    SiteDesignManager
+	VerifySession         SessionVerifier
+	ResolveActor          ActorResolver
+	Auditor               Auditor
+	Provider              adminusecase.ProviderManager
+	Operations            adminusecase.OperationWriter
+	StepUp                StepUpVerifier
+	Credits               adminusecase.CreditsAdjuster
+	Payment               adminusecase.RefundProcessor
+	Prices                adminusecase.PricePublisher
+	SiteDesign            SiteDesignManager
+	SiteDesignRevalidator SiteDesignRevalidator
 }
 
 func NewRouter(deps Dependencies) *gin.Engine {
@@ -140,6 +141,12 @@ func Register(router *gin.Engine, deps Dependencies) {
 			if err != nil {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "site_design_" + action.name + "_failed"})
 				return
+			}
+			if (action.name == "publish" || action.name == "revoke" || action.name == "rollback") && deps.SiteDesignRevalidator != nil {
+				if err := deps.SiteDesignRevalidator.Revalidate(c.Request.Context(), input); err != nil {
+					c.JSON(http.StatusInternalServerError, gin.H{"error": "site_design_revalidation_failed"})
+					return
+				}
 			}
 			if !recordAudit(c, deps, "site_design."+action.name, "site_design", input.ScopeID) {
 				return
