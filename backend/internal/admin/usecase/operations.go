@@ -26,6 +26,10 @@ type RefundProcessor interface {
 	Refund(context.Context, string) error
 }
 
+type PricePublisher interface {
+	PublishPrice(context.Context, string, string, int64) error
+}
+
 var (
 	ErrInvalidOperation = errors.New("admin operation requires actor, reason and resource")
 	ErrOperationExists  = errors.New("admin operation already exists")

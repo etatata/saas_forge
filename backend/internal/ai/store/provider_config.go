@@ -33,3 +33,20 @@ func (s *ProviderConfigStore) ActivateProvider(ctx context.Context, key string) 
 	}
 	return nil
 }
+
+func (s *ProviderConfigStore) PublishPrice(ctx context.Context, capabilityID, providerID string, credits int64) error {
+	if s == nil || s.q == nil {
+		return errors.New("AI provider repository is required")
+	}
+	if capabilityID == "" || providerID == "" || credits < 0 {
+		return errors.New("AI price fields are required")
+	}
+	_, err := s.q.Exec(ctx, `
+		WITH closed AS (
+			UPDATE ai_prices SET effective_to = now()
+			WHERE capability_id = $1::uuid AND provider_id = $2::uuid AND effective_to IS NULL
+		)
+		INSERT INTO ai_prices (capability_id, provider_id, credits, effective_from)
+		VALUES ($1::uuid, $2::uuid, $3, now())`, capabilityID, providerID, credits)
+	return err
+}

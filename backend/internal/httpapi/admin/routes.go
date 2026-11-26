@@ -25,6 +25,7 @@ type Dependencies struct {
 	StepUp        StepUpVerifier
 	Credits       adminusecase.CreditsAdjuster
 	Payment       adminusecase.RefundProcessor
+	Prices        adminusecase.PricePublisher
 }
 
 func NewRouter(deps Dependencies) *gin.Engine {
@@ -90,6 +91,33 @@ func Register(router *gin.Engine, deps Dependencies) {
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"capabilities": []any{}})
+	})
+	router.POST("/api/v1/admin/prices", func(c *gin.Context) {
+		if !authorized(c, true) {
+			return
+		}
+		var input struct {
+			CapabilityID string `json:"capability_id"`
+			ProviderID   string `json:"provider_id"`
+			Credits      int64  `json:"credits"`
+		}
+		if err := c.ShouldBindJSON(&input); err != nil || input.CapabilityID == "" || input.ProviderID == "" || input.Credits < 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_price"})
+			return
+		}
+		if deps.Prices != nil {
+			if err := deps.Prices.PublishPrice(c.Request.Context(), input.CapabilityID, input.ProviderID, input.Credits); err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "price_publish_failed"})
+				return
+			}
+		}
+		if !recordOperation(c, deps, "price.publish", "ai_price", input.CapabilityID) {
+			return
+		}
+		if !recordAudit(c, deps, "price.publish", "ai_price", input.CapabilityID) {
+			return
+		}
+		c.JSON(http.StatusAccepted, gin.H{"status": "published"})
 	})
 	router.POST("/api/v1/admin/credits/adjustments", func(c *gin.Context) {
 		if !authorized(c, true) {

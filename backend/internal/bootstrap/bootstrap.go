@@ -33,6 +33,7 @@ type Components struct {
 	PaymentCallback PaymentCallbackHandler
 	AICallback      AICallbackHandler
 	ProviderManager adminusecase.ProviderManager
+	PricePublisher  adminusecase.PricePublisher
 }
 
 func Build(pool *pgxpool.Pool) (Components, error) {
@@ -78,5 +79,6 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 		PaymentCallback: newPaymentCallbackHandler(payment, os.Getenv("STRIPE_WEBHOOK_SECRET")),
 		AICallback:      newAICallbackHandler(providers),
 		ProviderManager: aistore.NewProviderConfigStore(pool),
+		PricePublisher:  aistore.NewProviderConfigStore(pool),
 	}, nil
 }
