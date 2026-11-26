@@ -5,7 +5,7 @@ import { Building2, Boxes, Settings2, KeyRound, LayoutDashboard, UserRound, User
 import { cn } from "@/lib/utils"
 import { consoleSections, consoleNavigationGroups, type ConsoleSection } from "../../../../packages/api-client/src/admin-console"
 
-const icons: Record<string, typeof LayoutDashboard> = { "/admin": LayoutDashboard, "/admin/workspaces": Building2, "/admin/users": UsersRound, "/admin/admins": KeyRound, "/admin/operating-parameters": Settings2, "/admin/skills": LayoutDashboard, "/admin/capabilities": Boxes, "/admin/providers": Boxes, "/admin/templates": Boxes, "/admin/explore-content": Boxes, "/admin/system-assets": Boxes, "/admin/orders": Boxes, "/admin/refunds": Boxes }
+const icons: Record<string, typeof LayoutDashboard> = { "/admin": LayoutDashboard, "/admin/workspaces": Building2, "/admin/users": UsersRound, "/admin/admins": KeyRound, "/admin/operating-parameters": Settings2, "/admin/skills": LayoutDashboard, "/admin/capabilities": Boxes, "/admin/providers": Boxes, "/admin/templates": Boxes, "/admin/design": Boxes, "/admin/explore-content": Boxes, "/admin/system-assets": Boxes, "/admin/orders": Boxes, "/admin/refunds": Boxes }
 
 export function AdminShell({ email, permissions, children }: { email: string; permissions: readonly string[]; children: ReactNode }) {
   const path = usePathname()

@@ -68,6 +68,7 @@ const sections: readonly ConsoleSection[] = [
   { href: "/admin/operating-parameters", label: "运营参数", permission: "operation.read", group: "settings" },
   { href: "/admin/skills", label: "技能列表", permission: "catalog.read", group: "skills" },
   { href: "/admin/templates", label: "模板管理", permission: "content.read", group: "content" },
+  { href: "/admin/design", label: "站点设计", permission: "content.configure", group: "content" },
   { href: "/admin/explore-content", label: "探索内容", permission: "content.read", group: "content" },
   { href: "/admin/system-assets", label: "系统资料", permission: "content.read", group: "content" },
   { href: "/admin/credit-adjustments", label: "额度发放与调整", permission: "credits.read", group: "billing" },
