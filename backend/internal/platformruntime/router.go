@@ -61,7 +61,11 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics) *gin.Engine {
 		if runtime != nil {
 			secureCookies = runtime.Config.EffectiveCookieSecure()
 		}
-		userapi.Register(r, userapi.Dependencies{Identity: modules.Identity, OAuth: modules.OAuth, CookieSecure: secureCookies})
+		userapi.Register(r, userapi.Dependencies{
+			Identity: modules.Identity, Registration: modules.Identity, Sessions: modules.Identity,
+			OAuthState: modules.Identity,
+			OAuth:      modules.OAuth, CookieSecure: secureCookies,
+		})
 	}
 	if surface == "admin-api" {
 		secret := strings.TrimSpace(os.Getenv("ADMIN_SESSION_SECRET"))
