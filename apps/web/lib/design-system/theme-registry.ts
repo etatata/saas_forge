@@ -97,3 +97,7 @@ export function validateThemeAccessibility(manifest: Partial<ThemeManifest>): st
   if (accessibility.reducedMotion !== "supported") errors.push("reduced motion must be supported")
   return errors
 }
+
+export function validatePublishedTheme(manifest: unknown): string[] {
+  return validateThemeManifest(manifest)
+}
