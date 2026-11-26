@@ -49,12 +49,12 @@ func main() {
 		"content":         {"content": true},
 		"credits":         {"credits": true},
 		"notification":    {"notification": true},
-		"subscription":    {},
+		"subscription":    {"subscription": true},
 		"dbgen":           {},
 		"i18n":            {},
 		"queue":           {},
-		"bootstrap":       {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "payment": true, "queue": true, "subscription": true, "bootstrap": true, "database": true},
-		"platformruntime": {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "payment": true, "queue": true, "subscription": true, "platformruntime": true, "bootstrap": true, "database": true, "httpapi": true},
+		"bootstrap":       {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "payment": true, "queue": true, "subscription": true, "filevault": true, "bootstrap": true, "database": true},
+		"platformruntime": {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "payment": true, "queue": true, "subscription": true, "filevault": true, "platformruntime": true, "bootstrap": true, "database": true, "httpapi": true},
 		"httpapi":         {"admin": true, "identity": true, "identity/usecase": true, "monitoring": true, "payment": true, "httpapi": true},
 	}
 	failed := checkModuleAndTableOwnership(repo, allowed)
@@ -77,7 +77,7 @@ func main() {
 			}
 			rel, _ := filepath.Rel(filepath.Join(repo, "backend", "internal"), path)
 			parts := strings.Split(filepath.ToSlash(rel), "/")
-			adapter := len(parts) > 2 && (parts[1] == "store" || parts[1] == "readmodel" || parts[1] == "catalogtest")
+			adapter := len(parts) > 2 && (parts[1] == "store" || parts[1] == "readmodel" || parts[1] == "catalogtest" || parts[1] == "catalog" && parts[2] == "store")
 			infrastructure := moduleClasses[domain] == "infrastructure" || domain == "identity" && len(parts) > 2 && parts[1] == "infra"
 			test := strings.HasSuffix(path, "_test.go")
 			business := moduleClasses[domain] == "domain" && !adapter && !infrastructure && !test
@@ -125,7 +125,8 @@ func main() {
 					taskInputAssembly := domain == "application" && len(parts) == 2 && parts[1] == "task_input_supplements.go" && (dependency == prefix+"ops" || dependency == prefix+"ops/store" || dependency == prefix+"ops/permissions")
 					metadata := (domain == "identity" || domain == "catalog") && strings.HasSuffix(dependency, "/permissions")
 					testAssembly := strings.HasSuffix(path, "_test.go") && (target == "accesspolicy" || target == "testutil" || (domain == "assets" && target == "creation") || (domain == "credits" && target == "database") || (domain == "application" && (target == "database" || target == "ai")))
-					forbidden = forbidden || (!dependencies[target] && !metadata && !billingQuery && !monitoringAuth && !catalogAssetRead && !catalogMetering && !captureAssembly && !controlProfile && !repairNativeAssembly && !repairGenerationAssembly && !costAssembly && !notificationAssembly && !repairAssembly && !workAppealAssembly && !taskInputAssembly && !testAssembly)
+					persistenceTest := test && ((domain == "content" && (dependency == prefix+"admin/store" || dependency == prefix+"database")) || domain == "subscription" && dependency == prefix+"subscription/usecase")
+					forbidden = forbidden || (!dependencies[target] && !metadata && !billingQuery && !monitoringAuth && !catalogAssetRead && !catalogMetering && !captureAssembly && !controlProfile && !repairNativeAssembly && !repairGenerationAssembly && !costAssembly && !notificationAssembly && !repairAssembly && !workAppealAssembly && !taskInputAssembly && !testAssembly && !persistenceTest)
 				}
 				if forbidden {
 					fmt.Fprintf(os.Stderr, "%s: forbidden %s dependency %s\n", path, domain, dependency)
