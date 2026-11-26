@@ -1,10 +1,7 @@
-import { cookies } from "next/headers"
-
-import { DEFAULT_THEME_KEY, resolveTheme, type ThemeKey } from "./theme-registry"
+import { DEFAULT_THEME_KEY, resolveTheme, type ThemeKey } from "./theme-registry.ts"
 
 export async function resolvePublishedThemeKey(): Promise<ThemeKey> {
-  const requested = (await cookies()).get("saasforge_theme")?.value
-  return resolveTheme(requested).key
+  return resolveTheme(process.env.SAASFORGE_PUBLISHED_THEME_KEY).key
 }
 
 export function resolveThemeKey(value: unknown): ThemeKey {
