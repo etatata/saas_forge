@@ -26,6 +26,13 @@ func TestSiteDesignLifecycleAndIdempotency(t *testing.T) {
 	if !ok || public.TemplateKey != "default" {
 		t.Fatalf("public = %+v, %v", public, ok)
 	}
+	second := validSiteConfig(2, "publish-2")
+	if _, err := service.Publish(second); err != nil {
+		t.Fatal(err)
+	}
+	if audits := service.Audits(); len(audits) < 2 {
+		t.Fatalf("expected publish audit history, got %d", len(audits))
+	}
 	rolled, err := service.Rollback(draft.SiteDesignScope, 1, "admin", "restore", "rollback-1")
 	if err != nil || rolled.Status != SiteDesignRolledBack {
 		t.Fatalf("rollback = %+v, %v", rolled, err)

@@ -123,9 +123,9 @@ func (s *SiteDesignService) Publish(config SiteDesignConfig) (SiteDesignConfig, 
 	if previous, ok := s.idempotent[key+":"+config.IdempotencyKey]; ok {
 		return previous, nil
 	}
-	for _, item := range s.configs[key] {
-		if item.Status == SiteDesignPublished {
-			item.Status = SiteDesignRevoked
+	for i := range s.configs[key] {
+		if s.configs[key][i].Status == SiteDesignPublished {
+			s.configs[key][i].Status = SiteDesignRevoked
 		}
 	}
 	now := time.Now().UTC()
