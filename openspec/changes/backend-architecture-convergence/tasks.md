@@ -4,7 +4,7 @@
 
 - [x] 1.1 建立 canonical schema、migration、query、模块和表主责矩阵，并为每个登记项增加正向和反向检查用例。
 - [x] 1.2 核对 SaaSForge baseline、sqlc 配置、迁移 checksum 和生成查询，删除生产路径中的旧表查询入口。
-- [ ] 1.3 编写历史 `merchant_*`、`workspace_memberships`、旧 AI 和旧 filevault 到 canonical 表的一次性前向转换迁移，保存删除前快照和重放证据。
+- [x] 1.3 编写历史 `merchant_*`、`workspace_memberships`、旧 AI 和旧 filevault 到 canonical 表的一次性前向转换迁移，保存删除前快照和重放证据。
 - [x] 1.4 通过空库迁移、迁移重放、schema drift 和表主责检查后，为本组创建独立 Git commit。
 
 ## 2. 持久化与事务收敛
