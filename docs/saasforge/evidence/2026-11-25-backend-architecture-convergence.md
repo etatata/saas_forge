@@ -42,6 +42,7 @@
 - Admin 敏感写操作已支持配置化 `ADMIN_STEP_UP_SECRET`，并覆盖缺失和有效 step-up 测试
 - Admin credits adjustment 和 refund 路由已通过语义 ports 接入 credits/payment durable service，并记录 operation 与 audit
 - Admin price publication 已通过 AI provider repository 关闭旧价格版本并写入新 `ai_prices` 版本，路由测试已通过
+- bootstrap 已根据 `OPENROUTER_ENDPOINT`、`REPLICATE_ENDPOINT`、`FALAI_ENDPOINT`、`BAILIAN_ENDPOINT` 装配 HTTP provider adapter，未配置时保留稳定 configured adapter
 - provider 测试覆盖 OpenRouter、Replicate、fal.ai、Bailian 的稳定 key 和 HTTP 生命周期入口
 
 ## 环境限制与未完成项
