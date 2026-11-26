@@ -54,6 +54,7 @@
 - 同一基线执行 `GOTMPDIR=/tmp/go-tmp GOCACHE=/tmp/go-cache-final go vet ./internal/...` 和 `git diff --check` 通过，`openspec validate backend-architecture-convergence --strict` 通过。
 - 同一基线执行 `GOTMPDIR=/tmp/go-tmp GOCACHE=/tmp/go-cache-all go test ./internal/...` 通过，包含 identity port、subscription store/usecase、R2 storage、platformruntime 和 workspace 全量内部测试。
 - `cc72733`、`1fe52f9` 将 workspace/usecase、workspace 根包和 workspace permissions 收敛到同一 Role 与 Allows/CanGrantRole 策略入口，`go test ./internal/workspace/...` 通过。subscription durable service 和状态机已在 `43f281a`、`255c7c5` 验证。
+- 基线 `1f4a3a6` 执行 `GOTMPDIR=/tmp/go-tmp GOCACHE=/tmp/go-cache-final2 go test ./internal/...` 通过，OpenSpec 严格校验和 `git diff --check` 也通过。
 - `TEST_DATABASE_PACKAGE=./internal/database TEST_DATABASE_FIXTURE_MODE=clone bash scripts/test-database.sh -run TestLegacyConversionAuditMapsRowsAndReplays -count=1` 通过，确认 0001-0009、历史表装载、0010-0014 转换、审计计数和删除 tracking 后重放幂等。
 - `df9de3c` 拆分 identity usecase 的 Registration、Session、OAuthState ports，User API 通过窄端口装配，identity port surface 增加 Auth、Registration、Profile、Admin、Notification 语义接口。`c0b7f99` 完成 runtime 窄端口接线。workspace 与 legacy store 全量迁移仍未完成。
 
