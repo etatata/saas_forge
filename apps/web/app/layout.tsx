@@ -4,6 +4,7 @@ import { headers } from "next/headers"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils";
+import { resolvePublishedThemeKey } from "@/lib/design-system/server"
 
 const inter = Inter({subsets:['latin'],variable:'--font-sans'})
 
@@ -18,14 +19,16 @@ export default async function RootLayout({
   children: React.ReactNode
 }>) {
   const nonce = (await headers()).get("x-nonce") ?? undefined
+  const themeKey = await resolvePublishedThemeKey()
   return (
     <html
       lang="zh-CN"
       suppressHydrationWarning
+      data-theme={themeKey}
       className={cn("antialiased", fontMono.variable, "font-sans", inter.variable)}
     >
       <body>
-        <ThemeProvider nonce={nonce}>{children}</ThemeProvider>
+        <ThemeProvider nonce={nonce} themeKey={themeKey}>{children}</ThemeProvider>
       </body>
     </html>
   )

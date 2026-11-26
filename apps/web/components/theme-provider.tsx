@@ -2,11 +2,17 @@
 
 import * as React from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
+import { DEFAULT_THEME_KEY, resolveTheme, type ThemeKey } from "@/lib/design-system/theme-registry"
 
 function ThemeProvider({
   children,
+  themeKey = DEFAULT_THEME_KEY,
   ...props
-}: React.ComponentProps<typeof NextThemesProvider>) {
+}: React.ComponentProps<typeof NextThemesProvider> & { themeKey?: ThemeKey }) {
+  const resolvedThemeKey = resolveTheme(themeKey).key
+  React.useEffect(() => {
+    document.documentElement.dataset.theme = resolvedThemeKey
+  }, [resolvedThemeKey])
   return (
     <NextThemesProvider
       attribute="class"
