@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
-	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 	"saasforge.local/backend/internal/database"
@@ -69,7 +69,7 @@ func (s *PgxAuthService) Register(email, password string) (identityusecase.User,
 		return identityusecase.User{}, err
 	}
 	var user identityusecase.User
-	var verified sql.NullTime
+	var verified pgtype.Timestamptz
 	err = s.db.QueryRow(context.Background(), `
 		INSERT INTO users (email, password_hash)
 		VALUES ($1, $2)
