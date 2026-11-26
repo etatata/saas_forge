@@ -122,9 +122,12 @@ func (s *Service) HandleWebhook(event Webhook) error {
 }
 
 type Subscription struct {
-	WorkspaceID     string
-	PlanKey, Status string
-	PeriodEnd       time.Time
+	ID                     string
+	WorkspaceID            string
+	PlanKey, Status        string
+	Provider               string
+	ProviderSubscriptionID string
+	PeriodEnd              time.Time
 }
 
 type Invoice struct {
