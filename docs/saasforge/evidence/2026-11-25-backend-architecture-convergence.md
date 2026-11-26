@@ -47,13 +47,17 @@
 - `a84ddab` 为 notification outbox 增加按消息 ID 的 canonical 读取和真实邮件投递入口，成功后写入 delivered 回执，发送失败写入 retrying 回执；bootstrap 支持 Resend 和 SMTP adapter 装配
 - `Runtime.Ready` 现在检查持久化 repository 组合，生产环境强制配置 R2 endpoint、bucket 和邮件 sender。聚焦测试使用 `GOTMPDIR=/tmp/go-tmp GOCACHE=/tmp/go-cache-saasforge go test ./internal/platformruntime ./internal/bootstrap ./internal/notification/store -count=1`
 - 在允许本地临时监听的执行环境中，基线 `0c7edff` 执行 `node /Users/ll/.cache/node/corepack/v1/pnpm/10.33.0/bin/pnpm.cjs check` 通过，覆盖 OpenAPI、后端、平台 runtime 和 Web 检查；受限 sandbox 的同一命令仅因 `TestServeHTTPStopsWhenContextIsCanceled` 无法绑定 `127.0.0.1:0` 失败。
+- `fd9b12c` 在 0010、0013 快照基础上增加 0014 历史转换审计，记录源行数、checksum、转换计数和 unresolved issue，并在隔离 PostgreSQL 中通过重放幂等验证。`files`、`file_versions` 和 `upload_sessions` 仍进入 manual mapping issue，生产旧表查询入口仍待后续收敛。
+- `43f281a` 增加 subscription 语义 repository、durable service 和状态重拉接口。`047e673` 将 durable subscription、R2 provider-neutral remote 和生产 R2 readiness 接入 bootstrap/runtime。订阅 store 和 R2 配置聚焦测试通过。
+- `df9de3c` 拆分 identity usecase 的 Registration、Session、OAuthState ports，User API 通过窄端口装配，identity port surface 增加 Auth、Registration、Profile、Admin、Notification 语义接口。`c0b7f99` 完成 runtime 窄端口接线。workspace 与 legacy store 全量迁移仍未完成。
 
 ## 环境限制与未完成项
 
 - 受限 sandbox 中的完整 `go test ./internal/...` 会因本地监听权限失败。提升到允许本地监听的执行环境后，该命令已通过。
 - 根 `pnpm contracts:generate` 生成的是通用 root client。SaaSForge bundle 和专属 client 已单独生成并执行新鲜度检查。
 - sqlc 可执行文件及可下载的 sqlc module 不可用，生成查询新鲜度尚未重新生成验证。
-- 历史 `merchant_*`、旧 AI 和旧 filevault 的完整快照、转换计数和隔离 PostgreSQL E2E 尚未完成。当前 0010 迁移只覆盖已确认的用户和 workspace membership 转换。
+- 历史转换审计已覆盖来源计数、checksum、可映射行和 unresolved issue。`files`、`file_versions`、`upload_sessions` 仍需要人工映射规则，identity、workspace、filevault 生产旧表查询入口仍待迁移。
+- 浏览器主链路审计确认 `scripts/browser/mainline-fixture_test.go` 依赖 10 个已删除历史包，`mainline.spec.mjs` 仍覆盖旧 workspace、AI call、video task 和 report API，而当前 User API、Admin API 和 runtime 已不再提供这些接口。该 blocker 需要整体迁移 fixture/spec，不能通过替换单个 import 关闭，任务 5.4 继续保持未完成。
 - River AI、payment、subscription 和 R2 handler 仍需要接入实际业务 usecase。当前 runtime 对未配置外部能力返回明确的 `ErrHandlerUnavailable`，邮件 handler 已完成真实 outbox 投递链路。
 
 失败项保留在本记录中，后续通过结果需追加新的证据记录。
