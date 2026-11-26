@@ -52,6 +52,7 @@
 - `255c7c5` 为 subscription reconciliation 增加已知状态集合校验和 canceled 终态回退保护，状态机测试通过。
 - 在基线 `255c7c5` 加入 `fd9b12c`、`9058a83`、`ec95f75`、`df9de3c`、`73b32bd`、`c0b7f99` 和 `047e673` 后，提升权限执行 `node /Users/ll/.cache/node/corepack/v1/pnpm/10.33.0/bin/pnpm.cjs check` 通过，平台 runtime、User API 窄 identity ports、subscription store 和 R2 配置均通过。
 - 同一基线执行 `GOTMPDIR=/tmp/go-tmp GOCACHE=/tmp/go-cache-final go vet ./internal/...` 和 `git diff --check` 通过，`openspec validate backend-architecture-convergence --strict` 通过。
+- 同一基线执行 `GOTMPDIR=/tmp/go-tmp GOCACHE=/tmp/go-cache-all go test ./internal/...` 通过，包含 identity port、subscription store/usecase、R2 storage、platformruntime 和 workspace 全量内部测试。
 - `df9de3c` 拆分 identity usecase 的 Registration、Session、OAuthState ports，User API 通过窄端口装配，identity port surface 增加 Auth、Registration、Profile、Admin、Notification 语义接口。`c0b7f99` 完成 runtime 窄端口接线。workspace 与 legacy store 全量迁移仍未完成。
 
 ## 环境限制与未完成项
