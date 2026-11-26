@@ -9,15 +9,19 @@ import (
 	migrations "saasforge.local/backend/migrations-saasforge"
 )
 
-func migrationFilesWithout(t *testing.T, excluded string) fstest.MapFS {
+func migrationFilesWithout(t *testing.T, excluded ...string) fstest.MapFS {
 	t.Helper()
+	excludedSet := make(map[string]struct{}, len(excluded))
+	for _, name := range excluded {
+		excludedSet[name] = struct{}{}
+	}
 	entries, err := fs.ReadDir(migrations.Files, ".")
 	if err != nil {
 		t.Fatal(err)
 	}
 	files := fstest.MapFS{}
 	for _, entry := range entries {
-		if entry.Name() == excluded {
+		if _, ok := excludedSet[entry.Name()]; ok {
 			continue
 		}
 		data, err := fs.ReadFile(migrations.Files, entry.Name())
@@ -33,9 +37,15 @@ func TestLegacyConversionAuditMapsRowsAndReplays(t *testing.T) {
 	db := testDatabase(t)
 	ctx := context.Background()
 
-	// Apply the historical baseline first. The source relations are introduced
-	// afterwards to model a database that predates the canonical SaaSForge schema.
-	if err := Migrate(ctx, db, migrationFilesWithout(t, "0014_legacy_conversion_audit.sql")); err != nil {
+	// Apply the canonical baseline first. The source relations are introduced
+	// before the historical conversion migrations to model a legacy database.
+	if err := Migrate(ctx, db, migrationFilesWithout(t,
+		"0010_legacy_to_canonical.sql",
+		"0011_payment_idempotency.sql",
+		"0012_admin_operations.sql",
+		"0013_legacy_media_ai_snapshot.sql",
+		"0014_legacy_conversion_audit.sql",
+	)); err != nil {
 		t.Fatal(err)
 	}
 	_, err := db.Exec(`
