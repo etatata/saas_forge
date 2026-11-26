@@ -70,6 +70,10 @@ export function resolveTheme(value: unknown): ThemeManifest {
   return isThemeKey(value) ? themeRegistry[value] : themeRegistry[DEFAULT_THEME_KEY]
 }
 
+export function resolveAppearance(value: unknown): "light" | "dark" | "system" {
+  return value === "light" || value === "dark" || value === "system" ? value : "system"
+}
+
 export function validateThemeManifest(manifest: unknown): string[] {
   if (!manifest || typeof manifest !== "object") return ["manifest must be an object"]
   const candidate = manifest as Partial<ThemeManifest>
