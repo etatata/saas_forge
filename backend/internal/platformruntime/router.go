@@ -18,18 +18,18 @@ import (
 )
 
 func NewRouter(surface string) *gin.Engine {
-	return NewRouterWithRuntime(surface, nil)
+	return newRouter(surface, nil, &Metrics{}, NewModules())
 }
 
 func NewRouterWithMetrics(surface string, metrics *Metrics) *gin.Engine {
-	return newRouter(surface, nil, metrics)
+	return newRouter(surface, nil, metrics, NewModules())
 }
 
 func NewRouterWithRuntime(surface string, runtime *Runtime) *gin.Engine {
-	return newRouter(surface, runtime, &Metrics{})
+	return newRouter(surface, runtime, &Metrics{}, Modules{})
 }
 
-func newRouter(surface string, runtime *Runtime, metrics *Metrics) *gin.Engine {
+func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modules) *gin.Engine {
 	r := gin.New()
 	_ = r.SetTrustedProxies(nil)
 	if metrics == nil {
@@ -52,7 +52,6 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics) *gin.Engine {
 		}
 		c.JSON(http.StatusOK, gin.H{"status": "ready", "service": surface})
 	})
-	modules := NewModules()
 	if runtime != nil {
 		modules = runtime.Modules
 	}
