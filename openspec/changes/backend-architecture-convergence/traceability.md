@@ -10,7 +10,7 @@
 | identity、workspace、subscription/payment、AI、filevault 边界 | 3.1–3.5 | `backend/internal/{identity,workspace,subscription,payment,ai,filevault,notification}` | import/type checker、跨域 SQL、状态机测试 |
 | bootstrap、HTTP、OAuth、Admin、readiness、Worker | 4.1–4.5 | `backend/internal/bootstrap`、`backend/internal/platformruntime`、`backend/internal/httpapi`、`backend/cmd` | runtime、callback、security、worker 测试和 smoke |
 | 契约、E2E 和最终门禁 | 5.1–5.5 | `contracts/openapi`、`packages/api-client`、`test/integration`、`scripts` | OpenAPI 生成、隔离 PostgreSQL E2E、`pnpm check` |
-| 文档、历史状态和验证证据 | 6.1–6.3 | `docs/development`、`docs/development/evidence`、本变更产物 | 证据索引、最终稳定基线门禁 |
+| 文档、历史状态和验证证据 | 6.1–6.3 | `docs/development`、`docs/development/evidence`、本变更产物 | 证据索引、V1.1 完成项复核、最终稳定基线门禁 |
 
 ## 验证记录
 
