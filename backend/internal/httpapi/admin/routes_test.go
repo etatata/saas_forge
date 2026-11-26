@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	adminusecase "saasforge.local/backend/internal/admin/usecase"
@@ -51,10 +52,36 @@ func TestWriteRouteRequiresConfiguredStepUp(t *testing.T) {
 	}
 }
 
+func TestPriceRoutePublishesThroughSemanticPort(t *testing.T) {
+	prices := &fakePricePublisher{}
+	router := NewRouter(Dependencies{VerifySession: func(string) bool { return true }, Prices: prices})
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/admin/prices", strings.NewReader(`{"capability_id":"cap-1","provider_id":"provider-1","credits":12}`))
+	request.AddCookie(&http.Cookie{Name: "saasforge_admin_session", Value: "signed-session"})
+	request.AddCookie(&http.Cookie{Name: "saasforge_admin_csrf", Value: "csrf"})
+	request.Header.Set("X-CSRF-Token", "csrf")
+	request.Header.Set("Content-Type", "application/json")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusAccepted || prices.capabilityID != "cap-1" || prices.credits != 12 {
+		t.Fatalf("status=%d publisher=%#v", recorder.Code, prices)
+	}
+}
+
 type fakeProvider struct{ key string }
 
 func (f *fakeProvider) ActivateProvider(_ context.Context, key string) error {
 	f.key = key
+	return nil
+}
+
+type fakePricePublisher struct {
+	capabilityID string
+	providerID   string
+	credits      int64
+}
+
+func (f *fakePricePublisher) PublishPrice(_ context.Context, capabilityID, providerID string, credits int64) error {
+	f.capabilityID, f.providerID, f.credits = capabilityID, providerID, credits
 	return nil
 }
 
