@@ -413,6 +413,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/site-design": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取当前公开站点设计配置 */
+        get: operations["getPublicSiteDesign"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/site-design": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 列出站点设计配置 */
+        get: operations["listAdminSiteDesign"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/site-design/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 执行站点设计草稿、校验、发布、撤销或回滚 */
+        post: operations["mutateAdminSiteDesign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/site-design/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 创建站点设计预览 */
+        post: operations["previewAdminSiteDesign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/callbacks/stripe": {
         parameters: {
             query?: never;
@@ -453,6 +521,32 @@ export interface components {
             resource: string;
             reason: string;
             idempotencyKey: string;
+        };
+        PublicSiteDesign: {
+            /** @enum {string} */
+            locale: "zh-CN" | "en-US";
+            /** @enum {string} */
+            theme_key: "saasforge-default" | "saasforge-midnight";
+            /** @enum {string} */
+            template_key: "default";
+            /** Format: int64 */
+            version: number;
+        };
+        SiteDesignInput: {
+            environment: string;
+            /** @enum {string} */
+            scope_type: "global" | "workspace";
+            scope_id: string;
+            /** @enum {string} */
+            locale: "zh-CN" | "en-US";
+            /** @enum {string} */
+            theme_key: "saasforge-default" | "saasforge-midnight";
+            /** @enum {string} */
+            template_key: "default";
+            /** Format: int64 */
+            version: number;
+            reason: string;
+            idempotency_key: string;
         };
     };
     responses: never;
@@ -1209,6 +1303,143 @@ export interface operations {
             };
             /** @description 未认证 */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 权限不足 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPublicSiteDesign: {
+        parameters: {
+            query?: {
+                locale?: "zh-CN" | "en-US";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已发布站点设计最小字段 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSiteDesign"];
+                };
+            };
+            /** @description scope 或 locale 无效 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAdminSiteDesign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 配置列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mutateAdminSiteDesign: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                action: "draft" | "validate" | "publish" | "revoke" | "rollback";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteDesignInput"];
+            };
+        };
+        responses: {
+            /** @description 操作成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 请求或校验失败 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 权限不足 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    previewAdminSiteDesign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteDesignInput"];
+            };
+        };
+        responses: {
+            /** @description 预览令牌和 noindex 上下文 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 请求或校验失败 */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

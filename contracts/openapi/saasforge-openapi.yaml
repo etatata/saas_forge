@@ -432,6 +432,98 @@ paths:
           description: 未认证
         '403':
           description: 权限不足
+  /site-design:
+    get:
+      summary: 读取当前公开站点设计配置
+      operationId: getPublicSiteDesign
+      parameters:
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - zh-CN
+              - en-US
+            default: zh-CN
+      responses:
+        '200':
+          description: 已发布站点设计最小字段
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSiteDesign'
+        '400':
+          description: scope 或 locale 无效
+  /admin/site-design:
+    get:
+      summary: 列出站点设计配置
+      operationId: listAdminSiteDesign
+      security:
+        - AdminSession: []
+      responses:
+        '200':
+          description: 配置列表
+        '401':
+          description: 未认证
+  /admin/site-design/{action}:
+    post:
+      summary: 执行站点设计草稿、校验、发布、撤销或回滚
+      operationId: mutateAdminSiteDesign
+      security:
+        - AdminSession: []
+      parameters:
+        - name: action
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - draft
+              - validate
+              - publish
+              - revoke
+              - rollback
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteDesignInput'
+      responses:
+        '200':
+          description: 操作成功
+        '400':
+          description: 请求或校验失败
+        '401':
+          description: 未认证
+        '403':
+          description: 权限不足
+  /admin/site-design/preview:
+    post:
+      summary: 创建站点设计预览
+      operationId: previewAdminSiteDesign
+      security:
+        - AdminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteDesignInput'
+      responses:
+        '200':
+          description: 预览令牌和 noindex 上下文
+        '400':
+          description: 请求或校验失败
+        '403':
+          description: 权限不足
   /callbacks/stripe:
     post:
       summary: 接收 Stripe webhook
@@ -508,6 +600,81 @@ components:
           minLength: 1
           maxLength: 500
         idempotencyKey:
+          type: string
+          minLength: 1
+          maxLength: 200
+    PublicSiteDesign:
+      type: object
+      required:
+        - locale
+        - theme_key
+        - template_key
+        - version
+      properties:
+        locale:
+          type: string
+          enum:
+            - zh-CN
+            - en-US
+        theme_key:
+          type: string
+          enum:
+            - saasforge-default
+            - saasforge-midnight
+        template_key:
+          type: string
+          enum:
+            - default
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+    SiteDesignInput:
+      type: object
+      required:
+        - environment
+        - scope_type
+        - scope_id
+        - locale
+        - theme_key
+        - template_key
+        - version
+        - reason
+        - idempotency_key
+      properties:
+        environment:
+          type: string
+          minLength: 1
+        scope_type:
+          type: string
+          enum:
+            - global
+            - workspace
+        scope_id:
+          type: string
+          minLength: 1
+        locale:
+          type: string
+          enum:
+            - zh-CN
+            - en-US
+        theme_key:
+          type: string
+          enum:
+            - saasforge-default
+            - saasforge-midnight
+        template_key:
+          type: string
+          enum:
+            - default
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+        reason:
+          type: string
+          maxLength: 500
+        idempotency_key:
           type: string
           minLength: 1
           maxLength: 200
