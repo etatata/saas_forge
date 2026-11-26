@@ -2,13 +2,46 @@ package platformruntime
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"saasforge.local/backend/internal/database"
+	"saasforge.local/backend/internal/notification"
 	"saasforge.local/backend/internal/queue"
 	migrations "saasforge.local/backend/migrations-saasforge"
 )
+
+type notificationOutbox interface {
+	Get(context.Context, string) (notification.Message, error)
+	RecordDelivery(context.Context, string, string) error
+}
+
+type mailDelivery func(context.Context, notification.Message) error
+
+func deliverEmail(ctx context.Context, outbox notificationOutbox, send mailDelivery, messageID string) error {
+	if outbox == nil || send == nil || messageID == "" {
+		return queue.ErrHandlerUnavailable
+	}
+	message, err := outbox.Get(ctx, messageID)
+	if err != nil {
+		return err
+	}
+	template, ok := notification.Render(message.Kind, message.Locale)
+	if !ok {
+		err = fmt.Errorf("notification template is unavailable: %s", message.Kind)
+	} else {
+		err = send(ctx, notification.Message{
+			ID: message.ID, Kind: message.Kind, Locale: message.Locale,
+			Recipient: message.Recipient, Payload: message.Payload,
+			Attempts: message.Attempts, Subject: template.Subject, Body: template.Body,
+		})
+	}
+	if err != nil {
+		return errors.Join(err, outbox.RecordDelivery(ctx, message.ID, err.Error()))
+	}
+	return outbox.RecordDelivery(ctx, message.ID, "")
+}
 
 type Runtime struct {
 	DB             *pgxpool.Pool
@@ -42,10 +75,7 @@ func (r *Runtime) defaultWorkerHandlers() queue.WorkerHandlers {
 			return queue.ErrHandlerUnavailable
 		},
 		Email: func(ctx context.Context, args queue.EmailJobArgs) error {
-			if r.Modules.PostgresNotifications == nil || args.MessageID == "" {
-				return queue.ErrHandlerUnavailable
-			}
-			return r.Modules.PostgresNotifications.RecordDelivery(ctx, args.MessageID, "")
+			return deliverEmail(ctx, r.Modules.PostgresNotifications, r.Modules.Mail, args.MessageID)
 		},
 		Payment: func(context.Context, queue.PaymentReconciliationJobArgs) error {
 			return queue.ErrHandlerUnavailable
@@ -68,6 +98,12 @@ func (r *Runtime) Close() {
 func (r *Runtime) Ready(ctx context.Context) error {
 	if r == nil || r.DB == nil {
 		return fmt.Errorf("runtime database is unavailable")
+	}
+	if err := r.Config.ValidateExternalDependencies(r.Modules.Mail != nil); err != nil {
+		return err
+	}
+	if r.Modules.PostgresCredits == nil || r.Modules.PostgresNotifications == nil || r.Modules.PostgresContent == nil || r.Modules.PostgresAdmin == nil || r.Modules.PaymentService == nil || r.Modules.ProviderManager == nil || r.Modules.PricePublisher == nil {
+		return fmt.Errorf("runtime repository composition is incomplete")
 	}
 	if err := r.DB.Ping(ctx); err != nil {
 		return err

@@ -24,6 +24,30 @@ var ErrIdempotencyConflict = errors.New("notification idempotency payload confli
 
 func New(q Querier) *Store { return &Store{q: q} }
 
+// Get reads one canonical outbox message for a worker delivery attempt.
+func (s *Store) Get(ctx context.Context, messageID string) (notification.Message, error) {
+	if s == nil || s.q == nil {
+		return notification.Message{}, errors.New("notification repository is required")
+	}
+	if messageID == "" {
+		return notification.Message{}, errors.New("notification message ID is required")
+	}
+	var message notification.Message
+	var payload []byte
+	if err := s.q.QueryRow(ctx, `
+		SELECT id::text, kind, locale, recipient, payload, attempts
+		FROM notification_outbox
+		WHERE id = $1::uuid`, messageID).Scan(
+		&message.ID, &message.Kind, &message.Locale, &message.Recipient, &payload, &message.Attempts,
+	); err != nil {
+		return notification.Message{}, err
+	}
+	if err := json.Unmarshal(payload, &message.Payload); err != nil {
+		return notification.Message{}, errors.New("invalid notification payload in database")
+	}
+	return message, nil
+}
+
 func (s *Store) Enqueue(ctx context.Context, message notification.Message) (notification.Message, error) {
 	if s == nil || s.q == nil {
 		return notification.Message{}, errors.New("notification repository is required")

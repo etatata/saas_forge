@@ -26,3 +26,24 @@ func TestLoadConfigRequiresDatabaseAndUsesServiceAddress(t *testing.T) {
 		t.Fatalf("unexpected addresses: %#v", config)
 	}
 }
+
+func TestProductionDependenciesRequireR2AndMail(t *testing.T) {
+	config := Config{Environment: "production"}
+	if err := config.ValidateExternalDependencies(false); err == nil {
+		t.Fatal("production readiness should require R2 and mail configuration")
+	}
+	config.R2Endpoint = "https://account.r2.cloudflarestorage.com"
+	config.R2Bucket = "private-assets"
+	if err := config.ValidateExternalDependencies(false); err == nil {
+		t.Fatal("production readiness should require a configured mail sender")
+	}
+	if err := config.ValidateExternalDependencies(true); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDevelopmentDependenciesCanUseStubs(t *testing.T) {
+	if err := (Config{Environment: "development"}).ValidateExternalDependencies(false); err != nil {
+		t.Fatal(err)
+	}
+}

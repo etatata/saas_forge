@@ -3,7 +3,9 @@
 package bootstrap
 
 import (
+	"context"
 	"errors"
+	"net"
 	"net/http"
 	"os"
 	"strings"
@@ -15,8 +17,10 @@ import (
 	aistore "saasforge.local/backend/internal/ai/store"
 	contentstore "saasforge.local/backend/internal/content/store"
 	"saasforge.local/backend/internal/credits/store"
+	"saasforge.local/backend/internal/identity"
 	identityinfra "saasforge.local/backend/internal/identity/infra"
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
+	"saasforge.local/backend/internal/notification"
 	notificationstore "saasforge.local/backend/internal/notification/store"
 	paymentstore "saasforge.local/backend/internal/payment/store"
 	paymentusecase "saasforge.local/backend/internal/payment/usecase"
@@ -35,6 +39,7 @@ type Components struct {
 	AICallback      AICallbackHandler
 	ProviderManager adminusecase.ProviderManager
 	PricePublisher  adminusecase.PricePublisher
+	Mail            func(context.Context, notification.Message) error
 }
 
 func Build(pool *pgxpool.Pool) (Components, error) {
@@ -48,6 +53,10 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 		}
 	}
 	identity, err := identityinfra.NewPgxAuthServiceWithConfig(pool, identityinfra.OAuthConfig{AllowedRedirects: allowedRedirects})
+	if err != nil {
+		return Components{}, err
+	}
+	mail, err := configuredMail()
 	if err != nil {
 		return Components{}, err
 	}
@@ -81,6 +90,34 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 		AICallback:      newAICallbackHandler(providers),
 		ProviderManager: aistore.NewProviderConfigStore(pool),
 		PricePublisher:  aistore.NewProviderConfigStore(pool),
+		Mail:            mail,
+	}, nil
+}
+
+func configuredMail() (func(context.Context, notification.Message) error, error) {
+	resendKey, resendFrom := strings.TrimSpace(os.Getenv("RESEND_API_KEY")), strings.TrimSpace(os.Getenv("RESEND_FROM_EMAIL"))
+	if (resendKey == "") != (resendFrom == "") {
+		return nil, errors.New("RESEND_API_KEY and RESEND_FROM_EMAIL must be configured together")
+	}
+	if resendKey != "" {
+		sender := &identity.ResendSender{APIKey: resendKey, From: resendFrom, Endpoint: os.Getenv("RESEND_ENDPOINT")}
+		return func(ctx context.Context, message notification.Message) error {
+			return sender.Send(ctx, identity.Message{To: message.Recipient, Subject: message.Subject, Text: message.Body})
+		}, nil
+	}
+	addr, from := strings.TrimSpace(os.Getenv("SMTP_ADDR")), strings.TrimSpace(os.Getenv("SMTP_FROM"))
+	if addr == "" && from == "" {
+		return nil, nil
+	}
+	if addr == "" || from == "" {
+		return nil, errors.New("SMTP_ADDR and SMTP_FROM must be configured together")
+	}
+	if _, _, err := net.SplitHostPort(addr); err != nil {
+		return nil, errors.New("SMTP_ADDR must be host:port")
+	}
+	sender := &identity.SMTPSender{Addr: addr, From: from, Username: os.Getenv("SMTP_USERNAME"), Password: os.Getenv("SMTP_PASSWORD")}
+	return func(ctx context.Context, message notification.Message) error {
+		return sender.Send(ctx, identity.Message{To: message.Recipient, Subject: message.Subject, Text: message.Body})
 	}, nil
 }
 

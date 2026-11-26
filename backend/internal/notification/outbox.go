@@ -9,6 +9,8 @@ type Message struct {
 	Recipient string
 	Payload   map[string]string
 	Attempts  int
+	Subject   string `json:"-"`
+	Body      string `json:"-"`
 }
 
 type Outbox struct {

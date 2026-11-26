@@ -50,6 +50,22 @@ func TestStoreClaimUsesSecondsForPostgresLeaseInterval(t *testing.T) {
 	}
 }
 
+func TestStoreGetReadsCanonicalOutboxMessage(t *testing.T) {
+	queryer := &fakeQueryer{row: fakeRow{values: []any{
+		"00000000-0000-0000-0000-000000000001", "welcome", "en-US", "user@example.com", []byte(`{"name":"Ada"}`), 2,
+	}}}
+	message, err := New(queryer).Get(context.Background(), "00000000-0000-0000-0000-000000000001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if message.ID == "" || message.Kind != "welcome" || message.Locale != "en-US" || message.Recipient != "user@example.com" || message.Attempts != 2 || message.Payload["name"] != "Ada" {
+		t.Fatalf("unexpected message: %#v", message)
+	}
+	if !strings.Contains(queryer.query, "FROM notification_outbox") {
+		t.Fatalf("get query must use canonical notification outbox: %s", queryer.query)
+	}
+}
+
 func TestStoreRejectsExplicitMessageIDPayloadConflict(t *testing.T) {
 	queryer := &fakeQueryer{row: fakeRow{values: []any{
 		"message-1", "welcome", "zh-CN", "user@example.com", []byte(`{"name":"Grace"}`),
