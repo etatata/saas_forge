@@ -58,6 +58,7 @@
 - `dff8bfa` 将 subscription reconciliation provider port 接入 durable service 和 River subscription handler，支持 `SUBSCRIPTION_STATUS_ENDPOINT` 与 bearer token 配置，聚焦 bootstrap、platformruntime 和 subscription 测试通过。AI、payment 和 R2 handler 仍未全部接入，因此任务 4.3 保持未完成。
 - `2420023` 将 `NewModules()` 限制在无 runtime 的测试兼容构造器，`NewRouterWithRuntime` 只接收已装配 Modules，消除生产路由内部模块创建路径。platformruntime 聚焦测试通过，完整门禁中的本地监听限制仍保留原记录。
 - `75327bf` 增加 payment provider port、pending order 查询、状态重拉和 River payment handler，支持 `PAYMENT_STATUS_ENDPOINT` 与 bearer token 配置。payment、bootstrap 和 platformruntime 聚焦测试通过。AI 与 R2 handler 尚未全部接入，任务 4.3 继续保持未完成。
+- `a6bd831` 根据已验证的 bootstrap、R2、邮件、provider 和 runtime 路由组合根接线关闭 OpenSpec 任务 4.1。
 - `TEST_DATABASE_PACKAGE=./internal/database TEST_DATABASE_FIXTURE_MODE=clone bash scripts/test-database.sh -run TestLegacyConversionAuditMapsRowsAndReplays -count=1` 通过，确认 0001-0009、历史表装载、0010-0014 转换、审计计数和删除 tracking 后重放幂等。
 - `df9de3c` 拆分 identity usecase 的 Registration、Session、OAuthState ports，User API 通过窄端口装配，identity port surface 增加 Auth、Registration、Profile、Admin、Notification 语义接口。`c0b7f99` 完成 runtime 窄端口接线。workspace 与 legacy store 全量迁移仍未完成。
 
