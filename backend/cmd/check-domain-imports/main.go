@@ -77,7 +77,7 @@ func main() {
 			}
 			rel, _ := filepath.Rel(filepath.Join(repo, "backend", "internal"), path)
 			parts := strings.Split(filepath.ToSlash(rel), "/")
-			adapter := len(parts) > 2 && (parts[1] == "store" || parts[1] == "readmodel" || parts[1] == "catalogtest" || parts[1] == "catalog" && parts[2] == "store")
+			adapter := len(parts) > 2 && (parts[1] == "store" || parts[1] == "readmodel" || parts[1] == "catalogtest" || parts[1] == "catalog" && parts[2] == "store" || parts[1] == "execution" && parts[2] == "store")
 			infrastructure := moduleClasses[domain] == "infrastructure" || domain == "identity" && len(parts) > 2 && parts[1] == "infra"
 			test := strings.HasSuffix(path, "_test.go")
 			business := moduleClasses[domain] == "domain" && !adapter && !infrastructure && !test

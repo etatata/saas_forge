@@ -71,8 +71,8 @@ func NewRuntime(ctx context.Context, config Config) (*Runtime, error) {
 
 func (r *Runtime) defaultWorkerHandlers() queue.WorkerHandlers {
 	return queue.WorkerHandlers{
-		AI: func(context.Context, queue.AIJobArgs) error {
-			return queue.ErrHandlerUnavailable
+		AI: func(ctx context.Context, args queue.AIJobArgs) error {
+			return executeAIJob(ctx, r.DB, r.Modules.AIProviders, args)
 		},
 		Email: func(ctx context.Context, args queue.EmailJobArgs) error {
 			return deliverEmail(ctx, r.Modules.PostgresNotifications, r.Modules.Mail, args.MessageID)
@@ -90,8 +90,8 @@ func (r *Runtime) defaultWorkerHandlers() queue.WorkerHandlers {
 			_, _, err := r.Modules.SubscriptionService.ReconcileFromProvider(ctx, args.SubscriptionID, r.Modules.SubscriptionProvider)
 			return err
 		},
-		R2: func(context.Context, queue.R2BackupJobArgs) error {
-			return queue.ErrHandlerUnavailable
+		R2: func(ctx context.Context, args queue.R2BackupJobArgs) error {
+			return backupR2Job(ctx, r.Modules.R2, args)
 		},
 	}
 }
