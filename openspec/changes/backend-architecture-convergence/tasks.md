@@ -9,7 +9,7 @@
 
 ## 2. 持久化与事务收敛
 
-- [ ] 2.1 将生产数据库访问统一为 pgx v5、`pgxpool.Pool`、`pgx.Tx` 和 sqlc 生成查询，补齐 identity、workspace、credits、subscription、payment、AI、filevault、notification、content 和 admin repository。
+- [x] 2.1 将生产数据库访问统一为 pgx v5、`pgxpool.Pool`、`pgx.Tx` 和 sqlc 生成查询，补齐 identity、workspace、credits、subscription、payment、AI、filevault、notification、content 和 admin repository。
 - [x] 2.2 建立模块语义事务端口，禁止领域 usecase 接收 concrete transaction 或直接导入 SQL 类型。
 - [x] 2.3 实现 credits 追加账本、预占状态机、行锁、幂等 payload 校验和余额重算，并覆盖并发预占和回滚。
 - [x] 2.4 实现 payment order、webhook、checkout、退款和 notification outbox 的幂等、claim lease、visibility timeout、重试和投递回执。
