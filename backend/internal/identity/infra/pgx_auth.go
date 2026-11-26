@@ -54,6 +54,9 @@ func NewPgxAuthServiceWithConfig(db PgxDB, oauth OAuthConfig) (*PgxAuthService, 
 }
 
 var _ identityusecase.AuthPort = (*PgxAuthService)(nil)
+var _ identityusecase.RegistrationPort = (*PgxAuthService)(nil)
+var _ identityusecase.SessionPort = (*PgxAuthService)(nil)
+var _ identityusecase.OAuthStatePort = (*PgxAuthService)(nil)
 var _ PgxDB = (*pgxpool.Pool)(nil)
 
 func (s *PgxAuthService) Register(email, password string) (identityusecase.User, error) {

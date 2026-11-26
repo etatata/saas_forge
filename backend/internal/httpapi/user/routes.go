@@ -10,9 +10,16 @@ import (
 )
 
 type Dependencies struct {
-	Identity     identityusecase.AuthPort
-	OAuth        identityusecase.OAuthExchangePort
-	CookieSecure bool
+	// Identity is kept as an aggregate compatibility capability. New callers
+	// should provide the narrow ports below so each route receives only the
+	// identity behavior it orchestrates.
+	Identity        identityusecase.AuthPort
+	Registration    identityusecase.RegistrationPort
+	Sessions        identityusecase.SessionPort
+	OAuthState      identityusecase.OAuthStatePort
+	OAuthCompletion identityusecase.OAuthCompletionPort
+	OAuth           identityusecase.OAuthExchangePort
+	CookieSecure    bool
 }
 
 func NewRouter(deps Dependencies) *gin.Engine {
@@ -23,7 +30,8 @@ func NewRouter(deps Dependencies) *gin.Engine {
 
 func Register(router *gin.Engine, deps Dependencies) {
 	router.POST("/api/v1/auth/register", func(c *gin.Context) {
-		if deps.Identity == nil {
+		registration := deps.registrationPort()
+		if registration == nil {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "identity_unavailable"})
 			return
 		}
@@ -32,7 +40,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
 			return
 		}
-		user, err := deps.Identity.Register(input.Email, input.Password)
+		user, err := registration.Register(input.Email, input.Password)
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
@@ -40,7 +48,8 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusCreated, gin.H{"id": user.ID, "email": user.Email, "status": "created"})
 	})
 	router.POST("/api/v1/auth/login", func(c *gin.Context) {
-		if deps.Identity == nil {
+		sessions := deps.sessionPort()
+		if sessions == nil {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "identity_unavailable"})
 			return
 		}
@@ -49,7 +58,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
 			return
 		}
-		session, err := deps.Identity.Login(input.Email, input.Password, time.Now())
+		session, err := sessions.Login(input.Email, input.Password, time.Now())
 		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid_credentials"})
 			return
@@ -58,7 +67,8 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusOK, gin.H{"status": "authenticated"})
 	})
 	router.POST("/api/v1/auth/magic-link", func(c *gin.Context) {
-		if deps.Identity == nil {
+		registration := deps.registrationPort()
+		if registration == nil {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "identity_unavailable"})
 			return
 		}
@@ -67,15 +77,16 @@ func Register(router *gin.Engine, deps Dependencies) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
 			return
 		}
-		_, _ = deps.Identity.RequestMagicLink(input.Email, time.Now())
+		_, _ = registration.RequestMagicLink(input.Email, time.Now())
 		c.JSON(http.StatusAccepted, gin.H{"status": "queued"})
 	})
 	router.GET("/api/v1/auth/magic-link/consume", func(c *gin.Context) {
-		if deps.Identity == nil {
+		sessions := deps.sessionPort()
+		if sessions == nil {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "identity_unavailable"})
 			return
 		}
-		session, err := deps.Identity.ConsumeMagicLink(c.Query("token"), time.Now())
+		session, err := sessions.ConsumeMagicLink(c.Query("token"), time.Now())
 		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "magic_link_rejected"})
 			return
@@ -84,11 +95,12 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusOK, gin.H{"status": "authenticated"})
 	})
 	router.GET("/api/v1/auth/oauth/:provider/start", func(c *gin.Context) {
-		if deps.Identity == nil {
+		oauthState := deps.oauthStatePort()
+		if oauthState == nil {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "identity_unavailable"})
 			return
 		}
-		state, err := deps.Identity.BeginOAuth(c.Param("provider"), c.Query("redirect_uri"), c.Query("code_verifier"), time.Now())
+		state, err := oauthState.BeginOAuth(c.Param("provider"), c.Query("redirect_uri"), c.Query("code_verifier"), time.Now())
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
@@ -96,7 +108,8 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusOK, gin.H{"state": state, "provider": c.Param("provider")})
 	})
 	router.GET("/api/v1/auth/oauth/:provider/callback", func(c *gin.Context) {
-		if deps.Identity == nil || deps.OAuth == nil || c.Query("code") == "" {
+		completion := deps.oauthCompletionPort()
+		if completion == nil || deps.OAuth == nil || c.Query("code") == "" {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "oauth_provider_unavailable"})
 			return
 		}
@@ -105,12 +118,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "oauth_code_exchange_rejected"})
 			return
 		}
-		completer, ok := deps.Identity.(identityusecase.OAuthCompletionPort)
-		if !ok {
-			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "oauth_completion_unavailable"})
-			return
-		}
-		session, err := completer.CompleteOAuthIdentity(c.Query("state"), c.Param("provider"), c.Query("redirect_uri"), c.Query("code_verifier"), identity.Subject, identity.Email, time.Now())
+		session, err := completion.CompleteOAuthIdentity(c.Query("state"), c.Param("provider"), c.Query("redirect_uri"), c.Query("code_verifier"), identity.Subject, identity.Email, time.Now())
 		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "oauth_callback_rejected"})
 			return
@@ -122,6 +130,37 @@ func Register(router *gin.Engine, deps Dependencies) {
 	router.POST("/api/v1/ai/runs", func(c *gin.Context) { c.JSON(http.StatusAccepted, gin.H{"status": "queued", "run_id": "pending"}) })
 	router.GET("/api/v1/subscriptions", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"subscriptions": []any{}}) })
 	router.GET("/api/v1/credits", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"balance": 0, "ledger": []any{}}) })
+}
+
+func (d Dependencies) registrationPort() identityusecase.RegistrationPort {
+	if d.Registration != nil {
+		return d.Registration
+	}
+	return d.Identity
+}
+
+func (d Dependencies) sessionPort() identityusecase.SessionPort {
+	if d.Sessions != nil {
+		return d.Sessions
+	}
+	return d.Identity
+}
+
+func (d Dependencies) oauthStatePort() identityusecase.OAuthStatePort {
+	if d.OAuthState != nil {
+		return d.OAuthState
+	}
+	return d.Identity
+}
+
+func (d Dependencies) oauthCompletionPort() identityusecase.OAuthCompletionPort {
+	if d.OAuthCompletion != nil {
+		return d.OAuthCompletion
+	}
+	if completion, ok := d.Identity.(identityusecase.OAuthCompletionPort); ok {
+		return completion
+	}
+	return nil
 }
 
 func setSessionCookie(c *gin.Context, name, value string, expires time.Time, secure bool) {
