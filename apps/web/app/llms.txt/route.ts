@@ -1,4 +1,10 @@
+import { resolveLandingTemplate } from "@/lib/landing/templates"
+import { resolvePublishedSiteDesign } from "@/lib/site-design"
+
 export function GET() {
+  const config = resolvePublishedSiteDesign("en-US")
+  const template = resolveLandingTemplate(config.templateKey, config.locale)
+  if (!template.seo.indexable) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } })
   const body = [
     "# SaaSForge",
     "",
