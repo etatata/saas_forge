@@ -46,4 +46,10 @@ func TestSiteDesignRejectsUnknownKeysAndInvalidPreviewScope(t *testing.T) {
 	if err != nil || preview.Token == "" {
 		t.Fatalf("preview = %+v, %v", preview, err)
 	}
+	if _, err := VerifyPreviewToken(preview.Token, scope, []byte("secret"), time.Unix(120, 0)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := VerifyPreviewToken(preview.Token, SiteDesignScope{Environment: "test", ScopeType: "workspace", ScopeID: "other", Locale: "en-US"}, []byte("secret"), time.Unix(120, 0)); err == nil {
+		t.Fatal("cross-scope preview should fail")
+	}
 }

@@ -218,3 +218,40 @@ func IssuePreviewToken(scope SiteDesignScope, version int64, ttl time.Duration, 
 	token := encoded + "." + base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 	return SiteDesignPreview{Token: token, Scope: scope, Version: version, ExpiresAt: expires}, nil
 }
+
+func VerifyPreviewToken(token string, expected SiteDesignScope, secret []byte, now time.Time) (SiteDesignPreview, error) {
+	parts := strings.Split(token, ".")
+	if len(parts) != 2 {
+		return SiteDesignPreview{}, errors.New("preview token is malformed")
+	}
+	mac := hmac.New(sha256.New, secret)
+	_, _ = mac.Write([]byte(parts[0]))
+	expectedMAC, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil || !hmac.Equal(mac.Sum(nil), expectedMAC) {
+		return SiteDesignPreview{}, errors.New("preview token signature is invalid")
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(parts[0])
+	if err != nil {
+		return SiteDesignPreview{}, errors.New("preview token payload is invalid")
+	}
+	var claims struct {
+		SiteDesignScope
+		Version   int64
+		ExpiresAt int64
+	}
+	if err := json.Unmarshal(raw, &claims); err != nil || claims.ExpiresAt < now.Unix() || claims.SiteDesignScope != expected {
+		return SiteDesignPreview{}, errors.New("preview token scope or expiry is invalid")
+	}
+	return SiteDesignPreview{Token: token, Scope: expected, Version: claims.Version, ExpiresAt: time.Unix(claims.ExpiresAt, 0)}, nil
+}
+
+func (s *SiteDesignService) IssuePreview(scope SiteDesignScope, version int64, actor, idempotencyKey string, ttl time.Duration, secret []byte) (SiteDesignPreview, error) {
+	preview, err := IssuePreviewToken(scope, version, ttl, secret, time.Now().UTC())
+	if err != nil {
+		return SiteDesignPreview{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.audits = append(s.audits, SiteDesignAudit{Action: "preview", Config: SiteDesignConfig{SiteDesignScope: scope, Version: version, ActorID: actor, IdempotencyKey: idempotencyKey}, Result: "issued", IdempotencyKey: idempotencyKey, At: time.Now().UTC()})
+	return preview, nil
+}
