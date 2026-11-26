@@ -99,6 +99,61 @@ func TestContentAndAdminPersistenceSurvivesDatabaseReconnect(t *testing.T) {
 	}
 }
 
+func TestContentAndAdminWritesRollbackAtomically(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL is required")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	testDSN, cleanup := isolatedDatabase(t, dsn)
+	defer cleanup()
+	sqlDB, err := sql.Open("pgx", testDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sqlDB.Close()
+	if err := database.Migrate(ctx, sqlDB, migrations.Files); err != nil {
+		t.Fatal(err)
+	}
+	pool, err := pgxpool.New(ctx, testDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	var actorID, workspaceID string
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email) VALUES ('atomic-' || gen_random_uuid()::text || '@example.test') RETURNING id::text`).Scan(&actorID); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO workspaces (name, slug) VALUES ('atomic', 'atomic-' || gen_random_uuid()::text) RETURNING id::text`).Scan(&workspaceID); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := content.Entry{Slug: "atomic-entry", Locale: "zh-CN", Title: "Atomic"}
+	if err := New(tx).SaveDraft(ctx, entry, map[string]any{"body": "atomic"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := adminstore.New(tx).AppendAudit(ctx, adminstore.AuditRecord{ActorUserID: actorID, WorkspaceID: workspaceID, Action: "atomic.test", ResourceType: "content_entry", ResourceID: entry.Slug}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var contentRows, auditRows int64
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM content_entries WHERE slug = $1`, entry.Slug).Scan(&contentRows); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM audit_events WHERE action = 'atomic.test'`).Scan(&auditRows); err != nil {
+		t.Fatal(err)
+	}
+	if contentRows != 0 || auditRows != 0 {
+		t.Fatalf("content=%d audit=%d", contentRows, auditRows)
+	}
+}
+
 func isolatedDatabase(t *testing.T, dsn string) (string, func()) {
 	t.Helper()
 	parsed, err := url.Parse(dsn)
