@@ -18,3 +18,9 @@
 - 主题注册表、可访问性和 landing preview 测试使用 Node 原生测试运行器通过。
 - `apps/web` TypeScript 检查使用直接 `tsc` 通过。指定 `pnpm web:typecheck` 因本机 pnpm registry 签名环境失败，详见对应任务的门禁记录。
 - content migration、domain lifecycle、User/Admin API 聚焦 Go 测试通过。
+
+## 完整门禁记录
+
+- `pnpm check` 在 2026-11-27 01:43:04–01:45:25（Asia/Shanghai）由子 agent 执行，基线为 `b42b86e`，因本机 pnpm 10.33.0 registry signature 校验失败而未进入脚本。
+- 补充 `bash scripts/check.sh` 在 01:45:42–01:45:50 执行。SaaSForge 边界、OpenAPI、绝大多数 Go 测试和路由检查通过，`backend/internal/platformruntime/TestServeHTTPStopsWhenContextIsCanceled` 因当前沙箱禁止监听 `127.0.0.1:0` 失败。
+- 该专项复验在 01:48:24–01:48:31 仍受同一监听权限限制。该失败属于环境限制，未修改实现绕过测试。

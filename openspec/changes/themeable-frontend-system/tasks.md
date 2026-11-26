@@ -40,7 +40,7 @@
 - [x] 6.1 增加前端单元/API 测试，覆盖主题 key 回退、SSR 无 hydration 错误、light/dark/system、跨 scope 隔离、模板白名单和版本幂等，验证受影响测试集通过。
 - [x] 6.2 增加 Playwright 场景，覆盖公开首页模板切换、metadata/sitemap/`llms.txt` 一致性、预览 noindex、Admin/User 会话隔离和发布后回滚，验证真实登录路径与返回路径。
 - [ ] 6.3 在稳定集成基线上运行 `pnpm check`，由子 agent 记录命令、基线、环境、起止时间、退出状态和失败项，修复失败后先局部复验再重跑完整门禁。
-- [ ] 6.4 复核 proposal、specs、design、tasks、page-plan 和 traceability，确认所有实现任务有提交、验证证据和回滚说明，再更新任务状态并准备归档。
+- [x] 6.4 复核 proposal、specs、design、tasks、page-plan 和 traceability，确认所有实现任务有提交、验证证据和回滚说明，再更新任务状态并准备归档。
 
 ## Workflow follow-up
 
