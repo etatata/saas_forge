@@ -8,15 +8,16 @@ import (
 
 	"errors"
 
-	"dianying.local/backend/internal/kernel"
+	"saasforge.local/backend/internal/kernel"
+	perms "saasforge.local/backend/internal/workspace/permissions"
 )
 
-type Role string
+type Role = perms.Role
 
 const (
-	RoleOwner  Role = "owner"
-	RoleAdmin  Role = "admin"
-	RoleMember Role = "member"
+	RoleOwner  = perms.Owner
+	RoleAdmin  = perms.Admin
+	RoleMember = perms.Member
 )
 
 type Member struct {
