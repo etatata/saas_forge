@@ -18,8 +18,8 @@
 
 - [x] 3.1 将当前 R2 S3 client 抽为通用 S3-compatible remote，增加 AWS S3 endpoint、region、path-style 和凭据校验，使用 provider stub 测试 Probe、条件写入、读取、删除、错误分类和重定向防护。
 - [x] 3.2 增加 provider-neutral presign port，使用 AWS SDK SigV4 为 R2 与 AWS S3 生成短期 PUT/GET 地址，验证 workspace、用途、版本、摘要、大小和过期时间绑定。
-- [ ] 3.3 将存储路由版本、backend ID 和物理 replica 事实接入 filevault，验证切换后新对象写入目标 backend、历史对象继续从原位置读取、禁写 backend 仍可读取已引用对象。
-- [ ] 3.4 增加存储配置的探测、发布、回退和迁移验收，验证探测失败保持原路由、条件覆盖被拒绝、摘要不一致进入不可用状态，并记录脱敏结果。
+- [x] 3.3 将存储路由版本、backend ID 和物理 replica 事实接入 filevault，验证切换后新对象写入目标 backend、历史对象继续从原位置读取、禁写 backend 仍可读取已引用对象。
+- [x] 3.4 增加存储配置的探测、发布、回退和迁移验收，验证探测失败保持原路由、条件覆盖被拒绝、摘要不一致进入不可用状态，并记录脱敏结果。
 
 ## 4. 邮件与 Google OAuth
 
