@@ -1,13 +1,19 @@
 package user
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
+	paymentusecase "saasforge.local/backend/internal/payment/usecase"
 )
+
+type PaymentCreator interface {
+	CreateOrder(context.Context, paymentusecase.OrderInput) (paymentusecase.OrderRecord, error)
+}
 
 type Dependencies struct {
 	// Identity is kept as an aggregate compatibility capability. New callers
@@ -19,6 +25,7 @@ type Dependencies struct {
 	OAuthState      identityusecase.OAuthStatePort
 	OAuthCompletion identityusecase.OAuthCompletionPort
 	OAuth           identityusecase.OAuthExchangePort
+	Payment         PaymentCreator
 	CookieSecure    bool
 	SiteDesign      SiteDesignReader
 }
@@ -149,6 +156,23 @@ func Register(router *gin.Engine, deps Dependencies) {
 			}
 		}
 		c.JSON(http.StatusOK, gin.H{"locale": locale, "theme_key": "saasforge-default", "template_key": "default", "version": 1})
+	})
+	router.POST("/api/v1/checkout", func(c *gin.Context) {
+		if deps.Payment == nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "payment_unavailable"})
+			return
+		}
+		var input paymentusecase.OrderInput
+		if err := c.ShouldBindJSON(&input); err != nil || input.IdempotencyKey == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_checkout"})
+			return
+		}
+		order, err := deps.Payment.CreateOrder(c.Request.Context(), input)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "checkout_failed"})
+			return
+		}
+		c.JSON(http.StatusAccepted, gin.H{"order_id": order.ID, "status": order.Status})
 	})
 	router.POST("/api/v1/ai/runs", func(c *gin.Context) { c.JSON(http.StatusAccepted, gin.H{"status": "queued", "run_id": "pending"}) })
 	router.GET("/api/v1/subscriptions", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"subscriptions": []any{}}) })

@@ -63,7 +63,7 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 		userapi.Register(r, userapi.Dependencies{
 			Identity: modules.Identity, Registration: modules.Identity, Sessions: modules.Identity,
 			OAuthState: modules.Identity,
-			OAuth:      modules.OAuth, CookieSecure: secureCookies,
+			OAuth:      modules.OAuth, Payment: modules.PaymentService, CookieSecure: secureCookies,
 		})
 	}
 	if surface == "admin-api" {
@@ -86,6 +86,8 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 		adminDeps.Credits = modules.PostgresCredits
 		adminDeps.Payment = modules.PaymentService
 		adminDeps.Prices = modules.PricePublisher
+		adminDeps.Subscription = modules.SubscriptionService
+		adminDeps.SubscriptionProvider = modules.SubscriptionProvider
 		adminapi.Register(r, adminDeps)
 	}
 	callbackDeps := callbackapi.Dependencies{}

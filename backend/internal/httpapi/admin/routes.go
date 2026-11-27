@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	adminusecase "saasforge.local/backend/internal/admin/usecase"
+	subscriptionusecase "saasforge.local/backend/internal/subscription/usecase"
 )
 
 type SessionVerifier func(string) bool
@@ -14,6 +15,10 @@ type ActorResolver func(string) (string, bool)
 type StepUpVerifier func(string, string) bool
 type Auditor interface {
 	AppendAudit(context.Context, adminusecase.AuditRecord) error
+}
+
+type SubscriptionReconciler interface {
+	ReconcileFromProvider(context.Context, string, subscriptionusecase.SubscriptionProvider) (subscriptionusecase.Subscription, bool, error)
 }
 
 type Dependencies struct {
@@ -26,6 +31,8 @@ type Dependencies struct {
 	Credits               adminusecase.CreditsAdjuster
 	Payment               adminusecase.RefundProcessor
 	Prices                adminusecase.PricePublisher
+	Subscription          SubscriptionReconciler
+	SubscriptionProvider  subscriptionusecase.SubscriptionProvider
 	SiteDesign            SiteDesignManager
 	SiteDesignRevalidator SiteDesignRevalidator
 }
@@ -279,6 +286,12 @@ func Register(router *gin.Engine, deps Dependencies) {
 	router.POST("/api/v1/admin/subscriptions/:subscription/reconcile", func(c *gin.Context) {
 		if !authorized(c, true) {
 			return
+		}
+		if deps.Subscription != nil && deps.SubscriptionProvider != nil {
+			if _, _, err := deps.Subscription.ReconcileFromProvider(c.Request.Context(), c.Param("subscription"), deps.SubscriptionProvider); err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "subscription_reconcile_failed"})
+				return
+			}
 		}
 		if !recordAudit(c, deps, "subscription.reconcile", "subscription", c.Param("subscription")) {
 			return

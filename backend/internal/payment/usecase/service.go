@@ -22,8 +22,12 @@ type Provider interface {
 }
 
 type OrderInput struct {
-	WorkspaceID, PlanID, Provider, IdempotencyKey, Currency string
-	AmountMinor                                             int64
+	WorkspaceID    string `json:"workspace_id"`
+	PlanID         string `json:"plan_id"`
+	Provider       string `json:"provider"`
+	IdempotencyKey string `json:"idempotency_key"`
+	Currency       string `json:"currency"`
+	AmountMinor    int64  `json:"amount_minor"`
 }
 
 type OrderRecord struct {

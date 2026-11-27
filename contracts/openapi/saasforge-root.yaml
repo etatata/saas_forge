@@ -155,6 +155,26 @@ paths:
       operationId: listSubscriptions
       security: [{ UserSession: [] }]
       responses: { '200': { description: 当前空间订阅 }, '401': { description: 未认证 } }
+  /checkout:
+    post:
+      summary: 创建一次 checkout 订单
+      operationId: createCheckout
+      security: [{ UserSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workspace_id, provider, idempotency_key, amount_minor, currency]
+              properties:
+                workspace_id: { type: string, format: uuid }
+                plan_id: { type: string, format: uuid }
+                provider: { type: string }
+                idempotency_key: { type: string }
+                amount_minor: { type: integer, format: int64, minimum: 0 }
+                currency: { type: string }
+      responses: { '202': { description: 订单已创建 }, '400': { description: 请求无效 }, '503': { description: 支付不可用 } }
   /credits:
     get:
       summary: 获取 credits 余额

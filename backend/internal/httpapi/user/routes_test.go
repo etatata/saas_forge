@@ -1,6 +1,7 @@
 package user
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
+	paymentusecase "saasforge.local/backend/internal/payment/usecase"
 )
 
 func TestRegisterRequiresIdentityPort(t *testing.T) {
@@ -36,6 +38,28 @@ func TestUserRoutesAcceptSplitIdentityPorts(t *testing.T) {
 	if loginResponse.Code != http.StatusOK || sessions.called != 1 {
 		t.Fatalf("split session port was not used: status=%d calls=%d", loginResponse.Code, sessions.called)
 	}
+}
+
+func TestCheckoutRouteUsesDurablePaymentPort(t *testing.T) {
+	payment := &fakePaymentCreator{order: paymentusecase.OrderRecord{ID: "order-1", Status: "pending"}}
+	router := NewRouter(Dependencies{Payment: payment})
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/checkout", strings.NewReader(`{"workspace_id":"workspace-1","provider":"stripe","idempotency_key":"checkout-1","amount_minor":1200,"currency":"USD"}`))
+	request.Header.Set("Content-Type", "application/json")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusAccepted || payment.input.IdempotencyKey != "checkout-1" {
+		t.Fatalf("checkout status=%d input=%#v", recorder.Code, payment.input)
+	}
+}
+
+type fakePaymentCreator struct {
+	input paymentusecase.OrderInput
+	order paymentusecase.OrderRecord
+}
+
+func (f *fakePaymentCreator) CreateOrder(_ context.Context, input paymentusecase.OrderInput) (paymentusecase.OrderRecord, error) {
+	f.input = input
+	return f.order, nil
 }
 
 type splitRegistration struct {
