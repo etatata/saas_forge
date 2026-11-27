@@ -110,6 +110,31 @@ func TestConfigurationRejectsMissingSecretsWrongRegionAndLocalTestCloudWrites(t 
 	}
 }
 
+func TestAWSS3RemoteUsesRegionAndConditionalWrites(t *testing.T) {
+	var putSeen bool
+	client := &http.Client{Transport: wireFunc(func(r *http.Request) (*http.Response, error) {
+		if r.Method == "PUT" {
+			putSeen = true
+			if r.Header.Get("If-None-Match") != "*" {
+				t.Error("AWS S3 missing immutable write condition")
+			}
+		}
+		return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader("abc")), Request: r}, nil
+	})}
+	cfg := Backend{ID: "s3", Provider: "aws_s3", Bucket: "test-bucket", Region: "us-east-1", Endpoint: "https://s3.us-east-1.amazonaws.com", PathStyle: true}
+	cfg.Credentials.IDEnv, cfg.Credentials.SecretEnv = "ID", "SECRET"
+	remote, err := NewRemote(cfg, func(string) string { return "credential" }, "verification/test/", client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if remote.Provider() != "s3" {
+		t.Fatalf("provider = %q", remote.Provider())
+	}
+	if _, err := remote.PutNew(context.Background(), "00000000-0000-0000-0000-000000000001", []byte("abc")); err != nil || !putSeen {
+		t.Fatalf("AWS S3 write failed: %v", err)
+	}
+}
+
 func TestOSSVersionedOrUncheckableBucketNeverReceivesPut(t *testing.T) {
 	for _, state := range []string{"Enabled", "Suspended", "denied"} {
 		t.Run(state, func(t *testing.T) {

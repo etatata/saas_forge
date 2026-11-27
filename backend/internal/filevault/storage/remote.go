@@ -111,7 +111,7 @@ func NewRemote(cfg Backend, getenv func(string) string, prefix string, httpClien
 		return nil, ErrConfig
 	}
 	client := safeHTTP(httpClient)
-	base := remoteBase{bucket: cfg.Bucket, prefix: prefix, writes: cfg.Provider == "cloudflare_r2" || cfg.OSSWriteMode == "cloud_test"}
+	base := remoteBase{bucket: cfg.Bucket, prefix: prefix, writes: cfg.Provider == "cloudflare_r2" || cfg.Provider == "aws_s3" || cfg.OSSWriteMode == "cloud_test"}
 	provider := "r2"
 	if cfg.Provider == "aliyun_oss" {
 		provider = "oss"
@@ -121,8 +121,13 @@ func NewRemote(cfg Backend, getenv func(string) string, prefix string, httpClien
 		sdk := oss.LoadDefaultConfig().WithRegion(cfg.Region).WithEndpoint(cfg.Endpoint).WithCredentialsProvider(osscredentials.NewStaticCredentialsProvider(id, secret)).WithHttpClient(client).WithRetryMaxAttempts(1)
 		return &ossRemote{remoteBase: base, client: oss.NewClient(sdk), region: cfg.Region}, nil
 	}
-	sdk := s3.New(s3.Options{Region: "auto", BaseEndpoint: aws.String(cfg.Endpoint), UsePathStyle: true, Credentials: credentials.NewStaticCredentialsProvider(id, secret, ""), HTTPClient: client, RetryMaxAttempts: 1, RequestChecksumCalculation: aws.RequestChecksumCalculationWhenRequired, ResponseChecksumValidation: aws.ResponseChecksumValidationWhenRequired})
-	return &r2Remote{remoteBase: base, client: sdk}, nil
+	region := cfg.Region
+	providerName := "s3"
+	if cfg.Provider == "cloudflare_r2" {
+		region, providerName = "auto", "r2"
+	}
+	sdk := s3.New(s3.Options{Region: region, BaseEndpoint: aws.String(cfg.Endpoint), UsePathStyle: cfg.PathStyle || cfg.Provider == "cloudflare_r2", Credentials: credentials.NewStaticCredentialsProvider(id, secret, ""), HTTPClient: client, RetryMaxAttempts: 1, RequestChecksumCalculation: aws.RequestChecksumCalculationWhenRequired, ResponseChecksumValidation: aws.ResponseChecksumValidationWhenRequired})
+	return &r2Remote{remoteBase: base, client: sdk, provider: providerName}, nil
 }
 func safeError(err error) error {
 	if err == nil {
@@ -228,10 +233,11 @@ func (s *ossRemote) Delete(ctx context.Context, key string) error {
 
 type r2Remote struct {
 	remoteBase
-	client *s3.Client
+	client   *s3.Client
+	provider string
 }
 
-func (s *r2Remote) Provider() string { return "r2" }
+func (s *r2Remote) Provider() string { return s.provider }
 func (s *r2Remote) Probe(ctx context.Context) error {
 	_, e := s.client.HeadBucket(ctx, &s3.HeadBucketInput{Bucket: aws.String(s.bucket)})
 	return safeError(e)

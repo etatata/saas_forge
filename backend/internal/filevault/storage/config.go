@@ -29,6 +29,7 @@ type Backend struct {
 	Endpoint    string `json:"endpoint"`
 	Region      string `json:"region"`
 	UseCName    bool   `json:"use_cname"`
+	PathStyle   bool   `json:"path_style"`
 	Credentials struct {
 		IDEnv     string `json:"access_key_id_env"`
 		SecretEnv string `json:"access_key_secret_env"`
@@ -114,6 +115,10 @@ func (b Backend) validate() error {
 		}
 	case "cloudflare_r2":
 		if b.Region != "auto" || !r2Host.MatchString(u.Host) {
+			return ErrConfig
+		}
+	case "aws_s3":
+		if b.Region == "" || !strings.HasSuffix(u.Host, ".amazonaws.com") || !strings.HasPrefix(u.Host, "s3") {
 			return ErrConfig
 		}
 	default:
