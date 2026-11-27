@@ -88,6 +88,7 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 		adminDeps.Prices = modules.PricePublisher
 		adminDeps.Subscription = modules.SubscriptionService
 		adminDeps.SubscriptionProvider = modules.SubscriptionProvider
+		adminDeps.Content = modules.PostgresContent
 		adminapi.Register(r, adminDeps)
 	}
 	callbackDeps := callbackapi.Dependencies{}

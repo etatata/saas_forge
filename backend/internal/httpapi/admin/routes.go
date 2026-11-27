@@ -21,6 +21,10 @@ type SubscriptionReconciler interface {
 	ReconcileFromProvider(context.Context, string, subscriptionusecase.SubscriptionProvider) (subscriptionusecase.Subscription, bool, error)
 }
 
+type ContentPublisher interface {
+	Publish(context.Context, string, string) error
+}
+
 type Dependencies struct {
 	VerifySession         SessionVerifier
 	ResolveActor          ActorResolver
@@ -33,6 +37,7 @@ type Dependencies struct {
 	Prices                adminusecase.PricePublisher
 	Subscription          SubscriptionReconciler
 	SubscriptionProvider  subscriptionusecase.SubscriptionProvider
+	Content               ContentPublisher
 	SiteDesign            SiteDesignManager
 	SiteDesignRevalidator SiteDesignRevalidator
 }
@@ -297,6 +302,27 @@ func Register(router *gin.Engine, deps Dependencies) {
 			return
 		}
 		c.JSON(http.StatusAccepted, gin.H{"subscription_id": c.Param("subscription"), "status": "queued"})
+	})
+	router.POST("/api/v1/admin/content/publish", func(c *gin.Context) {
+		if !authorized(c, true) {
+			return
+		}
+		var input struct {
+			Locale string `json:"locale"`
+			Slug   string `json:"slug"`
+		}
+		if err := c.ShouldBindJSON(&input); err != nil || input.Locale == "" || input.Slug == "" || deps.Content == nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_content_publish"})
+			return
+		}
+		if err := deps.Content.Publish(c.Request.Context(), input.Locale, input.Slug); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "content_publish_failed"})
+			return
+		}
+		if !recordAudit(c, deps, "content.publish", "content_entry", input.Slug) {
+			return
+		}
+		c.JSON(http.StatusAccepted, gin.H{"status": "published", "slug": input.Slug})
 	})
 }
 

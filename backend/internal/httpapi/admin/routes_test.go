@@ -67,6 +67,21 @@ func TestPriceRoutePublishesThroughSemanticPort(t *testing.T) {
 	}
 }
 
+func TestContentPublishRouteUsesCanonicalContentPort(t *testing.T) {
+	content := &fakeContentPublisher{}
+	router := NewRouter(Dependencies{VerifySession: func(string) bool { return true }, Content: content})
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/admin/content/publish", strings.NewReader(`{"locale":"zh-CN","slug":"home"}`))
+	request.AddCookie(&http.Cookie{Name: "saasforge_admin_session", Value: "signed-session"})
+	request.AddCookie(&http.Cookie{Name: "saasforge_admin_csrf", Value: "csrf"})
+	request.Header.Set("X-CSRF-Token", "csrf")
+	request.Header.Set("Content-Type", "application/json")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusAccepted || content.locale != "zh-CN" || content.slug != "home" {
+		t.Fatalf("status=%d content=%#v", recorder.Code, content)
+	}
+}
+
 type fakeProvider struct{ key string }
 
 func (f *fakeProvider) ActivateProvider(_ context.Context, key string) error {
@@ -78,6 +93,13 @@ type fakePricePublisher struct {
 	capabilityID string
 	providerID   string
 	credits      int64
+}
+
+type fakeContentPublisher struct{ locale, slug string }
+
+func (f *fakeContentPublisher) Publish(_ context.Context, locale, slug string) error {
+	f.locale, f.slug = locale, slug
+	return nil
 }
 
 func (f *fakePricePublisher) PublishPrice(_ context.Context, capabilityID, providerID string, credits int64) error {
