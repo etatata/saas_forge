@@ -31,4 +31,8 @@ func TestRuntimeRegistryKeepsPreviousSnapshotWhenBuildFails(t *testing.T) {
 	if status.Ready || status.CurrentRevision != 1 || status.TargetRevision != 2 || status.Failure == "" {
 		t.Fatalf("unexpected readiness: %#v", status)
 	}
+	metrics := r.Metrics("storage")
+	if metrics["config_revision"] != int64(1) || metrics["target_revision"] != int64(2) || metrics["failure_category"] == "" {
+		t.Fatalf("unexpected metrics: %#v", metrics)
+	}
 }

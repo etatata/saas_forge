@@ -69,6 +69,20 @@ func (r *RuntimeRegistry) Readiness(namespace string) Readiness {
 	return Readiness{Namespace: namespace, CurrentRevision: current, TargetRevision: target, Ready: current > 0 && current == target && failure == "", Failure: failure}
 }
 
+func (r *RuntimeRegistry) Metrics(namespace string) map[string]any {
+	status := r.Readiness(namespace)
+	metrics := map[string]any{
+		"namespace":       namespace,
+		"config_revision": status.CurrentRevision,
+		"target_revision": status.TargetRevision,
+		"ready":           status.Ready,
+	}
+	if status.Failure != "" {
+		metrics["failure_category"] = status.Failure
+	}
+	return metrics
+}
+
 func (r *RuntimeRegistry) Get(namespace string) (Snapshot, bool) {
 	if r == nil {
 		return Snapshot{}, false
