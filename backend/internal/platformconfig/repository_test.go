@@ -57,3 +57,15 @@ func TestRepositoryConcurrentPublishAllowsOneExpectedRevision(t *testing.T) {
 		t.Fatalf("successful publishes = %d", passed)
 	}
 }
+
+func TestRepositoryImportsEnvironmentOnlyWhenNamespaceHasNoPublishedVersion(t *testing.T) {
+	repo := NewRepository(NewRegistry())
+	first, imported, err := repo.ImportIfAbsent("mail", map[string]any{"provider": "resend", "from": "noreply@example.test", "api_key": "secret"})
+	if err != nil || !imported || first.Source != "environment-import" {
+		t.Fatalf("environment import = %#v imported=%v err=%v", first, imported, err)
+	}
+	second, imported, err := repo.ImportIfAbsent("mail", map[string]any{"provider": "resend", "from": "other@example.test", "api_key": "new-secret"})
+	if err != nil || imported || second.Payload["from"] != "noreply@example.test" {
+		t.Fatalf("existing published version was overwritten: %#v imported=%v err=%v", second, imported, err)
+	}
+}

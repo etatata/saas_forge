@@ -24,6 +24,43 @@ type Version struct {
 	IdempotencyKey string
 	CreatedAt      time.Time
 	PublishedAt    *time.Time
+	Source         string
+}
+
+// ImportIfAbsent creates and publishes one compatibility snapshot from
+// bootstrap environment values. Once a namespace has a published version,
+// environment values are ignored.
+func (r *Repository) ImportIfAbsent(namespace string, payload map[string]any) (Version, bool, error) {
+	if r == nil {
+		return Version{}, false, ErrVersionNotFound
+	}
+	r.mu.Lock()
+	if revision := r.current[namespace]; revision > 0 {
+		for _, item := range r.versions[namespace] {
+			if item.version.Revision == revision {
+				return r.publicVersion(item.version), false, nil
+			}
+		}
+	}
+	r.mu.Unlock()
+	draft, err := r.SaveDraft(namespace, payload, "bootstrap", "initial environment import", "environment-import")
+	if err != nil {
+		return Version{}, false, err
+	}
+	r.mu.Lock()
+	for i := range r.versions[namespace] {
+		if r.versions[namespace][i].version.Revision == draft.Revision {
+			r.versions[namespace][i].version.Source = "environment-import"
+			break
+		}
+	}
+	r.mu.Unlock()
+	published, err := r.Publish(namespace, draft.Revision, 0, "bootstrap", "initial environment import", "environment-import-publish")
+	if err != nil {
+		return Version{}, false, err
+	}
+	published.Source = "environment-import"
+	return published, true, nil
 }
 
 type AuditEvent struct {
