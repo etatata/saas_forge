@@ -31,7 +31,7 @@
 ## 5. Admin API 与配置页面
 
 - [ ] 5.1 更新 OpenAPI 源契约，增加 platform-config namespace、版本、草稿、测试、发布、回退、脱敏响应、权限和错误模型，运行 `pnpm contracts:generate` 并通过契约新鲜度检查。
-- [ ] 5.2 增加 `platform-config.read` 与 `platform-config.configure` 权限，接入 identity 的后台权限、step-up、CSRF 和 AdminWrite 边界，使用反向测试验证普通用户和无权限管理员无法读取或写入配置。
+- [x] 5.2 增加 `platform-config.read` 与 `platform-config.configure` 权限，接入 identity 的后台权限、step-up、CSRF 和 AdminWrite 边界，使用反向测试验证普通用户和无权限管理员无法读取或写入配置。
 - [ ] 5.3 实现 Admin API 的读取、草稿、测试、发布、历史和回退入口，验证 expected revision、Idempotency-Key、审计、错误脱敏和外部探测失败回滚。
 - [ ] 5.4 实现 `/admin/platform-config` 页面与独立后台导航，按 storage、mail、oauth 和 platform namespace 展示表单、脱敏凭据、探测状态、草稿、发布、历史和回退，运行页面组件与浏览器交互测试。
 - [ ] 5.5 更新开发、运维和配置排障文档，补充环境导入、secret rotation、provider probe、版本回退和页面映射，验证文档中的配置字段与 OpenAPI/schema 一致。

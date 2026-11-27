@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	adminusecase "saasforge.local/backend/internal/admin/usecase"
+	"saasforge.local/backend/internal/platformconfig"
 )
 
 func TestWriteRouteAuditsUsingSessionActor(t *testing.T) {
@@ -79,6 +80,31 @@ func TestContentPublishRouteUsesCanonicalContentPort(t *testing.T) {
 	router.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusAccepted || content.locale != "zh-CN" || content.slug != "home" {
 		t.Fatalf("status=%d content=%#v", recorder.Code, content)
+	}
+}
+
+func TestPlatformConfigWriteRequiresDedicatedPermission(t *testing.T) {
+	repo := platformconfig.NewRepository(platformconfig.NewRegistry())
+	called := false
+	router := NewRouter(Dependencies{
+		VerifySession:  func(string) bool { return true },
+		ResolveActor:   func(string) (string, bool) { return "admin-1", true },
+		StepUp:         func(string, string) bool { return true },
+		PlatformConfig: platformconfig.RepositoryManager{Repository: repo},
+		CheckPermission: func(_ context.Context, _ string, permission string) bool {
+			called = true
+			return permission == "platform-config.read"
+		},
+	})
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/admin/platform-config/mail/draft", strings.NewReader(`{"payload":{"provider":"resend","from":"robot@example.test","api_key":"secret"},"reason":"rotate"}`))
+	request.AddCookie(&http.Cookie{Name: "saasforge_admin_session", Value: "signed-session"})
+	request.AddCookie(&http.Cookie{Name: "saasforge_admin_csrf", Value: "csrf"})
+	request.Header.Set("X-CSRF-Token", "csrf")
+	request.Header.Set("Idempotency-Key", "draft-1")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusForbidden || !called || len(repo.Audit("mail")) != 0 {
+		t.Fatalf("unauthorized configuration write accepted: code=%d body=%s", recorder.Code, recorder.Body.String())
 	}
 }
 

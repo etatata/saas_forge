@@ -188,6 +188,16 @@ func (r *Repository) Audit(namespace string) []AuditEvent {
 	return append([]AuditEvent(nil), r.audits[namespace]...)
 }
 
+func (r *Repository) history(namespace string) []Version {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	result := make([]Version, 0, len(r.versions[namespace]))
+	for _, item := range r.versions[namespace] {
+		result = append(result, r.publicVersion(item.version))
+	}
+	return result
+}
+
 func (r *Repository) nextRevisionLocked(namespace string) int64 {
 	max := r.current[namespace]
 	for _, item := range r.versions[namespace] {

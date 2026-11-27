@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	adminusecase "saasforge.local/backend/internal/admin/usecase"
+	"saasforge.local/backend/internal/platformconfig"
 	subscriptionusecase "saasforge.local/backend/internal/subscription/usecase"
 )
 
@@ -25,6 +26,8 @@ type ContentPublisher interface {
 	Publish(context.Context, string, string) error
 }
 
+type PlatformConfigPermissionChecker func(context.Context, string, string) bool
+
 type Dependencies struct {
 	VerifySession         SessionVerifier
 	ResolveActor          ActorResolver
@@ -40,6 +43,8 @@ type Dependencies struct {
 	Content               ContentPublisher
 	SiteDesign            SiteDesignManager
 	SiteDesignRevalidator SiteDesignRevalidator
+	PlatformConfig        platformconfig.Manager
+	CheckPermission       PlatformConfigPermissionChecker
 }
 
 func NewRouter(deps Dependencies) *gin.Engine {
@@ -75,6 +80,139 @@ func Register(router *gin.Engine, deps Dependencies) {
 			}
 		}
 		return true
+	}
+	platformConfigAuthorized := func(c *gin.Context, permission string, write bool) bool {
+		if !authorized(c, write) {
+			return false
+		}
+		if deps.CheckPermission != nil && !deps.CheckPermission(c.Request.Context(), c.GetString("admin_actor_id"), permission) {
+			c.JSON(http.StatusForbidden, gin.H{"error": "platform_config_permission_required"})
+			return false
+		}
+		return true
+	}
+	if deps.PlatformConfig != nil {
+		router.GET("/api/v1/admin/platform-config/:namespace", func(c *gin.Context) {
+			if !platformConfigAuthorized(c, "platform-config.read", false) {
+				return
+			}
+			version, ok, err := deps.PlatformConfig.Current(c.Request.Context(), c.Param("namespace"))
+			if err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "platform_config_read_failed"})
+				return
+			}
+			if !ok {
+				c.JSON(http.StatusNotFound, gin.H{"error": "platform_config_not_found"})
+				return
+			}
+			c.JSON(http.StatusOK, version)
+		})
+		router.GET("/api/v1/admin/platform-config/:namespace/history", func(c *gin.Context) {
+			if !platformConfigAuthorized(c, "platform-config.read", false) {
+				return
+			}
+			items, err := deps.PlatformConfig.History(c.Request.Context(), c.Param("namespace"))
+			if err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "platform_config_history_failed"})
+				return
+			}
+			c.JSON(http.StatusOK, gin.H{"items": items})
+		})
+		router.POST("/api/v1/admin/platform-config/:namespace/draft", func(c *gin.Context) {
+			if !platformConfigAuthorized(c, "platform-config.configure", true) {
+				return
+			}
+			var input struct {
+				Payload                map[string]any `json:"payload"`
+				Reason, IdempotencyKey string
+			}
+			if c.ShouldBindJSON(&input) != nil || input.Payload == nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "platform_config_invalid_draft"})
+				return
+			}
+			if input.IdempotencyKey == "" {
+				input.IdempotencyKey = c.GetHeader("Idempotency-Key")
+			}
+			if input.IdempotencyKey == "" {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "idempotency_key_required"})
+				return
+			}
+			version, err := deps.PlatformConfig.SaveDraft(c.Request.Context(), c.Param("namespace"), input.Payload, c.GetString("admin_actor_id"), input.Reason, input.IdempotencyKey)
+			if err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "platform_config_draft_failed"})
+				return
+			}
+			c.JSON(http.StatusCreated, version)
+		})
+		router.POST("/api/v1/admin/platform-config/:namespace/test", func(c *gin.Context) {
+			if !platformConfigAuthorized(c, "platform-config.configure", true) {
+				return
+			}
+			var input struct {
+				Payload map[string]any `json:"payload"`
+			}
+			if c.ShouldBindJSON(&input) != nil || input.Payload == nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "platform_config_invalid_test"})
+				return
+			}
+			if err := deps.PlatformConfig.Test(c.Request.Context(), c.Param("namespace"), input.Payload); err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "platform_config_probe_failed"})
+				return
+			}
+			c.JSON(http.StatusOK, gin.H{"status": "passed"})
+		})
+		router.POST("/api/v1/admin/platform-config/:namespace/publish", func(c *gin.Context) {
+			if !platformConfigAuthorized(c, "platform-config.configure", true) {
+				return
+			}
+			var input struct {
+				Revision, ExpectedRevision int64
+				Reason, IdempotencyKey     string
+			}
+			if c.ShouldBindJSON(&input) != nil || input.Revision < 1 {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "platform_config_invalid_publish"})
+				return
+			}
+			if input.IdempotencyKey == "" {
+				input.IdempotencyKey = c.GetHeader("Idempotency-Key")
+			}
+			if input.IdempotencyKey == "" {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "idempotency_key_required"})
+				return
+			}
+			version, err := deps.PlatformConfig.Publish(c.Request.Context(), c.Param("namespace"), input.Revision, input.ExpectedRevision, c.GetString("admin_actor_id"), input.Reason, input.IdempotencyKey)
+			if err != nil {
+				c.JSON(http.StatusConflict, gin.H{"error": "platform_config_publish_failed"})
+				return
+			}
+			c.JSON(http.StatusOK, version)
+		})
+		router.POST("/api/v1/admin/platform-config/:namespace/rollback", func(c *gin.Context) {
+			if !platformConfigAuthorized(c, "platform-config.configure", true) {
+				return
+			}
+			var input struct {
+				Revision, ExpectedRevision int64
+				Reason, IdempotencyKey     string
+			}
+			if c.ShouldBindJSON(&input) != nil || input.Revision < 1 {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "platform_config_invalid_rollback"})
+				return
+			}
+			if input.IdempotencyKey == "" {
+				input.IdempotencyKey = c.GetHeader("Idempotency-Key")
+			}
+			if input.IdempotencyKey == "" {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "idempotency_key_required"})
+				return
+			}
+			version, err := deps.PlatformConfig.Rollback(c.Request.Context(), c.Param("namespace"), input.Revision, input.ExpectedRevision, c.GetString("admin_actor_id"), input.Reason, input.IdempotencyKey)
+			if err != nil {
+				c.JSON(http.StatusConflict, gin.H{"error": "platform_config_rollback_failed"})
+				return
+			}
+			c.JSON(http.StatusOK, version)
+		})
 	}
 	router.GET("/api/v1/admin/providers", func(c *gin.Context) {
 		if !authorized(c, false) {

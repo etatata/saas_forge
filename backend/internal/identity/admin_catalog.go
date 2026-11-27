@@ -5,15 +5,17 @@ import (
 )
 
 const (
-	PermissionContentRead        = "content.read"
-	PermissionContentConfigure   = "content.configure"
-	PermissionContentPublish     = "content.publish"
-	PermissionCatalogRead        = "catalog.read"
-	PermissionCatalogConfigure   = "catalog.configure"
-	PermissionSkillPublish       = "skill.publish"
-	PermissionOperationRead      = "operation.read"
-	PermissionOperationConfigure = "operation.configure"
-	PermissionFinanceConfigure   = "finance.configure"
+	PermissionContentRead             = "content.read"
+	PermissionContentConfigure        = "content.configure"
+	PermissionContentPublish          = "content.publish"
+	PermissionCatalogRead             = "catalog.read"
+	PermissionCatalogConfigure        = "catalog.configure"
+	PermissionSkillPublish            = "skill.publish"
+	PermissionOperationRead           = "operation.read"
+	PermissionOperationConfigure      = "operation.configure"
+	PermissionFinanceConfigure        = "finance.configure"
+	PermissionPlatformConfigRead      = "platform-config.read"
+	PermissionPlatformConfigConfigure = "platform-config.configure"
 )
 
 // CheckAdminPermission checks current credentials for read-only operations.
