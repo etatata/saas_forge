@@ -23,7 +23,7 @@
 
 ## 4. 邮件与 Google OAuth
 
-- [ ] 4.1 实现 Resend 与 STARTTLS SMTP 的 typed config、sender registry、TLS/认证探测和显式测试发送，使用 provider stub 验证凭据脱敏、TLS 失败、临时失败和测试地址校验。
+- [x] 4.1 实现 Resend 与 STARTTLS SMTP 的 typed config、sender registry、TLS/认证探测和显式测试发送，使用 provider stub 验证凭据脱敏、TLS 失败、临时失败和测试地址校验。
 - [ ] 4.2 改造 identity 与 Worker 的邮件发送入口，使 outbox 任务读取已发布 sender snapshot，验证 provider 切换不重复创建消息且失败继续遵守既有重试和幂等规则。
 - [ ] 4.3 实现 Google OAuth/OIDC provider registry、discovery、token exchange 和现有 exchange endpoint 兼容适配器，验证 client secret 轮换、provider 禁用和配置版本刷新。
 - [ ] 4.4 将 OAuth state 绑定 provider、redirect、PKCE verifier 和配置版本，验证 state 过期、重复消费、issuer/subject/已验证邮箱不匹配和客户端身份字段覆盖均被拒绝。

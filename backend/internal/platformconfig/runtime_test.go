@@ -27,4 +27,8 @@ func TestRuntimeRegistryKeepsPreviousSnapshotWhenBuildFails(t *testing.T) {
 	if builds != 2 {
 		t.Fatalf("builder calls = %d", builds)
 	}
+	status := r.Readiness("storage")
+	if status.Ready || status.CurrentRevision != 1 || status.TargetRevision != 2 || status.Failure == "" {
+		t.Fatalf("unexpected readiness: %#v", status)
+	}
 }

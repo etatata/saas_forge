@@ -14,17 +14,26 @@ type Snapshot struct {
 	Value          any
 }
 
+type Readiness struct {
+	Namespace       string
+	CurrentRevision int64
+	TargetRevision  int64
+	Ready           bool
+	Failure         string
+}
+
 type SnapshotBuilder func(namespace string, payload map[string]any) (any, error)
 
 type RuntimeRegistry struct {
-	mu      sync.RWMutex
-	build   SnapshotBuilder
-	values  map[string]Snapshot
-	targets map[string]int64
+	mu       sync.RWMutex
+	build    SnapshotBuilder
+	values   map[string]Snapshot
+	targets  map[string]int64
+	failures map[string]string
 }
 
 func NewRuntimeRegistry(build SnapshotBuilder) *RuntimeRegistry {
-	return &RuntimeRegistry{build: build, values: map[string]Snapshot{}, targets: map[string]int64{}}
+	return &RuntimeRegistry{build: build, values: map[string]Snapshot{}, targets: map[string]int64{}, failures: map[string]string{}}
 }
 
 func (r *RuntimeRegistry) Replace(namespace string, revision int64, payload map[string]any) error {
@@ -36,12 +45,28 @@ func (r *RuntimeRegistry) Replace(namespace string, revision int64, payload map[
 	r.mu.Unlock()
 	value, err := r.build(namespace, cloneMap(payload))
 	if err != nil {
+		r.mu.Lock()
+		r.failures[namespace] = "snapshot_build_failed"
+		r.mu.Unlock()
 		return errors.Join(ErrSnapshotBuild, err)
 	}
 	r.mu.Lock()
 	r.values[namespace] = Snapshot{Namespace: namespace, Revision: revision, TargetRevision: revision, Value: value}
+	delete(r.failures, namespace)
 	r.mu.Unlock()
 	return nil
+}
+
+func (r *RuntimeRegistry) Readiness(namespace string) Readiness {
+	if r == nil {
+		return Readiness{Namespace: namespace, Failure: "registry_unavailable"}
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	current := r.values[namespace].Revision
+	target := r.targets[namespace]
+	failure := r.failures[namespace]
+	return Readiness{Namespace: namespace, CurrentRevision: current, TargetRevision: target, Ready: current > 0 && current == target && failure == "", Failure: failure}
 }
 
 func (r *RuntimeRegistry) Get(namespace string) (Snapshot, bool) {
