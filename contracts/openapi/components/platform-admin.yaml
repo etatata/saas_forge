@@ -61,6 +61,8 @@ schemas:
       - admin.manage
       - merchant.read
       - merchant.manage
+      - platform-config.read
+      - platform-config.configure
     description: >-
       固定权限清单，不支持通配符；空列表无业务权限。catalog.read 查看与预览目录，catalog.configure 新建与编辑草稿，skill.publish 发布技能；route.publish 与
       price.publish 同时用于档位整组发布，price.publish 用于套餐折算价发布。operation.read 查看运营参数与历史；operation.configure

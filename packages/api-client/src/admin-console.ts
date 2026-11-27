@@ -45,6 +45,7 @@ export const permissionLabels: Record<AdminPermission, string> = {
   "payment.read": "支付订单查看", "payment.reissue": "到账补发", "refund.approve": "退款审批", "refund.process": "渠道退款处理",
   "credits.read": "额度处置查看", "credits.adjust": "额度发放与调整", "task_input.manage": "任务补件与审核",
   "ops_ticket.read": "工单查看", "ops_ticket.manage": "工单管理", "ops_ticket.attribute": "工单归因",
+  "platform-config.read": "平台配置查看", "platform-config.configure": "平台配置配置",
 }
 export const consoleGroupDefinitions = [
   { id: "skills", label: "技能管理" },
@@ -66,6 +67,7 @@ const sections: readonly ConsoleSection[] = [
   { href: "/admin/capabilities", label: "AI 能力", permission: "catalog.read", group: "ai" },
   { href: "/admin/providers", label: "AI 供应商", permission: "catalog.read", group: "ai" },
   { href: "/admin/operating-parameters", label: "运营参数", permission: "operation.read", group: "settings" },
+  { href: "/admin/platform-config", label: "平台配置", permission: "platform-config.read", group: "settings" },
   { href: "/admin/skills", label: "技能列表", permission: "catalog.read", group: "skills" },
   { href: "/admin/templates", label: "模板管理", permission: "content.read", group: "content" },
   { href: "/admin/design", label: "站点设计", permission: "content.configure", group: "content" },
