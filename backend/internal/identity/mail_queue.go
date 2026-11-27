@@ -8,7 +8,7 @@ import (
 )
 
 func (s *Service) ProcessMailBatch(ctx context.Context) (int, error) {
-	if s.cfg.Sender == nil {
+	if s.cfg.Sender == nil && s.cfg.SenderRegistry == nil {
 		return 0, ErrDelivery
 	}
 	delivered := 0
@@ -59,7 +59,15 @@ func (s *Service) ProcessMailBatch(ctx context.Context) (int, error) {
 			err = ErrInvalid
 		}
 		if err == nil {
-			err = s.cfg.Sender.Send(ctx, message)
+			sender := s.cfg.Sender
+			if s.cfg.SenderRegistry != nil {
+				_, sender, _, _ = s.cfg.SenderRegistry.Current()
+			}
+			if sender == nil {
+				err = ErrDelivery
+			} else {
+				err = sender.Send(ctx, message)
+			}
 		}
 		sent := err == nil
 		completionCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)

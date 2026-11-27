@@ -3,8 +3,8 @@ package identity
 import (
 	"context"
 	"crypto/cipher"
-	"dianying.local/backend/internal/kernel"
-	"dianying.local/backend/internal/workspace"
+	"saasforge.local/backend/internal/kernel"
+	"saasforge.local/backend/internal/workspace"
 	"time"
 )
 
@@ -21,6 +21,7 @@ type Config struct {
 	MerchantOrigin, AdminOrigin string
 	Now                         kernel.Clock
 	Sender                      Sender
+	SenderRegistry              *SenderRegistry
 	AvatarStore                 AvatarStore
 	OperatorRef                 string
 }
