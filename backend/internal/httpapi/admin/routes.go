@@ -142,6 +142,9 @@ func Register(router *gin.Engine, deps Dependencies) {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "platform_config_draft_failed"})
 				return
 			}
+			if !recordAudit(c, deps, "platform_config.draft", "platform_config", c.Param("namespace")) {
+				return
+			}
 			c.JSON(http.StatusCreated, version)
 		})
 		router.POST("/api/v1/admin/platform-config/:namespace/test", func(c *gin.Context) {
@@ -157,6 +160,9 @@ func Register(router *gin.Engine, deps Dependencies) {
 			}
 			if err := deps.PlatformConfig.Test(c.Request.Context(), c.Param("namespace"), input.Payload); err != nil {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "platform_config_probe_failed"})
+				return
+			}
+			if !recordAudit(c, deps, "platform_config.test", "platform_config", c.Param("namespace")) {
 				return
 			}
 			c.JSON(http.StatusOK, gin.H{"status": "passed"})
@@ -185,6 +191,9 @@ func Register(router *gin.Engine, deps Dependencies) {
 				c.JSON(http.StatusConflict, gin.H{"error": "platform_config_publish_failed"})
 				return
 			}
+			if !recordAudit(c, deps, "platform_config.publish", "platform_config", c.Param("namespace")) {
+				return
+			}
 			c.JSON(http.StatusOK, version)
 		})
 		router.POST("/api/v1/admin/platform-config/:namespace/rollback", func(c *gin.Context) {
@@ -209,6 +218,9 @@ func Register(router *gin.Engine, deps Dependencies) {
 			version, err := deps.PlatformConfig.Rollback(c.Request.Context(), c.Param("namespace"), input.Revision, input.ExpectedRevision, c.GetString("admin_actor_id"), input.Reason, input.IdempotencyKey)
 			if err != nil {
 				c.JSON(http.StatusConflict, gin.H{"error": "platform_config_rollback_failed"})
+				return
+			}
+			if !recordAudit(c, deps, "platform_config.rollback", "platform_config", c.Param("namespace")) {
 				return
 			}
 			c.JSON(http.StatusOK, version)

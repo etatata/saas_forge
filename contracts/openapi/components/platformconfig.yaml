@@ -1,4 +1,47 @@
 schemas:
+  PlatformConfigVersion:
+    type: object
+    additionalProperties: false
+    required: [namespace, revision, schemaVersion, state, payload, actorId, reason, createdAt]
+    properties:
+      namespace: { type: string, enum: [storage, mail, oauth, platform] }
+      revision: { type: integer, format: int64, minimum: 1 }
+      schemaVersion: { type: integer, minimum: 1 }
+      state: { type: string, enum: [draft, published, rolled_back] }
+      payload: { type: object, additionalProperties: true }
+      actorId: { type: [string, 'null'] }
+      reason: { type: string }
+      createdAt: { type: string, format: date-time }
+      publishedAt: { type: [string, 'null'], format: date-time }
+  PlatformConfigDraftInput:
+    type: object
+    additionalProperties: false
+    required: [payload, reason]
+    properties:
+      payload: { type: object, additionalProperties: true }
+      reason: { type: string, minLength: 1, maxLength: 500 }
+  PlatformConfigTestInput:
+    type: object
+    additionalProperties: false
+    required: [payload]
+    properties:
+      payload: { type: object, additionalProperties: true }
+  PlatformConfigPublishInput:
+    type: object
+    additionalProperties: false
+    required: [revision, expectedRevision, reason]
+    properties:
+      revision: { type: integer, format: int64, minimum: 1 }
+      expectedRevision: { type: integer, format: int64, minimum: 0 }
+      reason: { type: string, minLength: 1, maxLength: 500 }
+  PlatformConfigRollbackInput:
+    type: object
+    additionalProperties: false
+    required: [revision, expectedRevision, reason]
+    properties:
+      revision: { type: integer, format: int64, minimum: 1 }
+      expectedRevision: { type: integer, format: int64, minimum: 0 }
+      reason: { type: string, minLength: 1, maxLength: 500 }
   OperationParameter:
     type: object
     additionalProperties: false

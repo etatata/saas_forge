@@ -172,3 +172,105 @@
         $ref: ../components/shared.yaml#/responses/Conflict
       '500':
         $ref: ../components/shared.yaml#/responses/InternalError
+/admin/platform-config/{namespace}:
+  parameters:
+    - in: path
+      name: namespace
+      required: true
+      schema: { type: string, enum: [storage, mail, oauth, platform] }
+  get:
+    operationId: getPlatformConfig
+    summary: 读取脱敏的平台配置当前版本
+    tags: [PlatformConfig]
+    security: [{ AdminSession: [] }]
+    responses:
+      '200':
+        description: 当前配置版本
+        content: { application/json: { schema: { $ref: ../components/platformconfig.yaml#/schemas/PlatformConfigVersion } } }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+/admin/platform-config/{namespace}/history:
+  parameters:
+    - in: path
+      name: namespace
+      required: true
+      schema: { type: string, enum: [storage, mail, oauth, platform] }
+  get:
+    operationId: listPlatformConfigHistory
+    summary: 读取平台配置历史版本
+    tags: [PlatformConfig]
+    security: [{ AdminSession: [] }]
+    responses:
+      '200':
+        description: 历史版本
+        content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: ../components/platformconfig.yaml#/schemas/PlatformConfigVersion } } } } } }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+/admin/platform-config/{namespace}/draft:
+  parameters:
+    - in: path
+      name: namespace
+      required: true
+      schema: { type: string, enum: [storage, mail, oauth, platform] }
+  post:
+    operationId: savePlatformConfigDraft
+    summary: 保存平台配置草稿
+    tags: [PlatformConfig]
+    security: [{ AdminSession: [] }]
+    parameters: [{ $ref: ../components/shared.yaml#/parameters/CSRFToken }, { $ref: ../components/shared.yaml#/parameters/IdempotencyKey }]
+    requestBody: { required: true, content: { application/json: { schema: { $ref: ../components/platformconfig.yaml#/schemas/PlatformConfigDraftInput } } } }
+    responses:
+      '201': { description: 草稿, content: { application/json: { schema: { $ref: ../components/platformconfig.yaml#/schemas/PlatformConfigVersion } } } }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+/admin/platform-config/{namespace}/test:
+  parameters:
+    - in: path
+      name: namespace
+      required: true
+      schema: { type: string, enum: [storage, mail, oauth, platform] }
+  post:
+    operationId: testPlatformConfig
+    summary: 探测平台配置草稿
+    tags: [PlatformConfig]
+    security: [{ AdminSession: [] }]
+    parameters: [{ $ref: ../components/shared.yaml#/parameters/CSRFToken }]
+    requestBody: { required: true, content: { application/json: { schema: { $ref: ../components/platformconfig.yaml#/schemas/PlatformConfigTestInput } } } }
+    responses:
+      '200': { description: 探测成功, content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [passed] } } } } } }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+/admin/platform-config/{namespace}/publish:
+  parameters:
+    - in: path
+      name: namespace
+      required: true
+      schema: { type: string, enum: [storage, mail, oauth, platform] }
+  post:
+    operationId: publishPlatformConfig
+    summary: 发布平台配置版本
+    tags: [PlatformConfig]
+    security: [{ AdminSession: [] }]
+    parameters: [{ $ref: ../components/shared.yaml#/parameters/CSRFToken }, { $ref: ../components/shared.yaml#/parameters/IdempotencyKey }]
+    requestBody: { required: true, content: { application/json: { schema: { $ref: ../components/platformconfig.yaml#/schemas/PlatformConfigPublishInput } } } }
+    responses:
+      '200': { description: 已发布, content: { application/json: { schema: { $ref: ../components/platformconfig.yaml#/schemas/PlatformConfigVersion } } } }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+/admin/platform-config/{namespace}/rollback:
+  parameters:
+    - in: path
+      name: namespace
+      required: true
+      schema: { type: string, enum: [storage, mail, oauth, platform] }
+  post:
+    operationId: rollbackPlatformConfig
+    summary: 回退平台配置
+    tags: [PlatformConfig]
+    security: [{ AdminSession: [] }]
+    parameters: [{ $ref: ../components/shared.yaml#/parameters/CSRFToken }, { $ref: ../components/shared.yaml#/parameters/IdempotencyKey }]
+    requestBody: { required: true, content: { application/json: { schema: { $ref: ../components/platformconfig.yaml#/schemas/PlatformConfigRollbackInput } } } }
+    responses:
+      '200': { description: 已回退, content: { application/json: { schema: { $ref: ../components/platformconfig.yaml#/schemas/PlatformConfigVersion } } } }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }

@@ -157,6 +157,18 @@ paths:
     $ref: ./paths/platform-admin.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1unrestrict
   /admin/operations/parameters:
     $ref: ./paths/platformconfig.yaml#/~1admin~1operations~1parameters
+  /admin/platform-config/{namespace}:
+    $ref: ./paths/platformconfig.yaml#/~1admin~1platform-config~1%7Bnamespace%7D
+  /admin/platform-config/{namespace}/history:
+    $ref: ./paths/platformconfig.yaml#/~1admin~1platform-config~1%7Bnamespace%7D~1history
+  /admin/platform-config/{namespace}/draft:
+    $ref: ./paths/platformconfig.yaml#/~1admin~1platform-config~1%7Bnamespace%7D~1draft
+  /admin/platform-config/{namespace}/test:
+    $ref: ./paths/platformconfig.yaml#/~1admin~1platform-config~1%7Bnamespace%7D~1test
+  /admin/platform-config/{namespace}/publish:
+    $ref: ./paths/platformconfig.yaml#/~1admin~1platform-config~1%7Bnamespace%7D~1publish
+  /admin/platform-config/{namespace}/rollback:
+    $ref: ./paths/platformconfig.yaml#/~1admin~1platform-config~1%7Bnamespace%7D~1rollback
   /admin/operations/parameters/{parameterKey}/versions:
     $ref: ./paths/platformconfig.yaml#/~1admin~1operations~1parameters~1%7BparameterKey%7D~1versions
   /admin/operations/parameters/{parameterKey}/versions/{version}/publish:

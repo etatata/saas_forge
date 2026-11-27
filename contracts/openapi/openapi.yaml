@@ -2789,6 +2789,235 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
+  /admin/platform-config/{namespace}:
+    parameters:
+      - in: path
+        name: namespace
+        required: true
+        schema:
+          type: string
+          enum:
+            - storage
+            - mail
+            - oauth
+            - platform
+    get:
+      operationId: getPlatformConfig
+      summary: 读取脱敏的平台配置当前版本
+      tags:
+        - PlatformConfig
+      security:
+        - AdminSession: []
+      responses:
+        '200':
+          description: 当前配置版本
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformConfigVersion'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/platform-config/{namespace}/history:
+    parameters:
+      - in: path
+        name: namespace
+        required: true
+        schema:
+          type: string
+          enum:
+            - storage
+            - mail
+            - oauth
+            - platform
+    get:
+      operationId: listPlatformConfigHistory
+      summary: 读取平台配置历史版本
+      tags:
+        - PlatformConfig
+      security:
+        - AdminSession: []
+      responses:
+        '200':
+          description: 历史版本
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PlatformConfigVersion'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/platform-config/{namespace}/draft:
+    parameters:
+      - in: path
+        name: namespace
+        required: true
+        schema:
+          type: string
+          enum:
+            - storage
+            - mail
+            - oauth
+            - platform
+    post:
+      operationId: savePlatformConfigDraft
+      summary: 保存平台配置草稿
+      tags:
+        - PlatformConfig
+      security:
+        - AdminSession: []
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformConfigDraftInput'
+      responses:
+        '201':
+          description: 草稿
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformConfigVersion'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/platform-config/{namespace}/test:
+    parameters:
+      - in: path
+        name: namespace
+        required: true
+        schema:
+          type: string
+          enum:
+            - storage
+            - mail
+            - oauth
+            - platform
+    post:
+      operationId: testPlatformConfig
+      summary: 探测平台配置草稿
+      tags:
+        - PlatformConfig
+      security:
+        - AdminSession: []
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformConfigTestInput'
+      responses:
+        '200':
+          description: 探测成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                properties:
+                  status:
+                    type: string
+                    enum:
+                      - passed
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/platform-config/{namespace}/publish:
+    parameters:
+      - in: path
+        name: namespace
+        required: true
+        schema:
+          type: string
+          enum:
+            - storage
+            - mail
+            - oauth
+            - platform
+    post:
+      operationId: publishPlatformConfig
+      summary: 发布平台配置版本
+      tags:
+        - PlatformConfig
+      security:
+        - AdminSession: []
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformConfigPublishInput'
+      responses:
+        '200':
+          description: 已发布
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformConfigVersion'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /admin/platform-config/{namespace}/rollback:
+    parameters:
+      - in: path
+        name: namespace
+        required: true
+        schema:
+          type: string
+          enum:
+            - storage
+            - mail
+            - oauth
+            - platform
+    post:
+      operationId: rollbackPlatformConfig
+      summary: 回退平台配置
+      tags:
+        - PlatformConfig
+      security:
+        - AdminSession: []
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformConfigRollbackInput'
+      responses:
+        '200':
+          description: 已回退
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformConfigVersion'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /admin/operations/parameters/{parameterKey}/versions:
     parameters:
       - in: path
@@ -17592,6 +17821,119 @@ components:
           $ref: '#/components/schemas/WorkInspectionCheckState'
         style:
           $ref: '#/components/schemas/WorkInspectionCheckState'
+    PlatformConfigVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - namespace
+        - revision
+        - schemaVersion
+        - state
+        - payload
+        - actorId
+        - reason
+        - createdAt
+      properties:
+        namespace:
+          type: string
+          enum:
+            - storage
+            - mail
+            - oauth
+            - platform
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+        schemaVersion:
+          type: integer
+          minimum: 1
+        state:
+          type: string
+          enum:
+            - draft
+            - published
+            - rolled_back
+        payload:
+          type: object
+          additionalProperties: true
+        actorId:
+          type:
+            - string
+            - 'null'
+        reason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    PlatformConfigDraftInput:
+      type: object
+      additionalProperties: false
+      required:
+        - payload
+        - reason
+      properties:
+        payload:
+          type: object
+          additionalProperties: true
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    PlatformConfigTestInput:
+      type: object
+      additionalProperties: false
+      required:
+        - payload
+      properties:
+        payload:
+          type: object
+          additionalProperties: true
+    PlatformConfigPublishInput:
+      type: object
+      additionalProperties: false
+      required:
+        - revision
+        - expectedRevision
+        - reason
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+        expectedRevision:
+          type: integer
+          format: int64
+          minimum: 0
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    PlatformConfigRollbackInput:
+      type: object
+      additionalProperties: false
+      required:
+        - revision
+        - expectedRevision
+        - reason
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+        expectedRevision:
+          type: integer
+          format: int64
+          minimum: 0
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
     AdminPaymentOrder:
       type: object
       additionalProperties: false
