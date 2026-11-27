@@ -1,8 +1,6 @@
-import { NotificationInbox } from "@/components/notifications/notification-inbox"
+import { redirect } from "next/navigation"
 
-export const metadata = { title: "站内通知 · 店映 AI" }
-
-export default async function Page({ params }: { params: Promise<{ wid: string }> }) {
+export default async function LegacyWorkspaceNotificationsPage({ params }: { params: Promise<{ wid: string }> }) {
   const { wid } = await params
-  return <NotificationInbox workspaceId={wid} />
+  redirect(`/zh-CN/app/workspaces/${encodeURIComponent(wid)}/notifications`)
 }

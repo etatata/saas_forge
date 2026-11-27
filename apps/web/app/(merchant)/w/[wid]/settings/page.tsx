@@ -1,5 +1,6 @@
-import { WorkspaceSettings } from "@/components/workspaces/workspace-settings"
-export default async function Page({ params }: { params: Promise<{ wid: string }> }) {
+import { redirect } from "next/navigation"
+
+export default async function LegacyWorkspaceSettingsPage({ params }: { params: Promise<{ wid: string }> }) {
   const { wid } = await params
-  return <WorkspaceSettings workspaceId={wid} />
+  redirect(`/zh-CN/app/workspaces/${encodeURIComponent(wid)}/settings`)
 }

@@ -1,2 +1,5 @@
-import { WorkspaceSettings } from "@/components/workspaces/workspace-settings"
-export default function Page() { return <WorkspaceSettings /> }
+import { redirect } from "next/navigation"
+
+export default function MerchantSpacesPage() {
+  redirect("/zh-CN/app")
+}
