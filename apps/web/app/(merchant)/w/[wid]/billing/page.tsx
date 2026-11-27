@@ -1,8 +1,6 @@
-import { BillingUsagePage } from "@/components/billing/billing-usage"
+import { redirect } from "next/navigation"
 
-export const metadata = { title: "用量与计费 · 店映 AI" }
-
-export default async function Page({ params }: { params: Promise<{ wid: string }> }) {
+export default async function LegacyWorkspaceBillingPage({ params }: { params: Promise<{ wid: string }> }) {
   const { wid } = await params
-  return <BillingUsagePage workspaceId={wid} />
+  redirect(`/zh-CN/app/workspaces/${encodeURIComponent(wid)}/billing`)
 }

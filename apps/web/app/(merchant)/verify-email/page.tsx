@@ -1,2 +1,6 @@
-import { AuthPanel } from "@/components/auth/auth-panel"
-export default function Page(){return <main className="flex min-h-svh items-center justify-center bg-background px-6 text-foreground"><section className="w-full max-w-sm space-y-6 rounded-xl border bg-card p-8 text-card-foreground shadow-sm"><h1 className="text-2xl font-semibold">验证邮箱</h1><AuthPanel domain="merchant" mode="verify_email" /></section></main>}
+import { redirect } from "next/navigation"
+import { legacyLocalePath } from "@/lib/locale-auth"
+
+export default async function MerchantVerifyEmailPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  redirect(legacyLocalePath("verify-email", await searchParams))
+}
