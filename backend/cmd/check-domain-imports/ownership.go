@@ -50,7 +50,7 @@ func registeredTableOwners() map[string]relationOwner {
 		"payment_orders": "payment", "payment_webhook_events": "payment",
 		"credit_accounts": "credits", "credit_ledger": "credits", "credit_reservations": "credits",
 		"ai_providers": "ai", "ai_capabilities": "ai", "ai_models": "ai", "ai_prices": "ai", "ai_routes": "ai", "ai_runs": "ai", "ai_attempts": "ai",
-		"notification_outbox": "notification", "content_entries": "content", "storage_objects": "filevault", "audit_events": "admin", "admin_operations": "admin", "legacy_conversion_snapshots": "admin", "legacy_conversion_runs": "admin", "legacy_conversion_issues": "admin", "site_design_configs": "content", "site_design_audit_events": "content",
+		"notification_outbox": "notification", "content_entries": "content", "storage_objects": "filevault", "storage_object_placements": "filevault", "audit_events": "admin", "admin_operations": "admin", "platform_config_versions": "platformconfig", "platform_config_current": "platformconfig", "platform_config_probes": "platformconfig", "platform_config_audit_events": "platformconfig", "legacy_conversion_snapshots": "admin", "legacy_conversion_runs": "admin", "legacy_conversion_issues": "admin", "site_design_configs": "content", "site_design_audit_events": "content",
 		"river_migration": "queue", "river_job": "queue", "river_leader": "queue", "river_queue": "queue", "river_job_tag": "queue", "river_notification": "queue",
 	}
 	for name, owner := range canonical {
