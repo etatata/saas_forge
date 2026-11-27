@@ -7,8 +7,8 @@ import (
 	"os"
 	"time"
 
-	"dianying.local/backend/internal/database"
-	saasforgemigrations "dianying.local/backend/migrations-saasforge"
+	"saasforge.local/backend/internal/database"
+	saasforgemigrations "saasforge.local/backend/migrations-saasforge"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 

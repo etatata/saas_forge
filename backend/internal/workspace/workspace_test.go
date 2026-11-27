@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"dianying.local/backend/internal/kernel"
+	"saasforge.local/backend/internal/kernel"
 )
 
 func TestRequireUnrestrictedRejectsOpaqueInvalidIDsBeforeQuery(t *testing.T) {

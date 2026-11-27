@@ -6,7 +6,7 @@ import test from "node:test";
 import { bundleOpenAPI } from "./bundle-openapi.mjs";
 
 async function fixture(t) {
-  const directory = await mkdtemp(join(tmpdir(), "dianying-contract-test-"));
+  const directory = await mkdtemp(join(tmpdir(), "saasforge-contract-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const source = join(directory, "root.yaml");
   const output = join(directory, "openapi.yaml");

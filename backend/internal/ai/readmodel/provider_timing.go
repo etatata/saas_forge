@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"dianying.local/backend/internal/ai"
+	"saasforge.local/backend/internal/ai"
 )
 
 type ProviderTimingQueries struct{ tx *sql.Tx }

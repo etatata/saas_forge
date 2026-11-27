@@ -1,9 +1,9 @@
 package identity
 
 import (
-	"dianying.local/backend/internal/identity/facts"
-	identityperms "dianying.local/backend/internal/identity/permissions"
-	workspaceperms "dianying.local/backend/internal/workspace/permissions"
+	"saasforge.local/backend/internal/identity/facts"
+	identityperms "saasforge.local/backend/internal/identity/permissions"
+	workspaceperms "saasforge.local/backend/internal/workspace/permissions"
 
 	"context"
 	"crypto/rand"

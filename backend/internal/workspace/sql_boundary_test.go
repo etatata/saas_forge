@@ -25,7 +25,7 @@ func TestDomainHasNoSQLInfrastructure(t *testing.T) {
 			return err
 		}
 		for _, i := range f.Imports {
-			if i.Path.Value == `"database/sql"` || i.Path.Value == `"dianying.local/backend/internal/database"` {
+			if i.Path.Value == `"database/sql"` || i.Path.Value == `"saasforge.local/backend/internal/database"` {
 				t.Errorf("%s imports SQL infrastructure %s", path, i.Path.Value)
 			}
 		}

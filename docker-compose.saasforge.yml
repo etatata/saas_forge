@@ -1,10 +1,11 @@
+name: saasforge-local
 services:
   postgres:
     image: postgres:17-alpine
     environment:
       POSTGRES_DB: saasforge
       POSTGRES_USER: saasforge
-      POSTGRES_PASSWORD: saasforge
+      POSTGRES_PASSWORD: local-development-only
     ports:
       - "5432:5432"
     volumes:
@@ -18,26 +19,34 @@ services:
   user-api:
     build:
       context: .
-      dockerfile: deploy/saasforge-api.Dockerfile
+      dockerfile: deploy/api.Dockerfile
       args:
-        COMMAND: user-api
+        API_COMMAND: user-api
     environment:
       API_ADDR: :8080
-      DATABASE_URL: postgres://saasforge:saasforge@postgres:5432/saasforge?sslmode=disable
+      DATABASE_URL: postgres://saasforge:local-development-only@postgres:5432/saasforge?sslmode=disable
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "8080:8080"
+    healthcheck:
+      test: ["CMD", "/app/api", "--check-ready"]
+      interval: 10s
+      timeout: 4s
+      start_period: 10s
+      retries: 3
 
   migrate:
     build:
       context: .
-      dockerfile: deploy/saasforge-api.Dockerfile
+      dockerfile: deploy/api.Dockerfile
       args:
-        COMMAND: saasforge-migrate
+        API_COMMAND: saasforge-migrate
     environment:
-      DATABASE_URL: postgres://saasforge:saasforge@postgres:5432/saasforge?sslmode=disable
+      DATABASE_URL: postgres://saasforge:local-development-only@postgres:5432/saasforge?sslmode=disable
     depends_on:
       postgres:
         condition: service_healthy
@@ -45,29 +54,39 @@ services:
   admin-api:
     build:
       context: .
-      dockerfile: deploy/saasforge-api.Dockerfile
+      dockerfile: deploy/api.Dockerfile
       args:
-        COMMAND: saasforge-admin-api
+        API_COMMAND: admin-api
     environment:
       ADMIN_API_ADDR: :8081
-      DATABASE_URL: postgres://saasforge:saasforge@postgres:5432/saasforge?sslmode=disable
+      DATABASE_URL: postgres://saasforge:local-development-only@postgres:5432/saasforge?sslmode=disable
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "8081:8081"
+    healthcheck:
+      test: ["CMD", "/app/api", "--check-ready"]
+      interval: 10s
+      timeout: 4s
+      start_period: 10s
+      retries: 3
 
   worker:
     build:
       context: .
-      dockerfile: deploy/saasforge-api.Dockerfile
+      dockerfile: deploy/api.Dockerfile
       args:
-        COMMAND: saasforge-worker
+        API_COMMAND: saasforge-worker
     environment:
-      DATABASE_URL: postgres://saasforge:saasforge@postgres:5432/saasforge?sslmode=disable
+      DATABASE_URL: postgres://saasforge:local-development-only@postgres:5432/saasforge?sslmode=disable
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   saasforge-postgres:

@@ -14,7 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"dianying.local/backend/internal/kernel"
+	"saasforge.local/backend/internal/kernel"
 )
 
 var ErrUnavailable = errors.New("provider unavailable")

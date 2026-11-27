@@ -38,5 +38,5 @@ export BILLING_DATABASE_BASELINE=disposable-script
 export BILLING_DATABASE_BASELINE_OUTPUT="$baseline_output"
 export BILLING_DATABASE_BASELINE_STAGE="$baseline_stage"
 export TEST_DATABASE_FIXTURE_MODE=schema
-export GOCACHE=${GOCACHE:-/private/tmp/dianying-go-architecture-review-cache}
+export GOCACHE=${GOCACHE:-/private/tmp/saasforge-go-architecture-review-cache}
 bash "$repo_root/scripts/test-database.sh" -run '^TestDomainSimplificationDatabaseBaseline$' -p 1 2>&1 | tee "$baseline_output/raw.log"

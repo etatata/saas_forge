@@ -6,7 +6,7 @@ import (
 	"errors"
 	"time"
 
-	"dianying.local/backend/internal/ai"
+	"saasforge.local/backend/internal/ai"
 )
 
 func (s *Store) ControlNow(ctx context.Context) (time.Time, error) {

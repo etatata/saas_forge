@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"dianying.local/backend/internal/kernel"
+	"saasforge.local/backend/internal/kernel"
 )
 
 var bailianImageDeliveryHost = regexp.MustCompile(`^dashscope-[a-z0-9-]+\.oss-(?:cn-[a-z0-9-]+|accelerate)\.aliyuncs\.com$`)

@@ -20,7 +20,7 @@ set +a
 # Never let the old shared API_ADDR bind both commands to 8080.
 case "$local_command" in
  user-api) export API_ADDR="${USER_API_ADDR:-127.0.0.1:8080}" ;;
- admin-api) export API_ADDR="${ADMIN_API_ADDR:-127.0.0.1:8081}" ;;
+ admin-api) export ADMIN_API_ADDR="${ADMIN_API_ADDR:-127.0.0.1:8081}" ;;
 esac
 cd "$repo_root/backend"
 exec go run "./cmd/$local_command" "$@"

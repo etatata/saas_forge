@@ -20,7 +20,7 @@ test('the initiating tab observes logout synchronously when BroadcastChannel is 
   try {
     announceSessionChange('merchant')
     assert.equal(changed, 1, 'storage events are not sent back to the originating tab')
-    assert.ok(b.values.has('dianying-session-merchant'))
+    assert.ok(b.values.has('saasforge-session-merchant'))
   } finally { off(); b.restore() }
 })
 
@@ -29,7 +29,7 @@ test('a blocked channel constructor falls back to real storage notifications', (
   const b = browser(Denied); let changed = 0; let off = () => {}
   try {
     assert.doesNotThrow(() => { off = onSessionChange('merchant', () => { changed++ }) })
-    const event = new Event('storage'); Object.defineProperty(event, 'key', { value: 'dianying-session-merchant' }); b.events.dispatchEvent(event)
+    const event = new Event('storage'); Object.defineProperty(event, 'key', { value: 'saasforge-session-merchant' }); b.events.dispatchEvent(event)
     assert.equal(changed, 1)
   } finally { off(); b.restore() }
 })
@@ -50,7 +50,7 @@ test('available channels notify the initiating tab once and keep the legacy cred
     announceSessionChange('admin'); assert.equal(changed, 1)
     await new Promise(resolve => setTimeout(resolve, 0)); assert.equal(changed, 1)
     assert.deepEqual(sent, ['changed'])
-    const remote = new Channel('dianying-session-admin');remote.postMessage('changed')
+    const remote = new Channel('saasforge-session-admin');remote.postMessage('changed')
     await new Promise(resolve => setTimeout(resolve, 0));assert.equal(changed, 2)
     off();remote.postMessage('changed');await new Promise(resolve => setTimeout(resolve, 0));assert.equal(changed, 2);remote.close()
   } finally { off(); b.restore() }
@@ -68,7 +68,7 @@ test('a working broadcaster also signals tabs whose channel constructor is denie
   const b = browser(Working); const off = onSessionChange('merchant', () => {})
   try {
     announceSessionChange('merchant')
-    assert.ok(b.values.has('dianying-session-merchant'), 'a storage-only peer must receive the same credential-free invalidation')
+    assert.ok(b.values.has('saasforge-session-merchant'), 'a storage-only peer must receive the same credential-free invalidation')
   } finally { off(); b.restore() }
 })
 

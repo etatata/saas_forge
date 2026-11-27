@@ -16,7 +16,7 @@ export async function bundleOpenAPI({
   check = false,
   quiet = false,
 } = {}) {
-  const directory = await mkdtemp(join(tmpdir(), "dianying-openapi-bundle-"));
+  const directory = await mkdtemp(join(tmpdir(), "saasforge-openapi-bundle-"));
   try {
     const temporary = join(directory, "openapi.yaml");
     const result = spawnSync(process.execPath, [redocly, "bundle", source,

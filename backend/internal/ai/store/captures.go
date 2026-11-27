@@ -3,7 +3,7 @@ package aistore
 import (
 	"context"
 
-	"dianying.local/backend/internal/ai"
+	"saasforge.local/backend/internal/ai"
 )
 
 func (s *Store) InsertCapture(ctx context.Context, e ai.Evidence, r ai.CaptureRecord) error {

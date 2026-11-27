@@ -48,7 +48,7 @@ function SkillDetailView({ detail, onChanged }: { detail: SkillDetail; onChanged
   const preview = useConsoleLoad(signal => api.preview(detail.skill.id, version, signal), version)
   const deps = useConsoleLoad(signal => api.dependencies(detail.skill.id, signal), detail.skill.id)
   const [unknownLocal, setUnknownVersion] = useState<string | null>(null)
-  const recoveryKey = `dianying-admin-publication-v1:${JSON.stringify([userId, detail.skill.id])}`
+  const recoveryKey = `saasforge-admin-publication-v1:${JSON.stringify([userId, detail.skill.id])}`
   const recoveryRecord = useSyncExternalStore(subscribePublicationRecovery, () => readPublicationRecovery(recoveryKey), () => undefined)
   const [storageFailure, setStorageFailure] = useState(false)
   const recoveryReady = recoveryRecord !== undefined && recoveryRecord !== unavailablePublicationRecovery && !storageFailure

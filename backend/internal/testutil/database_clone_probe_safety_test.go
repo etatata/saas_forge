@@ -11,11 +11,11 @@ import (
 // A probe must reject an inherited business target before any connection or DDL.
 func TestDatabaseCloneProbeRejectsUnsafeTargets(t *testing.T) {
 	for _, dsn := range []string{
-		"postgres://dianying:local-test-only@production.example:5432/dianying?sslmode=disable",
-		"postgres://dianying:local-test-only@127.0.0.1:5432/business?sslmode=disable",
-		"postgres://dianying:local-test-only@127.0.0.1/dianying?sslmode=disable",
-		"postgres://dianying:local-test-only@127.0.0.1:5432/dianying?sslmode=disable&host=production.example",
-		"host=/tmp dbname=dianying",
+		"postgres://saasforge:local-test-only@production.example:5432/saasforge?sslmode=disable",
+		"postgres://saasforge:local-test-only@127.0.0.1:5432/business?sslmode=disable",
+		"postgres://saasforge:local-test-only@127.0.0.1/saasforge?sslmode=disable",
+		"postgres://saasforge:local-test-only@127.0.0.1:5432/saasforge?sslmode=disable&host=production.example",
+		"host=/tmp dbname=saasforge",
 	} {
 		cmd := exec.Command(os.Args[0], "-test.run=^TestDatabaseCloneProbe$")
 		cmd.Env = probeSafetyEnvironment("TEST_DATABASE_CLONE_PROBE=disposable-script", "TEST_DATABASE_CLONE_OUTPUT="+t.TempDir(), "TEST_DATABASE_URL="+dsn)
@@ -33,7 +33,7 @@ func TestDatabaseCloneProbePreservesExistingReport(t *testing.T) {
 		t.Fatal(err)
 	}
 	cmd := exec.Command(os.Args[0], "-test.run=^TestDatabaseCloneProbe$")
-	cmd.Env = probeSafetyEnvironment("TEST_DATABASE_CLONE_PROBE=disposable-script", "TEST_DATABASE_CLONE_OUTPUT="+dir, "TEST_DATABASE_URL=postgres://dianying:local-test-only@127.0.0.1:1/dianying?sslmode=disable")
+	cmd.Env = probeSafetyEnvironment("TEST_DATABASE_CLONE_PROBE=disposable-script", "TEST_DATABASE_CLONE_OUTPUT="+dir, "TEST_DATABASE_URL=postgres://saasforge:local-test-only@127.0.0.1:1/saasforge?sslmode=disable")
 	out, err := cmd.CombinedOutput()
 	if err == nil || !strings.Contains(string(out), "new evidence file required") {
 		t.Fatalf("existing evidence did not stop the probe: %s", out)

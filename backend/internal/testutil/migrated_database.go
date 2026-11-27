@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"dianying.local/backend/internal/database"
-	migrations "dianying.local/backend/migrations-saasforge"
+	"saasforge.local/backend/internal/database"
+	migrations "saasforge.local/backend/migrations-saasforge"
 )
 
 const clonedSchema = "test_000000000000000000000000"
@@ -47,8 +47,8 @@ func disposableFixtureTarget(raw, template string) (*url.URL, error) {
 		password, hasPassword := u.User.Password()
 		if fixtureTemplateName.MatchString(template) && u.Scheme == "postgres" &&
 			u.Hostname() == "127.0.0.1" && portErr == nil && port >= 1 && port <= 65535 &&
-			u.User.Username() == "dianying" && hasPassword && password == "local-test-only" &&
-			u.Path == "/dianying" && u.RawQuery == "sslmode=disable" && u.Fragment == "" {
+			u.User.Username() == "saasforge" && hasPassword && password == "local-test-only" &&
+			u.Path == "/saasforge" && u.RawQuery == "sslmode=disable" && u.Fragment == "" {
 			return u, nil
 		}
 	}

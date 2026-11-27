@@ -3,8 +3,8 @@ package store
 import (
 	"context"
 	"database/sql"
-	"dianying.local/backend/internal/database"
-	migrations "dianying.local/backend/migrations-saasforge"
+	"saasforge.local/backend/internal/database"
+	migrations "saasforge.local/backend/migrations-saasforge"
 	"errors"
 )
 

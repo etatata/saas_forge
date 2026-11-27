@@ -1,6 +1,6 @@
 package identity
 
-import "dianying.local/backend/internal/filevault"
+import "saasforge.local/backend/internal/filevault"
 
 var ErrAvatarUnavailable = filevault.ErrAvatarUnavailable
 

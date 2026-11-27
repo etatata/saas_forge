@@ -11,10 +11,10 @@
 
 ## SaaSForge 新入口
 
-- User API 使用 `backend/cmd/api`
+- User API 使用 `backend/cmd/user-api`
 - Admin API 使用 `backend/cmd/admin-api`
 - Worker 使用 `backend/cmd/saasforge-worker`
-- Migration 使用 `backend/cmd/saasforge-migrate` 或 `backend/cmd/migrate`
+- Migration 使用 `backend/cmd/saasforge-migrate` 或 `backend/cmd/saasforge-migrate`
 - 新迁移位于 `backend/migrations-saasforge`
 
 ## 现行复核入口

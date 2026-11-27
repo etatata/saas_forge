@@ -46,7 +46,7 @@ func TestLivePrivateImmutableRoundTrip(t *testing.T) {
 				t.Fatal(e)
 			}
 			token := hex.EncodeToString(random[:])
-			prefix := "verification/dianying-4-1/" + token + "/"
+			prefix := "verification/saasforge-4-1/" + token + "/"
 			key := "00000000-0000-0000-0000-000000000001"
 			remote, e := NewRemote(cfg, os.Getenv, prefix, nil)
 			if e != nil {

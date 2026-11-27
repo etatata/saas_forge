@@ -1,6 +1,6 @@
 package workspace
 
-import perms "dianying.local/backend/internal/workspace/permissions"
+import perms "saasforge.local/backend/internal/workspace/permissions"
 
 const (
 	PermissionMerchantRead   = perms.MerchantRead

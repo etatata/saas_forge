@@ -7,9 +7,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"dianying.local/backend/internal/database"
-	"dianying.local/backend/internal/testutil"
-	migrations "dianying.local/backend/migrations-saasforge"
+	"saasforge.local/backend/internal/database"
+	"saasforge.local/backend/internal/testutil"
+	migrations "saasforge.local/backend/migrations-saasforge"
 )
 
 func TestReadinessRejectsIncompleteOrChangedMigrations(t *testing.T) {

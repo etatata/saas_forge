@@ -3,8 +3,8 @@ package identity
 import (
 	"context"
 	"database/sql"
-	"dianying.local/backend/internal/identity/store"
-	workspacestore "dianying.local/backend/internal/workspace/store"
+	"saasforge.local/backend/internal/identity/store"
+	workspacestore "saasforge.local/backend/internal/workspace/store"
 	"encoding/json"
 	"errors"
 	"net/url"
@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"dianying.local/backend/internal/database"
+	"saasforge.local/backend/internal/database"
 	"github.com/pquerna/otp/totp"
 )
 

@@ -2,8 +2,8 @@ package store
 
 import (
 	"context"
-	"dianying.local/backend/internal/identity/facts"
-	"dianying.local/backend/internal/identity/store/workspacedata"
+	"saasforge.local/backend/internal/identity/facts"
+	"saasforge.local/backend/internal/identity/store/workspacedata"
 )
 
 func (s *Store) WorkspaceData() facts.WorkspaceData { return workspacedata.New(s.q) }

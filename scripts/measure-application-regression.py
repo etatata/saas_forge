@@ -86,7 +86,7 @@ def clean_revision():
 
 
 def assert_idle():
-    if command_output("docker", "ps", "--filter", "label=dianying-purpose=migration-test", "--format", "{{.ID}}"):
+    if command_output("docker", "ps", "--filter", "label=saasforge-purpose=migration-test", "--format", "{{.ID}}"):
         raise ValueError("Another database regression is already using Docker.")
 
 

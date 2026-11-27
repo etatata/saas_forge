@@ -10,7 +10,7 @@ cp "$repo_root/backend/cmd/check-domain-imports/main.go" "$repo_root/backend/cmd
 for pair in identity:billing identity:billing/private application:httpapi application:ai application:ai/store application:ai/readmodel billing:application workflow:application kernel:ai kernel:database kernel:platformconfig workspace:ai workspace:identity platformconfig:catalog filevault:assets filevault:identity assets:creation assets:workflow catalog:assets catalog:creation billing:workflow payment:workflow workflow:creation media:workflow ai:billing ai:ai/store monitoring:identity monitoring:ai/store; do
   subject=${pair%%:*}
   dependency=${pair##*:}
-  printf 'package %s\nimport "dianying.local/backend/internal/%s"\n' "$subject" "$dependency" > "$fixture_root/backend/internal/$subject/fixture.go"
+  printf 'package %s\nimport "saasforge.local/backend/internal/%s"\n' "$subject" "$dependency" > "$fixture_root/backend/internal/$subject/fixture.go"
   if bash "$fixture_root/scripts/check-domain-imports.sh" > /dev/null 2>&1; then
     echo "guard accepted forbidden dependency $pair" >&2
     exit 1
@@ -23,7 +23,7 @@ if bash "$fixture_root/scripts/check-domain-imports.sh" > /dev/null 2>&1; then
   exit 1
 fi
 rm "$fixture_root/backend/internal/kernel/fixture.go"
-for import_statement in 'import `dianying.local/backend/internal/ai`' 'import /* comment */ "dianying.local/backend/internal/ai"'; do
+for import_statement in 'import `saasforge.local/backend/internal/ai`' 'import /* comment */ "saasforge.local/backend/internal/ai"'; do
   printf 'package kernel\n%s\n' "$import_statement" > "$fixture_root/backend/internal/kernel/fixture.go"
   if bash "$fixture_root/scripts/check-domain-imports.sh" > /dev/null 2>&1; then
     echo 'guard accepted raw-string or commented import' >&2
@@ -31,7 +31,7 @@ for import_statement in 'import `dianying.local/backend/internal/ai`' 'import /*
   fi
   rm "$fixture_root/backend/internal/kernel/fixture.go"
 done
-printf 'package workspace\nimport "dianying.local/backend/internal/kernel"\n' > "$fixture_root/backend/internal/workspace/fixture.go"
+printf 'package workspace\nimport "saasforge.local/backend/internal/kernel"\n' > "$fixture_root/backend/internal/workspace/fixture.go"
 bash "$fixture_root/scripts/check-domain-imports.sh"
 echo 'import guard rejects forbidden dependencies and accepts workspace/kernel'
 
@@ -40,17 +40,17 @@ echo 'import guard rejects forbidden dependencies and accepts workspace/kernel'
 for pair in assets:billing assets:storage catalog:billing catalog:billing/store catalog:billing/readmodel catalog:billing/permissions catalog:billing/metering/private; do
  subject=${pair%%:*}; dependency=${pair#*:}
  mkdir -p "$fixture_root/backend/internal/$subject/store"
- printf 'package store\nimport "dianying.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/$subject/store/metering.go"
+ printf 'package store\nimport "saasforge.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/$subject/store/metering.go"
  if bash "$fixture_root/scripts/check-domain-imports.sh" >/dev/null 2>&1; then
   echo "guard accepted broadened metering dependency $pair" >&2; exit 1
  fi
  rm "$fixture_root/backend/internal/$subject/store/metering.go"
 done
-printf 'package catalog\nimport "dianying.local/backend/internal/billing/metering"\n' > "$fixture_root/backend/internal/catalog/metering.go"
+printf 'package catalog\nimport "saasforge.local/backend/internal/billing/metering"\n' > "$fixture_root/backend/internal/catalog/metering.go"
 bash "$fixture_root/scripts/check-domain-imports.sh"
 rm "$fixture_root/backend/internal/catalog/metering.go"
 mkdir -p "$fixture_root/backend/internal/billing/metering"
-for dependency in database/sql net/http os os/exec dianying.local/backend/internal/billing; do
+for dependency in database/sql net/http os os/exec saasforge.local/backend/internal/billing; do
  printf 'package metering\nimport "%s"\n' "$dependency" > "$fixture_root/backend/internal/billing/metering/quantity.go"
  if bash "$fixture_root/scripts/check-domain-imports.sh" >/dev/null 2>&1; then
   echo "pure metering accepted dependency $dependency" >&2; exit 1
@@ -67,9 +67,9 @@ rm "$fixture_root/backend/internal/application/metering.go"
 echo 'metering policy remains pure and narrowly exposed; obsolete asset dependencies are rejected'
 
 mkdir -p "$fixture_root/backend/internal/apiserver"
-printf 'package apiserver\nimport "dianying.local/backend/internal/billing/store"\n' > "$fixture_root/backend/internal/apiserver/dependencies.go"
+printf 'package apiserver\nimport "saasforge.local/backend/internal/billing/store"\n' > "$fixture_root/backend/internal/apiserver/dependencies.go"
 bash "$fixture_root/scripts/check-domain-imports.sh"
-for source in 'import "dianying.local/backend/internal/billing/store"' 'import money "dianying.local/backend/internal/billing"; var factory = money.New' 'func route(s Service) { s.WithConfig(config) }' 'func route() { BuildMerchantDependencies(input) }'; do
+for source in 'import "saasforge.local/backend/internal/billing/store"' 'import money "saasforge.local/backend/internal/billing"; var factory = money.New' 'func route(s Service) { s.WithConfig(config) }' 'func route() { BuildMerchantDependencies(input) }'; do
  printf 'package apiserver\n%s\n' "$source" > "$fixture_root/backend/internal/apiserver/router.go"
  if bash "$fixture_root/scripts/check-domain-imports.sh" >/dev/null 2>&1; then
   echo 'router accepted implicit service construction' >&2; exit 1
@@ -155,7 +155,7 @@ for pair in assets:identity_audit:INSERT catalog:admin_users:SELECT catalog:syst
 done
 echo 'source-table guard rejects asset audit writes, catalog source reads and AI workflow reads'
 
-printf 'package store\nimport "dianying.local/backend/internal/assets/readmodel"\n' > "$fixture_root/backend/internal/catalog/store/source.go"
+printf 'package store\nimport "saasforge.local/backend/internal/assets/readmodel"\n' > "$fixture_root/backend/internal/catalog/store/source.go"
 bash "$fixture_root/scripts/check-domain-imports.sh"
 rm "$fixture_root/backend/internal/catalog/store/source.go"
 printf 'package store\nconst query = `SELECT id FROM workflow_ai_control_run_sources`\n' > "$fixture_root/backend/internal/ai/store/source.go"
@@ -171,14 +171,14 @@ for table in files file_versions file_replicas creation_video_tasks workflow_job
  fi
  rm "$fixture_root/backend/internal/media/store/ownership.go"
 done
-printf 'package application\nimport "dianying.local/backend/internal/media/store"\nimport "dianying.local/backend/internal/filevault/store"\n' > "$fixture_root/backend/internal/application/media_assembly.go"
+printf 'package application\nimport "saasforge.local/backend/internal/media/store"\nimport "saasforge.local/backend/internal/filevault/store"\n' > "$fixture_root/backend/internal/application/media_assembly.go"
 printf 'package mediastore\nconst query = "INSERT INTO work_versions(id) VALUES($1)"\n' > "$fixture_root/backend/internal/media/store/ownership.go"
 bash "$fixture_root/scripts/check-domain-imports.sh"
 rm "$fixture_root/backend/internal/application/media_assembly.go" "$fixture_root/backend/internal/media/store/ownership.go"
 echo 'media owns work tables; application composes media and filevault adapters without cross-domain writes'
 
 mkdir -p "$fixture_root/backend/internal/identity/store"
-printf 'package identitystore\nimport "dianying.local/backend/internal/billing/readmodel"\n' > "$fixture_root/backend/internal/identity/store/billing_query.go"
+printf 'package identitystore\nimport "saasforge.local/backend/internal/billing/readmodel"\n' > "$fixture_root/backend/internal/identity/store/billing_query.go"
 bash "$fixture_root/scripts/check-domain-imports.sh"
 rm "$fixture_root/backend/internal/identity/store/billing_query.go"
 for table in billing_wallets billing_ledger credits_wallets credits_ledger; do
@@ -204,7 +204,7 @@ for pair in merchant:httpapi/admin merchant:monitoring admin:httpapi/merchant ca
   area=${pair%%:*};dependency=${pair##*:}
   directory="$fixture_root/backend/internal/httpapi/$area"
   if [[ "$area" == root ]]; then directory="$fixture_root/backend/internal/httpapi"; fi
-  printf 'package fixture\nimport "dianying.local/backend/internal/%s"\n' "$dependency" > "$directory/boundary.go"
+  printf 'package fixture\nimport "saasforge.local/backend/internal/%s"\n' "$dependency" > "$directory/boundary.go"
   if bash "$fixture_root/scripts/check-domain-imports.sh" > /dev/null 2>&1; then
     echo "guard accepted HTTP dependency $pair" >&2;exit 1
   fi
@@ -219,19 +219,19 @@ if bash "$fixture_root/scripts/check-domain-imports.sh" > /dev/null 2>&1; then
   echo 'guard accepted business helper in protocol adapter' >&2;exit 1
 fi
 rm "$fixture_root/backend/internal/httpapi/protocol/boundary.go"
-printf 'package callbacks\nimport "dianying.local/backend/internal/httpapi/protocol"\nfunc register() { protocol.IdentitySite(nil, "merchant") }\n' > "$fixture_root/backend/internal/httpapi/callbacks/boundary.go"
+printf 'package callbacks\nimport "saasforge.local/backend/internal/httpapi/protocol"\nfunc register() { protocol.IdentitySite(nil, "merchant") }\n' > "$fixture_root/backend/internal/httpapi/callbacks/boundary.go"
 if bash "$fixture_root/scripts/check-domain-imports.sh" > /dev/null 2>&1; then
   echo 'guard accepted browser authentication in callback adapter' >&2;exit 1
 fi
 rm "$fixture_root/backend/internal/httpapi/callbacks/boundary.go"
-printf 'package merchant\nimport "dianying.local/backend/internal/httpapi/protocol"\n' > "$fixture_root/backend/internal/httpapi/merchant/boundary.go"
+printf 'package merchant\nimport "saasforge.local/backend/internal/httpapi/protocol"\n' > "$fixture_root/backend/internal/httpapi/merchant/boundary.go"
 bash "$fixture_root/scripts/check-domain-imports.sh"
 echo 'HTTP guard rejects cross-service dependencies, SQL, business helpers and browser callback auth'
 
 mkdir -p "$fixture_root/backend/internal/monitoring/readmodel"
-printf 'package monitoringreadmodel\nimport "dianying.local/backend/internal/identity"\n' > "$fixture_root/backend/internal/monitoring/readmodel/auth.go"
-printf 'package monitoringreadmodel\nimport "dianying.local/backend/internal/creation/readmodel"\nimport "dianying.local/backend/internal/workspace/store"\nimport "dianying.local/backend/internal/ai/readmodel"\n' > "$fixture_root/backend/internal/monitoring/readmodel/queries.go"
-printf 'package admin\nimport "dianying.local/backend/internal/monitoring"\n' > "$fixture_root/backend/internal/httpapi/admin/monitoring.go"
+printf 'package monitoringreadmodel\nimport "saasforge.local/backend/internal/identity"\n' > "$fixture_root/backend/internal/monitoring/readmodel/auth.go"
+printf 'package monitoringreadmodel\nimport "saasforge.local/backend/internal/creation/readmodel"\nimport "saasforge.local/backend/internal/workspace/store"\nimport "saasforge.local/backend/internal/ai/readmodel"\n' > "$fixture_root/backend/internal/monitoring/readmodel/queries.go"
+printf 'package admin\nimport "saasforge.local/backend/internal/monitoring"\n' > "$fixture_root/backend/internal/httpapi/admin/monitoring.go"
 bash "$fixture_root/scripts/check-domain-imports.sh"
 for table in creation_video_tasks creation_requests workspaces ai_attempts ai_attempt_evidence; do
  printf 'package monitoringreadmodel\nconst query = "SELECT id FROM %s"\n' "$table" > "$fixture_root/backend/internal/monitoring/readmodel/source.go"
@@ -257,7 +257,7 @@ echo 'guard rejects Gin in domains and worker'
 
 # 领域不得直接导入 SQL 或反向引用具体适配器。
 for dependency in database identity/store identity/infra workspace/store billing/readmodel; do
- printf 'package identity\nimport "dianying.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/identity/reverse_adapter.go"
+ printf 'package identity\nimport "saasforge.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/identity/reverse_adapter.go"
  if bash "$fixture_root/scripts/check-domain-imports.sh" >/dev/null 2>&1; then
   echo "guard accepted domain concrete persistence dependency: $dependency" >&2; exit 1
  fi
@@ -289,35 +289,35 @@ bash "$fixture_root/scripts/check-domain-imports.sh"
 echo 'SQL guard rejects new domain imports including aliases and callbacks; accepts store adapters'
 
 # AI identity fixtures and the explicitly scoped capture transaction assembly.
-printf 'package application\nimport "dianying.local/backend/internal/ai"\nimport "dianying.local/backend/internal/ai/store"\n' > "$fixture_root/backend/internal/application/attempts_test.go"
+printf 'package application\nimport "saasforge.local/backend/internal/ai"\nimport "saasforge.local/backend/internal/ai/store"\n' > "$fixture_root/backend/internal/application/attempts_test.go"
 bash "$fixture_root/scripts/check-domain-imports.sh"
 rm "$fixture_root/backend/internal/application/attempts_test.go"
 echo 'AI integration fixtures are allowed in application test files'
 
-printf 'package application\nimport "dianying.local/backend/internal/ai"\nimport "dianying.local/backend/internal/ai/store"\n' > "$fixture_root/backend/internal/application/ai_capture.go"
+printf 'package application\nimport "saasforge.local/backend/internal/ai"\nimport "saasforge.local/backend/internal/ai/store"\n' > "$fixture_root/backend/internal/application/ai_capture.go"
 bash "$fixture_root/scripts/check-domain-imports.sh"
 rm "$fixture_root/backend/internal/application/ai_capture.go"
 for stage_file in m1_generation.go m1_generation_context.go m1_generation_media.go m1_generation_video.go m1_execution_control.go m1_control_consumption.go m1_task_control.go; do
- printf 'package application\nimport "dianying.local/backend/internal/ai"\nimport "dianying.local/backend/internal/ai/store"\n' > "$fixture_root/backend/internal/application/$stage_file"
+ printf 'package application\nimport "saasforge.local/backend/internal/ai"\nimport "saasforge.local/backend/internal/ai/store"\n' > "$fixture_root/backend/internal/application/$stage_file"
  bash "$fixture_root/scripts/check-domain-imports.sh"
  rm "$fixture_root/backend/internal/application/$stage_file"
 done
 echo 'only explicit AI capture and M1 execution transaction assemblies may bind AI persistence'
 
 # The shared profile parser may use AI configuration DTOs, never persistence.
-printf 'package application\nimport "dianying.local/backend/internal/ai"\n' > "$fixture_root/backend/internal/application/m1_execution_control_profile.go"
+printf 'package application\nimport "saasforge.local/backend/internal/ai"\n' > "$fixture_root/backend/internal/application/m1_execution_control_profile.go"
 bash "$fixture_root/scripts/check-domain-imports.sh"
-printf 'package application\nimport "dianying.local/backend/internal/ai/store"\n' > "$fixture_root/backend/internal/application/m1_execution_control_profile.go"
+printf 'package application\nimport "saasforge.local/backend/internal/ai/store"\n' > "$fixture_root/backend/internal/application/m1_execution_control_profile.go"
 if bash "$fixture_root/scripts/check-domain-imports.sh" >/dev/null 2>&1; then
  echo 'M1 control profile accepted persistence dependency' >&2;exit 1
 fi
 rm "$fixture_root/backend/internal/application/m1_execution_control_profile.go"
 
 # Cost ingestion binds only the narrow AI read model in its explicit assembly.
-printf 'package application\nimport "dianying.local/backend/internal/ai/readmodel"\n' > "$fixture_root/backend/internal/application/cost_accounting.go"
+printf 'package application\nimport "saasforge.local/backend/internal/ai/readmodel"\n' > "$fixture_root/backend/internal/application/cost_accounting.go"
 bash "$fixture_root/scripts/check-domain-imports.sh"
 for dependency in ai ai/store; do
- printf 'package application\nimport "dianying.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/application/cost_accounting.go"
+ printf 'package application\nimport "saasforge.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/application/cost_accounting.go"
  if bash "$fixture_root/scripts/check-domain-imports.sh" >/dev/null 2>&1; then
   echo "cost assembly accepted mutable AI dependency: $dependency" >&2; exit 1
  fi
@@ -363,13 +363,13 @@ if bash "$fixture_root/scripts/check-domain-imports.sh" >/dev/null 2>&1; then
 fi
 rm "$fixture_root/backend/internal/billing/store/ops_origin_leak.go"
 for dependency in ops ops/store; do
- printf 'package application\nimport "dianying.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/application/fixture.go"
+ printf 'package application\nimport "saasforge.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/application/fixture.go"
  if bash "$fixture_root/scripts/check-domain-imports.sh" >/dev/null 2>&1; then
   echo "unregistered application assembly imports $dependency" >&2; exit 1
  fi
  rm "$fixture_root/backend/internal/application/fixture.go"
  for assembly in notifications.go marketing_repairs.go marketing_repairs_test.go; do
-  printf 'package application\nimport "dianying.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/application/$assembly"
+  printf 'package application\nimport "saasforge.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/application/$assembly"
   bash "$fixture_root/scripts/check-domain-imports.sh"
   rm "$fixture_root/backend/internal/application/$assembly"
  done
@@ -386,17 +386,17 @@ if bash "$fixture_root/scripts/check-domain-imports.sh" >/dev/null 2>&1; then
  echo 'creation bypassed ops repair owner port' >&2; exit 1
 fi
 rm "$fixture_root/backend/internal/creation/store/ops_repair_leak.go"
-printf 'package application\nimport "dianying.local/backend/internal/ai/store"\n' > "$fixture_root/backend/internal/application/marketing_repairs.go"
+printf 'package application\nimport "saasforge.local/backend/internal/ai/store"\n' > "$fixture_root/backend/internal/application/marketing_repairs.go"
 if bash "$fixture_root/scripts/check-domain-imports.sh" >/dev/null 2>&1; then
  echo 'repair authorization gained native persistence authority' >&2; exit 1
 fi
 rm "$fixture_root/backend/internal/application/marketing_repairs.go"
 echo 'repair preparation composes ops explicitly and cannot bypass its facts or gain native authority'
 
-printf 'package application\nimport "dianying.local/backend/internal/ops"\n' > "$fixture_root/backend/internal/application/marketing_repair_runs.go"
+printf 'package application\nimport "saasforge.local/backend/internal/ops"\n' > "$fixture_root/backend/internal/application/marketing_repair_runs.go"
 bash "$fixture_root/scripts/check-domain-imports.sh"
 for dependency in ops/store ai/store; do
- printf 'package application\nimport "dianying.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/application/marketing_repair_runs.go"
+ printf 'package application\nimport "saasforge.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/application/marketing_repair_runs.go"
  if bash "$fixture_root/scripts/check-domain-imports.sh" >/dev/null 2>&1; then
   echo 'repair run assembly gained unrelated persistence authority' >&2; exit 1
  fi
@@ -406,11 +406,11 @@ echo 'repair run composes ops types without ops or AI persistence authority'
 
 for assembly in m1_repair_authority.go m1_repair_runtime.go; do
 for dependency in ai ai/store; do
- printf 'package application\nimport "dianying.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/application/$assembly"
+ printf 'package application\nimport "saasforge.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/application/$assembly"
  bash "$fixture_root/scripts/check-domain-imports.sh"
 done
 for dependency in ops/store database; do
- printf 'package application\nimport "dianying.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/application/$assembly"
+ printf 'package application\nimport "saasforge.local/backend/internal/%s"\n' "$dependency" > "$fixture_root/backend/internal/application/$assembly"
  if bash "$fixture_root/scripts/check-domain-imports.sh" >/dev/null 2>&1; then
   echo 'native repair assembly gained unrelated persistence authority' >&2; exit 1
  fi

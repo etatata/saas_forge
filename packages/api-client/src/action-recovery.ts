@@ -13,7 +13,7 @@ export interface ActionRecovery {
   write(value: unknown): void
   clear(): void
 }
-const prefix = "dianying-marketing-recovery-v1:"
+const prefix = "saasforge-marketing-recovery-v1:"
 const ownerKey = `${prefix}owner`
 const limit = 4096
 const blockedScopes = new Set<string>()

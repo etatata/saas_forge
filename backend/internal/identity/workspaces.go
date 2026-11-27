@@ -2,8 +2,8 @@ package identity
 
 import (
 	"context"
-	"dianying.local/backend/internal/kernel"
-	"dianying.local/backend/internal/workspace"
+	"saasforge.local/backend/internal/kernel"
+	"saasforge.local/backend/internal/workspace"
 )
 
 type Workspace = workspace.Workspace

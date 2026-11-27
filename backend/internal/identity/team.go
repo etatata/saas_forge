@@ -1,6 +1,6 @@
 package identity
 
-import "dianying.local/backend/internal/workspace"
+import "saasforge.local/backend/internal/workspace"
 
 type TeamMember = workspace.TeamMember
 type TeamInvitation = workspace.TeamInvitation

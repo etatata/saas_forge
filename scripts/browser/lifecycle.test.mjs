@@ -75,7 +75,7 @@ for (const [name, selected, wanted, fixtureMode = "", timeoutMinutes = ""] of [
   ],
 ]) {
   test(name, () => {
-    const dir = mkdtempSync(path.join(tmpdir(), "dianying-database-package-"));
+    const dir = mkdtempSync(path.join(tmpdir(), "saasforge-database-package-"));
     const goLog = path.join(dir, "go.json");
     const dockerLog = path.join(dir, "docker.jsonl");
     const header = `#!${process.execPath}\n`;
@@ -129,7 +129,7 @@ for (const [name, selected, wanted, fixtureMode = "", timeoutMinutes = ""] of [
           assert.equal(template, "");
         } else {
           assert.equal(calls.length, 2);
-          assert.deepEqual(calls[0].args, ["run", "./cmd/migrate"]);
+          assert.deepEqual(calls[0].args, ["run", "./cmd/saasforge-migrate"]);
           assert.match(template, /^fixture_[a-f0-9]{24}$/);
           assert.equal(new URL(calls[0].migration).pathname, "/" + template);
           assert.ok(dockerCalls.some((call) => call.some((arg) => arg.includes("ALLOW_CONNECTIONS false"))));

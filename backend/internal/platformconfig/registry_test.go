@@ -46,4 +46,3 @@ func TestRegistryDefaultsAndSecretProvider(t *testing.T) {
 		t.Fatalf("missing secret error = %v", err)
 	}
 }
-

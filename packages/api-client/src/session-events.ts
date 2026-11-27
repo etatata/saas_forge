@@ -1,6 +1,6 @@
 import { clearBrowserActionRecovery } from "./action-recovery.ts"
 export type SessionDomain = "merchant" | "admin"
-const channelName = (domain: SessionDomain) => `dianying-session-${domain}`
+const channelName = (domain: SessionDomain) => `saasforge-session-${domain}`
 type SessionBus = { listeners: Set<() => void>; channel: BroadcastChannel | null; close(): void }
 const buses = new Map<SessionDomain, SessionBus>()
 

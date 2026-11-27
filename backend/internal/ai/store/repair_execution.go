@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	"dianying.local/backend/internal/ai"
+	"saasforge.local/backend/internal/ai"
 )
 
 func (s *Store) FindRepairExecutionAuthority(ctx context.Context, wid, id string) (ai.RepairExecutionAuthority, bool, error) {

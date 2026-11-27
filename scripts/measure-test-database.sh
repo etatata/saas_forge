@@ -25,7 +25,7 @@ trap finish_probe EXIT
 if [[ -d /Applications/Docker.app/Contents/Resources/bin ]]; then
   export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"
 fi
-export GOCACHE=${GOCACHE:-/private/tmp/dianying-go-architecture-review-cache}
+export GOCACHE=${GOCACHE:-/private/tmp/saasforge-go-architecture-review-cache}
 export GOMAXPROCS=${GOMAXPROCS:-2}
 export GOFLAGS=-p=1
 {

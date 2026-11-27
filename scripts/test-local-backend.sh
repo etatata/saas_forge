@@ -10,7 +10,7 @@ API_ADDR=127.0.0.1:9999
 CONFIG
 cat > "$fixture/bin/go" <<'GO'
 #!/usr/bin/env bash
-printf '%s %s\n' "$API_ADDR" "$*"
+printf '%s %s\n' "${API_ADDR:-$ADMIN_API_ADDR}" "$*"
 GO
 chmod +x "$fixture/bin/go"
 export PATH="$fixture/bin:$PATH"

@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
-	"dianying.local/backend/internal/ai"
+	"saasforge.local/backend/internal/ai"
 )
 
 func (s *callQueries) SubmittedAttempt(ctx context.Context, workspaceID, attemptID string) (ai.SubmittedAttemptSummary, bool, error) {

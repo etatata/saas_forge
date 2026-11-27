@@ -2,24 +2,61 @@ package queue
 
 import (
 	"context"
+	"errors"
 
 	"github.com/riverqueue/river"
 )
 
-// RegisterDefaultWorkers defines the stable worker kinds used by the SaaSForge worker process.
-// Business modules replace the handlers while keeping these kinds stable for queued jobs.
-func RegisterDefaultWorkers() (*river.Workers, error) {
+var ErrHandlerUnavailable = errors.New("river worker handler is unavailable")
+
+type WorkerHandlers struct {
+	AI           func(context.Context, AIJobArgs) error
+	Email        func(context.Context, EmailJobArgs) error
+	Payment      func(context.Context, PaymentReconciliationJobArgs) error
+	Subscription func(context.Context, SubscriptionReconciliationJobArgs) error
+	R2           func(context.Context, R2BackupJobArgs) error
+}
+
+func RegisterDefaultWorkers(handlers WorkerHandlers) (*river.Workers, error) {
 	workers := river.NewWorkers()
-	if err := river.AddWorkerSafely(workers, river.WorkFunc(func(context.Context, *river.Job[AIJobArgs]) error { return nil })); err != nil {
+	if err := river.AddWorkerSafely(workers, river.WorkFunc(func(ctx context.Context, job *river.Job[AIJobArgs]) error {
+		if handlers.AI == nil {
+			return ErrHandlerUnavailable
+		}
+		return handlers.AI(ctx, job.Args)
+	})); err != nil {
 		return nil, err
 	}
-	if err := river.AddWorkerSafely(workers, river.WorkFunc(func(context.Context, *river.Job[EmailJobArgs]) error { return nil })); err != nil {
+	if err := river.AddWorkerSafely(workers, river.WorkFunc(func(ctx context.Context, job *river.Job[EmailJobArgs]) error {
+		if handlers.Email == nil {
+			return ErrHandlerUnavailable
+		}
+		return handlers.Email(ctx, job.Args)
+	})); err != nil {
 		return nil, err
 	}
-	if err := river.AddWorkerSafely(workers, river.WorkFunc(func(context.Context, *river.Job[PaymentReconciliationJobArgs]) error { return nil })); err != nil {
+	if err := river.AddWorkerSafely(workers, river.WorkFunc(func(ctx context.Context, job *river.Job[PaymentReconciliationJobArgs]) error {
+		if handlers.Payment == nil {
+			return ErrHandlerUnavailable
+		}
+		return handlers.Payment(ctx, job.Args)
+	})); err != nil {
 		return nil, err
 	}
-	if err := river.AddWorkerSafely(workers, river.WorkFunc(func(context.Context, *river.Job[R2BackupJobArgs]) error { return nil })); err != nil {
+	if err := river.AddWorkerSafely(workers, river.WorkFunc(func(ctx context.Context, job *river.Job[SubscriptionReconciliationJobArgs]) error {
+		if handlers.Subscription == nil {
+			return ErrHandlerUnavailable
+		}
+		return handlers.Subscription(ctx, job.Args)
+	})); err != nil {
+		return nil, err
+	}
+	if err := river.AddWorkerSafely(workers, river.WorkFunc(func(ctx context.Context, job *river.Job[R2BackupJobArgs]) error {
+		if handlers.R2 == nil {
+			return ErrHandlerUnavailable
+		}
+		return handlers.R2(ctx, job.Args)
+	})); err != nil {
 		return nil, err
 	}
 	return workers, nil

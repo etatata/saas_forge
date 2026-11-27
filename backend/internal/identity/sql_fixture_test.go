@@ -3,8 +3,8 @@ package identity
 import (
 	"context"
 	"database/sql"
-	"dianying.local/backend/internal/database"
-	"dianying.local/backend/internal/identity/store"
+	"saasforge.local/backend/internal/database"
+	"saasforge.local/backend/internal/identity/store"
 	"sync"
 	"testing"
 )

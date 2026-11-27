@@ -17,26 +17,20 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            apps/merchant-web/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - uses: actions/setup-go@v5
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
       - name: Install root workspace
         run: pnpm install --frozen-lockfile
-      - name: Install existing merchant app
-        run: pnpm --dir apps/merchant-web install --frozen-lockfile
-      - name: Install pinned Chromium and system dependencies
-        run: pnpm exec playwright install --with-deps chromium
       - name: Check contract sources and generated artifacts, apps, backend and process startup
         run: pnpm check
 
-      - name: Upload browser failure evidence
+      - name: Upload SaaSForge E2E failure evidence
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-mainline-failures
-          path: .local/browser-mainline/
+          name: saasforge-e2e-failures
+          path: .local/saasforge-e2e/
           retention-days: 7

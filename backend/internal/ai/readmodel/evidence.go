@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 
-	"dianying.local/backend/internal/ai"
-	aistore "dianying.local/backend/internal/ai/store"
+	"saasforge.local/backend/internal/ai"
+	aistore "saasforge.local/backend/internal/ai/store"
 )
 
 func EvidenceQueries(transaction *sql.Tx) ai.EvidenceQueries {

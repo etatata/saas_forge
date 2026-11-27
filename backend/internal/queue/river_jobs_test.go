@@ -7,7 +7,12 @@ func TestRiverJobKindsAreStable(t *testing.T) {
 		{"ai.run", (AIJobArgs{}).Kind()},
 		{"notification.email", (EmailJobArgs{}).Kind()},
 		{"payment.reconcile", (PaymentReconciliationJobArgs{}).Kind()},
+		{"subscription.reconcile", (SubscriptionReconciliationJobArgs{}).Kind()},
 		{"r2.backup", (R2BackupJobArgs{}).Kind()},
 	}
-	for _, test := range tests { if test.kind != test.got { t.Fatalf("kind = %q, want %q", test.got, test.kind) } }
+	for _, test := range tests {
+		if test.kind != test.got {
+			t.Fatalf("kind = %q, want %q", test.got, test.kind)
+		}
+	}
 }

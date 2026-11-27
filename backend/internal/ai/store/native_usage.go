@@ -3,7 +3,7 @@ package aistore
 import (
 	"context"
 	"database/sql"
-	"dianying.local/backend/internal/ai"
+	"saasforge.local/backend/internal/ai"
 	"errors"
 )
 

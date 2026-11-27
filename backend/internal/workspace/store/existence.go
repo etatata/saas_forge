@@ -2,7 +2,7 @@ package workspacestore
 
 import (
 	"context"
-	"dianying.local/backend/internal/workspace"
+	"saasforge.local/backend/internal/workspace"
 )
 
 func (s *Store) WorkspaceExists(ctx context.Context, wid string) (bool, error) {

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"dianying.local/backend/internal/identity/facts"
+	"saasforge.local/backend/internal/identity/facts"
 	"encoding/hex"
 	"image"
 	_ "image/jpeg"

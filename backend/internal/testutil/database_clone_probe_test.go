@@ -21,8 +21,8 @@ import (
 	"testing"
 	"time"
 
-	"dianying.local/backend/internal/database"
-	migrations "dianying.local/backend/migrations-saasforge"
+	"saasforge.local/backend/internal/database"
+	migrations "saasforge.local/backend/migrations-saasforge"
 )
 
 type cloneProbeSample struct {
@@ -97,7 +97,7 @@ func cloneProbeTarget(raw string) (*url.URL, error) {
 	}
 	password, hasPassword := u.User.Password()
 	port, portErr := strconv.Atoi(u.Port())
-	if u.Scheme != "postgres" || u.Hostname() != "127.0.0.1" || portErr != nil || port < 1 || port > 65535 || u.Path != "/dianying" || u.User.Username() != "dianying" || !hasPassword || password != "local-test-only" || u.RawQuery != "sslmode=disable" || u.Fragment != "" {
+	if u.Scheme != "postgres" || u.Hostname() != "127.0.0.1" || portErr != nil || port < 1 || port > 65535 || u.Path != "/saasforge" || u.User.Username() != "saasforge" || !hasPassword || password != "local-test-only" || u.RawQuery != "sslmode=disable" || u.Fragment != "" {
 		return nil, errors.New("requires the disposable script database")
 	}
 	return u, nil
@@ -231,7 +231,7 @@ func runCloneProbe(dsn *url.URL, report *cloneProbeReport) (result error) {
 			if mode == "baseline" {
 				// Match the existing fixture: new schema in the disposable
 				// shared database, then the complete explicit migration path.
-				db, sampleErr = cloneProbeOpen(dsn, "dianying")
+				db, sampleErr = cloneProbeOpen(dsn, "saasforge")
 				if sampleErr == nil {
 					_, sampleErr = db.ExecContext(ctx, "CREATE SCHEMA clone_probe")
 					baselineSchemaOwned = sampleErr == nil

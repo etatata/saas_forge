@@ -1,6 +1,6 @@
 package ai
 
-import "dianying.local/backend/internal/kernel"
+import "saasforge.local/backend/internal/kernel"
 
 // M1VideoSeconds plans the currently enabled native request shape. Editing
 // timelines may use milliseconds, but M1 neither pads nor rounds those facts.

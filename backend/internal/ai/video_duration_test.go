@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"dianying.local/backend/internal/kernel"
+	"saasforge.local/backend/internal/kernel"
 )
 
 func TestM1VideoSecondsRequiresExactSupportedNativeDuration(t *testing.T) {

@@ -1,10 +1,12 @@
-module dianying.local/backend
+module saasforge.local/backend
 
 go 1.25.0
 
 require github.com/jackc/pgx/v5 v5.10.0
 
 require github.com/riverqueue/river v0.41.0
+
+require github.com/riverqueue/river/riverdriver/riverpgxv5 v0.41.0
 
 require (
 	github.com/dlclark/regexp2 v1.11.0

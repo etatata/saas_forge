@@ -3,7 +3,7 @@ package workspace
 import (
 	"crypto/rand"
 	"crypto/sha256"
-	"dianying.local/backend/internal/kernel"
+	"saasforge.local/backend/internal/kernel"
 	"encoding/base64"
 	"encoding/hex"
 )
