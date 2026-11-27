@@ -3,7 +3,7 @@
 ## 1. 基线与契约盘点
 
 - [x] 1.1 建立 merchant 页面、组件、API client、OpenAPI 路径和测试引用清单，并验证清单覆盖 `rg` 搜索结果。
-- [ ] 1.2 更新本变更的 page-plan、traceability 和开发证据入口，并创建只包含规划文件的 Git commit。
+- [x] 1.2 更新本变更的 page-plan、traceability 和开发证据入口，并创建只包含规划文件的 Git commit。
 
 ## 2. User API 与生成契约
 
