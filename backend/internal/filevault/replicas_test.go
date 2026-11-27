@@ -7,7 +7,7 @@ import (
 	"errors"
 	"testing"
 
-	"dianying.local/backend/internal/filevault/storage"
+	"saasforge.local/backend/internal/filevault/storage"
 )
 
 type replicaMemory struct {
@@ -59,9 +59,10 @@ func TestReadReplicaSetFallsBackOnlyToVerifiedCopy(t *testing.T) {
 func TestCopyReplicaVerifiesSourceAndDestinationReceipt(t *testing.T) {
 	raw := []byte("copy me")
 	source := replicaRef("source", raw)
+	source.RoutingVersion = 7
 	m := &replicaMemory{objects: map[string][]byte{"source": raw}, corrupt: map[string]bool{}}
 	got, err := CopyReplica(context.Background(), source, m.read, m.write, storage.Location{Provider: "r2", BackendID: "test", Bucket: "bucket", Region: "auto", Key: "copy"})
-	if err != nil || got.SHA256 != source.SHA256 || string(m.objects["copy"]) != string(raw) {
+	if err != nil || got.SHA256 != source.SHA256 || got.RoutingVersion != 7 || string(m.objects["copy"]) != string(raw) {
 		t.Fatalf("copy changed immutable bytes: %#v %v", got, err)
 	}
 	m.corrupt["source"] = true

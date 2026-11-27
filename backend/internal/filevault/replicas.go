@@ -12,9 +12,10 @@ import (
 // ReplicaRef is the immutable byte fact recorded for one physical copy.
 // Location identifies the provider object and never contains credentials.
 type ReplicaRef struct {
-	Location port.Location
-	SHA256   string
-	ByteSize int64
+	Location       port.Location
+	SHA256         string
+	ByteSize       int64
+	RoutingVersion int64
 }
 
 // ReplicaReader and ReplicaWriter adapt a provider-neutral object store to the
@@ -85,7 +86,7 @@ func CopyReplica(ctx context.Context, source ReplicaRef, read ReplicaReader, wri
 	if receipt.SHA256 != source.SHA256 || receipt.Size != source.ByteSize {
 		return ReplicaRef{}, ErrUnavailable
 	}
-	destinationRef := ReplicaRef{Location: destination, SHA256: source.SHA256, ByteSize: source.ByteSize}
+	destinationRef := ReplicaRef{Location: destination, SHA256: source.SHA256, ByteSize: source.ByteSize, RoutingVersion: source.RoutingVersion}
 	return destinationRef, nil
 }
 
