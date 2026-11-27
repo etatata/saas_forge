@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react"
 import { authRequest, getAuthSession, AuthError, type AuthSession } from "../../../../packages/api-client/src/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { localeAuthPath } from "@/lib/locale-auth"
 
 type Mode = "login" | "verify_email" | "reset_password"
 type Domain = "merchant" | "admin"
@@ -13,8 +14,9 @@ const consoles: Record<Domain, { login: string; home: { href: string; label: str
 }
 function message(error: unknown) { return error instanceof AuthError ? error.message : "网络连接失败，请保留输入并重试。" }
 
-export function AuthPanel({ domain, mode = "login" }: { domain: Domain; mode?: Mode }) {
-  const { login, home } = consoles[domain]
+export function AuthPanel({ domain, mode = "login", locale }: { domain: Domain; mode?: Mode; locale?: string }) {
+  const login = domain === "merchant" && locale ? localeAuthPath(locale, "login") : consoles[domain].login
+  const home = domain === "merchant" && locale ? { href: `/${locale}/app`, label: "进入控制台" } : consoles[domain].home
   const [session, setSession] = useState<AuthSession | null>(null)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState("")
