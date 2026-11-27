@@ -5,7 +5,7 @@
 - [x] 1.1 核对 filevault 的 `storage_objects`、物理 replica 和现有迁移的表主责，补齐 canonical placement 迁移与历史对象未知位置盘点，并通过空库迁移、迁移重放和领域边界检查。
 - [x] 1.2 增加配置 namespace 版本、当前指针、secret reference、探测记录和发布审计所需的 PostgreSQL migration，验证重复执行、约束、索引和迁移 checksum。
 - [x] 1.3 实现 namespace schema registry、schema version、默认值、脱敏器和 secret provider 端口，使用表驱动的正向与反向单元测试验证未知字段、错误类型和启动引导字段拒绝。
-- [ ] 1.4 实现配置版本 repository、草稿保存、expected revision、幂等发布、回退和审计事务，运行 repository 测试验证并发冲突与重复请求不会改变当前版本。
+- [x] 1.4 实现配置版本 repository、草稿保存、expected revision、幂等发布、回退和审计事务，运行 repository 测试验证并发冲突与重复请求不会改变当前版本。
 
 ## 2. 运行时配置装配
 
