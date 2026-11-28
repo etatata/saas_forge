@@ -1,15 +1,9 @@
 "use client"
 
-import { Bell, Clapperboard, Coins, Compass, Film, Folder, Settings, UserRound, Users } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Bell, Clapperboard, Coins, Compass, Settings, UserRound, Users } from "lucide-react"
 import { userAppPath, userWorkspacePath } from "@/lib/user-surface"
 
 type Section = "creative" | "projects" | "works" | "assets" | "settings" | "team" | "account" | "billing" | "notifications" | "ai" | "credits"
-const assetPages = [
-  ["materials", "素材"], ["products", "商品"], ["stores", "门店"],
-  ["brands", "品牌"], ["characters", "角色"], ["system", "系统资料"],
-] as const
-
 export function MerchantSidebar({ workspaceId, section, assetPage, beforeNavigate, locale }: {
   workspaceId?: string
   section: Section
@@ -32,13 +26,8 @@ export function MerchantSidebar({ workspaceId, section, assetPage, beforeNavigat
         <a href={base ? `${base}/credits` : `${home}/credits`} aria-current={section === "credits" ? "page" : undefined} className={linkClass(section === "credits")}><Coins className="size-4" />Credits</a>
         {base && <a href={`${base}/notifications`} aria-current={section === "notifications" ? "page" : undefined} className={linkClass(section === "notifications")}><Bell className="size-4" aria-hidden="true" />通知</a>}
       </> : <>
-        <a href={base ? `${base}/creative` : "/spaces"} aria-current={section === "creative" ? "page" : undefined} title={base ? undefined : "请先选择工作空间"} className={linkClass(section === "creative")}><Clapperboard className="size-4" />创作{!base && <span className="text-xs text-muted-foreground">先选择空间</span>}</a>
-        <a href={base ? `${base}/projects` : "/spaces"} aria-current={section === "projects" ? "page" : undefined} title={base ? undefined : "请先选择工作空间"} className={linkClass(section === "projects")}><Film className="size-4" />项目{!base && <span className="text-xs text-muted-foreground">先选择空间</span>}</a>
-        <Button disabled variant="ghost" className="justify-start" title="暂未开放"><Compass />探索</Button>
-        <a href={base ? `${base}/assets/materials` : "/spaces"} aria-current={section === "assets" ? "true" : undefined} title={base ? undefined : "请先选择工作空间"} className={linkClass(section === "assets")}><Folder className="size-4" />资产{!base && <span className="text-xs text-muted-foreground">先选择空间</span>}</a>
-        {base && <nav aria-label="资产分类导航" className="ml-3 grid gap-1 border-l pl-2">{assetPages.map(([path, name]) => <a key={path} href={`${base}/assets/${path}`} aria-current={section === "assets" && assetPage === path ? "page" : undefined} className={linkClass(section === "assets" && assetPage === path)}>{name}</a>)}</nav>}
-        <a href={base ? `${base}/works` : "/spaces"} aria-current={section === "works" ? "page" : undefined} className={linkClass(section === "works")}><Film className="size-4" />作品{!base && <span className="text-xs text-muted-foreground">先选择空间</span>}</a>
-        {base && <a href={`${base}/notifications`} aria-current={section === "notifications" ? "page" : undefined} className={linkClass(section === "notifications")}><Bell className="size-4" aria-hidden="true" />通知</a>}
+        <p role="status" className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">旧业务入口已下线，请使用新版用户控制台。</p>
+        <a href="/spaces" className={linkClass(false)}>返回工作空间</a>
       </>}
     </nav>
     <nav aria-label="账号导航" className="mt-auto grid gap-2">

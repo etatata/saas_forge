@@ -87,6 +87,7 @@ function InboxContent({ workspaceId, scope, locale }: { workspaceId: string; sco
   }
 
   const workspacePath = locale ? userWorkspacePath(locale, workspaceId) : `/w/${encodeURIComponent(workspaceId)}`
+  const taskPath = locale ? `${workspacePath}/ai/runs` : ""
   return <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]">
     <MerchantSidebar locale={locale} workspaceId={workspaceId} section="notifications" />
     <main className="w-full max-w-5xl space-y-6 p-6 lg:p-10">
@@ -104,7 +105,7 @@ function InboxContent({ workspaceId, scope, locale }: { workspaceId: string; sco
                 {markFailed === item.id && <p role="alert" className="text-sm text-destructive">已读状态未确认，请重试。</p>}
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <a className="text-sm text-primary underline" href={`${workspacePath}/projects/${encodeURIComponent(item.projectId)}/storyboard?videoTaskId=${encodeURIComponent(item.taskId)}`}>查看原任务</a>
+                <a className="text-sm text-primary underline" href={locale ? taskPath : `${workspacePath}/projects/${encodeURIComponent(item.projectId)}/storyboard?videoTaskId=${encodeURIComponent(item.taskId)}`}>{locale ? "查看 AI 运行" : "查看原任务"}</a>
                 {!item.readAt && <Button type="button" size="sm" variant="outline" disabled={!!marking} onClick={() => void markRead(item.id)}>{marking === item.id ? "正在标记…" : "标为已读"}</Button>}
               </div>
             </li>)}
