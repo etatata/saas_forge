@@ -572,6 +572,294 @@ apps/web/components/canvas/
 
 CanvasCommandBus 是唯一的本地变更入口。鼠标、快捷键、Agent proposal 和领域按钮都先生成 operation，再进入同步队列。组件不直接修改文档 JSON。
 
+### 6.7 无限画布运行时模型
+
+无限画布需要把持久化内容、个人视图和协作临时状态分开建模。
+
+| 状态 | 内容 | 持久化位置 | 是否进入 Canvas Operation |
+|---|---|---|---|
+| 文档事实 | nodes、connections、bindings、文档标题和 schema version | canvas snapshot、operation log | 是 |
+| 个人视图 | viewport x/y/k、选中节点、面板布局、专注模式 | canvas_view_states 或浏览器本地状态 | 视图命令可选，默认否 |
+| 协作临时状态 | 光标、选区预览、拖动预览、在线状态和 Agent 活动 | WebSocket、Redis、内存 TTL | 否 |
+| 媒体运行时 | poster、播放器、Blob、访问描述和加载状态 | 浏览器内存和受控缓存 | 否 |
+
+建议新增个人视图表，避免多人同时打开同一画布时互相覆盖视口和选区。
+
+~~~text
+canvas_view_states
+  document_id
+  user_id
+  device_id
+  viewport_json
+  selected_node_ids_json
+  panel_layout_json
+  focus_mode
+  updated_at
+~~~
+
+文档节点使用世界坐标。浏览器通过以下公式在屏幕坐标和世界坐标之间转换。
+
+~~~text
+screenX = worldX * viewport.k + viewport.x
+screenY = worldY * viewport.k + viewport.y
+worldX  = (screenX - viewport.x) / viewport.k
+worldY  = (screenY - viewport.y) / viewport.k
+~~~
+
+平移、缩放、双指缩放、小地图拖动和 Agent 镜头移动先更新 live viewport。浏览器用 requestAnimationFrame 更新合成层，空闲约 120 毫秒后再提交视图状态。高频 pointermove 不产生文档 operation。
+
+### 6.8 节点、连线和插件节点合同
+
+Canvas 文档的最小图模型如下。
+
+~~~text
+CanvasNode
+  id
+  type
+  title
+  position { x, y }
+  width
+  height
+  parent_id
+  stack_order
+  schema_version
+  metadata_json
+  created_at
+  updated_at
+
+CanvasConnection
+  id
+  from_node_id
+  to_node_id
+  from_handle_id
+  to_handle_id
+  relation
+  order
+  metadata_json
+~~~
+
+节点类型首期至少覆盖 text、image、video、audio、drawing、script、config、frame、panorama、color_grade、media_conversion 和 batch_table。领域适配器可以注册 storyboard、character、scene 和 final 等语义类型，但平台仍按节点和连线的通用图模型保存。
+
+Node Registry 是节点扩展的唯一入口。每个节点定义至少包含：
+
+~~~text
+type
+owner
+label
+default_size
+min_size
+renderer
+schema
+resource_kind
+generation_mode
+accepted_input_kinds
+max_input_count
+show_output_connection
+~~~
+
+插件节点通过 manifest 注册，服务端校验 owner、type、schema 和 capability。插件被停用或卸载后，已有节点数据仍保留，前端显示安全占位和恢复提示，不能因为当前 renderer 不可用而删除文档内容。
+
+连接校验至少包括：
+
+- 两个端点必须存在。
+- from_handle_id 和 to_handle_id 必须属于对应节点的输入输出能力。
+- relation 必须属于节点类型允许的关系。
+- max_input_count 和输入媒体类型必须满足 Node Registry。
+- 删除 frame 或节点时显式处理子节点和关联连接。
+- frame 折叠只改变渲染可见性，不删除子节点。
+
+### 6.9 无限画布交互合同
+
+基础编辑器需要覆盖以下交互，并让它们使用同一 CommandBus。
+
+- 鼠标拖动画布、Space 加拖动、触控板平移和双指缩放。
+- 鼠标滚轮缩放，缩放中心保持鼠标所在世界坐标。
+- 单选、多选、框选、反选和选区范围操作。
+- 节点拖动、批量移动、尺寸调整、保持比例和对齐辅助线。
+- 从输出端点创建连接，拖动中展示连接草稿和非法目标反馈。
+- frame 创建、移动、折叠、展开和子节点归属。
+- 双击空白区域创建节点，右键菜单创建和批量操作。
+- copy、paste、duplicate、delete、keyboard shortcut 和 undo/redo。
+- fit-to-content、fit-selection、actual-size、小地图定位和搜索定位。
+- focus mode、浮动 Dock、导入、分享和只读访问。
+
+这些交互分为两类。
+
+| 交互 | 客户端实时状态 | 服务端事实写入 |
+|---|---|---|
+| 平移、缩放、拖动预览 | live viewport、drag preview | 结束后提交最终位置或个人视图 |
+| 节点创建、字段修改、删除 | CommandBus 和本地 history | Canvas Operation |
+| 框选、悬停、工具栏 | selection、hover | 默认不写文档 |
+| Presence 光标和拖拽影子 | WebSocket | 不写文档 |
+| Agent 镜头跟随 | viewport transition、node pulse | 不修改用户视图事实 |
+
+拖动结束时节点、连线、选区框和对齐线要使用同一份 drag offset 在同一帧更新。视口变化不能影响节点数组、资源绑定和持久化状态。
+
+### 6.10 无限画布性能和媒体渲染
+
+#### 空间查询
+
+客户端维护节点和连线空间索引，根据 viewport 的世界坐标范围查询当前视口、进入缓冲区和保留缓冲区。空间查询只影响渲染候选集，不能删除或裁剪文档数据。
+
+~~~text
+view      当前可见区域
+enter     view 外的预加载区域
+retain    已挂载内容的保留区域
+~~~
+
+#### 三层 LOD
+
+| LOD | 使用场景 | 内容 |
+|---|---|---|
+| shell | 远景或屏外区域 | 类型色块、尺寸、标题和连接入口 |
+| preview | 进入缓冲区或远景媒体 | poster、缩略图和最少状态 |
+| full | 屏内、选中、拖动、编辑和连接操作 | 完整节点组件和交互控件 |
+
+LOD 使用进入和退出迟滞，避免缩放边界反复挂载和卸载。选中、拖动、连接、编辑和任务详情节点具有强制升级资格。屏内节点不能因为屏外预算耗尽而消失。
+
+渲染层采用分工组合。
+
+- DOM 负责完整节点和可访问编辑控件。
+- Canvas 或 Leafer 图形层负责连接、框选、对齐线和拖动草稿。
+- 空间索引和 render budget 决定候选节点和连接数量。
+- 渐进挂载队列按帧预算升级完整节点。
+- 交互期间暂停后台升级和低优先级动画。
+
+首期预算只作为可调参数，不能作为容量承诺。运行时应观测手势帧 P50、P95、最大帧间隔、长任务、屏内节点、挂载节点和连接数量，再按设备档位调整。
+
+#### 媒体访问
+
+媒体节点采用 poster-first 状态机。
+
+~~~text
+no_poster
+  -> requesting_poster
+  -> poster_visible
+  -> activating
+  -> first_frame_ready
+  -> player_visible
+~~~
+
+未选中的视频默认只渲染 poster，不挂载播放器。播放器真实出帧前保持 poster，签名过期、CORS 失败、断网和播放失败回退到 poster。普通展示不自动下载完整 Blob，Blob 只用于裁剪、导出、识别和明确的浏览器字节处理。
+
+Canvas JSON 只保存 Resource、Asset、storage key、poster 引用和媒体元数据。临时签名 URL、blob URL、播放器实例和缓存 lease 只能存在于运行时。
+
+### 6.11 本地恢复、同步和实时协作
+
+浏览器恢复机制需要单独保存以下 journal 信息。
+
+~~~text
+canvas_local_journal
+  document_id
+  account_scope
+  device_id
+  base_revision
+  submitted_mutation_id
+  original_request_json
+  local_projection_json
+  tombstones_json
+  storage_revision
+  created_at
+~~~
+
+确认条件必须同时满足：
+
+1. 服务端返回成功 receipt。
+2. 客户端完成当前文档回读或等价的 revision 校准。
+3. 本地投影和 journal 成功落盘。
+
+在三项完成前不能删除 journal。网络超时、响应丢失和刷新都使用原 mutationId、原 baseRevision 和原 operations 重放。修改原请求内容后不能复用 mutationId。
+
+本地 rebase 按实体处理。
+
+- 节点、连线、顶层字段、Chat Session 和消息分别合并。
+- 节点字段修改使用 before/expected。
+- 文本字段可以做三方合并。
+- 云端删除的节点不被迟到操作复活。
+- 本地新建节点使用稳定 ID，重复创建通过 receipt 或内容摘要收敛。
+- 账号切换会清理旧 scope 的 in-flight 请求、Blob、播放器和缓存。
+
+实时协作分为两层。
+
+| 层 | 传输 | 作用 |
+|---|---|---|
+| 事实写入 | HTTP operations | revision、receipt、审计和回放 |
+| 实时提示 | WebSocket、Redis Pub/Sub | invalidate、Presence、Agent 活动和拖拽预览 |
+
+Presence 至少包含 session_id、user_id、device_id、cursor、selected_node_ids、drag_preview、last_seen 和 TTL。连接断开后不释放服务端编辑租约，租约由 TTL 到期。WebSocket 断开时使用 HTTP sync status 校准，并允许轮询降级。
+
+编辑 lease 只保护长时间文本、提示词和富文本输入，不锁整张画布。建议初始参数为 30 秒 TTL、5 秒续期、停止输入约 10 秒后停止续期、内容防抖约 1.2 秒，最终以真实输入法和双浏览器测试调整。
+
+### 6.12 Agent 编辑和生成节点
+
+Agent 对 Canvas 的写入分为四步。
+
+~~~text
+read snapshot
+  -> preview impact
+  -> approval and policy check
+  -> apply operations
+  -> verify postcondition
+~~~
+
+预览至少显示新增、修改、删除、连线变化、任务数量、预计额度和影响节点。应用后检查 beforeStateHash、afterStateHash、创建节点数、连接数、删除对象、任务状态和资源是否已经物化。
+
+Agent 批量操作使用独立的 operation history。用户后续修改了同一节点或字段后，批次 undo 只能显示受影响对象和冲突原因，不能静默覆盖用户的新编辑。Agent 镜头跟随应合并短时间内的增量，避开输入框、Agent 面板和用户最近操作的视口，并通过节点轻闪提示变化。
+
+生成节点使用版本化 GenerationSpec。
+
+~~~text
+GenerationSpec
+  version
+  mode
+  prompt
+  model_selection
+  options
+  reference_bindings
+  text_input_mode
+~~~
+
+reference binding 需要保存 node_id 或 resource_id、media_type、role、order 和 latest 或 snapshot 解析策略。Provider 配置、密钥和最终路由不进入 Canvas 文档。
+
+生成节点的 metadata 至少绑定：
+
+~~~text
+task_id
+task_status
+task_updated_at
+resource_id
+asset_version
+generation_effect_key
+~~~
+
+run_generation 是一种明确的 Canvas Operation。Task 成功不代表节点已经完成资源物化，Task continuation 负责等待资源登记、回写节点和检查节点仍存在且任务绑定未变化。
+
+Storyboard 和 batch table 作为复合节点保存：
+
+- 输入快照和引用顺序。
+- 行或镜头 ID。
+- 并发限制。
+- 每个条目的 Task、Attempt 和重试次数。
+- 部分成功、失败和未知状态。
+- 结果 Asset 和领域绑定。
+
+## 6.13 对当前方案的补充判断
+
+当前方案已经覆盖 Canvas document、snapshot、operation、binding、proposal、revision、receipt、SSE、Presence、local journal 和 edit lease。这些方向可以继续保留。
+
+以下内容需要纳入首期技术细节：
+
+1. CanvasNode、CanvasConnection、Frame、Handle 和 Node Registry 合同。
+2. 文档事实、个人视图、Presence 和媒体运行时的状态分离。
+3. world/screen 坐标变换、空间索引、LOD、渐进挂载和 render budget。
+4. poster-first 媒体加载和展示访问与字节读取分离。
+5. journal、tombstone、storage revision、实体级 rebase 和账号切换恢复。
+6. HTTP operations 与 WebSocket Presence 的职责分层。
+7. Agent operation preview、postcondition、批次 undo 和镜头跟随。
+8. GenerationSpec、reference binding、batch/storyboard 和 Task continuation。
+
+优先借鉴 open-ai-canvas 的 mutationId、CAS、receipt、编辑 lease、本地 journal、实体级 rebase、空间索引、LOD、Agent preview 和生成 continuation。服务端继续使用 SaaSForge 的 document、snapshot、operation、binding 分层，不直接复制整份 CanvasProject.PayloadJSON，也不把 viewport、selection 和 Presence 作为多人共享的文档事实。
+
 ## 7. 共享生产运行时
 
 ### 7.1 Task、Step 和 Attempt
