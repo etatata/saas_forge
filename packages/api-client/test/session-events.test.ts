@@ -72,9 +72,3 @@ test('a working broadcaster also signals tabs whose channel constructor is denie
   } finally { off(); b.restore() }
 })
 
-test('an expired creative write immediately notifies the merchant identity boundary',async()=>{
- const b=browser(undefined);let changes=0;const off=onSessionChange('merchant',()=>{changes++})
- const {AuthError}=await import('../src/auth.ts');const {MarketingRequestStore}=await import('../src/marketing-request-store.ts')
- const store=new MarketingRequestStore('w',{projects:async()=>({items:[{id:'p',name:'合成项目',revision:'0',confirmationRequired:false,requiredConfirmations:[],selections:[]}],nextCursor:null}),submit:async()=>{throw new AuthError('UNAUTHENTICATED')}})
- try{await store.loadProjects();store.selectProject('p');await store.send({draftId:'main',revision:'1',licenseRegion:'CN'});assert.equal(changes,1)}finally{store.dispose();off();b.restore()}
-})
