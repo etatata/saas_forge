@@ -27,8 +27,8 @@
 ## 5. 数据与集成验收
 
 - [x] 5.1 核对 legacy conversion 快照、checksum、未映射文件问题和删除前恢复依据，补充迁移证据。
-- [ ] 5.2 使用隔离 PostgreSQL、provider stub、R2 stub 和 mail outbox 验证邀请注册、空间权限、订阅、credits、AI run、文件和通知主链路。
-- [ ] 5.3 在稳定最终基线运行 `pnpm check`、前端类型检查、Go 聚焦测试、契约检查和 Playwright，并记录失败复验。
+- [x] 5.2 使用隔离 PostgreSQL、provider stub、R2 stub 和 mail outbox 验证邀请注册、空间权限、订阅、credits、AI run、文件和通知主链路。
+- [x] 5.3 在稳定最终基线运行 `pnpm check`、前端类型检查、Go 聚焦测试、契约检查和 Playwright，并记录失败复验。
 
 ## Workflow follow-up
 
