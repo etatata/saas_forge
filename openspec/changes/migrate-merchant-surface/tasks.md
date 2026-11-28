@@ -15,7 +15,7 @@
 
 - [x] 3.1 为 locale 认证入口接入真实登录、注册、邮箱验证、密码重置、OAuth、魔法链接和邀请流程，并通过认证聚焦测试。
 - [x] 3.2 抽取 UserBoundary、UserSessionScope、用户端导航和安全 Cookie 边界，验证 User/Admin 会话 audience 隔离。
-- [ ] 3.3 迁移账号、空间、团队、计费和通知页面到 page-plan 路由，验证真实登录、成员权限和返回路径。
+- [x] 3.3 迁移账号、空间、团队、计费和通知页面到 page-plan 路由，验证真实登录、成员权限和返回路径。
 - [ ] 3.4 将通用控制台的订阅、credits、AI catalog 和 AI runs 页面接入 canonical API，验证错误、加载和空状态。
 
 ## 4. 兼容入口与旧业务清理
