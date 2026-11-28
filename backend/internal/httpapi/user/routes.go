@@ -118,6 +118,9 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusOK, gin.H{"userId": session.UserID, "identityDomain": "merchant", "email": input.Email, "permissions": []string{}, "expiresAt": session.ExpiresAt, "reauthenticatedAt": nil})
 	})
 	router.POST("/api/v1/auth/magic-link", func(c *gin.Context) {
+		if !requireCSRF(c) {
+			return
+		}
 		registration := deps.registrationPort()
 		if registration == nil {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "identity_unavailable"})
