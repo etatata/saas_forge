@@ -1,10 +1,11 @@
 "use client"
 
 import { useEffect, useState, type FormEvent } from "react"
-import { authRequest, getAuthSession, AuthError, type AuthSession } from "../../../../packages/api-client/src/auth"
+import { authRequest, getAuthSession, AuthError, startOAuth, type AuthSession, type OAuthProvider } from "../../../../packages/api-client/src/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { localeAuthPath } from "@/lib/locale-auth"
+import { createOAuthVerifier, oauthStorageKey } from "@/lib/oauth"
+import { localeAuthPath, localeOAuthCallbackPath } from "@/lib/locale-auth"
 
 type Mode = "login" | "verify_email" | "reset_password"
 type Domain = "merchant" | "admin"
@@ -64,6 +65,23 @@ export function AuthPanel({ domain, mode = "login", locale }: { domain: Domain; 
       setError(message(reason))
     } finally { setPending(false) }
   }
+  async function beginOAuth(provider: OAuthProvider) {
+    if (pending || domain !== "merchant" || !locale) return
+    setPending(true); setError(""); setNotice("")
+    try {
+      const codeVerifier = createOAuthVerifier()
+      const redirectURI = `${window.location.origin}${localeOAuthCallbackPath(locale)}`
+      const result = await startOAuth(domain, provider, redirectURI, codeVerifier)
+      const authorizationURL = result.authorizationUrl ?? result.authorizationURL
+      if (!authorizationURL) throw new AuthError("SERVICE_UNAVAILABLE")
+      const returnTo = new URL(window.location.href).searchParams.get("returnTo") ?? ""
+      window.sessionStorage.setItem(oauthStorageKey, JSON.stringify({ provider, redirectURI, codeVerifier, returnTo }))
+      window.location.assign(authorizationURL)
+    } catch (reason) {
+      setError(message(reason))
+      setPending(false)
+    }
+  }
   const field = (name: string, label: string, type = "text", autoComplete?: string) => (
     <label className="grid gap-2 text-sm">{label}<Input name={name} type={type} autoComplete={autoComplete} required disabled={pending} maxLength={name === "code" ? 6 : name.includes("Password") || name === "password" ? 72 : 254} minLength={name === "newPassword" ? 12 : undefined} inputMode={name === "code" ? "numeric" : undefined} pattern={name === "code" ? "[0-9]{6}" : undefined} /></label>
   )
@@ -105,6 +123,14 @@ export function AuthPanel({ domain, mode = "login", locale }: { domain: Domain; 
             <Button type="submit" disabled={pending}>申请邮件链接</Button>
           </form>
         </details>
+        {domain === "merchant" && locale && <div className="space-y-3 border-t pt-5">
+          <p className="text-sm text-muted-foreground">或使用其他方式登录</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button type="button" variant="outline" disabled={pending} onClick={() => void beginOAuth("google")}>Google</Button>
+            <Button type="button" variant="outline" disabled={pending} onClick={() => void beginOAuth("github")}>GitHub</Button>
+          </div>
+          <a href={localeAuthPath(locale, "magic-link")} className="block text-sm underline">使用魔法链接登录</a>
+        </div>}
       </>}
     </div>
   )

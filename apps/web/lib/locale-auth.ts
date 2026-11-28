@@ -1,6 +1,6 @@
 import { resolveLocale } from "./i18n.ts"
 
-export type LocaleAuthMode = "login" | "register" | "reset-password" | "verify-email"
+export type LocaleAuthMode = "login" | "register" | "reset-password" | "verify-email" | "magic-link"
 
 function safeReturnTo(value: string | undefined) {
   if (!value || !value.startsWith("/") || value.startsWith("//")) return ""
@@ -10,6 +10,13 @@ function safeReturnTo(value: string | undefined) {
 export function localeAuthPath(requestedLocale: string, mode: LocaleAuthMode, returnTo?: string) {
   const locale = resolveLocale(requestedLocale)
   const path = `/${locale}/${mode}`
+  const safe = safeReturnTo(returnTo)
+  return safe ? `${path}?returnTo=${encodeURIComponent(safe)}` : path
+}
+
+export function localeOAuthCallbackPath(requestedLocale: string, returnTo?: string) {
+  const locale = resolveLocale(requestedLocale)
+  const path = `/${locale}/oauth/callback`
   const safe = safeReturnTo(returnTo)
   return safe ? `${path}?returnTo=${encodeURIComponent(safe)}` : path
 }

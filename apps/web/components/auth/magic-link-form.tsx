@@ -1,0 +1,38 @@
+"use client"
+
+import { useState, type FormEvent } from "react"
+import { AuthError, requestMagicLink } from "../../../../packages/api-client/src/auth"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+
+export function MagicLinkForm({ locale }: { locale: "zh-CN" | "en-US" }) {
+  const [pending, setPending] = useState(false)
+  const [notice, setNotice] = useState("")
+  const [error, setError] = useState("")
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending) return
+    const form = event.currentTarget
+    const email = String(new FormData(form).get("email") ?? "").trim()
+    setPending(true)
+    setNotice("")
+    setError("")
+    try {
+      await requestMagicLink(locale, email)
+      form.reset()
+      setNotice(locale === "en-US" ? "If the account is eligible, a link will arrive shortly." : "如果账号符合条件，登录链接会很快发送到邮箱。")
+    } catch (reason) {
+      setError(reason instanceof AuthError ? reason.message : locale === "en-US" ? "The request failed. Please try again." : "请求失败，请稍后重试。")
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return <form method="post" className="space-y-4" onSubmit={submit}>
+    {error && <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">{error}</p>}
+    {notice && <p role="status" className="rounded-lg bg-muted p-3 text-sm">{notice}</p>}
+    <label className="grid gap-2 text-sm">{locale === "en-US" ? "Email" : "邮箱"}<Input type="email" name="email" autoComplete="email" required maxLength={254} disabled={pending} /></label>
+    <Button type="submit" className="w-full" disabled={pending}>{pending ? (locale === "en-US" ? "Sending…" : "发送中…") : locale === "en-US" ? "Send link" : "发送链接"}</Button>
+  </form>
+}

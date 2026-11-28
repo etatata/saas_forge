@@ -36,6 +36,7 @@ registerHooks({
 })
 const { AuthPanel } = await import("../components/auth/auth-panel.tsx")
 const { InvitedRegistration } = await import("../components/auth/invited-registration.tsx")
+const { MagicLinkForm } = await import("../components/auth/magic-link-form.tsx")
 for (const domain of ["merchant", "admin"] as const) {
   for (const mode of ["login", "verify_email", "reset_password"] as const) {
     test(`${domain} ${mode} never serializes native form fields into the URL before hydration`, () => {
@@ -54,4 +55,11 @@ test("invited registration keeps passwords out of native submission URLs", () =>
   const forms = [...html.matchAll(/<form\b([^>]*)>/g)]
   assert.ok(forms.length > 0)
   for (const [, attributes] of forms) assert.match(attributes, /\bmethod="post"/i)
+})
+
+test("magic-link form posts through the hydrated client flow", () => {
+  const html = renderToStaticMarkup(createElement(MagicLinkForm, { locale: "en-US" }))
+  assert.match(html, /<form[^>]*method="post"/i)
+  assert.match(html, /name="email"/i)
+  assert.match(html, /Send link/i)
 })

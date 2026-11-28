@@ -8,8 +8,12 @@ type Inputs = {
   password: components["schemas"]["PasswordInput"]
   "email/request": components["schemas"]["EmailRequest"]
   "email/consume": components["schemas"]["EmailConsume"]
+  "magic-link": { email: string; locale: "zh-CN" | "en-US" }
   logout: undefined
 }
+export type OAuthProvider = "google" | "github"
+export type OAuthStartResult = { state: string; provider?: OAuthProvider; authorizationUrl?: string; authorizationURL?: string }
+export type OAuthResult = { status: "authenticated" }
 const messages: Record<string, string> = {
   CREDIT_SOURCE_UNAVAILABLE: "指定批次不能核验为本空间的非购买额度，请刷新来源后核对。",
   MARKETING_PLAN_LIMIT: "分镜超出本次后台配置的规格或产出上限，请回到创作页选择合适的技能配置并发起新请求。",
@@ -63,6 +67,26 @@ export async function getAuthSession(domain: Domain): Promise<AuthSession> {
   const response = await fetch(`${prefix(domain)}/session`, options)
   await check(response)
   return response.json()
+}
+export async function requestMagicLink(locale: "zh-CN" | "en-US", email: string, transport: typeof fetch = fetch): Promise<void> {
+  await authRequest("merchant", "magic-link", { email, locale }, transport)
+}
+export async function consumeMagicLink(domain: Domain, token: string, transport: typeof fetch = fetch): Promise<OAuthResult> {
+  const query = new URLSearchParams({ token })
+  const result = await siteJSON(domain, `${prefix(domain)}/magic-link/consume?${query.toString()}`, "GET", undefined, {}, undefined, transport)
+  announceSessionChange(domain)
+  return result as OAuthResult
+}
+export async function startOAuth(domain: Domain, provider: OAuthProvider, redirectURI: string, codeVerifier: string, transport: typeof fetch = fetch): Promise<OAuthStartResult> {
+  const query = new URLSearchParams({ redirect_uri: redirectURI, code_verifier: codeVerifier })
+  const result = await siteJSON(domain, `${prefix(domain)}/oauth/${provider}/start?${query.toString()}`, "GET", undefined, {}, undefined, transport)
+  return result as OAuthStartResult
+}
+export async function completeOAuth(domain: Domain, provider: OAuthProvider, input: { code: string; state: string; redirectURI: string; codeVerifier: string }, transport: typeof fetch = fetch): Promise<OAuthResult> {
+  const query = new URLSearchParams({ code: input.code, state: input.state, redirect_uri: input.redirectURI, code_verifier: input.codeVerifier })
+  const result = await siteJSON(domain, `${prefix(domain)}/oauth/${provider}/callback?${query.toString()}`, "GET", undefined, {}, undefined, transport)
+  announceSessionChange(domain)
+  return result as OAuthResult
 }
 export async function siteBlob(path: string, signal?: AbortSignal): Promise<Blob> {
   const response = await fetch(path, { ...options, signal })
