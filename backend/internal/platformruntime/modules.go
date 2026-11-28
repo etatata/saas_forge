@@ -29,6 +29,7 @@ import (
 )
 
 type Modules struct {
+	Pool                  *pgxpool.Pool
 	Identity              identityusecase.AuthPort
 	Workspace             *workspacestore.CanonicalStore
 	OAuth                 identityusecase.OAuthExchangePort
@@ -54,6 +55,12 @@ type Modules struct {
 	AICallback            bootstrap.AICallbackHandler
 	Content               *content.Service
 	AdminConfig           *adminusecase.ConfigService
+	UserNotifications     any
+	UserBilling           credits.UsageReader
+	UserCredits           credits.UsageReader
+	UserCatalog           any
+	UserAIRuns            any
+	UserFilevault         any
 }
 
 func NewModules() Modules {
@@ -76,6 +83,7 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 		return Modules{}, err
 	}
 	modules := NewModules()
+	modules.Pool = pool
 	modules.Identity = components.Identity
 	workspaceStore := workspacestore.NewCanonicalStore(pool)
 	merchantOrigin := strings.TrimRight(strings.TrimSpace(os.Getenv("MERCHANT_ORIGIN")), "/")
@@ -98,6 +106,9 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	modules.Subscription = nil
 	modules.Credits = nil
 	modules.PostgresCredits = components.Credits
+	creditSurface := creditsstore.NewUsageReader(pool)
+	modules.UserCredits = creditSurface
+	modules.UserBilling = creditSurface
 	modules.PostgresNotifications = components.Notifications
 	modules.Mail = components.Mail
 	modules.R2 = components.R2

@@ -30,6 +30,12 @@ type Dependencies struct {
 	Payment         PaymentCreator
 	CookieSecure    bool
 	SiteDesign      SiteDesignReader
+	Notifications   NotificationSurface
+	Billing         BillingUsageSurface
+	Credits         CreditsSurface
+	Catalog         CatalogSurface
+	AIRuns          AIRunSurface
+	Filevault       FilevaultSurface
 }
 
 func NewRouter(deps Dependencies) *gin.Engine {
@@ -40,6 +46,7 @@ func NewRouter(deps Dependencies) *gin.Engine {
 
 func Register(router *gin.Engine, deps Dependencies) {
 	registerWorkspaceRoutes(router, deps)
+	registerSurfaceRoutes(router, deps)
 	router.POST("/api/v1/auth/register", func(c *gin.Context) {
 		registration := deps.registrationPort()
 		if registration == nil {
@@ -177,9 +184,13 @@ func Register(router *gin.Engine, deps Dependencies) {
 		}
 		c.JSON(http.StatusAccepted, gin.H{"order_id": order.ID, "status": order.Status})
 	})
-	router.POST("/api/v1/ai/runs", func(c *gin.Context) { c.JSON(http.StatusAccepted, gin.H{"status": "queued", "run_id": "pending"}) })
+	router.POST("/api/v1/ai/runs", func(c *gin.Context) {
+		writeAPIError(c, http.StatusGone, "LEGACY_ENDPOINT", "migration.endpointRemoved")
+	})
 	router.GET("/api/v1/subscriptions", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"subscriptions": []any{}}) })
-	router.GET("/api/v1/credits", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"balance": 0, "ledger": []any{}}) })
+	router.GET("/api/v1/credits", func(c *gin.Context) {
+		writeAPIError(c, http.StatusGone, "LEGACY_ENDPOINT", "migration.endpointRemoved")
+	})
 }
 
 func (d Dependencies) registrationPort() identityusecase.RegistrationPort {

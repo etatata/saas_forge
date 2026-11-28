@@ -10,7 +10,7 @@ import (
 
 func TestUserRouterHealthAndCoreRoutes(t *testing.T) {
 	router := NewRouter("user-api")
-	for _, path := range []string{"/api/v1/health/live", "/api/v1/credits", "/api/v1/subscriptions"} {
+	for _, path := range []string{"/api/v1/health/live", "/api/v1/subscriptions"} {
 		recorder := httptest.NewRecorder()
 		request := httptest.NewRequest(http.MethodGet, path, nil)
 		router.ServeHTTP(recorder, request)
@@ -20,6 +20,16 @@ func TestUserRouterHealthAndCoreRoutes(t *testing.T) {
 		if recorder.Header().Get("X-Request-ID") == "" || recorder.Header().Get("X-Trace-ID") == "" {
 			t.Fatalf("%s did not return request tracing headers", path)
 		}
+	}
+	legacyCredits := httptest.NewRecorder()
+	router.ServeHTTP(legacyCredits, httptest.NewRequest(http.MethodGet, "/api/v1/credits", nil))
+	if legacyCredits.Code != http.StatusGone {
+		t.Fatalf("legacy credits returned %d", legacyCredits.Code)
+	}
+	legacyAI := httptest.NewRecorder()
+	router.ServeHTTP(legacyAI, httptest.NewRequest(http.MethodPost, "/api/v1/ai/runs", nil))
+	if legacyAI.Code != http.StatusGone {
+		t.Fatalf("legacy AI runs returned %d", legacyAI.Code)
 	}
 	ready := httptest.NewRecorder()
 	router.ServeHTTP(ready, httptest.NewRequest(http.MethodGet, "/api/v1/health/ready", nil))

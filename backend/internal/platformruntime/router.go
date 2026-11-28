@@ -69,6 +69,25 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 			userDeps.SessionAuth = auth
 		}
 		userDeps.Workspace = modules.Workspace
+		if modules.UserBilling != nil {
+			usage := userCreditUsageAdapter{reader: modules.UserBilling}
+			userDeps.Billing = usage
+		}
+		if modules.UserCredits != nil {
+			userDeps.Credits = userCreditUsageAdapter{reader: modules.UserCredits}
+		}
+		if surface, ok := modules.UserNotifications.(userapi.NotificationSurface); ok {
+			userDeps.Notifications = surface
+		}
+		if surface, ok := modules.UserCatalog.(userapi.CatalogSurface); ok {
+			userDeps.Catalog = surface
+		}
+		if surface, ok := modules.UserAIRuns.(userapi.AIRunSurface); ok {
+			userDeps.AIRuns = surface
+		}
+		if surface, ok := modules.UserFilevault.(userapi.FilevaultSurface); ok {
+			userDeps.Filevault = surface
+		}
 		userapi.Register(r, userDeps)
 	}
 	if surface == "admin-api" {
@@ -186,13 +205,13 @@ func registerLegacyUserRoutes(r *gin.Engine, modules *Modules) {
 		c.JSON(http.StatusOK, gin.H{"authenticated": false})
 	})
 	r.POST("/api/v1/ai/runs", func(c *gin.Context) {
-		c.JSON(http.StatusAccepted, gin.H{"status": "queued", "run_id": "pending"})
+		c.JSON(http.StatusGone, gin.H{"code": "LEGACY_ENDPOINT", "messageKey": "migration.endpointRemoved", "params": map[string]any{}, "details": []any{}})
 	})
 	r.GET("/api/v1/subscriptions", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"subscriptions": []any{}})
 	})
 	r.GET("/api/v1/credits", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"balance": 0, "ledger": []any{}})
+		c.JSON(http.StatusGone, gin.H{"code": "LEGACY_ENDPOINT", "messageKey": "migration.endpointRemoved", "params": map[string]any{}, "details": []any{}})
 	})
 }
 
