@@ -39,11 +39,11 @@
 - [x] 5.1 恢复 domain import/type checker，覆盖真实正向和反向用例以及跨域 SQL 约束。
 - [x] 5.2 增加 identity、workspace、credits、payment、AI execution、notification、filevault 和 content 的状态机、事务、租约和恢复测试。
 - [x] 5.3 重新生成 OpenAPI bundle 和 TypeScript client，执行契约新鲜度检查。
-- [ ] 5.4 使用隔离 PostgreSQL、provider stub、R2 stub 和 mail outbox 执行邀请注册、OAuth、checkout、webhook、订阅重拉、credits 预占、AI 回调与轮询、文件上传、内容发布和后台处置 E2E。
+- [x] 5.4 使用隔离 PostgreSQL、provider stub、R2 stub 和 mail outbox 执行邀请注册、OAuth、checkout、webhook、订阅重拉、credits 预占、AI 回调与轮询、文件上传、内容发布和后台处置 E2E。
 - [x] 5.5 通过 `go vet ./internal/...`、`go test ./internal/...`、迁移检查、边界检查、契约生成检查和 `pnpm check` 后，为本组创建独立 Git commit。
 
 ## 6. 文档与交付
 
 - [x] 6.1 更新本变更 traceability、验证证据、开发和运维指南，记录失败复验和环境条件。
 - [x] 6.2 重新核对 V1.1 已完成任务的源码、配置、测试和启用证据，不覆盖历史失败记录。
-- [ ] 6.3 在最终稳定基线完成全部门禁并创建文档和交付 Git commit。
+- [x] 6.3 在最终稳定基线完成全部门禁并创建文档和交付 Git commit。
