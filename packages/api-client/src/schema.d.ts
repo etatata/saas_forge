@@ -58,6 +58,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workspaces/{workspaceId}/credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * 读取当前空间 Credits 钱包和流水
+         * @description 重新校验当前会话和空间成员关系，返回当前月份钱包余额、预占额度和流水页。
+         */
+        get: operations["readWorkspaceCredits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspaceId}/ai/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 创建当前空间的 AI 运行
+         * @description 校验当前用户的空间成员关系和当前已发布能力，预占 Credits 后将运行排入队列。供应商密钥和内部路由不出现在响应中。
+         */
+        post: operations["createWorkspaceAIRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspaceId}/ai/runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+                runId: components["schemas"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        /** 查询当前空间的 AI 运行 */
+        get: operations["getWorkspaceAIRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health/live": {
         parameters: {
             query?: never;
@@ -6676,6 +6743,23 @@ export interface components {
             /** Format: date-time */
             readAt: string;
         };
+        AIRunStartInput: {
+            capability: string;
+            provider?: string;
+            credits: components["schemas"]["Credits"];
+            input?: {
+                [key: string]: unknown;
+            };
+        };
+        AIRun: {
+            id: components["schemas"]["ResourceId"];
+            workspaceId: components["schemas"]["ResourceId"];
+            /** @enum {string} */
+            status: "queued" | "running" | "succeeded" | "failed" | "canceled" | "unknown";
+            provider?: string;
+            providerRunId?: string;
+            credits?: components["schemas"]["Credits"];
+        };
         OperationalCreditRequest: {
             /** Format: uuid */
             id: string;
@@ -7877,6 +7961,108 @@ export interface operations {
                 };
             };
             400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    readWorkspaceCredits: {
+        parameters: {
+            query?: {
+                /** @description 服务端生成的不透明游标，绑定原筛选和报告快照，不能跨空间复用。 */
+                cursor?: components["parameters"]["PageCursor"];
+                /** @description 有界单页数量；具体默认值由对应查询契约指定。 */
+                limit?: components["parameters"]["PageLimit"];
+            };
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 当前空间 Credits 钱包和流水。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantCreditUsage"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    createWorkspaceAIRun: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 从本域 csrf 接口取得的短期签名值，与本域 HttpOnly CSRF Cookie 双提交；另一账号域凭证无效。 */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description 非幂等业务 POST 必填；按身份域、账号、空间及操作隔离。同键同载荷返回原结果，同键异载荷返回 409，不自动重试外部副作用。 */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIRunStartInput"];
+            };
+        };
+        responses: {
+            /** @description AI 运行已排队。 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIRun"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getWorkspaceAIRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+                runId: components["schemas"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 当前空间的 AI 运行状态。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIRun"];
+                };
+            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

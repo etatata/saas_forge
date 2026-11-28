@@ -35,6 +35,12 @@ paths:
     $ref: ./paths/notifications.yaml#/~1workspaces~1%7BworkspaceId%7D~1notifications~1%7BnotificationId%7D~1read
   /workspaces/{workspaceId}/billing/usage:
     $ref: ./paths/billing-usage.yaml#/~1workspaces~1%7BworkspaceId%7D~1billing~1usage
+  /workspaces/{workspaceId}/credits:
+    $ref: ./paths/credits.yaml#/~1workspaces~1%7BworkspaceId%7D~1credits
+  /workspaces/{workspaceId}/ai/runs:
+    $ref: ./paths/ai-runs.yaml#/~1workspaces~1%7BworkspaceId%7D~1ai~1runs
+  /workspaces/{workspaceId}/ai/runs/{runId}:
+    $ref: ./paths/ai-runs.yaml#/~1workspaces~1%7BworkspaceId%7D~1ai~1runs~1%7BrunId%7D
   /health/live:
     $ref: ./paths/operations.yaml#/~1health~1live
   /health/ready:

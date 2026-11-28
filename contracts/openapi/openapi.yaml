@@ -155,6 +155,106 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /workspaces/{workspaceId}/credits:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      operationId: readWorkspaceCredits
+      summary: 读取当前空间 Credits 钱包和流水
+      description: 重新校验当前会话和空间成员关系，返回当前月份钱包余额、预占额度和流水页。
+      tags:
+        - Workspaces
+      parameters:
+        - $ref: '#/components/parameters/PageCursor'
+        - $ref: '#/components/parameters/PageLimit'
+      responses:
+        '200':
+          description: 当前空间 Credits 钱包和流水。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantCreditUsage'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /workspaces/{workspaceId}/ai/runs:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    post:
+      operationId: createWorkspaceAIRun
+      summary: 创建当前空间的 AI 运行
+      description: 校验当前用户的空间成员关系和当前已发布能力，预占 Credits 后将运行排入队列。供应商密钥和内部路由不出现在响应中。
+      tags:
+        - Workspaces
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIRunStartInput'
+      responses:
+        '202':
+          description: AI 运行已排队。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIRun'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /workspaces/{workspaceId}/ai/runs/{runId}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - in: path
+        name: runId
+        required: true
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+    get:
+      operationId: getWorkspaceAIRun
+      summary: 查询当前空间的 AI 运行
+      tags:
+        - Workspaces
+      responses:
+        '200':
+          description: 当前空间的 AI 运行状态。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIRun'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /health/live:
     get:
       operationId: getLiveness
@@ -16358,6 +16458,53 @@ components:
         readAt:
           type: string
           format: date-time
+    AIRunStartInput:
+      type: object
+      additionalProperties: false
+      required:
+        - capability
+        - credits
+      properties:
+        capability:
+          type: string
+          minLength: 1
+          maxLength: 100
+        provider:
+          type: string
+          minLength: 1
+          maxLength: 100
+        credits:
+          $ref: '#/components/schemas/Credits'
+        input:
+          type: object
+          additionalProperties: true
+    AIRun:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - workspaceId
+        - status
+      properties:
+        id:
+          $ref: '#/components/schemas/ResourceId'
+        workspaceId:
+          $ref: '#/components/schemas/ResourceId'
+        status:
+          type: string
+          enum:
+            - queued
+            - running
+            - succeeded
+            - failed
+            - canceled
+            - unknown
+        provider:
+          type: string
+        providerRunId:
+          type: string
+        credits:
+          $ref: '#/components/schemas/Credits'
     OperationalCreditRequest:
       type: object
       additionalProperties: false

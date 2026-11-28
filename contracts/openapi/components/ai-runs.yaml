@@ -1,0 +1,37 @@
+schemas:
+  AIRunStartInput:
+    type: object
+    additionalProperties: false
+    required: [capability, credits]
+    properties:
+      capability:
+        type: string
+        minLength: 1
+        maxLength: 100
+      provider:
+        type: string
+        minLength: 1
+        maxLength: 100
+      credits:
+        $ref: ./shared.yaml#/schemas/Credits
+      input:
+        type: object
+        additionalProperties: true
+  AIRun:
+    type: object
+    additionalProperties: false
+    required: [id, workspaceId, status]
+    properties:
+      id:
+        $ref: ./shared.yaml#/schemas/ResourceId
+      workspaceId:
+        $ref: ./shared.yaml#/schemas/ResourceId
+      status:
+        type: string
+        enum: [queued, running, succeeded, failed, canceled, unknown]
+      provider:
+        type: string
+      providerRunId:
+        type: string
+      credits:
+        $ref: ./shared.yaml#/schemas/Credits

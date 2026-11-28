@@ -1,0 +1,23 @@
+/workspaces/{workspaceId}/credits:
+  parameters:
+    - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+  get:
+    operationId: readWorkspaceCredits
+    summary: 读取当前空间 Credits 钱包和流水
+    description: 重新校验当前会话和空间成员关系，返回当前月份钱包余额、预占额度和流水页。
+    tags: [Workspaces]
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/PageCursor
+      - $ref: ../components/shared.yaml#/parameters/PageLimit
+    responses:
+      '200':
+        description: 当前空间 Credits 钱包和流水。
+        content:
+          application/json:
+            schema: { $ref: ../components/billing.yaml#/schemas/MerchantCreditUsage }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }

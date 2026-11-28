@@ -1,0 +1,53 @@
+/workspaces/{workspaceId}/ai/runs:
+  parameters:
+    - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+  post:
+    operationId: createWorkspaceAIRun
+    summary: 创建当前空间的 AI 运行
+    description: 校验当前用户的空间成员关系和当前已发布能力，预占 Credits 后将运行排入队列。供应商密钥和内部路由不出现在响应中。
+    tags: [Workspaces]
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/CSRFToken
+      - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ai-runs.yaml#/schemas/AIRunStartInput
+    responses:
+      '202':
+        description: AI 运行已排队。
+        content:
+          application/json:
+            schema: { $ref: ../components/ai-runs.yaml#/schemas/AIRun }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '409': { $ref: ../components/shared.yaml#/responses/Conflict }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
+/workspaces/{workspaceId}/ai/runs/{runId}:
+  parameters:
+    - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+    - in: path
+      name: runId
+      required: true
+      schema:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+  get:
+    operationId: getWorkspaceAIRun
+    summary: 查询当前空间的 AI 运行
+    tags: [Workspaces]
+    responses:
+      '200':
+        description: 当前空间的 AI 运行状态。
+        content:
+          application/json:
+            schema: { $ref: ../components/ai-runs.yaml#/schemas/AIRun }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
