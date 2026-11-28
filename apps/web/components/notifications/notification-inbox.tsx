@@ -1,11 +1,10 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { useMerchantSessionScope } from "@/components/auth/merchant-session-context"
 import { useUserSessionScope } from "@/components/auth/user-session-context"
 import { MerchantSidebar } from "@/components/merchant-sidebar"
 import { Button } from "@/components/ui/button"
-import { creativeAccessLost, notifyCreativeSessionLoss } from "../../../../packages/api-client/src/creative-errors"
+import { userAccessLost, notifyUserSessionLoss } from "../../../../packages/api-client/src/user-errors"
 import { listMerchantNotifications, markMerchantNotificationRead, type MerchantNotification, type MerchantNotificationPage } from "../../../../packages/api-client/src/notifications"
 import { userAppPath, userWorkspacePath } from "@/lib/user-surface"
 
@@ -23,14 +22,12 @@ const eventTime = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeSt
 
 type LoadState = { kind: "loading" | "failed" | "denied" } | { kind: "loaded"; page: MerchantNotificationPage }
 
-export function NotificationInbox({ workspaceId, locale }: { workspaceId: string; locale?: string }) {
-  const merchantScope = useMerchantSessionScope()
-  const userScope = useUserSessionScope()
-  const scope = locale ? userScope : merchantScope
+export function NotificationInbox({ workspaceId, locale }: { workspaceId: string; locale: string }) {
+  const scope = useUserSessionScope()
   return <InboxContent key={JSON.stringify([scope, workspaceId, locale])} workspaceId={workspaceId} scope={scope} locale={locale} />
 }
 
-function InboxContent({ workspaceId, scope, locale }: { workspaceId: string; scope: string; locale?: string }) {
+function InboxContent({ workspaceId, scope, locale }: { workspaceId: string; scope: string; locale: string }) {
   const [query, setQuery] = useState({ cursor: "", revision: 0 })
   const [state, setState] = useState<LoadState>({ kind: "loading" })
   const [marking, setMarking] = useState("")
@@ -44,8 +41,8 @@ function InboxContent({ workspaceId, scope, locale }: { workspaceId: string; sco
       if (!read.signal.aborted) setState({ kind: "loaded", page })
     }).catch(error => {
       if (read.signal.aborted) return
-      setState({ kind: creativeAccessLost(error) ? "denied" : "failed" })
-      notifyCreativeSessionLoss(error)
+      setState({ kind: userAccessLost(error) ? "denied" : "failed" })
+      notifyUserSessionLoss(error)
     })
     return () => {
       read.abort()
@@ -75,9 +72,9 @@ function InboxContent({ workspaceId, scope, locale }: { workspaceId: string; sco
       } : current)
     } catch (error) {
       if (controller.signal.aborted) return
-      if (creativeAccessLost(error)) setState({ kind: "denied" })
+      if (userAccessLost(error)) setState({ kind: "denied" })
       else setMarkFailed(id)
-      notifyCreativeSessionLoss(error)
+      notifyUserSessionLoss(error)
     } finally {
       if (write.current === controller) {
         write.current = null
@@ -86,8 +83,8 @@ function InboxContent({ workspaceId, scope, locale }: { workspaceId: string; sco
     }
   }
 
-  const workspacePath = locale ? userWorkspacePath(locale, workspaceId) : `/w/${encodeURIComponent(workspaceId)}`
-  const taskPath = locale ? `${workspacePath}/ai/runs` : ""
+  const workspacePath = userWorkspacePath(locale, workspaceId)
+  const taskPath = `${workspacePath}/ai/runs`
   return <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]">
     <MerchantSidebar locale={locale} workspaceId={workspaceId} section="notifications" />
     <main className="w-full max-w-5xl space-y-6 p-6 lg:p-10">
@@ -105,7 +102,7 @@ function InboxContent({ workspaceId, scope, locale }: { workspaceId: string; sco
                 {markFailed === item.id && <p role="alert" className="text-sm text-destructive">已读状态未确认，请重试。</p>}
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <a className="text-sm text-primary underline" href={locale ? taskPath : `${workspacePath}/projects/${encodeURIComponent(item.projectId)}/storyboard?videoTaskId=${encodeURIComponent(item.taskId)}`}>{locale ? "查看 AI 运行" : "查看原任务"}</a>
+                <a className="text-sm text-primary underline" href={taskPath}>查看 AI 运行</a>
                 {!item.readAt && <Button type="button" size="sm" variant="outline" disabled={!!marking} onClick={() => void markRead(item.id)}>{marking === item.id ? "正在标记…" : "标为已读"}</Button>}
               </div>
             </li>)}
