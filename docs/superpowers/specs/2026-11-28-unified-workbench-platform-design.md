@@ -488,6 +488,8 @@ installed → superseded
 
 `open-ai-canvas` 同时提供两类运行路径。Composer 路径把点名技能转换为有预算的 linked context，Agent 工具路径则通过 `skill_search` 返回命中的技能卡和文件路径，再用 `skill_read_file` 渐进读取正文。统一工作台应保留这两种模式的差异。短对话可以直接注入少量上下文，长任务和复杂技能包优先使用检索和渐进披露。
 
+技能正文中出现的 `load_skill` 或 `deload_skill` 只能先视为方法层语义，不能自动当成可执行工具。若技能之间存在真实依赖，应在 manifest 中声明 `required_skills` 或 `workflow_refs`，由服务端解析授权和版本后加载，避免文档文字绕过工具注册和权限校验。
+
 ### 5.7 Agent Runtime
 
 吸收 open-ai-canvas 的 Go Bridge 和独立 Node Runtime 机制。
