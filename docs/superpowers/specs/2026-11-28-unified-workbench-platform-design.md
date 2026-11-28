@@ -1,0 +1,1150 @@
+# 统一工作台平台与领域工作台技术方案
+
+## 1. 文档状态
+
+本文档是统一工作台平台的架构设计方案，面向 SaaSForge 的短剧、电商和门店营销工作台。
+
+方案基于 SaaSForge 当前的 Next.js、Gin User/Admin API、Go Worker、PostgreSQL、River、R2、credits、AI catalog 和 filevault 基线，同时吸收 open-ai-canvas 在 Agent Runtime、审批、工具治理、Canvas 操作、事件回放和本地恢复方面的实现经验。
+
+本文档描述目标架构、稳定边界、协议、持久化、执行流程、迁移路径和验收要求。它不表示相关能力已经在 SaaSForge 当前环境启用。
+
+## 2. 设计结论
+
+首期采用模块化单体。
+
+- PostgreSQL 是跨进程业务事实源。
+- Outbox 负责事务提交后的事件和任务投递。
+- River 负责 Worker 调度、租约和唤醒。
+- R2 负责 Asset 和大对象存储。
+- Agent Runtime 负责模型循环和工具调用编排。
+- Go 平台服务负责权限、审批、计费、持久化和副作用。
+- Canvas 采用服务端版本裁决加浏览器本地草稿恢复。
+- 短剧、电商和门店营销通过领域适配器接入共享平台。
+
+四个稳定边界形成以下依赖方向。
+
+~~~mermaid
+flowchart TB
+  Shell[统一工作台外壳] --> Agent[Agent 会话与决策]
+  Shell --> Canvas[Canvas 文档与编辑]
+  Shell --> DomainUI[领域工作台视图]
+
+  Agent --> Context[上下文 / Skill / Memory / Policy]
+  Agent --> Plan[Plan / Decision / Approval]
+  Plan --> TaskGateway[Task Command Gateway]
+  Canvas --> CanvasGateway[Canvas Operation Gateway]
+
+  TaskGateway --> Runtime[共享生产运行时]
+  Runtime --> Task[Task / Step / Attempt]
+  Runtime --> Billing[Billing / Credits]
+  Runtime --> Outbox[Transactional Outbox]
+  Outbox --> River[River Worker]
+  River --> DomainExecutor[Domain Executor]
+  River --> Provider[Provider Adapter]
+
+  DomainExecutor --> Drama[短剧领域服务]
+  DomainExecutor --> Commerce[电商领域服务]
+  DomainExecutor --> StoreMarketing[门店营销领域服务]
+
+  Provider --> Resource[Resource / Asset]
+  DomainExecutor --> Resource
+  Resource --> R2[(Cloudflare R2)]
+
+  Runtime --> Events[Task Events / Diagnostics]
+  Events --> Agent
+  Events --> Canvas
+  Events --> DomainUI
+~~~
+
+## 3. 稳定边界
+
+### 3.1 Agent 负责理解、规划和决策
+
+Agent 处理用户意图、上下文选择、计划生成、工具选择、审批建议和结果解释。
+
+Agent 的可调用面限定为版本化 Gateway。
+
+- ContextGateway
+- CapabilityGateway
+- ResourceQueryGateway
+- TaskCommandGateway
+- CanvasCommandGateway
+- ApprovalGateway
+
+Agent 输出结构化 Plan、Decision 和 Command。Agent 运行时不能直接访问数据库、R2、Provider SDK 或领域表。
+
+### 3.2 共享生产运行时负责可靠执行
+
+运行时处理通用 Task、Step、Attempt、租约、Worker、Provider、取消、重试、恢复、事件和计费结算。
+
+运行时携带 domain_key、domain_ref 和 resource_ref，并通过 DomainExecutor 解释领域参数。运行时不拥有短剧或电商的业务不变量。
+
+### 3.3 领域服务负责业务状态
+
+短剧领域服务维护项目、剧本、剧集、场次、角色、镜头、审片和交付状态。
+
+电商领域服务维护商品、SKU、素材变体、活动、详情页、渠道发布和投放状态。
+
+门店营销领域服务维护门店、区域、活动、投放计划和门店渠道状态。
+
+领域服务通过 TaskTemplate、DomainExecutor、DomainCanvasAdapter 和语义查询端口接入平台。
+
+### 3.4 Canvas 负责文档、人工编辑和结果呈现
+
+Canvas 保存文档、节点、布局、资源引用、Task 绑定、操作历史和展示状态。
+
+Canvas 使用领域适配器进行业务校验。短剧和电商的正式业务字段由领域服务保存，Canvas 保存引用、草稿和呈现结构。
+
+## 4. 目标代码结构
+
+SaaSForge 当前采用 feature vertical 和模块内 usecase。新增平台能力沿用这一约束。
+
+~~~text
+backend/internal/
+  agent/
+    domain/
+    usecase/
+    planner/
+    tool/
+    policy/
+    approval/
+    memory/
+    store/
+    ports/
+  canvas/
+    domain/
+    usecase/
+    schema/
+    operation/
+    binding/
+    store/
+    ports/
+  task/
+    domain/
+    usecase/
+    store/
+    ports/
+  resource/
+    domain/
+    usecase/
+    store/
+    ports/
+  asset/
+    domain/
+    usecase/
+    store/
+    ports/
+  event/
+    domain/
+    store/
+    ports/
+  drama/
+  commerce/
+  storemarketing/
+  ai/catalog/
+  ai/execution/
+  queue/
+  filevault/
+  credits/
+  httpapi/user/agent/
+  httpapi/user/canvas/
+  httpapi/user/tasks/
+  bootstrap/
+  platformruntime/
+~~~
+
+平台模块之间通过语义端口通信。领域根包不导入 Gin、SQL 类型或供应商 SDK。
+
+## 5. Agent 设计
+
+### 5.1 Agent 数据模型
+
+~~~text
+agent_sessions
+agent_messages
+agent_turns
+agent_plans
+agent_plan_steps
+agent_decisions
+agent_tool_calls
+agent_approvals
+agent_memories
+agent_events
+agent_checkpoints
+~~~
+
+关键字段包括：
+
+~~~text
+workspace_id
+actor_id
+domain_key
+surface
+policy_snapshot
+session_revision
+sequence
+status
+input_hash
+idempotency_key
+created_at
+updated_at
+~~~
+
+Agent Turn 状态如下。
+
+~~~text
+queued
+running
+waiting_tool
+waiting_approval
+succeeded
+failed
+canceled
+~~~
+
+Plan 和 Task 具有不同职责。
+
+- Plan 是 Agent 提出的方案和决策记录。
+- Task 是生产运行时接收后的执行事实。
+- Plan revision 变化会使旧审批失效。
+- 重新生产创建新 Task，并通过 parent_task_id 保留 lineage。
+
+### 5.2 Agent 一轮执行流程
+
+~~~mermaid
+sequenceDiagram
+  participant U as 用户
+  participant API as Agent API
+  participant C as Context Builder
+  participant M as Planner Model
+  participant P as Policy Engine
+  participant A as Approval
+  participant T as Task Runtime
+  participant V as Canvas
+
+  U->>API: 发送消息
+  API->>C: 读取工作区、领域、Canvas、资源和任务摘要
+  C-->>API: Context Snapshot
+  API->>M: 请求结构化 PlanProposal
+  M-->>API: PlanProposal
+  API->>P: 校验权限、能力、额度和风险
+  P-->>API: 自动批准或等待审批
+  API->>A: 创建审批记录
+  A-->>API: 批准
+  API->>T: 提交 Task Command
+  API->>V: 提交 Canvas Proposal
+  T-->>API: TaskEvent
+  API-->>U: 返回计划、任务和结果引用
+~~~
+
+### 5.3 Context Builder
+
+Context Builder 在每次模型轮次前构建有限上下文。
+
+- 当前用户和 workspace 权限
+- 当前领域摘要
+- Canvas 当前 revision、选中节点和绑定引用
+- 相关 Resource、Asset 和 Task
+- 已发布 Skill 版本
+- 经过筛选的 Memory
+- 最近的 AgentEvent、TaskEvent 和 CanvasEvent
+
+上下文采用来源和版本标记。
+
+~~~text
+context_item_id
+source_type
+source_id
+source_revision
+content_digest
+scope
+expires_at
+~~~
+
+模型只读取结构化摘要和可重读引用。大文本、媒体二进制和完整历史不直接进入 Prompt。
+
+### 5.4 PlannerModel
+
+PlannerModel 通过独立端口调用模型。
+
+~~~go
+type PlannerModel interface {
+    Plan(ctx context.Context, input PlannerInput) (PlanProposal, error)
+}
+
+type PlanProposal struct {
+    PlanID          string
+    DomainKey       string
+    Intent          string
+    Steps           []PlanStep
+    InputRefs       []Reference
+    PolicySnapshot  PolicySnapshot
+    CostEstimate    CostEstimate
+    ApprovalReasons []string
+}
+~~~
+
+规划能力使用 AI catalog 注册的 agent.plan、agent.summarize 和 agent.extract_facts 等 capability。
+
+规划调用单独计量。生产任务调用继续使用 AI execution 和 ProviderAdapter。
+
+模型输出经过 JSON Schema、能力注册表、权限和业务校验。
+
+- domain_key 必须已注册。
+- task_type 必须已注册。
+- 输入引用必须属于当前 workspace。
+- Step 依赖不能成环。
+- 预计额度必须满足当前策略。
+- 工具必须属于当前 session scope。
+- 高风险动作必须创建 approval。
+
+### 5.5 Tool Registry
+
+~~~go
+type ToolManifest struct {
+    Name           string
+    InputSchema    Schema
+    OutputSchema   Schema
+    Permission     string
+    DomainScope    []string
+    SideEffect     SideEffectLevel
+    ApprovalPolicy ApprovalPolicy
+    Idempotent     bool
+}
+~~~
+
+工具分为以下类别。
+
+| 类别 | 示例 | 典型行为 |
+|---|---|---|
+| Control | ask_user、plan_update | 修改会话控制状态 |
+| Read | read_context、read_task、list_assets | 读取事实 |
+| Write | canvas.propose、resource.update | 写入文档或结构化对象 |
+| Media | generate_media、publish_channel | 创建收费或外部副作用 |
+| Prepare | inspect_image、estimate_cost | 创建临时结果或报价 |
+
+每次 Tool Call 保存：
+
+~~~text
+tool_call_id
+plan_id
+input_hash
+idempotency_key
+actor
+status
+result_ref
+error_class
+created_at
+~~~
+
+高风险工具通过 ApprovalGateway 执行。工具策略不能只依赖模型传入的权限声明，服务端根据 session、workspace、domain 和当前资源重新计算 scope。
+
+### 5.6 Skill 与 Memory
+
+Skill 复用 AI catalog 的发布机制。Skill manifest 包括：
+
+~~~text
+skill_version
+domain_scope
+prompt_template
+input_schema
+output_schema
+tool_allowlist
+approval_policy
+pricing_policy
+~~~
+
+Skill 内容作为参考上下文进入模型，不能覆盖系统规则、权限策略和工具安全规则。
+
+Memory 首期使用 PostgreSQL JSONB 和全文检索。
+
+~~~text
+memory_id
+workspace_id
+user_id
+domain_key
+fact
+source_ref
+confidence
+sensitivity
+expires_at
+status
+~~~
+
+Agent 只能提出 memory.propose。Memory 写入通过用户确认或策略批准完成，并保留来源和审计。
+
+### 5.7 Agent Runtime
+
+吸收 open-ai-canvas 的 Go Bridge 和独立 Node Runtime 机制。
+
+- Go 进程创建一次性 bridge token。
+- Node 进程只处理模型循环、JSONL 会话和工具请求。
+- Go 进程负责工具执行、审批、任务、计费和事件。
+- 每轮使用独立运行目录。
+- 运行目录不使用服务端长期数据目录。
+- 远程 Agent 失败后保持原状态，避免切换到另一执行路径造成双执行。
+- Agent 运行状态使用 checkpoint 和 event journal 恢复。
+
+## 6. Canvas 设计
+
+### 6.1 Canvas 对象模型
+
+Canvas 由平台维护文档和操作协议。业务事实仍由领域服务维护。
+
+~~~text
+canvas_documents
+  id
+  workspace_id
+  domain_key
+  document_type
+  title
+  current_revision
+  schema_version
+  status
+  created_by
+  updated_by
+  created_at
+  updated_at
+
+canvas_snapshots
+  document_id
+  revision
+  payload_json
+  payload_digest
+  created_at
+
+canvas_operations
+  operation_id
+  document_id
+  mutation_id
+  revision
+  actor_type
+  actor_id
+  operation_type
+  operation_json
+  before_json
+  expected_json
+  result_json
+  status
+  created_at
+
+canvas_bindings
+  document_id
+  node_id
+  binding_type
+  target_type
+  target_id
+  target_revision
+  display_policy
+
+canvas_proposals
+  proposal_id
+  document_id
+  base_revision
+  plan_id
+  operations_json
+  approval_status
+  applied_revision
+  created_at
+
+canvas_events
+  event_id
+  document_id
+  revision
+  event_type
+  payload_json
+  created_at
+~~~
+
+canvas_documents 是文档聚合根。canvas_snapshots 用于快速读取和恢复。canvas_operations 是可审计的操作日志。canvas_bindings 保存节点与 Resource、Asset、Task 或领域对象的引用。
+
+### 6.2 操作协议
+
+客户端、Agent 和领域适配器都提交相同的操作协议。
+
+~~~json
+{
+  "mutationId": "mut_01J...",
+  "documentId": "doc_01J...",
+  "baseRevision": 42,
+  "operations": [
+    {
+      "operationId": "op_01J...",
+      "type": "node.update",
+      "target": {"nodeId": "scene-03"},
+      "patch": {"status": "approved"},
+      "before": {"status": "draft"},
+      "expected": {"status": "draft"}
+    }
+  ],
+  "editProofs": [
+    {"nodeId": "scene-03", "leaseId": "lease_01J..."}
+  ]
+}
+~~~
+
+服务端在一个数据库事务中执行以下动作。
+
+1. 校验 workspace、文档权限、schema version 和领域适配器。
+2. 校验 mutationId 是否已经成功应用。
+3. 校验 baseRevision 是否等于当前版本，或者是否可以按字段安全重放。
+4. 校验 before 和 expected，防止覆盖他人或 Agent 的更新。
+5. 调用领域适配器检查正式业务字段。
+6. 写入 canvas_operations，更新 snapshot 和 current revision。
+7. 发布 CanvasEvent 和失效通知。
+8. 返回 receipt、newRevision 和被拒绝的操作。
+
+~~~json
+{
+  "mutationId": "mut_01J...",
+  "status": "applied",
+  "fromRevision": 42,
+  "toRevision": 43,
+  "receipt": [
+    {"operationId": "op_01J...", "status": "applied"}
+  ],
+  "documentDigest": "sha256:..."
+}
+~~~
+
+### 6.3 领域适配器
+
+~~~go
+type CanvasDomainAdapter interface {
+    ValidateOperations(ctx context.Context, input ValidateCanvasInput) (ValidationResult, error)
+    ProjectDomainState(ctx context.Context, input ProjectionInput) (CanvasProjection, error)
+    ApplyAcceptedOperation(ctx context.Context, input AcceptedOperation) error
+}
+~~~
+
+短剧适配器负责镜头、场次、角色和审片状态的合法转换。电商适配器负责商品、SKU、活动、详情页和渠道状态的合法转换。适配器不能把 Canvas 操作直接写入其他领域的数据库表，必须通过领域用例或语义端口完成。
+
+### 6.4 并发、撤销和恢复
+
+- 当前 revision 使用乐观并发控制。
+- 相同 mutationId 重试返回原 receipt，保证幂等。
+- before 和 expected 不匹配时返回 conflict，同时返回当前字段值和建议 rebase 信息。
+- 撤销生成新的反向操作，保留原操作记录。
+- 大文档每 N 个 revision 生成 snapshot，恢复时从最近 snapshot 重放增量操作。
+- 浏览器使用 localForage 保存未发送 mutation、最后确认 revision 和未确认 receipt。
+- 浏览器重新连接后按 mutationId 重放，服务端以 receipt 去重。
+- edit lease 用于长时间编辑和 Agent proposal，过期后只能重新获取。
+
+### 6.5 Canvas API 和事件流
+
+Canvas API 使用 HTTP JSON 和 SSE。交互式协作 Presence 使用 WebSocket 或 Redis Pub/Sub，不把 Presence 当作持久化事实。
+
+~~~text
+GET    /v1/workspaces/{workspaceID}/canvas/documents
+POST   /v1/workspaces/{workspaceID}/canvas/documents
+GET    /v1/canvas/documents/{documentID}
+GET    /v1/canvas/documents/{documentID}/operations
+POST   /v1/canvas/documents/{documentID}/mutations
+POST   /v1/canvas/documents/{documentID}/proposals
+POST   /v1/canvas/proposals/{proposalID}/approve
+POST   /v1/canvas/documents/{documentID}/undo
+GET    /v1/canvas/documents/{documentID}/events
+WS     /v1/canvas/documents/{documentID}/presence
+~~~
+
+SSE 事件至少包含 event_id、document_id、revision、event_type 和 payload_ref。客户端使用 Last-Event-ID 续接。事件缺失时客户端重新读取 snapshot 和操作日志。
+
+### 6.6 前端实现
+
+Canvas 前端拆成基础编辑器和领域渲染器。
+
+~~~text
+apps/web/components/canvas/
+  CanvasShell
+  CanvasViewport
+  CanvasNode
+  CanvasSelection
+  CanvasCommandBus
+  CanvasSyncProvider
+  CanvasProposalPanel
+  CanvasHistoryPanel
+  CanvasPresenceLayer
+  renderers/
+    drama/
+    commerce/
+    storemarketing/
+~~~
+
+CanvasCommandBus 是唯一的本地变更入口。鼠标、快捷键、Agent proposal 和领域按钮都先生成 operation，再进入同步队列。组件不直接修改文档 JSON。
+
+## 7. 共享生产运行时
+
+### 7.1 Task、Step 和 Attempt
+
+Task 表示用户或 Agent 请求的生产目标。Step 表示可观测的执行步骤。Attempt 表示一次实际 Worker 执行和 Provider 调用。
+
+~~~text
+tasks
+  id
+  workspace_id
+  domain_key
+  task_type
+  subject_type
+  subject_id
+  plan_id
+  parent_task_id
+  status
+  priority
+  input_json
+  output_json
+  cancel_requested_at
+  created_at
+  updated_at
+
+task_steps
+  id
+  task_id
+  step_key
+  executor_key
+  status
+  depends_on_json
+  input_json
+  output_json
+  sequence
+
+task_attempts
+  id
+  task_id
+  step_id
+  attempt_no
+  worker_id
+  provider_key
+  lease_expires_at
+  status
+  idempotency_key
+  provider_request_id
+  error_class
+  started_at
+  finished_at
+
+task_events
+  id
+  task_id
+  sequence
+  event_type
+  payload_json
+  created_at
+~~~
+
+Task 状态采用单向主流程，同时允许恢复和取消。
+
+~~~text
+draft -> queued -> running -> succeeded
+                         -> failed
+                         -> canceling -> canceled
+queued -> canceling -> canceled
+failed -> retryable -> queued
+unknown -> reconciling -> succeeded | failed | unknown
+~~~
+
+unknown 是必须持久化的状态。进程超时、网络断开或 Provider 未返回最终状态时，不能直接当作失败并再次扣费。
+
+### 7.2 Worker 执行流程
+
+~~~mermaid
+sequenceDiagram
+  participant API as Command Gateway
+  participant DB as PostgreSQL
+  participant O as Outbox
+  participant R as River
+  participant W as Worker
+  participant P as Provider
+  participant B as Billing
+  participant E as Event Store
+
+  API->>DB: 创建 Task、Step、credits hold
+  DB->>O: 写入 task.queued
+  O->>R: 投递 job
+  R->>W: 获取租约
+  W->>DB: 创建 Attempt
+  W->>P: 调用 Provider
+  P-->>W: 结果或异步 request id
+  W->>DB: 写入资源引用和 Attempt 状态
+  W->>B: 结算、释放或退款
+  W->>E: 写入 TaskEvent 和诊断
+  E-->>API: SSE 推送
+~~~
+
+### 7.3 ProviderAdapter
+
+~~~go
+type ProviderAdapter interface {
+    Key() string
+    Capabilities(ctx context.Context) ([]Capability, error)
+    Start(ctx context.Context, input ProviderInput) (ProviderStarted, error)
+    Poll(ctx context.Context, request ProviderRequest) (ProviderStatus, error)
+    Cancel(ctx context.Context, request ProviderRequest) error
+    NormalizeError(err error) ProviderError
+}
+~~~
+
+Provider Adapter 只处理供应商协议、回调、轮询、限流和错误映射。价格、额度和账本由 Billing 模块维护。媒体结果先写入 Resource 和 Asset，再由领域用例关联到剧集、商品或活动。
+
+### 7.4 取消、重试和恢复
+
+- 取消先写入 cancel_requested_at，Worker 在每个边界检查取消信号。
+- 可取消的 Provider 调用执行远程 cancel，不能取消的调用进入 cancel_requested 并等待最终状态。
+- 重试使用 retry_policy、指数退避和最大尝试次数。
+- 网络错误、429 和供应商暂时不可用属于可重试错误。
+- 参数错误、权限错误、额度不足和领域校验错误直接失败。
+- Worker 在租约过期后由 River 重新领取，Attempt 使用幂等键避免重复结算。
+- Provider 返回未知状态时创建 reconciliation job，按 request id 查询最终结果。
+- 所有状态迁移写入 TaskEvent，状态更新和 Outbox 事件在同一事务中完成。
+
+## 8. Resource、Asset 和 Billing
+
+### 8.1 Resource 和 Asset
+
+Resource 表示可引用的逻辑资源。Asset 表示某个 Resource 的具体版本、文件或派生结果。
+
+~~~text
+resources
+  id
+  workspace_id
+  resource_type
+  domain_key
+  subject_type
+  subject_id
+  title
+  status
+  metadata_json
+  created_by
+  created_at
+  updated_at
+
+assets
+  id
+  resource_id
+  version
+  kind
+  storage_key
+  mime_type
+  byte_size
+  checksum
+  source_task_id
+  provider_key
+  status
+  created_at
+~~~
+
+Resource 具有稳定 ID，Asset 通过版本追加写入。删除采用状态标记和异步清理。R2 对象 key 不直接暴露给浏览器，下载使用短期签名 URL。
+
+### 8.2 Billing 和额度
+
+每个可能产生外部成本的 Task 在执行前创建 credits hold。
+
+~~~text
+credit_holds
+  id
+  workspace_id
+  task_id
+  estimate
+  status
+  idempotency_key
+  created_at
+
+credit_ledger
+  id
+  workspace_id
+  entry_type
+  amount
+  reference_type
+  reference_id
+  idempotency_key
+  created_at
+~~~
+
+额度流程使用 hold -> settle、hold -> release 或 hold -> partial_settle_and_release。账本只追加写入，结算、释放和退款回收使用唯一幂等键。
+
+Agent 计划阶段只生成成本估计。真正扣费发生在 Task 被接受并创建 Attempt 前。审批页面显示预计额度、最大额度和可能产生的外部副作用。
+
+### 8.3 Resource、Asset 和 Canvas 的关系
+
+Canvas 节点只保存 resource_id、asset_id、task_id 或 domain_ref。媒体文件、商品正式字段和剧本正式字段不复制到 Canvas 作为唯一数据源。Projection 在读取时把领域状态和资源状态组合成可渲染节点。
+
+## 9. 事件、诊断和审计
+
+### 9.1 事务事件
+
+平台模块在修改业务事实的同一事务中写入 Outbox。Outbox 记录包含：
+
+~~~text
+outbox_events
+  id
+  aggregate_type
+  aggregate_id
+  event_type
+  event_version
+  payload_json
+  dedupe_key
+  published_at
+  created_at
+~~~
+
+发布器把 Outbox 投递给 River、SSE 和异步订阅者。订阅者需要使用自己的消费幂等键。跨模块事件只表达事实，不承载另一个模块的写入命令。
+
+### 9.2 诊断模型
+
+TaskEvent、AgentEvent 和 CanvasEvent 使用统一事件信封。
+
+~~~json
+{
+  "eventId": "evt_01J...",
+  "eventType": "task.attempt.failed",
+  "aggregateType": "task",
+  "aggregateId": "task_01J...",
+  "workspaceId": "ws_01J...",
+  "sequence": 17,
+  "traceId": "trace_01J...",
+  "causationId": "evt_01J...",
+  "actor": {"type": "worker", "id": "worker-3"},
+  "payload": {},
+  "createdAt": "2026-11-28T10:00:00Z"
+}
+~~~
+
+诊断信息分为用户可见和内部信息。用户可见信息说明当前状态、下一步和可恢复动作。内部信息保留 Provider request id、trace id、错误分类、退避时间和敏感字段脱敏结果。
+
+### 9.3 审计
+
+审计记录覆盖权限决策、审批、额度、Task 状态、Canvas 操作、资源访问和领域状态迁移。审计记录追加写入，包含 actor、workspace、source、before_digest、after_digest、reason 和 request metadata。
+
+审计日志不能由 Agent 或浏览器直接写入。所有记录由服务端在领域事务或副作用边界创建。
+
+## 10. 领域工作台接入
+
+### 10.1 领域能力清单
+
+每个领域发布版本化 manifest。
+
+~~~json
+{
+  "domainKey": "drama",
+  "displayName": "短剧工作台",
+  "taskTypes": [
+    "drama.script.generate",
+    "drama.storyboard.generate",
+    "drama.video.render"
+  ],
+  "canvasTypes": ["drama.project", "drama.episode", "drama.storyboard"],
+  "resourceTypes": ["script", "character", "shot", "video"],
+  "tools": ["drama.read_project", "drama.propose_scene_update"],
+  "approvalPolicies": ["publish", "bulk_generate"]
+}
+~~~
+
+平台在启动时加载 manifest，校验 task type、canvas type、tool 和权限策略的唯一性。领域发布新版本时保留旧版本的读取和迁移能力。
+
+### 10.2 短剧工作台
+
+短剧领域的正式模型包括 Project、Episode、Scene、Character、Shot、Review 和 Delivery。Canvas 负责剧本、分镜、时间线、素材卡和审片结果的组合呈现。
+
+首批 TaskTemplate 包括：
+
+- 生成剧本大纲
+- 将剧本拆分为场次和镜头
+- 生成角色设定和参考图
+- 批量生成镜头素材
+- 合成预览视频
+- 审片意见回写
+
+Agent 可以提出批量生成和状态更新计划。涉及发布、批量生成或高额额度时必须审批。
+
+### 10.3 电商工作台
+
+电商领域的正式模型包括 Product、SKU、ProductMedia、Campaign、Listing、Channel 和 Publication。Canvas 负责商品资料、素材变体、详情页、活动排期和渠道预览。
+
+首批 TaskTemplate 包括：
+
+- 从商品资料生成标题、卖点和详情页草稿
+- 生成主图、场景图和短视频
+- 生成渠道尺寸变体
+- 检查素材和文案合规项
+- 生成活动组合
+- 提交渠道发布
+
+渠道发布属于外部副作用。Agent 只能生成 proposal，经过审批后由 Task Runtime 执行并记录发布回执。
+
+### 10.4 门店营销工作台
+
+门店营销领域复用 Product、Asset、Campaign、Task、Canvas 和 Billing。领域服务额外维护 Store、Region、Offer、Placement 和 ChannelSchedule。门店营销先作为第三个领域适配器接入，不为平台增加专用基础表。
+
+### 10.5 领域接入检查
+
+新增领域必须提供：
+
+1. Domain manifest 和版本迁移器。
+2. TaskTemplate、DomainExecutor 和 Provider capability 映射。
+3. CanvasDomainAdapter 和至少一个投影。
+4. Resource、Asset 和正式业务实体的引用规则。
+5. 权限、审批、计费和审计策略。
+6. 领域用例测试和端到端验收场景。
+
+## 11. API 契约
+
+### 11.1 Agent API
+
+~~~text
+POST /v1/workspaces/{workspaceID}/agent/sessions
+GET  /v1/agent/sessions/{sessionID}
+POST /v1/agent/sessions/{sessionID}/messages
+GET  /v1/agent/sessions/{sessionID}/events
+GET  /v1/agent/plans/{planID}
+POST /v1/agent/plans/{planID}/approve
+POST /v1/agent/plans/{planID}/reject
+POST /v1/agent/approvals/{approvalID}/approve
+POST /v1/agent/approvals/{approvalID}/reject
+~~~
+
+message API 返回 turn、plan、approval 和创建的 Task 引用。长轮次通过 SSE 读取事件，客户端断线后使用 Last-Event-ID 续接。
+
+### 11.2 Task API
+
+~~~text
+POST /v1/workspaces/{workspaceID}/tasks
+GET  /v1/tasks/{taskID}
+POST /v1/tasks/{taskID}/cancel
+POST /v1/tasks/{taskID}/retry
+GET  /v1/tasks/{taskID}/events
+GET  /v1/tasks/{taskID}/diagnostics
+~~~
+
+创建 Task 必须携带 task_type、domain_key、input、resource_refs 和 idempotency key。重试接口创建新的 Task 或 Attempt，保留 parent_task_id 和失败原因。
+
+### 11.3 Resource 和 Asset API
+
+~~~text
+POST /v1/workspaces/{workspaceID}/resources
+GET  /v1/workspaces/{workspaceID}/resources
+GET  /v1/resources/{resourceID}
+POST /v1/resources/{resourceID}/assets
+GET  /v1/assets/{assetID}/download-url
+POST /v1/assets/{assetID}/archive
+~~~
+
+### 11.4 Canvas API
+
+Canvas API 在第 6.5 节定义。所有 mutation 请求必须携带 mutationId 和 baseRevision。更新成功后返回 receipt 和 newRevision。客户端发送 If-Match 时，服务端把它映射到 baseRevision 检查。
+
+### 11.5 跨 API 协议
+
+- 所有写接口支持 Idempotency-Key。
+- 所有读取和事件流都检查 workspace membership。
+- User API 和 Admin API 使用不同的会话与路由装配。
+- CSRF、来源校验和速率限制在 protocol 层完成。
+- 业务规则位于 usecase 和领域服务。
+- API 错误统一返回 code、message、details、request_id 和 retryable。
+
+## 12. 安全设计
+
+### 12.1 Workspace 和权限
+
+权限计算至少包含 actor、workspace、role、domain_key、resource scope 和 action。服务端在每次工具调用、Task 创建、Asset 下载和 Canvas mutation 时重新校验，不使用模型传入的 role 或 scope 作为事实。
+
+### 12.2 Session 和运行目录
+
+- Agent session 只绑定一个 workspace 和 actor。
+- Agent Runtime 使用每轮独立目录和一次性 bridge token。
+- Token 只允许当前 run 的工具调用，设置过期时间和单次使用标记。
+- 运行目录清理由 Worker 或 TTL job 完成。
+- 模型上下文不携带长期凭证。
+- Provider secret 由服务端 secret store 读取，不能进入 Agent prompt、Canvas 或事件 payload。
+
+### 12.3 输入和外部访问
+
+Tool Registry 对 JSON Schema、权限、资源 scope、额度和审批统一执行。需要访问 URL 的工具必须经过 SSRF 防护、域名白名单和超时控制。文件解析限制 MIME、大小、解压深度和恶意内容扫描。
+
+### 12.4 管理员操作
+
+Admin API 只提供 Provider、价格、Skill、Task、审计和 feature flag 管理。管理员不能绕过领域用例直接修改用户 Canvas 或额度账本。紧急修复通过带理由的受控命令完成并进入审计。
+
+## 13. 从 open-ai-canvas 吸收的机制
+
+open-ai-canvas 是面向短剧生产的实际产品，优点集中在 Agent 运行和 Canvas 协作机制。SaaSForge 应吸收这些机制，再按平台稳定边界重建契约。
+
+### 13.1 直接吸收
+
+| open-ai-canvas 机制 | SaaSForge 目标实现 | 采用理由 |
+|---|---|---|
+| Go Bridge 加 Node Agent Runtime | Agent Runtime 和 Tool Gateway | 把模型循环与权限、计费和业务写入隔开 |
+| 一次性 token 和独立运行目录 | Agent run isolation | 避免跨轮次污染和凭证泄漏 |
+| Tool Registry、JSON Schema、策略和审批 | typed tool manifest | 把模型输出约束在服务端可执行范围 |
+| Event journal、sequence、SSE replay | 统一事件信封和事件流 | 支持断线续接、诊断和回放 |
+| checkpoint 和 compaction | Agent Turn 恢复 | 控制上下文长度并支持长任务 |
+| mutationId、baseRevision、before、expected、receipt | Canvas Operation Protocol | 防止覆盖编辑和重复写入 |
+| edit lease、local journal、Presence | Canvas 协作层 | 支持长编辑、断网恢复和多人提示 |
+
+### 13.2 需要重构的部分
+
+| 现有机制 | 主要问题 | SaaSForge 处理 |
+|---|---|---|
+| CloudAgentExecution | 运行记录与业务平台边界混合 | 拆为 agent_sessions、agent_turns、agent_runs 和 agent_events |
+| CloudAgentCanvasMutation | 绑定单一 Agent 业务流程 | 提升为通用 canvas_proposals 和 canvas_operations |
+| CanvasProject.PayloadJSON | 整个文档作为 JSON 载荷，字段演进和并发成本高 | 使用 document、snapshot、operation、binding 四层模型 |
+| 旧 Task 模型 | Task、供应商、媒体、计费和领域状态耦合 | 拆为 task、step、attempt、resource、asset 和领域实体 |
+| GORM SQLite/Postgres 双模式 | 生产行为和开发行为容易漂移 | SaaSForge 统一 PostgreSQL 和版本化 migration |
+| 事件与 Presence | 实时状态和持久化事实边界容易混淆 | Event Store 负责事实，Redis/WS 只负责临时 Presence |
+
+### 13.3 迁移映射
+
+~~~text
+CloudAgentExecution
+  -> agent_sessions
+  -> agent_turns
+  -> agent_runs
+  -> agent_events
+  -> agent_checkpoints
+
+CloudAgentCanvasMutation
+  -> canvas_proposals
+  -> canvas_operations
+  -> canvas_events
+
+CanvasProject.PayloadJSON
+  -> canvas_documents
+  -> canvas_snapshots
+  -> canvas_bindings
+  -> domain projections
+
+旧 Task、Media、UserAsset
+  -> tasks / task_steps / task_attempts
+  -> resources / assets
+  -> drama、commerce、storemarketing 正式实体
+~~~
+
+### 13.4 与 open-ai-canvas 的优缺点对比
+
+分析对象是本机目录 /Users/ll/work/open-ai-canvas。该项目已经是面向短剧生产的完整产品，包含前端 Canvas、Go API、Redis、任务处理、Agent Runtime 和领域页面。它适合验证短剧生产闭环，SaaSForge 适合承载多领域和多工作区的平台化边界。
+
+| 维度 | open-ai-canvas 的优势 | open-ai-canvas 的局限 | 本方案的取舍 |
+|---|---|---|---|
+| Agent | 已有独立 Node Runtime、Go Bridge、工具策略、审批、记忆、checkpoint 和事件流 | Agent、云执行和短剧业务模型耦合较深 | 保留运行机制，拆出 Agent session、Task 和领域服务 |
+| Canvas | 已有 mutation、revision、receipt、冲突检测、edit lease、本地 journal 和实时协作 | CanvasProject 的大 JSON 文档和历史兼容字段会增加演进成本 | 采用 document、snapshot、operation、binding 四层模型 |
+| 任务 | 已能覆盖媒体生成和异步执行 | Task 同时承担领域状态、供应商、媒体和计费职责，复用边界不清 | 用 Task、Step、Attempt、ProviderAdapter 和 DomainExecutor 分层 |
+| 供应商 | 真实供应商接入和媒体生产经验较完整 | 供应商协议和产品流程容易向上泄漏 | 把供应商限制在 ProviderAdapter，统一 Resource 和 Asset 输出 |
+| 领域覆盖 | 短剧领域深度高，可直接验证镜头、剧集和审片流程 | 电商或其他领域接入需要复制现有业务结构 | 通过 manifest、TaskTemplate 和 CanvasDomainAdapter 接入领域 |
+| 数据库 | SQLite 开发体验好，PostgreSQL 也有运行支持 | 双数据库行为可能产生迁移、锁和 JSON 差异 | SaaSForge 统一 PostgreSQL、版本化 migration 和临时数据库验收 |
+| 平台治理 | 具备用户、任务、媒体和 Agent 的实际流程经验 | 通用 SaaS 的 workspace、credits、Admin 策略和跨领域契约需要重新抽象 | 以 SaaSForge 现有 identity、credits、AI catalog、filevault 为平台底座 |
+| 产品交付 | 能快速形成一个垂直领域产品 | 全局 app 层容易继续膨胀，边界调整成本较高 | 遵守 feature vertical、usecase 和 ports 的依赖方向 |
+
+最终选择是机制复用和契约重建。直接复制 open-ai-canvas 的业务表和页面会保留短剧耦合，完全重新实现则会丢失已经验证的 Agent 和 Canvas 可靠性机制。
+
+## 14. 数据迁移和落地顺序
+
+### 14.1 P0 统一契约
+
+先落地平台 ID、workspace scope、事件信封、错误模型、Idempotency-Key、Resource/Asset 引用和 Task 基础状态。此阶段不接真实 Agent。
+
+验收重点是跨模块契约、权限边界、credits 账本幂等和 Outbox 投递。
+
+### 14.2 P1 共享生产运行时
+
+实现 Task、Step、Attempt、River Worker、ProviderAdapter、取消、重试、恢复、诊断和 billing hold。先使用 Simulator Provider 验证生命周期，再接入真实供应商。
+
+### 14.3 P2 Canvas
+
+实现单文档、block 节点、revision、operation log、snapshot、SSE、local journal、undo 和领域适配器。首个切片只允许短剧 storyboard 或电商商品资料二选一，避免同时引入复杂时间线。
+
+### 14.4 P3 Agent
+
+实现 Go Bridge、Node Runtime、Context Builder、PlannerModel、Tool Registry、ApprovalGateway、checkpoint 和事件回放。首个闭环是 Agent 生成 Plan，经审批创建 Task，再把 Task 状态和结果写回 Canvas。
+
+### 14.5 P4 短剧工作台
+
+迁移项目、剧本、场次、镜头、角色和素材引用。旧页面先通过领域适配器读取新模型，逐步把写入切换到新 usecase。保留旧 ID 映射和只读回退窗口。
+
+### 14.6 P5 电商和门店营销
+
+先接商品资料和素材变体，再接活动、渠道发布和门店排期。每个外部发布动作必须经过 approval、Task、Attempt 和回执闭环。
+
+### 14.7 回滚和数据兼容
+
+- 每个迁移步骤有独立 migration 和回滚说明。
+- 新旧模型并行读取期间只允许一个写入主路径。
+- 事件消费者支持旧事件版本和新事件版本。
+- 迁移失败时保留原表和映射表，不删除历史事实。
+- 完成切换后再清理兼容入口，并单独提交清理变更。
+
+## 15. 测试和验收
+
+### 15.1 Agent 验收
+
+- 模型输出不符合 schema 时被拒绝并记录原因。
+- 无权限的工具调用不能进入执行层。
+- 高风险工具进入审批，不会被模型自动绕过。
+- 同一个 turn 重试不会重复创建 Task 或扣费。
+- 上下文只读取当前 workspace 和授权资源。
+- checkpoint 恢复后不会重复执行已确认的 tool call。
+- 事件流断线后能从 Last-Event-ID 继续。
+
+### 15.2 Canvas 验收
+
+- 两个客户端基于同一 revision 更新时，一个成功，一个收到 conflict。
+- 相同 mutationId 重试返回同一 receipt。
+- before 或 expected 不匹配时不能覆盖当前值。
+- undo 生成新操作并保留审计记录。
+- 浏览器刷新或断网后 local journal 能恢复未确认操作。
+- Agent proposal 能被人工审批、拒绝和部分应用。
+- 领域适配器拒绝非法状态迁移。
+
+### 15.3 Runtime 验收
+
+- Worker 租约过期后能恢复执行。
+- Provider 超时进入 unknown 和 reconciliation。
+- cancel、retry、refund 和 settle 具有幂等性。
+- Provider 回调重复到达不会重复创建 Asset 或扣费。
+- Task、Attempt、Billing 和事件在失败场景下保持一致。
+
+### 15.4 端到端验收
+
+每个领域至少具备一个隔离环境端到端场景。
+
+~~~text
+创建工作区
+  -> 登录并创建领域项目
+  -> Agent 读取上下文
+  -> Agent 生成 Plan
+  -> 用户审批
+  -> 创建 Task 和额度 hold
+  -> Worker 调用 Simulator Provider
+  -> 生成 Resource 和 Asset
+  -> Canvas 应用 proposal
+  -> SSE 推送结果
+  -> 用户撤销或重新生成
+  -> 审计记录完整
+~~~
+
+验证环境使用临时 PostgreSQL、River、Redis、R2 兼容存储、模拟 Provider 和邮件或通知测试适配器。不要用真实生产凭证作为测试输入。
+
+## 16. 主要风险和控制
+
+| 风险 | 控制 |
+|---|---|
+| Agent 越权写入 | 服务端 Tool Registry、scope 重算和 ApprovalGateway |
+| 任务重复执行 | Task/Attempt 幂等键、Provider request id 和账本唯一约束 |
+| Provider 状态未知 | unknown、reconciliation 和人工诊断入口 |
+| Canvas 覆盖编辑 | revision、before/expected、receipt 和 conflict UI |
+| Canvas 文档膨胀 | snapshot、增量 operation 和 projection |
+| 多领域重复建设 | Domain manifest、TaskTemplate、CanvasDomainAdapter 和通用 Resource |
+| 实时事件丢失 | Outbox、sequence、SSE replay 和快照重读 |
+| 迁移造成数据分叉 | 单写入主路径、映射表和兼容事件版本 |
+| 外部副作用误发布 | approval、publish Task、回执和审计 |
+| 模型上下文泄漏 | workspace scope、敏感字段分级、短期引用和脱敏 |
+
+## 17. 最终架构判断
+
+统一工作台的核心不是把短剧和电商页面放进同一个壳，而是建立一组可以长期复用的生产协议。
+
+平台首要建设顺序是：
+
+1. Task、Attempt、Event、Resource、Asset 和 Billing 的事实模型。
+2. Canvas 的 revision、operation、receipt、local recovery 和领域适配器。
+3. Agent 的 typed plan、tool policy、approval、checkpoint 和 bridge runtime。
+4. 短剧、电商和门店营销的领域 manifest、usecase 和投影。
+
+Agent 负责理解、规划和决策。共享生产运行时负责可靠执行。领域服务负责业务状态。Canvas 负责文档、人工编辑和结果呈现。任何新能力都应先判断属于哪个边界，再通过版本化端口接入。
