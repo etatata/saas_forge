@@ -21,7 +21,7 @@
 ## 4. 兼容入口与旧业务清理
 
 - [x] 4.1 为旧认证与空间 URL 增加 locale 感知 308，保留安全 returnTo 和 invitation token，并通过路由测试。
-- [ ] 4.2 从导航、sitemap 和公开入口移除旧 assets、creative、projects、works、storyboard、shots 和 marketing 页面。
+- [x] 4.2 从导航、sitemap 和公开入口移除旧 assets、creative、projects、works、storyboard、shots 和 marketing 页面。
 - [ ] 4.3 在确认无引用后删除 merchant-only 页面、组件、API client、生成路径和测试夹具，并通过 import 引用清零检查。
 
 ## 5. 数据与集成验收
