@@ -56,6 +56,8 @@ func NewPgxAuthServiceWithConfig(db PgxDB, oauth OAuthConfig) (*PgxAuthService, 
 var _ identityusecase.AuthPort = (*PgxAuthService)(nil)
 var _ identityusecase.RegistrationPort = (*PgxAuthService)(nil)
 var _ identityusecase.SessionPort = (*PgxAuthService)(nil)
+var _ identityusecase.SecurityPort = (*PgxAuthService)(nil)
+var _ identityusecase.EmailPort = (*PgxAuthService)(nil)
 var _ identityusecase.OAuthStatePort = (*PgxAuthService)(nil)
 var _ identityusecase.SessionAuthenticator = (*PgxAuthService)(nil)
 var _ PgxDB = (*pgxpool.Pool)(nil)
@@ -143,6 +145,110 @@ func (s *PgxAuthService) ConsumeMagicLink(raw string, now time.Time) (identityus
 	return session, err
 }
 
+func (s *PgxAuthService) Logout(token string) error {
+	_, err := s.db.Exec(context.Background(), `UPDATE sessions SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL`, hashToken(token))
+	return err
+}
+
+func (s *PgxAuthService) Reauthenticate(token, password string, _ time.Time) error {
+	var hash string
+	err := s.db.QueryRow(context.Background(), `
+		SELECT u.password_hash
+		FROM sessions s JOIN users u ON u.id = s.user_id
+		WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()`, hashToken(token)).Scan(&hash)
+	if errors.Is(err, pgx.ErrNoRows) || err != nil || hash == "" || bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil {
+		return identityusecase.ErrInvalidCredentials
+	}
+	return nil
+}
+
+func (s *PgxAuthService) ChangePassword(token, currentPassword, newPassword string, now time.Time) error {
+	if len([]byte(newPassword)) < 12 || len([]byte(newPassword)) > 72 {
+		return identityusecase.ErrInvalidCredentials
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	return database.WithinPgxTx(context.Background(), s.db, func(tx pgx.Tx) error {
+		var userID, currentHash string
+		if err := tx.QueryRow(context.Background(), `
+			SELECT s.user_id::text, u.password_hash
+			FROM sessions s JOIN users u ON u.id = s.user_id
+			WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > $2
+			FOR UPDATE`, hashToken(token), now).Scan(&userID, &currentHash); errors.Is(err, pgx.ErrNoRows) {
+			return identityusecase.ErrInvalidCredentials
+		} else if err != nil {
+			return err
+		}
+		if bcrypt.CompareHashAndPassword([]byte(currentHash), []byte(currentPassword)) != nil {
+			return identityusecase.ErrInvalidCredentials
+		}
+		if _, err := tx.Exec(context.Background(), `UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2::uuid`, string(hash), userID); err != nil {
+			return err
+		}
+		_, err = tx.Exec(context.Background(), `UPDATE sessions SET revoked_at = now() WHERE user_id = $1::uuid AND revoked_at IS NULL`, userID)
+		return err
+	})
+}
+
+func (s *PgxAuthService) RequestEmail(email, purpose string, now time.Time) error {
+	if purpose != "verify_email" && purpose != "reset_password" {
+		return identityusecase.ErrInvalidCredentials
+	}
+	email = normalizeEmail(email)
+	var verified bool
+	err := s.db.QueryRow(context.Background(), `SELECT email_verified_at IS NOT NULL FROM users WHERE email = $1`, email).Scan(&verified)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if (purpose == "verify_email" && verified) || (purpose == "reset_password" && !verified) {
+		return nil
+	}
+	_, err = s.issueToken(context.Background(), email, purpose, now.Add(30*time.Minute), nil)
+	return err
+}
+
+func (s *PgxAuthService) ConsumeEmail(token, purpose, newPassword string, now time.Time) error {
+	if purpose != "verify_email" && purpose != "reset_password" {
+		return identityusecase.ErrInvalidCredentials
+	}
+	var passwordHash []byte
+	if purpose == "reset_password" {
+		if len([]byte(newPassword)) < 12 || len([]byte(newPassword)) > 72 {
+			return identityusecase.ErrInvalidCredentials
+		}
+		var err error
+		passwordHash, err = bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+		if err != nil {
+			return err
+		}
+	}
+	return database.WithinPgxTx(context.Background(), s.db, func(tx pgx.Tx) error {
+		var userID string
+		if err := tx.QueryRow(context.Background(), `
+			UPDATE auth_tokens SET consumed_at = $1
+			WHERE token_hash = $2 AND kind = $3 AND consumed_at IS NULL AND expires_at > $1
+			RETURNING user_id::text`, now, hashToken(token), purpose).Scan(&userID); errors.Is(err, pgx.ErrNoRows) {
+			return identityusecase.ErrTokenConsumed
+		} else if err != nil {
+			return err
+		}
+		if purpose == "verify_email" {
+			_, err := tx.Exec(context.Background(), `UPDATE users SET email_verified_at = COALESCE(email_verified_at, $1), updated_at = now() WHERE id = $2::uuid`, now, userID)
+			return err
+		}
+		if _, err := tx.Exec(context.Background(), `UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2::uuid`, string(passwordHash), userID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(context.Background(), `UPDATE sessions SET revoked_at = $1 WHERE user_id = $2::uuid AND revoked_at IS NULL`, now, userID)
+		return err
+	})
+}
+
 func (s *PgxAuthService) BeginOAuth(provider, redirectURI, codeVerifier string, now time.Time) (string, error) {
 	if provider != "google" && provider != "github" || strings.TrimSpace(redirectURI) == "" || strings.TrimSpace(codeVerifier) == "" {
 		return "", errors.New("oauth state parameters are required")
@@ -227,7 +333,14 @@ func (s *PgxAuthService) issueToken(ctx context.Context, email, kind string, exp
 	if metadata == nil {
 		metadata = []byte(`{}`)
 	}
-	_, err := s.db.Exec(ctx, `INSERT INTO auth_tokens (email, kind, token_hash, expires_at, metadata) VALUES ($1, $2, $3, $4, $5)`, email, kind, hashToken(raw), expires, metadata)
+	var err error
+	if email == "" {
+		_, err = s.db.Exec(ctx, `INSERT INTO auth_tokens (email, kind, token_hash, expires_at, metadata) VALUES ($1, $2, $3, $4, $5)`, email, kind, hashToken(raw), expires, metadata)
+	} else {
+		_, err = s.db.Exec(ctx, `
+			INSERT INTO auth_tokens (user_id, email, kind, token_hash, expires_at, metadata)
+			SELECT id, email, $2, $3, $4, $5 FROM users WHERE email = $1`, email, kind, hashToken(raw), expires, metadata)
+	}
 	return raw, err
 }
 

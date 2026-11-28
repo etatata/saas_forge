@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"time"
 
@@ -19,23 +20,26 @@ type Dependencies struct {
 	// Identity is kept as an aggregate compatibility capability. New callers
 	// should provide the narrow ports below so each route receives only the
 	// identity behavior it orchestrates.
-	Identity        identityusecase.AuthPort
-	Registration    identityusecase.RegistrationPort
-	Sessions        identityusecase.SessionPort
-	SessionAuth     identityusecase.SessionAuthenticator
-	Workspace       WorkspaceSurface
-	OAuthState      identityusecase.OAuthStatePort
-	OAuthCompletion identityusecase.OAuthCompletionPort
-	OAuth           identityusecase.OAuthExchangePort
-	Payment         PaymentCreator
-	CookieSecure    bool
-	SiteDesign      SiteDesignReader
-	Notifications   NotificationSurface
-	Billing         BillingUsageSurface
-	Credits         CreditsSurface
-	Catalog         CatalogSurface
-	AIRuns          AIRunSurface
-	Filevault       FilevaultSurface
+	Identity            identityusecase.AuthPort
+	Registration        identityusecase.RegistrationPort
+	InvitedRegistration identityusecase.InvitedRegistrationPort
+	Sessions            identityusecase.SessionPort
+	SessionAuth         identityusecase.SessionAuthenticator
+	Security            identityusecase.SecurityPort
+	Email               identityusecase.EmailPort
+	Workspace           WorkspaceSurface
+	OAuthState          identityusecase.OAuthStatePort
+	OAuthCompletion     identityusecase.OAuthCompletionPort
+	OAuth               identityusecase.OAuthExchangePort
+	Payment             PaymentCreator
+	CookieSecure        bool
+	SiteDesign          SiteDesignReader
+	Notifications       NotificationSurface
+	Billing             BillingUsageSurface
+	Credits             CreditsSurface
+	Catalog             CatalogSurface
+	AIRuns              AIRunSurface
+	Filevault           FilevaultSurface
 }
 
 func NewRouter(deps Dependencies) *gin.Engine {
@@ -48,19 +52,47 @@ func Register(router *gin.Engine, deps Dependencies) {
 	registerWorkspaceRoutes(router, deps)
 	registerSurfaceRoutes(router, deps)
 	router.POST("/api/v1/auth/register", func(c *gin.Context) {
-		registration := deps.registrationPort()
-		if registration == nil {
-			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "identity_unavailable"})
+		if deps.registrationPort() == nil && deps.invitedRegistrationPort() == nil {
+			writeAPIError(c, http.StatusServiceUnavailable, "IDENTITY_UNAVAILABLE", "identity.unavailable")
 			return
 		}
-		var input struct{ Email, Password string }
+		var input struct {
+			Email, Password, Token string
+		}
 		if err := json.NewDecoder(c.Request.Body).Decode(&input); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
+			writeAPIError(c, http.StatusBadRequest, "INVALID_REQUEST", "request.invalid")
+			return
+		}
+		if input.Token != "" {
+			registration := deps.invitedRegistrationPort()
+			if registration == nil {
+				writeAPIError(c, http.StatusServiceUnavailable, "IDENTITY_UNAVAILABLE", "identity.unavailable")
+				return
+			}
+			key := c.GetHeader("Idempotency-Key")
+			if key == "" || !requireCSRF(c) {
+				if key == "" {
+					writeAPIError(c, http.StatusBadRequest, "INVALID_REQUEST", "request.invalid")
+				}
+				return
+			}
+			result, err := registration.RegisterInvited(input.Email, input.Password, input.Token, key, c.ClientIP())
+			if err != nil {
+				writeAuthError(c, err)
+				return
+			}
+			noStore(c)
+			c.JSON(http.StatusCreated, result)
+			return
+		}
+		registration := deps.registrationPort()
+		if registration == nil {
+			writeAPIError(c, http.StatusServiceUnavailable, "IDENTITY_UNAVAILABLE", "identity.unavailable")
 			return
 		}
 		user, err := registration.Register(input.Email, input.Password)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			writeAuthError(c, err)
 			return
 		}
 		c.JSON(http.StatusCreated, gin.H{"id": user.ID, "email": user.Email, "status": "created"})
@@ -73,16 +105,17 @@ func Register(router *gin.Engine, deps Dependencies) {
 		}
 		var input struct{ Email, Password string }
 		if err := json.NewDecoder(c.Request.Body).Decode(&input); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
+			writeAPIError(c, http.StatusBadRequest, "INVALID_REQUEST", "request.invalid")
 			return
 		}
 		session, err := sessions.Login(input.Email, input.Password, time.Now())
 		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid_credentials"})
+			writeAuthError(c, err)
 			return
 		}
 		setSessionCookie(c, "saasforge_session", session.ID, session.ExpiresAt, deps.CookieSecure)
-		c.JSON(http.StatusOK, gin.H{"status": "authenticated"})
+		noStore(c)
+		c.JSON(http.StatusOK, gin.H{"userId": session.UserID, "identityDomain": "merchant", "email": input.Email, "permissions": []string{}, "expiresAt": session.ExpiresAt, "reauthenticatedAt": nil})
 	})
 	router.POST("/api/v1/auth/magic-link", func(c *gin.Context) {
 		registration := deps.registrationPort()
@@ -92,11 +125,113 @@ func Register(router *gin.Engine, deps Dependencies) {
 		}
 		var input struct{ Email string }
 		if err := json.NewDecoder(c.Request.Body).Decode(&input); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
+			writeAPIError(c, http.StatusBadRequest, "INVALID_REQUEST", "request.invalid")
 			return
 		}
 		_, _ = registration.RequestMagicLink(input.Email, time.Now())
 		c.JSON(http.StatusAccepted, gin.H{"status": "queued"})
+	})
+	router.POST("/api/v1/auth/logout", func(c *gin.Context) {
+		if !requireCSRF(c) {
+			return
+		}
+		security := deps.securityPort()
+		if security == nil {
+			writeAPIError(c, http.StatusServiceUnavailable, "IDENTITY_UNAVAILABLE", "identity.unavailable")
+			return
+		}
+		cookie, err := c.Request.Cookie("saasforge_session")
+		if err != nil || cookie.Value == "" {
+			writeAPIError(c, http.StatusUnauthorized, "AUTH_REQUIRED", "auth.required")
+			return
+		}
+		if _, ok := userSession(c, deps); !ok {
+			return
+		}
+		if err := security.Logout(cookie.Value); err != nil {
+			writeAuthError(c, err)
+			return
+		}
+		clearSessionCookie(c, "saasforge_session", deps.CookieSecure)
+		noStore(c)
+		c.Status(http.StatusNoContent)
+	})
+	router.POST("/api/v1/auth/reauth", func(c *gin.Context) {
+		handleSecurityMutation(c, deps, func(security identityusecase.SecurityPort, token, password string) error {
+			return security.Reauthenticate(token, password, time.Now())
+		})
+	})
+	router.POST("/api/v1/auth/password", func(c *gin.Context) {
+		if !requireCSRF(c) {
+			return
+		}
+		security := deps.securityPort()
+		if security == nil {
+			writeAPIError(c, http.StatusServiceUnavailable, "IDENTITY_UNAVAILABLE", "identity.unavailable")
+			return
+		}
+		cookie, err := c.Request.Cookie("saasforge_session")
+		if err != nil || cookie.Value == "" {
+			writeAPIError(c, http.StatusUnauthorized, "AUTH_REQUIRED", "auth.required")
+			return
+		}
+		if _, ok := userSession(c, deps); !ok {
+			return
+		}
+		var input struct{ CurrentPassword, NewPassword string }
+		if err := json.NewDecoder(c.Request.Body).Decode(&input); err != nil {
+			writeAPIError(c, http.StatusBadRequest, "INVALID_REQUEST", "request.invalid")
+			return
+		}
+		if err := security.ChangePassword(cookie.Value, input.CurrentPassword, input.NewPassword, time.Now()); err != nil {
+			writeAuthError(c, err)
+			return
+		}
+		clearSessionCookie(c, "saasforge_session", deps.CookieSecure)
+		noStore(c)
+		c.Status(http.StatusNoContent)
+	})
+	router.POST("/api/v1/auth/email/request", func(c *gin.Context) {
+		if !requireCSRF(c) {
+			return
+		}
+		emailPort := deps.emailPort()
+		if emailPort == nil {
+			writeAPIError(c, http.StatusServiceUnavailable, "IDENTITY_UNAVAILABLE", "identity.unavailable")
+			return
+		}
+		var input struct{ Email, Purpose string }
+		if err := json.NewDecoder(c.Request.Body).Decode(&input); err != nil || (input.Purpose != "verify_email" && input.Purpose != "reset_password") {
+			writeAPIError(c, http.StatusBadRequest, "INVALID_REQUEST", "request.invalid")
+			return
+		}
+		if err := emailPort.RequestEmail(input.Email, input.Purpose, time.Now()); err != nil && !errors.Is(err, identityusecase.ErrInvalidCredentials) {
+			writeAuthError(c, err)
+			return
+		}
+		noStore(c)
+		c.Status(http.StatusAccepted)
+	})
+	router.POST("/api/v1/auth/email/consume", func(c *gin.Context) {
+		if !requireCSRF(c) {
+			return
+		}
+		emailPort := deps.emailPort()
+		if emailPort == nil {
+			writeAPIError(c, http.StatusServiceUnavailable, "IDENTITY_UNAVAILABLE", "identity.unavailable")
+			return
+		}
+		var input struct{ Token, Purpose, NewPassword string }
+		if err := json.NewDecoder(c.Request.Body).Decode(&input); err != nil || (input.Purpose != "verify_email" && input.Purpose != "reset_password") || input.Token == "" {
+			writeAPIError(c, http.StatusBadRequest, "INVALID_REQUEST", "request.invalid")
+			return
+		}
+		if err := emailPort.ConsumeEmail(input.Token, input.Purpose, input.NewPassword, time.Now()); err != nil {
+			writeAuthError(c, err)
+			return
+		}
+		noStore(c)
+		c.Status(http.StatusNoContent)
 	})
 	router.GET("/api/v1/auth/magic-link/consume", func(c *gin.Context) {
 		sessions := deps.sessionPort()
@@ -200,6 +335,36 @@ func (d Dependencies) registrationPort() identityusecase.RegistrationPort {
 	return d.Identity
 }
 
+func (d Dependencies) invitedRegistrationPort() identityusecase.InvitedRegistrationPort {
+	if d.InvitedRegistration != nil {
+		return d.InvitedRegistration
+	}
+	if port, ok := d.Identity.(identityusecase.InvitedRegistrationPort); ok {
+		return port
+	}
+	return nil
+}
+
+func (d Dependencies) securityPort() identityusecase.SecurityPort {
+	if d.Security != nil {
+		return d.Security
+	}
+	if port, ok := d.Identity.(identityusecase.SecurityPort); ok {
+		return port
+	}
+	return nil
+}
+
+func (d Dependencies) emailPort() identityusecase.EmailPort {
+	if d.Email != nil {
+		return d.Email
+	}
+	if port, ok := d.Identity.(identityusecase.EmailPort); ok {
+		return port
+	}
+	return nil
+}
+
 func (d Dependencies) sessionPort() identityusecase.SessionPort {
 	if d.Sessions != nil {
 		return d.Sessions
@@ -226,4 +391,49 @@ func (d Dependencies) oauthCompletionPort() identityusecase.OAuthCompletionPort 
 
 func setSessionCookie(c *gin.Context, name, value string, expires time.Time, secure bool) {
 	http.SetCookie(c.Writer, &http.Cookie{Name: name, Value: value, Path: "/", Secure: secure, HttpOnly: true, SameSite: http.SameSiteLaxMode, Expires: expires})
+}
+
+func clearSessionCookie(c *gin.Context, name string, secure bool) {
+	http.SetCookie(c.Writer, &http.Cookie{Name: name, Value: "", Path: "/", Secure: secure, HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: -1, Expires: time.Unix(1, 0)})
+}
+
+func handleSecurityMutation(c *gin.Context, deps Dependencies, action func(identityusecase.SecurityPort, string, string) error) {
+	if !requireCSRF(c) {
+		return
+	}
+	security := deps.securityPort()
+	if security == nil {
+		writeAPIError(c, http.StatusServiceUnavailable, "IDENTITY_UNAVAILABLE", "identity.unavailable")
+		return
+	}
+	cookie, err := c.Request.Cookie("saasforge_session")
+	if err != nil || cookie.Value == "" {
+		writeAPIError(c, http.StatusUnauthorized, "AUTH_REQUIRED", "auth.required")
+		return
+	}
+	if _, ok := userSession(c, deps); !ok {
+		return
+	}
+	var input struct{ Password string }
+	if err := json.NewDecoder(c.Request.Body).Decode(&input); err != nil || input.Password == "" {
+		writeAPIError(c, http.StatusBadRequest, "INVALID_REQUEST", "request.invalid")
+		return
+	}
+	if err := action(security, cookie.Value, input.Password); err != nil {
+		writeAuthError(c, err)
+		return
+	}
+	noStore(c)
+	c.Status(http.StatusNoContent)
+}
+
+func writeAuthError(c *gin.Context, err error) {
+	status, code, messageKey := http.StatusBadRequest, "INVALID_REQUEST", "request.invalid"
+	switch {
+	case errors.Is(err, identityusecase.ErrConflict):
+		status, code, messageKey = http.StatusConflict, "CONFLICT", "request.conflict"
+	case errors.Is(err, identityusecase.ErrInvalidCredentials), errors.Is(err, identityusecase.ErrTokenConsumed), errors.Is(err, identityusecase.ErrTokenExpired):
+		status, code, messageKey = http.StatusUnauthorized, "UNAUTHENTICATED", "auth.required"
+	}
+	writeAPIError(c, status, code, messageKey)
 }

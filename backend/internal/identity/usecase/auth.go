@@ -17,6 +17,7 @@ var (
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	ErrTokenExpired       = errors.New("token expired")
 	ErrTokenConsumed      = errors.New("token consumed")
+	ErrConflict           = errors.New("conflict")
 )
 
 type User struct {
@@ -75,6 +76,85 @@ func (s *AuthService) Login(email, password string, now time.Time) (Session, err
 	session := Session{ID: randomID(), UserID: user.ID, ExpiresAt: now.Add(30 * 24 * time.Hour)}
 	s.sessions[session.ID] = session
 	return session, nil
+}
+
+func (s *AuthService) Logout(sessionID string) error {
+	s.RevokeSession(sessionID)
+	return nil
+}
+
+func (s *AuthService) Reauthenticate(sessionID, password string, _ time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	session, ok := s.sessions[sessionID]
+	if !ok || session.Revoked || time.Now().After(session.ExpiresAt) {
+		return ErrInvalidCredentials
+	}
+	for _, user := range s.users {
+		if user.ID == session.UserID && bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) == nil {
+			return nil
+		}
+	}
+	return ErrInvalidCredentials
+}
+
+func (s *AuthService) ChangePassword(sessionID, currentPassword, newPassword string, now time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	session, ok := s.sessions[sessionID]
+	if !ok || session.Revoked || now.After(session.ExpiresAt) {
+		return ErrInvalidCredentials
+	}
+	email := ""
+	for candidate, user := range s.users {
+		if user.ID == session.UserID {
+			if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(currentPassword)) != nil {
+				return ErrInvalidCredentials
+			}
+			email = candidate
+			break
+		}
+	}
+	if email == "" || len([]byte(newPassword)) < 12 || len([]byte(newPassword)) > 72 {
+		return ErrInvalidCredentials
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	user := s.users[email]
+	user.PasswordHash = string(hash)
+	s.users[email] = user
+	for id, candidate := range s.sessions {
+		if candidate.UserID == session.UserID {
+			candidate.Revoked = true
+			s.sessions[id] = candidate
+		}
+	}
+	return nil
+}
+
+func (s *AuthService) RequestEmail(email, purpose string, now time.Time) error {
+	var kind string
+	switch purpose {
+	case "verify_email", "reset_password":
+		kind = purpose
+	default:
+		return ErrInvalidCredentials
+	}
+	_, err := s.issueAccountToken(email, kind, now, 30*time.Minute)
+	return err
+}
+
+func (s *AuthService) ConsumeEmail(token, purpose, newPassword string, now time.Time) error {
+	switch purpose {
+	case "verify_email":
+		return s.VerifyEmail(token, now)
+	case "reset_password":
+		return s.ResetPassword(token, newPassword, now)
+	default:
+		return ErrInvalidCredentials
+	}
 }
 
 func (s *AuthService) RequestMagicLink(email string, now time.Time) (string, error) {

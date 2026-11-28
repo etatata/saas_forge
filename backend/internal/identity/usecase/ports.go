@@ -12,10 +12,37 @@ type RegistrationPort interface {
 	RequestMagicLink(string, time.Time) (string, error)
 }
 
+// InvitedRegistrationPort completes a previously delivered workspace
+// invitation. The caller supplies an idempotency key so retries return the
+// original registration receipt.
+type InvitedRegistrationPort interface {
+	RegisterInvited(string, string, string, string, string) (RegistrationResult, error)
+}
+
+type RegistrationResult struct {
+	UserID             string `json:"userId"`
+	WorkspaceID        string `json:"workspaceId"`
+	EligibilityEventID string `json:"eligibilityEventId"`
+	InitialAllowance   string `json:"initialAllowance"`
+}
+
 // SessionPort contains credential login and one-time magic-link consumption.
 type SessionPort interface {
 	Login(string, string, time.Time) (Session, error)
 	ConsumeMagicLink(string, time.Time) (Session, error)
+}
+
+// SecurityPort contains authenticated user session mutations.
+type SecurityPort interface {
+	Logout(string) error
+	Reauthenticate(string, string, time.Time) error
+	ChangePassword(string, string, string, time.Time) error
+}
+
+// EmailPort contains account verification and password recovery tokens.
+type EmailPort interface {
+	RequestEmail(string, string, time.Time) error
+	ConsumeEmail(string, string, string, time.Time) error
 }
 
 // AuthenticatedSession is the minimal user-session view needed by HTTP
@@ -64,6 +91,8 @@ type OAuthCompletionPort interface {
 var _ AuthPort = (*AuthService)(nil)
 var _ RegistrationPort = (*AuthService)(nil)
 var _ SessionPort = (*AuthService)(nil)
+var _ SecurityPort = (*AuthService)(nil)
+var _ EmailPort = (*AuthService)(nil)
 var _ SessionAuthenticator = (*AuthService)(nil)
 var _ OAuthStatePort = (*AuthService)(nil)
 var _ OAuthCompletionPort = (*AuthService)(nil)
