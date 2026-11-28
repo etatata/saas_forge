@@ -47,3 +47,22 @@ User API 的 OpenAPI 源契约 SHALL 作为 workspace、billing、credits、AI�
 
 - **WHEN** 用户请求其他 workspace 的账单、通知、文件或 AI 运行
 - **THEN** API 返回授权失败且不泄露资源详情。
+
+### Requirement: Workspace console resources
+
+User API SHALL expose workspace-scoped subscription, published catalog listing and AI run listing endpoints. Each endpoint SHALL authenticate the User session and verify workspace membership before reading data. Catalog responses SHALL include only active published views and AI run responses SHALL preserve queued, running, succeeded, failed and canceled states.
+
+#### Scenario: Read console resources for an accessible workspace
+
+- **WHEN** 已认证成员请求当前 workspace 的订阅、目录或 AI runs
+- **THEN** API 返回对应 canonical 数据，并为列表响应提供 `nextCursor`。
+
+#### Scenario: Console resource is unavailable
+
+- **WHEN** 资源适配器未配置或底层服务暂不可用
+- **THEN** API 返回带稳定错误码的 `503`，页面可以展示可重试状态。
+
+#### Scenario: Console resource list is empty
+
+- **WHEN** 当前 workspace 没有已发布目录项或 AI run
+- **THEN** API 返回空 `items` 列表，页面展示空状态而不视为错误。

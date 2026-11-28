@@ -1,0 +1,23 @@
+schemas:
+  UserSubscription:
+    type: object
+    additionalProperties: false
+    required: [id, workspaceId, planKey, status, periodEnd]
+    properties:
+      id:
+        $ref: ./shared.yaml#/schemas/ResourceId
+      workspaceId:
+        $ref: ./shared.yaml#/schemas/ResourceId
+      planKey:
+        type: string
+        minLength: 1
+        maxLength: 100
+      status:
+        type: string
+        enum: [trialing, active, past_due, canceled, unpaid, incomplete, incomplete_expired]
+      provider:
+        type: string
+      providerSubscriptionId:
+        type: string
+      periodEnd:
+        $ref: ./shared.yaml#/schemas/Timestamp

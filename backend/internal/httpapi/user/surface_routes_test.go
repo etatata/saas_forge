@@ -44,7 +44,10 @@ func TestUserSurfaceRoutesRequireCanonicalWorkspaceAuthorization(t *testing.T) {
 		"/api/v1/workspaces/other/notifications",
 		"/api/v1/workspaces/other/billing/usage",
 		"/api/v1/workspaces/other/credits",
+		"/api/v1/workspaces/other/subscription",
+		"/api/v1/workspaces/other/catalog/skills",
 		"/api/v1/workspaces/other/catalog/skills/skill-1",
+		"/api/v1/workspaces/other/ai/runs",
 		"/api/v1/workspaces/other/ai/runs/run-1",
 		"/api/v1/workspaces/other/uploads/upload-1",
 	} {
@@ -54,6 +57,31 @@ func TestUserSurfaceRoutesRequireCanonicalWorkspaceAuthorization(t *testing.T) {
 		router.ServeHTTP(recorder, request)
 		if (recorder.Code != http.StatusForbidden && recorder.Code != http.StatusNotFound) || !strings.Contains(recorder.Body.String(), `"code"`) {
 			t.Fatalf("%s returned %d before canonical authorization", path, recorder.Code)
+		}
+	}
+}
+
+func TestUserSurfaceRoutesListConsoleResourcesAfterWorkspaceAuthorization(t *testing.T) {
+	surface := &surfaceStub{}
+	router := NewRouter(Dependencies{
+		SessionAuth:  routeSessionAuth{},
+		Workspace:    accessibleWorkspaceSurface{},
+		Subscription: surface,
+		Catalog:      surface,
+		AIRuns:       surface,
+	})
+	paths := []string{
+		"/api/v1/workspaces/space-1/subscription",
+		"/api/v1/workspaces/space-1/catalog/skills?limit=1",
+		"/api/v1/workspaces/space-1/ai/runs?limit=1",
+	}
+	for _, path := range paths {
+		request := httptest.NewRequest(http.MethodGet, path, nil)
+		request.AddCookie(&http.Cookie{Name: "saasforge_session", Value: "session-token"})
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, request)
+		if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"items"`) && !strings.Contains(recorder.Body.String(), `"planKey"`) {
+			t.Fatalf("%s returned %d body=%s", path, recorder.Code, recorder.Body.String())
 		}
 	}
 }
@@ -141,6 +169,16 @@ func (accessibleWorkspaceSurface) AcceptTeamInvitation(string, string, string) (
 type surfaceStub struct {
 	notificationUser, notificationWorkspace string
 	runStarts                               int
+}
+
+func (*surfaceStub) GetSubscription(context.Context, string, string) (Subscription, error) {
+	return Subscription{ID: "subscription-1", WorkspaceID: "space-1", PlanKey: "starter", Status: "active"}, nil
+}
+func (*surfaceStub) ListPublishedSkills(context.Context, string, string, string, int) (PublishedSkillPage, error) {
+	return PublishedSkillPage{Items: []PublishedSkill{{SkillID: "skill-1", Code: "text-generation", VersionID: "skill-version-1", Version: 1}}}, nil
+}
+func (*surfaceStub) ListAIRuns(context.Context, string, string, string, int) (AIRunPage, error) {
+	return AIRunPage{Items: []AIRun{{ID: "run-1", WorkspaceID: "space-1", Status: AIRunStatus("queued")}}}, nil
 }
 
 func (s *surfaceStub) ListNotifications(_ context.Context, userID, workspaceID, _ string, _ int) (NotificationPage, error) {

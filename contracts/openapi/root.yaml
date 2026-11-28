@@ -37,6 +37,8 @@ paths:
     $ref: ./paths/billing-usage.yaml#/~1workspaces~1%7BworkspaceId%7D~1billing~1usage
   /workspaces/{workspaceId}/credits:
     $ref: ./paths/credits.yaml#/~1workspaces~1%7BworkspaceId%7D~1credits
+  /workspaces/{workspaceId}/subscription:
+    $ref: ./paths/subscription.yaml#/~1workspaces~1%7BworkspaceId%7D~1subscription
   /workspaces/{workspaceId}/ai/runs:
     $ref: ./paths/ai-runs.yaml#/~1workspaces~1%7BworkspaceId%7D~1ai~1runs
   /workspaces/{workspaceId}/ai/runs/{runId}:
@@ -234,6 +236,8 @@ paths:
     $ref: ./paths/catalog.yaml#/~1workspaces~1%7BworkspaceId%7D~1explore~1templates~1%7BtemplateId%7D~1use
   /workspaces/{workspaceId}/catalog/skills/{skillId}:
     $ref: ./paths/catalog.yaml#/~1workspaces~1%7BworkspaceId%7D~1catalog~1skills~1%7BskillId%7D
+  /workspaces/{workspaceId}/catalog/skills:
+    $ref: ./paths/catalog.yaml#/~1workspaces~1%7BworkspaceId%7D~1catalog~1skills
   /workspaces/{workspaceId}/catalog/skill-versions/{versionId}:
     $ref: ./paths/catalog.yaml#/~1workspaces~1%7BworkspaceId%7D~1catalog~1skill-versions~1%7BversionId%7D
   /workspaces/{workspaceId}/reference-selection-check:
@@ -873,6 +877,10 @@ components:
       $ref: ./components/catalog.yaml#/schemas/CatalogPublishBlockedError
     PublishedSkill:
       $ref: ./components/catalog.yaml#/schemas/PublishedSkill
+    PublishedSkillPage:
+      $ref: ./components/catalog.yaml#/schemas/PublishedSkillPage
+    UserSubscription:
+      $ref: ./components/subscription.yaml#/schemas/UserSubscription
     ResourceId:
       $ref: ./components/shared.yaml#/schemas/ResourceId
     Credits:

@@ -1431,6 +1431,19 @@ schemas:
           $ref: ../components/catalog.yaml#/schemas/CatalogLocaleView
       publishedAt:
         $ref: ../components/shared.yaml#/schemas/Timestamp
+  PublishedSkillPage:
+    type: object
+    additionalProperties: false
+    required: [items, nextCursor]
+    properties:
+      items:
+        type: array
+        items:
+          $ref: ../components/catalog.yaml#/schemas/PublishedSkill
+      nextCursor:
+        type:
+          - string
+          - 'null'
   CatalogTemplateLicense:
     type: object
     additionalProperties: false

@@ -16,3 +16,9 @@ test("userWorkspacePath covers the account, billing and notification page-plan r
   assert.equal(userWorkspacePath("zh-CN", "space", "billing"), "/zh-CN/app/workspaces/space/billing")
   assert.equal(userWorkspacePath("zh-CN", "space", "notifications"), "/zh-CN/app/workspaces/space/notifications")
 })
+
+test("userWorkspacePath covers the canonical console resource routes", () => {
+  assert.equal(userWorkspacePath("en-US", "space", "credits"), "/en-US/app/workspaces/space/credits")
+  assert.equal(userWorkspacePath("en-US", "space", "ai"), "/en-US/app/workspaces/space/ai")
+  assert.equal(userWorkspacePath("en-US", "space", "ai/runs"), "/en-US/app/workspaces/space/ai/runs")
+})

@@ -1,6 +1,24 @@
 /workspaces/{workspaceId}/ai/runs:
   parameters:
     - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+  get:
+    operationId: listWorkspaceAIRuns
+    summary: 列出当前空间的 AI 运行
+    tags: [Workspaces]
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/PageCursor
+      - $ref: ../components/shared.yaml#/parameters/PageLimit
+    responses:
+      '200':
+        description: 当前空间的 AI 运行列表。
+        content:
+          application/json:
+            schema: { $ref: ../components/ai-runs.yaml#/schemas/AIRunPage }
+      '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
   post:
     operationId: createWorkspaceAIRun
     summary: 创建当前空间的 AI 运行

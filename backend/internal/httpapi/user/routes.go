@@ -37,6 +37,7 @@ type Dependencies struct {
 	Notifications       NotificationSurface
 	Billing             BillingUsageSurface
 	Credits             CreditsSurface
+	Subscription        SubscriptionSurface
 	Catalog             CatalogSurface
 	AIRuns              AIRunSurface
 	Filevault           FilevaultSurface
