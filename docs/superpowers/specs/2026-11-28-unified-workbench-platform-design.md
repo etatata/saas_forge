@@ -958,20 +958,44 @@ sequenceDiagram
   E-->>API: SSE 推送
 ~~~
 
-### 7.3 ProviderAdapter
+### 7.3 AI 能力、供应商和 Provider Adapter
+
+这三个概念处于不同层次。AI 能力描述产品可以做什么，AI 供应商描述由谁提供这项能力，Provider Adapter 描述系统如何调用该供应商。它们通过 capability key 和 provider key 关联，不能互相替代。
+
+| 概念 | 主责 | 示例 | 存放和变化方式 |
+| --- | --- | --- | --- |
+| AI 能力 Capability | 产品能力目录、输入输出语义、媒体类型、能力版本、计量和价格映射 | text-generation、image-generation、video-generation | ai/catalog，可由后台配置和版本化 |
+| AI 供应商 Provider | 外部服务身份、启用状态、账号、区域、可用模型和路由 | OpenRouter、Replicate、fal.ai、Bailian | 供应商目录和路由配置，运行时按快照使用 |
+| Provider Adapter | 外部 API 协议、认证、提交、查询、取消、回调验签、结果和用量归一化、错误分类 | provider.OpenRouterHTTP、provider.ReplicateHTTP | Go 代码和运行时注册表，随部署发布 |
+| AI execution | Task/Run/Attempt 生命周期、额度预占和结算、队列、重试、恢复和事件 | execution/usecase.Service | 共享生产运行时和领域端口 |
+
+SaaSForge 已有统一的适配器边界，工作台直接复用 backend/internal/ai/provider.Adapter。统一工作台不在 task 包中重新定义同名适配器。
 
 ~~~go
-type ProviderAdapter interface {
+type Adapter interface {
     Key() string
-    Capabilities(ctx context.Context) ([]Capability, error)
-    Start(ctx context.Context, input ProviderInput) (ProviderStarted, error)
-    Poll(ctx context.Context, request ProviderRequest) (ProviderStatus, error)
-    Cancel(ctx context.Context, request ProviderRequest) error
-    NormalizeError(err error) ProviderError
+    Execute(context.Context, Input) (Output, error)
+    Submit(context.Context, Input) (Output, error)
+    Query(context.Context, string) (Output, error)
+    Cancel(context.Context, string) error
+    VerifyCallback(context.Context, Callback) (CallbackEvent, error)
+    GetResult(context.Context, string) ([]byte, error)
+    NormalizeUsage([]byte) (Usage, error)
+    ClassifyError(error) ErrorClass
 }
 ~~~
 
-Provider Adapter 只处理供应商协议、回调、轮询、限流和错误映射。价格、额度和账本由 Billing 模块维护。媒体结果先写入 Resource 和 Asset，再由领域用例关联到剧集、商品或活动。
+调用关系按以下顺序组织。
+
+1. Agent、CreatePage 或 Canvas 提交一个能力请求，例如 video-generation，并携带输入引用、提示词和用户选择的偏好。
+2. AI catalog 校验能力版本，选择 tier、route、provider、model、account 和 region，并确定计量和价格。
+3. AI execution 预占 credits，创建 Run 和 Attempt，写入队列并负责取消、重试、恢复和最终结算。
+4. Worker 通过 provider key 从适配器注册表解析 Provider Adapter。适配器把规范化输入转换为供应商请求，再把供应商状态、结果、用量和错误转换回平台格式。
+5. 运行时把媒体结果写入 Resource 和 Asset，领域用例再把资源关联到剧集、商品或活动。
+
+Provider Adapter 只处理供应商协议、回调、轮询、限流和错误映射。能力定义、模型路由、价格、额度、账本、Task 状态和领域业务状态分别由 catalog、AI execution、Billing、Task 和领域服务维护。
+
+backend/internal/ai/bailian.go 中的同名 ProviderAdapter 是 Bailian 专用生成链路的局部协议，不能作为统一工作台的公共适配器合同。需要接入统一运行时时，应通过 backend/internal/ai/provider.Adapter 注册到 Provider Registry。
 
 ### 7.4 取消、重试和恢复
 
