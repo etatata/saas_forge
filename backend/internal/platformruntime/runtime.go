@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"saasforge.local/backend/internal/database"
 	"saasforge.local/backend/internal/notification"
+	"saasforge.local/backend/internal/platformconfig"
 	"saasforge.local/backend/internal/queue"
 	migrations "saasforge.local/backend/migrations-saasforge"
 )
@@ -48,6 +50,9 @@ type Runtime struct {
 	Modules        Modules
 	WorkerHandlers queue.WorkerHandlers
 	Config         Config
+	ConfigRegistry *platformconfig.RuntimeRegistry
+	ConfigPoller   *platformconfig.RevisionPoller
+	stopRefresh    context.CancelFunc
 }
 
 func NewRuntime(ctx context.Context, config Config) (*Runtime, error) {
@@ -64,8 +69,14 @@ func NewRuntime(ctx context.Context, config Config) (*Runtime, error) {
 		pool.Close()
 		return nil, fmt.Errorf("build runtime modules: %w", err)
 	}
-	runtime := &Runtime{DB: pool, Modules: modules, Config: config}
+	configRegistry := platformconfig.NewRuntimeRegistry(func(_ string, payload map[string]any) (any, error) {
+		return payload, nil
+	})
+	configPoller := platformconfig.NewRevisionPoller(configRegistry, platformconfig.PostgresSnapshotLoader{DB: pool}.Load, []string{"storage", "mail", "oauth", "platform"})
+	refreshCtx, stopRefresh := context.WithCancel(ctx)
+	runtime := &Runtime{DB: pool, Modules: modules, Config: config, ConfigRegistry: configRegistry, ConfigPoller: configPoller, stopRefresh: stopRefresh}
 	runtime.WorkerHandlers = runtime.defaultWorkerHandlers()
+	go configPoller.Run(refreshCtx, 5*time.Second)
 	return runtime, nil
 }
 
@@ -97,7 +108,13 @@ func (r *Runtime) defaultWorkerHandlers() queue.WorkerHandlers {
 }
 
 func (r *Runtime) Close() {
-	if r != nil && r.DB != nil {
+	if r == nil {
+		return
+	}
+	if r.stopRefresh != nil {
+		r.stopRefresh()
+	}
+	if r.DB != nil {
 		r.DB.Close()
 	}
 }
