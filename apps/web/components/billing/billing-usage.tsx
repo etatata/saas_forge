@@ -3,11 +3,13 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { Coins, Layers, SquareCheck } from "lucide-react"
 import { useMerchantSessionScope } from "@/components/auth/merchant-session-context"
+import { useUserSessionScope } from "@/components/auth/user-session-context"
 import { MerchantSidebar } from "@/components/merchant-sidebar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { readMerchantCreditUsage, type MerchantCreditUsage } from "../../../../packages/api-client/src/billing-usage"
 import { creativeAccessLost, notifyCreativeSessionLoss } from "../../../../packages/api-client/src/creative-errors"
+import { userAppPath } from "@/lib/user-surface"
 
 const kindLabels: Record<MerchantCreditUsage["items"][number]["kind"], string> = {
   grant: "额度到账",
@@ -29,12 +31,14 @@ type Query = { fromDate: string; beforeDate: string; cursor: string; revision: n
 type State = { kind: "loading" } | { kind: "denied" } | { kind: "failed" } | { kind: "loaded"; report: MerchantCreditUsage }
 const month: Query = { fromDate: "", beforeDate: "", cursor: "", revision: 0 }
 
-export function BillingUsagePage({ workspaceId }: { workspaceId: string }) {
-  const scope = useMerchantSessionScope()
-  return <BillingUsageContent key={JSON.stringify([scope, workspaceId])} scope={scope} workspaceId={workspaceId} />
+export function BillingUsagePage({ workspaceId, locale }: { workspaceId: string; locale?: string }) {
+  const merchantScope = useMerchantSessionScope()
+  const userScope = useUserSessionScope()
+  const scope = locale ? userScope : merchantScope
+  return <BillingUsageContent key={JSON.stringify([scope, workspaceId, locale])} scope={scope} workspaceId={workspaceId} locale={locale} />
 }
 
-function BillingUsageContent({ scope, workspaceId }: { scope: string; workspaceId: string }) {
+function BillingUsageContent({ scope, workspaceId, locale }: { scope: string; workspaceId: string; locale?: string }) {
   const [query, setQuery] = useState(month)
   const [state, setState] = useState<State>({ kind: "loading" })
   const [dates, setDates] = useState({ fromDate: "", beforeDate: "" })
@@ -68,7 +72,7 @@ function BillingUsageContent({ scope, workspaceId }: { scope: string; workspaceI
 
   return (
     <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]">
-      <MerchantSidebar workspaceId={workspaceId} section="billing" />
+      <MerchantSidebar locale={locale} workspaceId={workspaceId} section="billing" />
       <main className="min-w-0 space-y-6 p-6 lg:p-10">
         <h1 className="text-3xl font-semibold tracking-tight">用量与计费</h1>
         {state.kind !== "denied" && (
@@ -80,7 +84,7 @@ function BillingUsageContent({ scope, workspaceId }: { scope: string; workspaceI
           </form>
         )}
         {state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取用量…</p>}
-        {state.kind === "denied" && <p role="alert" className="text-sm text-destructive">当前会话无法读取此空间的用量。<a href="/spaces" className="ml-2 underline">返回工作空间</a></p>}
+        {state.kind === "denied" && <p role="alert" className="text-sm text-destructive">当前会话无法读取此空间的用量。<a href={locale ? userAppPath(locale) : "/spaces"} className="ml-2 underline">返回工作空间</a></p>}
         {state.kind === "failed" && (
           <div role="alert" className="space-y-2 text-sm text-destructive">
             <p>暂时无法读取用量。请检查起始日期与截止日期后再试。</p>

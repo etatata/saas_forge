@@ -10,3 +10,9 @@ test("userAppPath keeps supported locale in the console entry", () => {
 test("userWorkspacePath encodes workspace identifiers under the locale console", () => {
   assert.equal(userWorkspacePath("en-US", "space/one", "settings/team"), "/en-US/app/workspaces/space%2Fone/settings/team")
 })
+
+test("userWorkspacePath covers the account, billing and notification page-plan routes", () => {
+  assert.equal(userAppPath("zh-CN") + "/account", "/zh-CN/app/account")
+  assert.equal(userWorkspacePath("zh-CN", "space", "billing"), "/zh-CN/app/workspaces/space/billing")
+  assert.equal(userWorkspacePath("zh-CN", "space", "notifications"), "/zh-CN/app/workspaces/space/notifications")
+})

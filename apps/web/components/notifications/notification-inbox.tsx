@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useMerchantSessionScope } from "@/components/auth/merchant-session-context"
+import { useUserSessionScope } from "@/components/auth/user-session-context"
 import { MerchantSidebar } from "@/components/merchant-sidebar"
 import { Button } from "@/components/ui/button"
 import { creativeAccessLost, notifyCreativeSessionLoss } from "../../../../packages/api-client/src/creative-errors"
 import { listMerchantNotifications, markMerchantNotificationRead, type MerchantNotification, type MerchantNotificationPage } from "../../../../packages/api-client/src/notifications"
+import { userAppPath, userWorkspacePath } from "@/lib/user-surface"
 
 const notificationLabels: Record<MerchantNotification["kind"], string> = {
   completed: "制作已完成",
@@ -21,12 +23,14 @@ const eventTime = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeSt
 
 type LoadState = { kind: "loading" | "failed" | "denied" } | { kind: "loaded"; page: MerchantNotificationPage }
 
-export function NotificationInbox({ workspaceId }: { workspaceId: string }) {
-  const scope = useMerchantSessionScope()
-  return <InboxContent key={JSON.stringify([scope, workspaceId])} workspaceId={workspaceId} scope={scope} />
+export function NotificationInbox({ workspaceId, locale }: { workspaceId: string; locale?: string }) {
+  const merchantScope = useMerchantSessionScope()
+  const userScope = useUserSessionScope()
+  const scope = locale ? userScope : merchantScope
+  return <InboxContent key={JSON.stringify([scope, workspaceId, locale])} workspaceId={workspaceId} scope={scope} locale={locale} />
 }
 
-function InboxContent({ workspaceId, scope }: { workspaceId: string; scope: string }) {
+function InboxContent({ workspaceId, scope, locale }: { workspaceId: string; scope: string; locale?: string }) {
   const [query, setQuery] = useState({ cursor: "", revision: 0 })
   const [state, setState] = useState<LoadState>({ kind: "loading" })
   const [marking, setMarking] = useState("")
@@ -82,13 +86,13 @@ function InboxContent({ workspaceId, scope }: { workspaceId: string; scope: stri
     }
   }
 
-  const workspacePath = `/w/${encodeURIComponent(workspaceId)}`
+  const workspacePath = locale ? userWorkspacePath(locale, workspaceId) : `/w/${encodeURIComponent(workspaceId)}`
   return <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]">
-    <MerchantSidebar workspaceId={workspaceId} section="notifications" />
+    <MerchantSidebar locale={locale} workspaceId={workspaceId} section="notifications" />
     <main className="w-full max-w-5xl space-y-6 p-6 lg:p-10">
       <h1 className="text-3xl font-semibold tracking-tight">站内通知</h1>
       {state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取通知…</p>}
-      {state.kind === "denied" && <p role="alert" className="text-sm text-destructive">当前会话无法读取此空间的通知。 <a href="/spaces" className="underline">返回工作空间</a></p>}
+      {state.kind === "denied" && <p role="alert" className="text-sm text-destructive">当前会话无法读取此空间的通知。 <a href={locale ? userAppPath(locale) : "/spaces"} className="underline">返回工作空间</a></p>}
       {state.kind === "failed" && <div className="space-y-3"><p role="alert" className="text-sm text-destructive">暂时无法读取通知。</p><Button variant="outline" onClick={() => load(query.cursor)}>重试</Button></div>}
       {state.kind === "loaded" && <>
         {state.page.items.length === 0 ? <p className="rounded-xl border p-5 text-sm text-muted-foreground">暂无通知</p> :

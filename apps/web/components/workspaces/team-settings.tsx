@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input"
 import { TeamStore } from "../../../../packages/api-client/src/team-store"
 import { teamAPI, type TeamMember, type TeamRole } from "../../../../packages/api-client/src/team"
 import { MemberFeeSettings } from "./member-fee-settings"
+import { userAppPath, userWorkspacePath } from "@/lib/user-surface"
+import { localeAuthPath } from "@/lib/locale-auth"
 
 const labels:Record<TeamRole,string>={owner:"所有者",admin:"管理员",member:"成员"}
 const roles:TeamRole[]=["owner","admin","member"]
@@ -17,7 +19,7 @@ function Verification({store}:{store:TeamStore}) {
  async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();const form=event.currentTarget;if(await store.verify(String(new FormData(form).get("currentPassword")??"")))form.reset()}
  return <form onSubmit={submit} className="space-y-3 rounded-lg border bg-muted/20 p-4"><p className="text-sm">验证当前账号密码后，在五分钟内再次提交管理操作。</p><label className="grid gap-2 text-sm">当前账号密码<Input type="password" name="currentPassword" autoComplete="current-password" required disabled={state.pending}/></label><Button type="submit" variant="outline" disabled={state.pending}>重新验证身份</Button></form>
 }
-export function TeamSettings({workspaceId}:{workspaceId:string}){
+export function TeamSettings({workspaceId, locale}:{workspaceId:string; locale?:string}){
  const [store]=useState(()=>new TeamStore(teamAPI))
  const state=useSyncExternalStore(store.subscribe,store.snapshot,store.snapshot)
  const [tab,setTab]=useState<"joined"|"pending">("joined")
@@ -39,14 +41,14 @@ export function TeamSettings({workspaceId}:{workspaceId:string}){
  async function submitInvite(event:FormEvent<HTMLFormElement>){event.preventDefault();if(await store.invite(email,inviteRole)){setInviteOpen(false);setEmail("");setInviteRole("member");setTab("pending")}}
  async function confirmAction(){if(!action)return;const ok=action.role?await store.changeRole(action.member,action.role):await store.remove(action.member);if(ok)setAction(null)}
  return <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]">
-  <MerchantSidebar workspaceId={workspace?.id} section="team" />
+  <MerchantSidebar locale={locale} workspaceId={workspace?.id} section="team" />
   <main className="min-w-0 space-y-7 p-6 lg:p-10">
-   <header className="flex flex-wrap items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm"><Building2 className="size-4"/>{workspace?.name??"工作空间"}</span><a href="/spaces" className="text-sm underline">切换空间</a></header>
+   <header className="flex flex-wrap items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm"><Building2 className="size-4"/>{workspace?.name??"工作空间"}</span><a href={locale ? userAppPath(locale) : "/spaces"} className="text-sm underline">切换空间</a></header>
    <div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-3xl font-semibold tracking-tight">团队与访问</h1><p className="mt-2 text-muted-foreground">{workspace?`管理「${workspace.name}」的成员。`:"读取当前空间成员与权限。"}</p></div>{manager&&<Button disabled={state.pending} onClick={()=>setInviteOpen(true)}><UserPlus/>邀请成员</Button>}</div>
    {state.error&&<p role="alert" className="rounded-lg border border-destructive p-4 text-sm text-destructive">{state.error}</p>}
    {state.notice&&<p role="status" className="rounded-lg bg-muted p-4 text-sm">{state.notice}</p>}
-   {!workspace?<section className="space-y-4 rounded-xl border p-6"><p className="text-sm text-muted-foreground">{state.pending?"正在读取团队信息…":"当前团队信息暂不可用，可重新读取或返回空间列表。"}</p><div className="flex gap-3">{state.authRequired?<a href="/login" className="text-sm underline">前往登录</a>:<Button variant="outline" disabled={state.pending} onClick={()=>void store.load(workspaceId)}>重新读取</Button>}<a href="/spaces" className="text-sm underline">空间列表</a></div></section>:<>
-    <nav aria-label="空间设置栏目" className="flex gap-6 border-b pb-3 text-sm"><a href={`/w/${encodeURIComponent(workspaceId)}/settings`}>空间列表</a><span aria-current="page" className="font-semibold text-primary">团队与访问</span></nav>
+   {!workspace?<section className="space-y-4 rounded-xl border p-6"><p className="text-sm text-muted-foreground">{state.pending?"正在读取团队信息…":"当前团队信息暂不可用，可重新读取或返回空间列表。"}</p><div className="flex gap-3">{state.authRequired?<a href={locale ? localeAuthPath(locale, "login", userWorkspacePath(locale, workspaceId, "settings/team")) : "/login"} className="text-sm underline">前往登录</a>:<Button variant="outline" disabled={state.pending} onClick={()=>void store.load(workspaceId)}>重新读取</Button>}<a href={locale ? userAppPath(locale) : "/spaces"} className="text-sm underline">空间列表</a></div></section>:<>
+    <nav aria-label="空间设置栏目" className="flex gap-6 border-b pb-3 text-sm"><a href={locale ? userWorkspacePath(locale, workspaceId, "settings") : `/w/${encodeURIComponent(workspaceId)}/settings`}>空间列表</a><span aria-current="page" className="font-semibold text-primary">团队与访问</span></nav>
     {manager?<details className="rounded-lg border p-4"><summary className="cursor-pointer text-sm font-medium">管理操作身份验证</summary><div className="mt-4"><Verification store={store}/></div></details>:<p className="text-sm text-muted-foreground">你可以查看成员；邀请与成员管理由所有者或管理员处理。</p>}
     {workspace.role==="owner"&&feeMember&&<MemberFeeSettings key={`${workspaceId}:${feeMember.userId}`} workspaceId={workspaceId} member={feeMember} onClose={()=>setFeeMember(null)} verification={<Verification store={store}/>}/>}
     <section className="space-y-4 rounded-xl border p-5">
