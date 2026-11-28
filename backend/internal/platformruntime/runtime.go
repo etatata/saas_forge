@@ -27,7 +27,7 @@ func deliverEmail(ctx context.Context, outbox notificationOutbox, send mailDeliv
 	if err != nil {
 		return err
 	}
-	template, ok := notification.Render(message.Kind, message.Locale)
+	template, ok := notification.RenderMessage(message)
 	if !ok {
 		err = fmt.Errorf("notification template is unavailable: %s", message.Kind)
 	} else {

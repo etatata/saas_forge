@@ -3,6 +3,12 @@ package platformruntime
 import (
 	"context"
 	"errors"
+	"net/url"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	adminstore "saasforge.local/backend/internal/admin/store"
 	adminusecase "saasforge.local/backend/internal/admin/usecase"
@@ -19,10 +25,12 @@ import (
 	notificationstore "saasforge.local/backend/internal/notification/store"
 	paymentusecase "saasforge.local/backend/internal/payment/usecase"
 	"saasforge.local/backend/internal/subscription/usecase"
+	workspacestore "saasforge.local/backend/internal/workspace/store"
 )
 
 type Modules struct {
 	Identity              identityusecase.AuthPort
+	Workspace             *workspacestore.CanonicalStore
 	OAuth                 identityusecase.OAuthExchangePort
 	Subscription          *usecase.Service
 	Credits               *credits.Ledger
@@ -69,6 +77,23 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	}
 	modules := NewModules()
 	modules.Identity = components.Identity
+	workspaceStore := workspacestore.NewCanonicalStore(pool)
+	merchantOrigin := strings.TrimRight(strings.TrimSpace(os.Getenv("MERCHANT_ORIGIN")), "/")
+	workspaceStore.SetInvitationDelivery(func(ctx context.Context, tx pgx.Tx, invitationID, email, token, workspaceID, role string, expires time.Time) error {
+		payload := map[string]string{
+			"token": token, "workspaceId": workspaceID, "role": role,
+			"expiresAt": expires.UTC().Format(time.RFC3339Nano),
+		}
+		if merchantOrigin != "" {
+			payload["joinURL"] = merchantOrigin + "/join?token=" + url.QueryEscape(token)
+		}
+		_, err := notificationstore.New(tx).Enqueue(ctx, notification.Message{
+			ID: invitationID, Kind: "workspace_invitation", Locale: "zh-CN", Recipient: email,
+			Payload: payload,
+		})
+		return err
+	})
+	modules.Workspace = workspaceStore
 	modules.OAuth = components.OAuth
 	modules.Subscription = nil
 	modules.Credits = nil

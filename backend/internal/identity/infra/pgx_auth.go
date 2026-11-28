@@ -57,6 +57,7 @@ var _ identityusecase.AuthPort = (*PgxAuthService)(nil)
 var _ identityusecase.RegistrationPort = (*PgxAuthService)(nil)
 var _ identityusecase.SessionPort = (*PgxAuthService)(nil)
 var _ identityusecase.OAuthStatePort = (*PgxAuthService)(nil)
+var _ identityusecase.SessionAuthenticator = (*PgxAuthService)(nil)
 var _ PgxDB = (*pgxpool.Pool)(nil)
 
 func (s *PgxAuthService) Register(email, password string) (identityusecase.User, error) {
@@ -96,6 +97,25 @@ func (s *PgxAuthService) Login(email, password string, now time.Time) (identityu
 		return err
 	})
 	return session, err
+}
+
+func (s *PgxAuthService) AuthenticateSession(ctx context.Context, token string) (identityusecase.AuthenticatedSession, error) {
+	if len(token) < 16 || len(token) > 128 {
+		return identityusecase.AuthenticatedSession{}, identityusecase.ErrInvalidCredentials
+	}
+	var session identityusecase.AuthenticatedSession
+	err := s.db.QueryRow(ctx, `
+		SELECT s.user_id::text, u.email, s.expires_at
+		FROM sessions s
+		JOIN users u ON u.id = s.user_id
+		WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()`, hashToken(token)).Scan(&session.UserID, &session.Email, &session.ExpiresAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return identityusecase.AuthenticatedSession{}, identityusecase.ErrInvalidCredentials
+	}
+	if err != nil {
+		return identityusecase.AuthenticatedSession{}, err
+	}
+	return session, nil
 }
 
 func (s *PgxAuthService) RequestMagicLink(email string, now time.Time) (string, error) {

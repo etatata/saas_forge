@@ -1,8 +1,9 @@
 package usecase
 
-import "time"
-
-import "context"
+import (
+	"context"
+	"time"
+)
 
 // RegistrationPort contains account registration and email-token initiation.
 // It keeps registration orchestration independent from session validation.
@@ -15,6 +16,21 @@ type RegistrationPort interface {
 type SessionPort interface {
 	Login(string, string, time.Time) (Session, error)
 	ConsumeMagicLink(string, time.Time) (Session, error)
+}
+
+// AuthenticatedSession is the minimal user-session view needed by HTTP
+// boundaries. It intentionally omits the raw session token and any admin
+// permissions.
+type AuthenticatedSession struct {
+	UserID    string
+	Email     string
+	ExpiresAt time.Time
+}
+
+// SessionAuthenticator validates a user cookie against the canonical session
+// store. Admin sessions use a separate implementation and cookie.
+type SessionAuthenticator interface {
+	AuthenticateSession(context.Context, string) (AuthenticatedSession, error)
 }
 
 // OAuthStatePort owns state creation and PKCE binding for an identity session.
@@ -48,5 +64,6 @@ type OAuthCompletionPort interface {
 var _ AuthPort = (*AuthService)(nil)
 var _ RegistrationPort = (*AuthService)(nil)
 var _ SessionPort = (*AuthService)(nil)
+var _ SessionAuthenticator = (*AuthService)(nil)
 var _ OAuthStatePort = (*AuthService)(nil)
 var _ OAuthCompletionPort = (*AuthService)(nil)

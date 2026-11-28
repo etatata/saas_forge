@@ -3,15 +3,16 @@ package workspace
 import (
 	"crypto/rand"
 	"crypto/sha256"
-	"saasforge.local/backend/internal/kernel"
 	"encoding/base64"
 	"encoding/hex"
+	"saasforge.local/backend/internal/kernel"
 )
 
 var (
-	ErrInvalid   = kernel.ErrInvalid
-	ErrConflict  = kernel.ErrConflict
-	ErrForbidden = kernel.ErrForbidden
+	ErrUnauthenticated = kernel.ErrUnauthenticated
+	ErrInvalid         = kernel.ErrInvalid
+	ErrConflict        = kernel.ErrConflict
+	ErrForbidden       = kernel.ErrForbidden
 )
 
 const Merchant = kernel.Merchant

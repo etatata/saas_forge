@@ -1,6 +1,7 @@
 package usecase
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -192,6 +193,23 @@ func (s *AuthService) ValidateSession(id string, now time.Time) (Session, bool) 
 	defer s.mu.Unlock()
 	session, ok := s.sessions[id]
 	return session, ok && !session.Revoked && now.Before(session.ExpiresAt)
+}
+
+func (s *AuthService) AuthenticateSession(_ context.Context, id string) (AuthenticatedSession, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	session, ok := s.sessions[id]
+	if !ok || session.Revoked || !time.Now().Before(session.ExpiresAt) {
+		return AuthenticatedSession{}, ErrInvalidCredentials
+	}
+	var email string
+	for candidate := range s.users {
+		if s.users[candidate].ID == session.UserID {
+			email = s.users[candidate].Email
+			break
+		}
+	}
+	return AuthenticatedSession{UserID: session.UserID, Email: email, ExpiresAt: session.ExpiresAt}, nil
 }
 
 func hashToken(token string) string {

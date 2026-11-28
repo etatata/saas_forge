@@ -54,8 +54,8 @@ func main() {
 		"i18n":            {},
 		"queue":           {},
 		"bootstrap":       {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "payment": true, "queue": true, "subscription": true, "filevault": true, "bootstrap": true, "database": true},
-		"platformruntime": {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "payment": true, "queue": true, "subscription": true, "filevault": true, "platformruntime": true, "bootstrap": true, "database": true, "httpapi": true},
-		"httpapi":         {"admin": true, "identity": true, "identity/usecase": true, "monitoring": true, "payment": true, "httpapi": true},
+		"platformruntime": {"admin": true, "ai": true, "content": true, "credits": true, "identity": true, "notification": true, "payment": true, "queue": true, "subscription": true, "filevault": true, "platformruntime": true, "bootstrap": true, "database": true, "httpapi": true, "workspace": true},
+		"httpapi":         {"admin": true, "identity": true, "identity/usecase": true, "monitoring": true, "payment": true, "httpapi": true, "workspace": true},
 	}
 	failed := checkModuleAndTableOwnership(repo, allowed)
 	failed = checkMigrationOwnership(repo) || failed
@@ -706,7 +706,7 @@ func checkHTTPBoundaries(repo string) bool {
 		"admin":      {"admin/usecase": true, "assets": true, "assets/permissions": true, "catalog": true, "identity": true, "platformconfig": true, "monitoring": true, "ops": true, "billing": true, "payment": true, "payment/permissions": true, "httpapi/protocol": true, "httpapi/auth": true, "httpapi/middleware": true},
 		"auth":       {"identity": true, "httpapi/protocol": true},
 		"callbacks":  {"kernel": true, "httpapi/protocol": true},
-		"user":       {"identity/usecase": true},
+		"user":       {"identity/usecase": true, "workspace": true},
 		"protocol":   {"identity": true, "catalog": true},
 		"middleware": {"identity": true, "httpapi/protocol": true, "telemetry": true},
 	}

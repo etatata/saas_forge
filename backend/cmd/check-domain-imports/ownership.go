@@ -45,7 +45,7 @@ func registeredTableOwners() map[string]relationOwner {
 	// migration or store cannot silently claim another module's table.
 	canonical := map[string]string{
 		"users": "identity", "sessions": "identity", "auth_tokens": "identity", "oauth_identities": "identity", "identity_audit": "identity", "admin_users": "identity", "admin_sessions": "identity",
-		"workspaces": "workspace", "workspace_members": "workspace", "workspace_invitations": "workspace",
+		"workspaces": "workspace", "workspace_members": "workspace", "workspace_invitations": "workspace", "workspace_creation_receipts": "workspace", "workspace_invitation_accept_receipts": "workspace",
 		"plans": "subscription", "subscriptions": "subscription",
 		"payment_orders": "payment", "payment_webhook_events": "payment",
 		"credit_accounts": "credits", "credit_ledger": "credits", "credit_reservations": "credits",

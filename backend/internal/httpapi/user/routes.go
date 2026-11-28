@@ -22,6 +22,8 @@ type Dependencies struct {
 	Identity        identityusecase.AuthPort
 	Registration    identityusecase.RegistrationPort
 	Sessions        identityusecase.SessionPort
+	SessionAuth     identityusecase.SessionAuthenticator
+	Workspace       WorkspaceSurface
 	OAuthState      identityusecase.OAuthStatePort
 	OAuthCompletion identityusecase.OAuthCompletionPort
 	OAuth           identityusecase.OAuthExchangePort
@@ -37,6 +39,7 @@ func NewRouter(deps Dependencies) *gin.Engine {
 }
 
 func Register(router *gin.Engine, deps Dependencies) {
+	registerWorkspaceRoutes(router, deps)
 	router.POST("/api/v1/auth/register", func(c *gin.Context) {
 		registration := deps.registrationPort()
 		if registration == nil {
