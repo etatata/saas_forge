@@ -1680,6 +1680,8 @@ open-ai-canvas 中存在三种工作流。它们使用相同名称，但事实�
 
 `open-ai-canvas` 的技能库已经覆盖短剧影视、电商和创意内容的发现、安装、编辑、分类、推荐和 Agent 使用。它的技能包通常由 `SKILL.md` 总纲、按需读取的卡片文件、触发条件、交付结构、质量门槛和工位边界组成。比如剪辑节奏技能明确负责创作方法论，生产流程和模型参数交给其他市场技能。三幕式短剧工厂技能则把角色设定、分集、分镜和视频提示词串成多阶段方法，并通过细分技能按需加载。
 
+这类 Skill 与 SaaSForge 现有 AI 能力和供应商是上下游关系。AI catalog 的 Provider、Capability 和 Price 回答“谁执行、能产出什么、怎样计价”，Provider Adapter 负责 Submit、Query、Cancel、回调和用量归一化，AI execution 负责 credits、队列、幂等和运行状态。Skill 只在 Planner 和 Context Builder 阶段提供方法、约束和输入组织方式，不能替代 Capability、Provider Adapter 或 AI execution，也不能直接访问供应商 SDK。
+
 | 维度 | open-ai-canvas | SaaSForge 当前基线 | 结论 |
 |---|---|---|---|
 | 技能定位 | 内容优先的方法论包，Agent 通过搜索或点名读取正文 | 目录优先的可发布条目，绑定 workflow、capabilities、inputs、confirmations 和 production profile | SaaSForge 保留治理字段，同时补充内容包运行时 |
