@@ -1,14 +1,34 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
-import { AuthError, requestMagicLink } from "../../../../packages/api-client/src/auth"
+import { useEffect, useState, type FormEvent } from "react"
+import { AuthError, consumeMagicLink, requestMagicLink } from "../../../../packages/api-client/src/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { localeAuthPath } from "@/lib/locale-auth"
 
 export function MagicLinkForm({ locale }: { locale: "zh-CN" | "en-US" }) {
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState("")
   const [error, setError] = useState("")
+
+  useEffect(() => {
+    const token = new URL(window.location.href).searchParams.get("token")
+    if (!token) return
+    let active = true
+    setPending(true)
+    setError("")
+    void consumeMagicLink("merchant", token).then(() => {
+      if (!active) return
+      const login = localeAuthPath(locale, "login")
+      window.history.replaceState(null, "", login)
+      window.location.replace(login)
+    }).catch(reason => {
+      if (active) setError(reason instanceof AuthError ? reason.message : locale === "en-US" ? "This link is invalid or expired. Request a new one." : "链接无效或已过期，请重新申请。")
+    }).finally(() => {
+      if (active) setPending(false)
+    })
+    return () => { active = false }
+  }, [locale])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
