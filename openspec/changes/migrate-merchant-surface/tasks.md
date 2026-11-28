@@ -9,7 +9,7 @@
 
 - [x] 2.1 实现 User API workspace 列表、创建、读取、成员和邀请端点，覆盖会话、RBAC、CSRF 和幂等测试。
 - [x] 2.2 实现 User API notification、billing usage、credits、AI catalog/run 和 filevault 用户端端点，验证跨 workspace 拒绝。
-- [ ] 2.3 更新 OpenAPI 源并运行 `pnpm contracts:generate`、`pnpm contracts:check`，验证生成 bundle 和 TypeScript client 新鲜。
+- [x] 2.3 更新 OpenAPI 源并运行 `pnpm contracts:generate`、`pnpm contracts:check`，验证生成 bundle 和 TypeScript client 新鲜。
 
 ## 3. Locale 用户端迁移
 
