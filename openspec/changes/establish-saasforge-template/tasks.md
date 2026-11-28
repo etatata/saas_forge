@@ -79,8 +79,8 @@
 ## 9. 集成验收
 
 - [x] 9.1 运行迁移检查、契约生成检查、导入边界检查和各模块聚焦测试，验证失败项已关闭并记录证据
-- [ ] 9.2 使用隔离 PostgreSQL、provider stub、邮件 outbox 和 R2 测试实现启动 PostgreSQL、User API、Admin API、Worker 和 Next.js，运行 Playwright 验证邀请注册、订阅 checkout、webhook、订阅状态重拉、credits、AI 运行、文件上传、公开 SEO 和后台处置的端到端链路
-- [ ] 9.3 在稳定最终基线上运行一次 `pnpm check`，验证前端、后端、契约、文档和静态检查全部通过
+- [x] 9.2 使用隔离 PostgreSQL、provider stub、邮件 outbox 和 R2 测试实现启动 PostgreSQL、User API、Admin API、Worker 和 Next.js，运行 Playwright 验证邀请注册、订阅 checkout、webhook、订阅状态重拉、credits、AI 运行、文件上传、公开 SEO 和后台处置的端到端链路
+- [x] 9.3 在稳定最终基线上运行一次 `pnpm check`，验证前端、后端、契约、文档和静态检查全部通过
 - [x] 9.4 复核 page-plan.md、traceability.md、设计文档和任务状态，验证每个能力都有规范、实现入口、页面映射和验收证据，并确认 feature vertical、支付 provider/checkout/reconciliation、R2 预签名上传、prerender、`llms.txt`、Playwright、developer onboarding、外部参考实现边界和安全回归项已完成采用、改写、排除核对
 
 ## Workflow follow-up
