@@ -1008,6 +1008,186 @@ backend/internal/ai/bailian.go 中的同名 ProviderAdapter 是 Bailian 专用�
 - Provider 返回未知状态时创建 reconciliation job，按 request id 查询最终结果。
 - 所有状态迁移写入 TaskEvent，状态更新和 Outbox 事件在同一事务中完成。
 
+### 7.5 Workflow Runtime 定义和执行契约
+
+共享生产运行时需要把“工作流图”“业务阶段”和“供应商调用”分成三层。Workflow Definition 描述可复用的图和约束，Workflow Run 描述一次冻结后的运行，Task、TaskStep 和 Attempt 描述实际执行。
+
+#### 7.5.1 核心对象
+
+~~~text
+workflow_definition_versions
+  id
+  definition_key
+  version
+  scope
+  graph_json
+  capability_refs_json
+  provider_profile_refs_json
+  schema_digest
+  status
+  created_by
+  created_at
+
+workflow_runs
+  id
+  workspace_id
+  definition_version_id
+  proposal_id
+  canvas_id
+  domain_key
+  domain_run_id
+  revision
+  status
+  idempotency_key
+  input_snapshot_json
+  created_at
+  updated_at
+
+workflow_steps
+  id
+  workflow_run_id
+  node_ref
+  kind
+  capability_key
+  provider_profile_version_id
+  status
+  input_binding_json
+  output_binding_json
+  policy_json
+  idempotency_key
+  created_at
+  updated_at
+
+workflow_step_dependencies
+  workflow_run_id
+  upstream_step_id
+  downstream_step_id
+  condition_json
+~~~
+
+Workflow Definition 发布后不可变。修改图、能力引用、Provider workflow profile 或输出合同时创建新版本。Workflow Run 创建时记录 definition version、proposal version、canvas revision、catalog snapshot 和 profile digest，后续重试和恢复使用这些冻结事实。
+
+Workflow Step 表示一次运行中的业务节点。它保存 node ref、节点类型、能力 key、依赖、输入绑定、输出绑定、执行策略和幂等键。Step 状态与 Attempt 状态分别维护，Step 反映节点整体结果，Attempt 反映某一次供应商调用或恢复尝试。
+
+#### 7.5.2 从 Canvas Proposal 到生产任务
+
+~~~text
+CanvasProposal
+  -> 校验 schema、DAG、能力、权限和额度
+  -> 冻结 catalog snapshot
+  -> 冻结 ProviderWorkflowProfile
+  -> 创建 WorkflowRun 和 WorkflowStep
+  -> 生成 Task、TaskStep 和 credits hold
+  -> 写入 Outbox
+  -> River Worker 领取 ready step
+  -> 调用 Provider Adapter
+  -> 物化 Resource 和 Asset
+  -> 推进下游 step 或等待人工审批
+~~~
+
+编译器执行以下校验。
+
+1. 校验 node ref 唯一性、连线方向、自环和循环依赖。
+2. 校验每个节点引用的 Capability、模型参数、输入输出 schema 和 Provider workflow profile 版本。
+3. 校验 workspace 权限、技能权限、审批策略、并发额度和 credits 预估。
+4. 将 Canvas node、Resource、Asset 和领域对象转换成不可变的 input binding。执行期间读取绑定快照，不从可变画布实时推断输入。
+5. 为每个可执行节点生成 TaskStep。具备全部依赖的 Step 进入 ready，其他 Step 进入 blocked。
+6. 为每个 TaskStep 写入唯一的 step idempotency key。编译失败时不创建可执行 Task，也不产生额度扣费。
+
+V1 只支持有向无环图、依赖完成后推进、显式人工审批和有限的 fan-out/fan-in。循环、动态代码节点和任意条件脚本保留给后续版本，并通过新的 definition schema version 引入。
+
+#### 7.5.3 状态和 Attempt 映射
+
+Workflow Run 使用 draft、proposed、approved、queued、running、waiting_review、succeeded、failed、cancelled 和 unknown 状态。Workflow Step 使用 blocked、ready、running、review、succeeded、failed、cancelled、skipped、unknown 和 reconciling 状态。
+
+每个供应商提交、状态查询、结果下载和资源物化阶段创建或更新 Attempt。Attempt 至少记录以下事实。
+
+~~~text
+attempt_number
+provider_key
+provider_request_id
+provider_profile_version_id
+provider_profile_digest
+input_digest
+billing_unit_id
+worker_lease_id
+retry_count
+transport_status
+provider_status
+result_digest
+started_at
+completed_at
+~~~
+
+Provider 返回异步 request id 后，Attempt 进入 submitted 或 polling。网络超时、进程中断和供应商未知状态进入 unknown 或 reconciling。恢复任务根据 provider request id 查询最终状态，成功后继续物化，失败后按原 billing unit 结算或释放。
+
+#### 7.5.4 输入输出绑定
+
+输入绑定支持 literal、Resource、Asset、Canvas node snapshot、上游 Step output 和领域对象引用。绑定记录引用 ID、版本、字段路径和 digest。
+
+输出处理遵循以下顺序。
+
+~~~text
+Provider result
+  -> Attempt result
+  -> Resource
+  -> Asset version
+  -> Domain binding
+  -> Canvas projection
+~~~
+
+领域服务负责决定 Asset 是否可以进入剧集、商品或营销活动。Canvas 只显示节点状态、资源引用、错误信息和可继续操作，任务、账务和供应商状态仍以共享运行时事实为准。
+
+#### 7.5.5 Provider Workflow Profile
+
+外部 RunningHub、ComfyUI 或相似工作流以独立 Profile 保存，原始 workflow JSON 与 Task 运行记录分开维护。
+
+~~~text
+provider_workflow_profile_versions
+  id
+  provider_key
+  profile_key
+  version
+  capability_key
+  workflow_id
+  workflow_kind
+  schema_version
+  workflow_digest
+  field_mapping_digest
+  provider_protocol_version
+  schema_json
+  field_mapping_json
+  status
+  created_at
+~~~
+
+Profile 发布后不可变。TaskStep 只引用 profile version。Provider Adapter 在执行时接收统一的 Input 和 profile snapshot，负责将字段映射编译为供应商请求，并归一化状态、结果、用量和错误。
+
+#### 7.5.6 事件、取消和恢复
+
+以下事件进入 Event Store，并通过 Outbox 投递。
+
+~~~text
+workflow.started
+workflow.approved
+workflow.cancel_requested
+workflow.completed
+workflow.failed
+step.ready
+step.started
+step.review_requested
+step.completed
+step.failed
+attempt.submitted
+attempt.unknown
+attempt.reconciled
+asset.materialized
+~~~
+
+SSE 和 WebSocket 只负责向画布、任务中心和领域页面投影事件。断线后通过 sequence 和 replay 恢复，事件事实保存在 Event Store。
+
+取消先推进 Workflow Run 和 Step 的 cancel_requested 语义，再由 Worker 判断是否需要远程取消 Provider。重试复用原 Step idempotency key，并生成新的 Attempt。恢复通过 Workflow Run revision、Step idempotency key、Provider request id 和 Outbox 保障幂等，避免重复创建 Task、Asset 或扣费。
+
 ## 8. Resource、Asset 和 Billing
 
 ### 8.1 Resource 和 Asset
