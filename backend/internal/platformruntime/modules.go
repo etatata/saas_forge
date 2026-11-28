@@ -24,6 +24,7 @@ import (
 	"saasforge.local/backend/internal/notification"
 	notificationstore "saasforge.local/backend/internal/notification/store"
 	paymentusecase "saasforge.local/backend/internal/payment/usecase"
+	subscriptionstore "saasforge.local/backend/internal/subscription/store"
 	"saasforge.local/backend/internal/subscription/usecase"
 	workspacestore "saasforge.local/backend/internal/workspace/store"
 )
@@ -58,6 +59,7 @@ type Modules struct {
 	UserNotifications     any
 	UserBilling           credits.UsageReader
 	UserCredits           credits.UsageReader
+	UserSubscription      any
 	UserCatalog           any
 	UserAIRuns            any
 	UserFilevault         any
@@ -109,6 +111,9 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	creditSurface := creditsstore.NewUsageReader(pool)
 	modules.UserCredits = creditSurface
 	modules.UserBilling = creditSurface
+	modules.UserSubscription = userSubscriptionAdapter{reader: subscriptionstore.New(pool)}
+	modules.UserCatalog = userCatalogAdapter{catalog: modules.AICatalog}
+	modules.UserAIRuns = &userAIRunAdapter{pool: pool, credits: components.Credits}
 	modules.PostgresNotifications = components.Notifications
 	modules.Mail = components.Mail
 	modules.R2 = components.R2

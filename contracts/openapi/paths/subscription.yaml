@@ -1,0 +1,18 @@
+/workspaces/{workspaceId}/subscription:
+  parameters:
+    - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+  get:
+    operationId: getWorkspaceSubscription
+    summary: 读取当前空间订阅
+    tags: [Workspaces]
+    responses:
+      '200':
+        description: 当前空间的订阅状态。
+        content:
+          application/json:
+            schema: { $ref: ../components/subscription.yaml#/schemas/UserSubscription }
+      '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
+      '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
+      '404': { $ref: ../components/shared.yaml#/responses/NotFound }
+      '500': { $ref: ../components/shared.yaml#/responses/InternalError }
+      '503': { $ref: ../components/shared.yaml#/responses/Unavailable }

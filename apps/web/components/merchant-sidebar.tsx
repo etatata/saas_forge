@@ -4,7 +4,7 @@ import { Bell, Clapperboard, Coins, Compass, Film, Folder, Settings, UserRound, 
 import { Button } from "@/components/ui/button"
 import { userAppPath, userWorkspacePath } from "@/lib/user-surface"
 
-type Section = "creative" | "projects" | "works" | "assets" | "settings" | "team" | "account" | "billing" | "notifications"
+type Section = "creative" | "projects" | "works" | "assets" | "settings" | "team" | "account" | "billing" | "notifications" | "ai" | "credits"
 const assetPages = [
   ["materials", "素材"], ["products", "商品"], ["stores", "门店"],
   ["brands", "品牌"], ["characters", "角色"], ["system", "系统资料"],
@@ -28,8 +28,8 @@ export function MerchantSidebar({ workspaceId, section, assetPage, beforeNavigat
     <nav aria-label="主导航" className="grid gap-2">
       {locale ? <>
         <a href={home} aria-current={!base ? "page" : undefined} className={linkClass(!base)}><Compass className="size-4" />控制台</a>
-        <a href={`${home}/ai`} className={linkClass(false)}><Clapperboard className="size-4" />AI 目录与运行</a>
-        <a href={`${home}/credits`} className={linkClass(false)}><Coins className="size-4" />Credits</a>
+        <a href={base ? `${base}/ai` : `${home}/ai`} aria-current={section === "ai" ? "page" : undefined} className={linkClass(section === "ai")}><Clapperboard className="size-4" />AI 目录与运行</a>
+        <a href={base ? `${base}/credits` : `${home}/credits`} aria-current={section === "credits" ? "page" : undefined} className={linkClass(section === "credits")}><Coins className="size-4" />Credits</a>
         {base && <a href={`${base}/notifications`} aria-current={section === "notifications" ? "page" : undefined} className={linkClass(section === "notifications")}><Bell className="size-4" aria-hidden="true" />通知</a>}
       </> : <>
         <a href={base ? `${base}/creative` : "/spaces"} aria-current={section === "creative" ? "page" : undefined} title={base ? undefined : "请先选择工作空间"} className={linkClass(section === "creative")}><Clapperboard className="size-4" />创作{!base && <span className="text-xs text-muted-foreground">先选择空间</span>}</a>

@@ -64,6 +64,29 @@ func (s *Store) Get(ctx context.Context, id string) (usecase.Subscription, error
 	return result, err
 }
 
+// GetForWorkspace returns the most recently updated subscription visible to a
+// workspace. It is intentionally separate from usecase.Repository because
+// subscription lifecycle operations remain keyed by subscription ID.
+func (s *Store) GetForWorkspace(ctx context.Context, workspaceID string) (usecase.Subscription, error) {
+	if s == nil || s.q == nil {
+		return usecase.Subscription{}, errors.New("subscription repository is required")
+	}
+	if workspaceID == "" {
+		return usecase.Subscription{}, errors.New("workspace ID is required")
+	}
+	var result usecase.Subscription
+	err := s.q.QueryRow(ctx, `
+		SELECT s.id::text, s.workspace_id::text, p.key, s.provider,
+		       COALESCE(s.provider_subscription_id, ''), s.status,
+		       COALESCE(s.current_period_end, 'epoch'::timestamptz)
+		FROM subscriptions s JOIN plans p ON p.id = s.plan_id
+		WHERE s.workspace_id = $1::uuid
+		ORDER BY s.updated_at DESC, s.id DESC
+		LIMIT 1`, workspaceID).
+		Scan(&result.ID, &result.WorkspaceID, &result.PlanKey, &result.Provider, &result.ProviderSubscriptionID, &result.Status, &result.PeriodEnd)
+	return result, err
+}
+
 func (s *Store) UpdateStatus(ctx context.Context, id, status string, periodEnd time.Time) error {
 	if s == nil || s.q == nil {
 		return errors.New("subscription repository is required")

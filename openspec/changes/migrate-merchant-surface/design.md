@@ -31,6 +31,11 @@
 
 User API 按 identity/session、workspace/member/invitation、billing/credits、AI、filevault/notification 五组补齐。每组先修改 OpenAPI 源，再生成 bundle 和 TypeScript client，最后接入页面。这样可以避免把旧客户端的路径改名后继续请求不存在的 handler。
 
+### 控制台资源统一使用 workspace-scoped canonical API
+
+订阅、credits、AI catalog 和 AI runs 页面统一通过
+`/api/v1/workspaces/{workspaceId}/...` 读取数据。订阅读取、目录列表和运行列表补充为只读 canonical 端点，已有的 credits 与 AI run 创建、详情端点继续沿用。订阅直接读取当前 `subscriptions` 与 `plans` 表，AI runs 读取 `ai_runs` 并通过 River 的 `ai.run` 任务执行。当前迁移没有独立的持久化技能版本表，目录列表使用 active AI capability 目录映射为稳定的用户端发布视图，发布技能版本的持久化模型由后续目录变更负责。
+
 ### 用户会话边界独立于后台
 
 用户端使用 `UserBoundary`、`UserSessionScope` 和 `user` API domain。后台继续使用 AdminSession、`saasforge_admin_session` 和 admin API domain。迁移首阶段沿用现有用户端 host，完成路由和 Cookie 验证后再单独清理 merchant host 配置名。

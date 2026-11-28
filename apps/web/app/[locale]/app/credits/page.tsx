@@ -1,3 +1,8 @@
 import { requireUserSession } from "@/lib/session"
+import { WorkspaceConsoleEntry } from "@/components/user-console/user-console"
 
-export default async function CreditsPage({ params }: { params: Promise<{ locale: string }> }) { const { locale } = await params; await requireUserSession(locale); return <main className="mx-auto max-w-4xl px-6 py-16"><h1 className="text-3xl font-semibold">Credits</h1><p className="mt-3 text-muted-foreground">查看余额、追加账本和 AI 消耗预占。</p></main> }
+export default async function CreditsPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params
+  await requireUserSession(locale)
+  return <WorkspaceConsoleEntry locale={locale} section="credits" target="credits" title="Credits" description="选择一个工作空间查看余额和 Credits 流水。" />
+}

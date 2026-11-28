@@ -731,6 +731,37 @@
         $ref: ../components/shared.yaml#/responses/InternalError
       '503':
         $ref: ../components/shared.yaml#/responses/Unavailable
+/workspaces/{workspaceId}/catalog/skills:
+  parameters:
+    - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
+  get:
+    operationId: listPublishedSkills
+    summary: 列出当前可用的已发布技能
+    description: 只返回 active 技能的当前发布版本，不含路由、渠道账号或价格。
+    tags:
+      - PlatformCatalog
+    security:
+      - MerchantSession: []
+    parameters:
+      - $ref: ../components/shared.yaml#/parameters/PageCursor
+      - $ref: ../components/shared.yaml#/parameters/PageLimit
+    responses:
+      '200':
+        description: 已发布技能列表。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/schemas/PublishedSkillPage
+      '400':
+        $ref: ../components/shared.yaml#/responses/InvalidInput
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
 /workspaces/{workspaceId}/catalog/skill-versions/{versionId}:
   parameters:
     - $ref: ../components/workspace.yaml#/parameters/WorkspaceId

@@ -38,6 +38,17 @@ func TestStoreUpdatesSubscriptionStatus(t *testing.T) {
 	}
 }
 
+func TestStoreReadsLatestSubscriptionForWorkspace(t *testing.T) {
+	q := &fakeQueryer{rows: []fakeRow{{values: []any{"sub-2", "workspace-1", "pro", "stripe", "remote-2", "active", time.Time{}}}}}
+	loaded, err := New(q).GetForWorkspace(context.Background(), "workspace-1")
+	if err != nil || loaded.ID != "sub-2" || loaded.WorkspaceID != "workspace-1" {
+		t.Fatalf("unexpected workspace subscription: %#v err=%v", loaded, err)
+	}
+	if !strings.Contains(q.queries[0], "WHERE s.workspace_id = $1::uuid") || !strings.Contains(q.queries[0], "ORDER BY s.updated_at DESC") {
+		t.Fatalf("workspace subscription query did not scope and order by workspace: %s", q.queries[0])
+	}
+}
+
 type fakeQueryer struct {
 	queries []string
 	rows    []fakeRow

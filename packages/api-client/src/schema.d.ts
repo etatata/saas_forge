@@ -81,6 +81,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workspaces/{workspaceId}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** 读取当前空间订阅 */
+        get: operations["getWorkspaceSubscription"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspaces/{workspaceId}/ai/runs": {
         parameters: {
             query?: never;
@@ -91,7 +111,8 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /** 列出当前空间的 AI 运行 */
+        get: operations["listWorkspaceAIRuns"];
         put?: never;
         /**
          * 创建当前空间的 AI 运行
@@ -2114,6 +2135,29 @@ export interface paths {
          * @description 只返回 active 技能的当前发布版本；草稿、从未发布、停用或未知标识一律 404。不含路由、渠道账号或价格。
          */
         get: operations["getPublishedSkill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspaceId}/catalog/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * 列出当前可用的已发布技能
+         * @description 只返回 active 技能的当前发布版本，不含路由、渠道账号或价格。
+         */
+        get: operations["listPublishedSkills"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5828,6 +5872,20 @@ export interface components {
             locales: components["schemas"]["CatalogLocaleView"][];
             publishedAt: components["schemas"]["Timestamp"];
         };
+        PublishedSkillPage: {
+            items: components["schemas"]["PublishedSkill"][];
+            nextCursor: string | null;
+        };
+        UserSubscription: {
+            id: components["schemas"]["ResourceId"];
+            workspaceId: components["schemas"]["ResourceId"];
+            planKey: string;
+            /** @enum {string} */
+            status: "trialing" | "active" | "past_due" | "canceled" | "unpaid" | "incomplete" | "incomplete_expired";
+            provider?: string;
+            providerSubscriptionId?: string;
+            periodEnd: components["schemas"]["Timestamp"];
+        };
         /**
          * Format: uuid
          * @description 稳定的业务资源标识。
@@ -6743,14 +6801,6 @@ export interface components {
             /** Format: date-time */
             readAt: string;
         };
-        AIRunStartInput: {
-            capability: string;
-            provider?: string;
-            credits: components["schemas"]["Credits"];
-            input?: {
-                [key: string]: unknown;
-            };
-        };
         AIRun: {
             id: components["schemas"]["ResourceId"];
             workspaceId: components["schemas"]["ResourceId"];
@@ -6759,6 +6809,18 @@ export interface components {
             provider?: string;
             providerRunId?: string;
             credits?: components["schemas"]["Credits"];
+        };
+        AIRunPage: {
+            items: components["schemas"]["AIRun"][];
+            nextCursor: string | null;
+        };
+        AIRunStartInput: {
+            capability: string;
+            provider?: string;
+            credits: components["schemas"]["Credits"];
+            input?: {
+                [key: string]: unknown;
+            };
         };
         OperationalCreditRequest: {
             /** Format: uuid */
@@ -7998,6 +8060,67 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getWorkspaceSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 当前空间的订阅状态。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSubscription"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listWorkspaceAIRuns: {
+        parameters: {
+            query?: {
+                /** @description 服务端生成的不透明游标，绑定原筛选和报告快照，不能跨空间复用。 */
+                cursor?: components["parameters"]["PageCursor"];
+                /** @description 有界单页数量；具体默认值由对应查询契约指定。 */
+                limit?: components["parameters"]["PageLimit"];
+            };
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 当前空间的 AI 运行列表。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIRunPage"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["Unavailable"];
         };
@@ -11580,6 +11703,39 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listPublishedSkills: {
+        parameters: {
+            query?: {
+                /** @description 服务端生成的不透明游标，绑定原筛选和报告快照，不能跨空间复用。 */
+                cursor?: components["parameters"]["PageCursor"];
+                /** @description 有界单页数量；具体默认值由对应查询契约指定。 */
+                limit?: components["parameters"]["PageLimit"];
+            };
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已发布技能列表。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishedSkillPage"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["Unavailable"];
         };

@@ -35,3 +35,16 @@ schemas:
         type: string
       credits:
         $ref: ./shared.yaml#/schemas/Credits
+  AIRunPage:
+    type: object
+    additionalProperties: false
+    required: [items, nextCursor]
+    properties:
+      items:
+        type: array
+        items:
+          $ref: ./ai-runs.yaml#/schemas/AIRun
+      nextCursor:
+        type:
+          - string
+          - 'null'

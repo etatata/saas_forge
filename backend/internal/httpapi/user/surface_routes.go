@@ -82,6 +82,20 @@ type CreditsSurface interface {
 	ReadCredits(context.Context, string, string, string, int) (CreditUsage, error)
 }
 
+type Subscription struct {
+	ID                     string    `json:"id"`
+	WorkspaceID            string    `json:"workspaceId"`
+	PlanKey                string    `json:"planKey"`
+	Status                 string    `json:"status"`
+	Provider               string    `json:"provider,omitempty"`
+	ProviderSubscriptionID string    `json:"providerSubscriptionId,omitempty"`
+	PeriodEnd              time.Time `json:"periodEnd"`
+}
+
+type SubscriptionSurface interface {
+	GetSubscription(context.Context, string, string) (Subscription, error)
+}
+
 type PublishedSkill struct {
 	SkillID      string           `json:"skillId"`
 	Code         string           `json:"code"`
@@ -96,6 +110,15 @@ type PublishedSkill struct {
 type CatalogSurface interface {
 	GetPublishedSkill(context.Context, string, string, string) (PublishedSkill, error)
 	GetPublishedSkillVersion(context.Context, string, string, string) (PublishedSkill, error)
+}
+
+type PublishedSkillPage struct {
+	Items      []PublishedSkill `json:"items"`
+	NextCursor *string          `json:"nextCursor"`
+}
+
+type CatalogListSurface interface {
+	ListPublishedSkills(context.Context, string, string, string, int) (PublishedSkillPage, error)
 }
 
 type AIRunStatus string
@@ -121,6 +144,15 @@ type AIRunStartRequest struct {
 type AIRunSurface interface {
 	StartAIRun(context.Context, string, AIRunStartRequest) (AIRun, error)
 	GetAIRun(context.Context, string, string, string) (AIRun, error)
+}
+
+type AIRunPage struct {
+	Items      []AIRun `json:"items"`
+	NextCursor *string `json:"nextCursor"`
+}
+
+type AIRunListSurface interface {
+	ListAIRuns(context.Context, string, string, string, int) (AIRunPage, error)
 }
 
 type FilevaultSurface interface {
@@ -254,6 +286,46 @@ func registerSurfaceRoutes(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusOK, item)
 	})
 
+	router.GET("/api/v1/workspaces/:workspaceId/subscription", func(c *gin.Context) {
+		session, ok := authorizedWorkspaceSession(c, deps, c.Param("workspaceId"))
+		if !ok || deps.Subscription == nil {
+			if ok {
+				writeAPIError(c, http.StatusServiceUnavailable, "SUBSCRIPTION_UNAVAILABLE", "subscription.unavailable")
+			}
+			return
+		}
+		item, err := deps.Subscription.GetSubscription(c.Request.Context(), session.UserID, c.Param("workspaceId"))
+		if err != nil {
+			writeSurfaceError(c, err)
+			return
+		}
+		noStore(c)
+		c.JSON(http.StatusOK, item)
+	})
+
+	router.GET("/api/v1/workspaces/:workspaceId/catalog/skills", func(c *gin.Context) {
+		session, ok := authorizedWorkspaceSession(c, deps, c.Param("workspaceId"))
+		reader, available := deps.Catalog.(CatalogListSurface)
+		if !ok || !available {
+			if ok {
+				writeAPIError(c, http.StatusServiceUnavailable, "CATALOG_UNAVAILABLE", "catalog.unavailable")
+			}
+			return
+		}
+		limit, valid := pageLimit(c.Query("limit"))
+		if !valid {
+			writeSurfaceError(c, ErrSurfaceInvalid)
+			return
+		}
+		item, err := reader.ListPublishedSkills(c.Request.Context(), session.UserID, c.Param("workspaceId"), c.Query("cursor"), limit)
+		if err != nil {
+			writeSurfaceError(c, err)
+			return
+		}
+		noStore(c)
+		c.JSON(http.StatusOK, item)
+	})
+
 	router.GET("/api/v1/workspaces/:workspaceId/catalog/skills/:skillId", func(c *gin.Context) {
 		session, ok := authorizedWorkspaceSession(c, deps, c.Param("workspaceId"))
 		if !ok || deps.Catalog == nil {
@@ -333,6 +405,28 @@ func registerSurfaceRoutes(router *gin.Engine, deps Dependencies) {
 			return
 		}
 		item, err := deps.AIRuns.GetAIRun(c.Request.Context(), session.UserID, c.Param("workspaceId"), c.Param("runId"))
+		if err != nil {
+			writeSurfaceError(c, err)
+			return
+		}
+		noStore(c)
+		c.JSON(http.StatusOK, item)
+	})
+	router.GET("/api/v1/workspaces/:workspaceId/ai/runs", func(c *gin.Context) {
+		session, ok := authorizedWorkspaceSession(c, deps, c.Param("workspaceId"))
+		reader, available := deps.AIRuns.(AIRunListSurface)
+		if !ok || !available {
+			if ok {
+				writeAPIError(c, http.StatusServiceUnavailable, "AI_UNAVAILABLE", "ai.unavailable")
+			}
+			return
+		}
+		limit, valid := pageLimit(c.Query("limit"))
+		if !valid {
+			writeSurfaceError(c, ErrSurfaceInvalid)
+			return
+		}
+		item, err := reader.ListAIRuns(c.Request.Context(), session.UserID, c.Param("workspaceId"), c.Query("cursor"), limit)
 		if err != nil {
 			writeSurfaceError(c, err)
 			return

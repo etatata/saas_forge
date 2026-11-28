@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { readMerchantCreditUsage, type MerchantCreditUsage } from "../../../../packages/api-client/src/billing-usage"
 import { creativeAccessLost, notifyCreativeSessionLoss } from "../../../../packages/api-client/src/creative-errors"
 import { userAppPath } from "@/lib/user-surface"
+import { SubscriptionSummary } from "@/components/user-console/user-console"
 
 const kindLabels: Record<MerchantCreditUsage["items"][number]["kind"], string> = {
   grant: "额度到账",
@@ -75,6 +76,7 @@ function BillingUsageContent({ scope, workspaceId, locale }: { scope: string; wo
       <MerchantSidebar locale={locale} workspaceId={workspaceId} section="billing" />
       <main className="min-w-0 space-y-6 p-6 lg:p-10">
         <h1 className="text-3xl font-semibold tracking-tight">用量与计费</h1>
+        {locale && <SubscriptionSummary workspaceId={workspaceId} />}
         {state.kind !== "denied" && (
           <form className="flex flex-wrap items-end gap-3" onSubmit={applyDates}>
             <label className="grid gap-1 text-sm">起始日期<Input type="date" required value={dates.fromDate} onChange={event => setDates({ ...dates, fromDate: event.target.value })} /></label>
