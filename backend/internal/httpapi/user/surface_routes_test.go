@@ -24,7 +24,7 @@ func TestUserSurfaceRoutesForwardAfterWorkspaceAuthorization(t *testing.T) {
 		t.Fatalf("notification status=%d user=%q workspace=%q body=%s", recorder.Code, surface.notificationUser, surface.notificationWorkspace, recorder.Body.String())
 	}
 
-	request = httptest.NewRequest(http.MethodPost, "/api/v1/workspaces/space-1/ai/runs", strings.NewReader(`{"capability":"text-generation","credits":2}`))
+	request = httptest.NewRequest(http.MethodPost, "/api/v1/workspaces/space-1/ai/runs", strings.NewReader(`{"capability":"text-generation","credits":"2"}`))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Idempotency-Key", "run-1")
 	request.AddCookie(&http.Cookie{Name: "saasforge_session", Value: "session-token"})

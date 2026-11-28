@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -303,14 +304,19 @@ func registerSurfaceRoutes(router *gin.Engine, deps Dependencies) {
 		var input struct {
 			Capability string          `json:"capability"`
 			Provider   string          `json:"provider"`
-			Credits    int64           `json:"credits"`
+			Credits    string          `json:"credits"`
 			Input      json.RawMessage `json:"input"`
 		}
 		if err := c.ShouldBindJSON(&input); err != nil {
 			writeSurfaceError(c, ErrSurfaceInvalid)
 			return
 		}
-		item, err := deps.AIRuns.StartAIRun(c.Request.Context(), session.UserID, AIRunStartRequest{WorkspaceID: c.Param("workspaceId"), Capability: input.Capability, Provider: input.Provider, Credits: input.Credits, IdempotencyKey: key, Input: input.Input})
+		credits, err := strconv.ParseInt(strings.TrimSpace(input.Credits), 10, 64)
+		if err != nil || credits <= 0 {
+			writeSurfaceError(c, ErrSurfaceInvalid)
+			return
+		}
+		item, err := deps.AIRuns.StartAIRun(c.Request.Context(), session.UserID, AIRunStartRequest{WorkspaceID: c.Param("workspaceId"), Capability: input.Capability, Provider: input.Provider, Credits: credits, IdempotencyKey: key, Input: input.Input})
 		if err != nil {
 			writeSurfaceError(c, err)
 			return
