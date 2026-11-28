@@ -88,7 +88,9 @@ func (s *UsageReader) read(ctx context.Context, workspaceID string, start, end t
 		SELECT id::text, amount, reason, created_at
 		FROM credit_ledger
 		WHERE workspace_id = $1::uuid AND created_at >= $2 AND created_at < $3
-		  AND ($4 = '' OR id::text < $4)
+		  AND ($4 = '' OR (created_at, id) < (
+			SELECT created_at, id FROM credit_ledger WHERE workspace_id = $1::uuid AND id = $4::uuid
+		  ))
 		ORDER BY created_at DESC, id DESC
 		LIMIT $5`
 	rows, err := s.pool.Query(ctx, query, workspaceID, start, end, cursor, limit+1)
