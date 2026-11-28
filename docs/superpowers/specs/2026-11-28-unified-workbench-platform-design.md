@@ -4,7 +4,7 @@
 
 本文档是统一工作台平台的架构设计方案，面向 SaaSForge 的短剧、电商和门店营销工作台。
 
-方案基于 SaaSForge 当前的 Next.js、Gin User/Admin API、Go Worker、PostgreSQL、River、R2、credits、AI catalog 和 filevault 基线，同时吸收 open-ai-canvas 在 Agent Runtime、审批、工具治理、Canvas 操作、事件回放和本地恢复方面的实现经验。
+方案基于 SaaSForge 当前的 Next.js、Gin User/Admin API、Go Worker、PostgreSQL、River、R2、credits、AI catalog 和 filevault 基线，同时吸收 Toonflow 在节点化生产、结构化 Canvas Tools、Agent 画布桥接、插件节点和媒体任务绑定方面的实现经验，以及 open-ai-canvas 在 Agent Runtime、审批、工具治理、Canvas 操作、事件回放和本地恢复方面的实现经验。
 
 本文档描述目标架构、稳定边界、协议、持久化、执行流程、迁移路径和验收要求。它不表示相关能力已经在 SaaSForge 当前环境启用。
 
@@ -155,7 +155,59 @@ backend/internal/
 
 平台模块之间通过语义端口通信。领域根包不导入 Gin、SQL 类型或供应商 SDK。
 
-## 5. Agent 设计
+## 5. Agent、Canvas 与生产编排
+
+### 5.0 四条链路的统一协议
+
+本方案把节点化生产流程、结构化 Canvas Tools、Agent 画布桥接、插件节点和媒体任务绑定组织成一条可审阅、可恢复的生产链路。
+
+~~~text
+用户意图
+  -> Context Snapshot
+  -> Agent PlanProposal
+  -> CanvasProposal
+  -> Policy / Approval
+  -> Canvas Commit
+  -> Workflow Compile
+  -> Task / Step / Attempt
+  -> Resource / Asset Materialize
+  -> Canvas Projection
+  -> Domain State Projection
+~~~
+
+CanvasProposal 表达用户可见的生产计划和文档变化。WorkflowRun 表达一次冻结后的执行图。Task、Step 和 Attempt 表达实际执行事实。三者通过 proposal_id、workflow_run_id、task_id 和 binding_id 建立 lineage。
+
+节点图可以表示短剧分镜、电商素材生产和门店营销内容编排。节点语义由领域适配器解释，平台只负责图结构、版本、权限、操作回执和执行绑定。
+
+#### 5.0.1 结构化 Canvas Tools
+
+Agent 只能调用版本化 CanvasToolManifest。工具按 Read、Mutate、Layout、NodeTool、Proposal、Commit 和 Media 分类。Read 工具支持 projection、cursor、page budget、scan budget 和 continuation。Mutate 工具统一携带 mutationId、documentId、baseRevision、before 和 expected。
+
+工具调用顺序固定为读取当前文档、节点类型、真实端口、资源绑定和领域摘要，随后进行权限、schema、版本和领域校验，最后由 CanvasCommandGateway 以事务方式写入 operation、snapshot、event 和 outbox。Agent、插件和浏览器不能直接修改 Canvas JSON。
+
+#### 5.0.2 Agent 画布桥接
+
+AgentCanvasBridge 负责绑定 session、turn、workspace、document、client 和当前 revision。Agent 先创建 CanvasProposal，再请求 preview、observe、check 和 approval，最后提交 apply。浏览器桥接只负责 Vue Flow 渲染、插件 UI、viewport、媒体 poster 和本地 journal。
+
+服务端事件使用统一 event envelope，至少包含 event_id、sequence、session_revision、actor、timestamp、causation_id、correlation_id 和 payload digest。SSE 通过 Last-Event-ID 重连，WebSocket 只传递 Presence 和临时交互状态。
+
+#### 5.0.3 插件节点和媒体绑定
+
+Node Registry 负责节点类型、版本、renderer、schema、handles、data types、resource kinds、tool refs、capability refs 和 domain scope。插件以不可变 manifest 注册，停用后保留 raw node data 和安全占位节点。
+
+媒体节点使用 GenerationSpec 和 MediaBinding。run_generation 只创建 TaskCommand。Task、Step 和 Attempt 完成后，由 TaskContinuation 按绑定版本依次物化 Resource、Asset、领域引用和 Canvas projection。Task 成功不直接等于节点已经完成。
+
+#### 5.0.4 统一不变量
+
+1. Canvas proposal 未提交时不能改变正式文档 revision。
+2. Canvas revision 变化后，旧 proposal、cursor 和 approval 按策略失效。
+3. Agent 不能绕过 CanvasCommandGateway 写正式 Canvas。
+4. run_generation 必须先创建 Task 和 credits hold。
+5. Provider unknown 不能直接重试造成重复扣费。
+6. 插件失效不能删除已有节点和边。
+7. Canvas 投影失败时保留可重试的 continuation 记录。
+
+以下 5、6、7 节分别维护 Agent Runtime、节点化 Canvas 和共享生产运行时的详细实现。它们共同遵守本节定义的协议和事实主责。
 
 ### 5.1 Agent 数据模型
 
@@ -502,7 +554,32 @@ installed → superseded
 - 远程 Agent 失败后保持原状态，避免切换到另一执行路径造成双执行。
 - Agent 运行状态使用 checkpoint 和 event journal 恢复。
 
-## 6. Canvas 设计
+## 6. 节点化 Canvas 与插件节点
+
+### 6.0 节点图到生产任务的编译边界
+
+Canvas 是可审阅的生产图和人工编辑文档。业务正式事实由领域服务维护，Canvas 保存节点、布局、引用、proposal 和结果投影。
+
+~~~text
+Discover
+  -> 读取 Node Registry、节点工具、端口和能力
+Compose
+  -> 创建节点、字段、连接、Frame 和资源绑定
+Validate
+  -> 检查 DAG、端口、能力、权限、额度和领域不变量
+Approve
+  -> 生成 CanvasProposal，展示影响、任务数量和费用
+Execute
+  -> 编译 WorkflowRun，创建 Task / Step / Attempt 并物化结果
+~~~
+
+流程编译器接收冻结的 Canvas revision 和 proposal revision，生成不可变的 WorkflowRun。它将 CanvasNode、Resource、Asset 和领域对象转换成版本化 input binding。执行期间读取绑定快照，不从可变画布实时推断输入。
+
+Node Registry 是平台发现和校验节点的唯一入口。节点 manifest 至少包含 type、version、renderer、schema、handles、acceptedInputKinds、outputKinds、resourceKinds、generationMode、toolRefs、capabilityRefs、domainScope 和 migrations。连接请求必须匹配真实的 from_handle 和 to_handle。
+
+插件运行在受控宿主或沙箱中。插件只能使用宿主提供的 Vue、Vue Flow、基础 UI 和 Node SDK，不能直接写 Canvas JSON、业务表、credits 账本或 Provider SDK。schema 迁移产生新版本和迁移 receipt。插件失效时保留 raw node data，允许用户恢复、替换或导出。
+
+媒体和其他有副作用的节点只能输出 TaskCommand。节点的正式输出通过 Resource、Asset 和 CanvasBinding 回写。Canvas projection、Task 状态和账务状态由事件驱动，节点 renderer 只负责展示。
 
 ### 6.1 Canvas 对象模型
 
@@ -977,7 +1054,57 @@ Storyboard 和 batch table 作为复合节点保存：
 
 优先借鉴 open-ai-canvas 的 mutationId、CAS、receipt、编辑 lease、本地 journal、实体级 rebase、空间索引、LOD、Agent preview 和生成 continuation。服务端继续使用 SaaSForge 的 document、snapshot、operation、binding 分层，不直接复制整份 CanvasProject.PayloadJSON，也不把 viewport、selection 和 Presence 作为多人共享的文档事实。
 
-## 7. 共享生产运行时
+## 7. 媒体任务绑定与共享生产运行时
+
+### 7.0 GenerationSpec、MediaBinding 与 TaskContinuation
+
+媒体节点不直接调用 Provider。它生成带版本和输入绑定的 GenerationSpec。
+
+~~~text
+GenerationSpec
+  version
+  mode
+  prompt
+  model_selection
+  options
+  reference_bindings
+  text_input_mode
+
+MediaBinding
+  id
+  document_id
+  node_id
+  generation_effect_key
+  input_refs_json
+  reference_order_json
+  task_id
+  task_status
+  resource_id
+  asset_version
+  binding_revision
+  status
+~~~
+
+reference binding 保存 node_id 或 resource_id、media_type、role、order、latest 或 snapshot 策略。Provider key、密钥和最终路由不进入 Canvas 文档。
+
+run_generation 只创建 TaskCommand。它不能直接写入 Canvas output，也不能跳过额度预占、审批和领域校验。
+
+TaskContinuation 按以下顺序物化结果。
+
+~~~text
+Provider result
+  -> Attempt result
+  -> Resource
+  -> Asset version
+  -> Domain binding
+  -> Canvas projection
+~~~
+
+Continuation 必须重新检查 node_id、binding_revision、generation_effect_key、Task 状态和 credits 状态。相同幂等键不能重复创建正式 Asset。浏览器 pending output 只能进入内存或 local journal，只有 Asset 物化和 Canvas receipt 成功后才进入正式快照。
+
+### 7.0.1 运行时故障语义
+
+Provider 超时、网络中断或进程重启时进入 unknown 或 reconciling，不能直接当作失败并再次扣费。Task、Attempt、Billing、Resource、Canvas 和 Outbox 状态变更必须保持一致。Canvas projection 失败时保留可重试的 continuation 记录。
 
 ### 7.1 Task、Step 和 Attempt
 
@@ -1572,9 +1699,38 @@ Tool Registry 对 JSON Schema、权限、资源 scope、额度和审批统一执
 
 Admin API 只提供 Provider、价格、Skill、Task、审计和 feature flag 管理。管理员不能绕过领域用例直接修改用户 Canvas 或额度账本。紧急修复通过带理由的受控命令完成并进入审计。
 
-## 13. 从 open-ai-canvas 吸收的机制
+## 13. 从 Toonflow 和 open-ai-canvas 吸收的机制
 
-open-ai-canvas 是面向短剧生产的实际产品，优点集中在 Agent 运行和 Canvas 协作机制。SaaSForge 应吸收这些机制，再按平台稳定边界重建契约。
+open-ai-canvas 是面向短剧生产的实际产品，优点集中在 Agent 运行和 Canvas 协作机制。Toonflow 提供了另一套已验证的节点化生产、结构化 Canvas Tools、Agent 画布桥接、插件节点和媒体任务闭环。SaaSForge 应吸收这些机制，再按平台稳定边界重建契约。
+
+### 13.0 Toonflow 作为节点化生产参考
+
+Toonflow 的画布定位是短剧、漫剧和视频生产工作台。它把脚本、角色、场景、分镜、资产、3D 预演和媒体生成放进同一张可执行画布，并允许 Agent 通过结构化 Canvas Tools 查询和修改当前画布。
+
+本方案吸收 Toonflow 的产品闭环和交互机制，保留 SaaSForge 的平台事实模型和治理边界。Toonflow 的工作区 JSON、浏览器 SSE 控制连接和进程内 pending call 只作为兼容导入、导出和本地体验适配器，不能成为统一工作台的 canonical state。
+
+| Toonflow 机制 | 统一工作台落点 | 采纳方式 |
+|---|---|---|
+| 无限画布和节点、边、Frame | CanvasNode、CanvasConnection、Frame 和领域 renderer | 复用交互语义，服务端保存 revision 和 operation |
+| getCanvas、findCanvasNodes、getNodeTools | CanvasToolManifest 和 Read/NodeTool | 复用查询前置、投影、分页和预算限制 |
+| addNode、connectNodes、arrangeCanvas | CanvasOperation 和 CanvasCommandGateway | 复用操作拆分，增加 CAS、receipt、audit 和 replay |
+| Agent canvasCall 浏览器桥接 | AgentCanvasBridge | 保留 Vue Flow 实时 UI，服务端负责提案、审批和事实写入 |
+| Node Registry 和动态 nodeTools | Node Registry、Plugin Manifest 和 Tool Registry | 增加版本、digest、domain scope 和 side-effect policy |
+| media task 与 nodeId、canvasPath 绑定 | GenerationSpec、MediaBinding 和 TaskContinuation | 映射到 Task、Step、Attempt、Resource、Asset 和 credits |
+| 本地画布 JSON | Toonflow JSON importer/exporter | 仅作为迁移格式和离线兼容格式 |
+| 文件 revision、原子写入和路径锁 | Canvas revision、mutation CAS、本地 journal 和 edit lease | 复用安全思想，平台事实迁移到 PostgreSQL |
+
+Toonflow 的 Agent 交互控制层还提供 expectedRunId、abort、steer、follow-up、resend branch、goal、subAgent 和 automation 等机制。这些能力可以映射到 Agent Turn、Goal、Child Session 和 Event Journal，但不能把交互控制层的 plan/goal 直接当作生产 WorkflowRun 或审批计划。
+
+Toonflow 的事件流主要依赖 NDJSON 输出、JSONL 会话和进程内控制连接。统一工作台需要增加持久化 event envelope、sequence、Last-Event-ID replay、checkpoint、跨进程 lease 和幂等 receipt，支持断线恢复、横向扩展、任务重试和账务一致性。
+
+Toonflow 当前画布自动保存以文件快照为主。统一工作台采用 document、snapshot、operation、binding、proposal 和 event 六层模型，把 Vue Flow 作为 projection 和交互层。
+
+Toonflow 插件可以动态加载节点组件和 nodeTools。统一工作台沿用节点 manifest、端口和工具发现机制，同时由服务端重新计算 actor、workspace、domain、resource、side-effect、approval 和 idempotency scope。插件停用只影响 renderer 和工具可用性，不删除已有节点事实。
+
+Toonflow 的媒体任务记录 checkpoint、providerData、assets、files、owner、nodeId 和 canvasPath。统一工作台把这些信息拆分到 Task、Step、Attempt、ProviderWorkflowProfile、Resource、Asset 和 MediaBinding，并通过 TaskContinuation 回写 Canvas。
+
+来源材料包括 [Toonflow README](https://github.com/HBAI-Ltd/Toonflow-app)、[Canvas Runtime](https://raw.githubusercontent.com/HBAI-Ltd/Toonflow-app/master/packages/tools/canvas/src/runtime.ts)、[Canvas Tool Definitions](https://raw.githubusercontent.com/HBAI-Ltd/Toonflow-app/master/packages/tools/canvas/src/index.ts)、[Agent Route](https://raw.githubusercontent.com/HBAI-Ltd/Toonflow-app/master/apps/server/src/routes/agent.ts)、[Canvas Control](https://raw.githubusercontent.com/HBAI-Ltd/Toonflow-app/master/apps/server/src/utils/mcp/control.ts)、[Node Scaffold](https://github.com/HBAI-Ltd/Toonflow-app/blob/master/packages/nodeScaffold/readme.md) 和 [Media Tasks](https://raw.githubusercontent.com/HBAI-Ltd/Toonflow-app/master/apps/server/src/utils/media/tasks.ts)。
 
 ### 13.1 直接吸收
 
@@ -1712,6 +1868,21 @@ open-ai-canvas 中存在三种工作流。它们使用相同名称，但事实�
 
 ## 14. 数据迁移和落地顺序
 
+### 14.0 Toonflow 能力接入顺序
+
+Toonflow 能力按兼容层、事实层和运行时三步迁移，避免把本地画布 JSON 直接提升为平台主数据。
+
+1. 实现 Toonflow JSON importer/exporter，校验 toonflowCanvas 标记、节点 ID、边引用、viewport 和资源路径。
+2. 建立 Node Registry adapter，将 Toonflow node type、handles、outputs 和 nodeTools 映射为统一 NodeManifest。
+3. 建立 Resource/Asset output adapter，将 assets/<nodeId>、outputs 和 media reference 映射为 Resource、Asset 和 CanvasBinding。
+4. 让 Vue Flow 读取 canonical Canvas projection，保留本地导入和导出作为兼容入口。
+5. 将 Agent canvasCall 从浏览器 SSE 直调切换到 CanvasCommandGateway，浏览器桥接只保留插件 UI、viewport 和本地媒体能力。
+6. 将 mediaTasks 的 taskId、nodeId 和 canvasPath 作为迁移索引，写入 Task、Step、Attempt、MediaBinding 和 generation_effect_key。
+7. 启用 CanvasOperation、CanvasProposal、CanvasEvent、SSE replay、local journal、edit lease 和 Presence。
+8. 最后迁移短剧领域工作流和正式业务实体，完成后再关闭旧 JSON 直接写入入口。
+
+每一步都保留旧数据和映射表。迁移期间只允许一个写入主路径，导入、回写和事件投影分别记录 source_revision、target_revision 和 content_digest。
+
 ### 14.1 P0 统一契约
 
 先落地平台 ID、workspace scope、事件信封、错误模型、Idempotency-Key、Resource/Asset 引用和 Task 基础状态。此阶段不接真实 Agent。
@@ -1757,6 +1928,12 @@ open-ai-canvas 中存在三种工作流。它们使用相同名称，但事实�
 - 上下文只读取当前 workspace 和授权资源。
 - checkpoint 恢复后不会重复执行已确认的 tool call。
 - 事件流断线后能从 Last-Event-ID 继续。
+- expectedSessionRevision 过期时拒绝旧 turn，并保留原事件分支。
+- abort 后不能继续产生未批准的 Canvas 或媒体副作用。
+- steer、follow-up 和 resend branch 按 turn 顺序写入事件。
+- AgentCanvasBridge 断线后能根据 sequence 和 receipt 去重恢复。
+- proposal 未经过 observe、check 和 approval 时不能应用正式 Canvas。
+- proposal 对应的 Agent Turn 失败后，私有 draft 自动过期。
 
 ### 15.2 Canvas 验收
 
@@ -1767,6 +1944,11 @@ open-ai-canvas 中存在三种工作流。它们使用相同名称，但事实�
 - 浏览器刷新或断网后 local journal 能恢复未确认操作。
 - Agent proposal 能被人工审批、拒绝和部分应用。
 - 领域适配器拒绝非法状态迁移。
+- CanvasTool Read 查询支持 projection、cursor 和 64 KiB 响应预算。
+- CanvasTool Mutate 会校验真实 handles、baseRevision、before 和 expected。
+- 插件停用后已有节点显示安全占位，节点数据和边仍可导出。
+- schema migration 产生新版本和迁移 receipt，不覆盖旧节点事实。
+- Presence、viewport 和 drag preview 不会写入文档 operation。
 
 ### 15.3 Runtime 验收
 
@@ -1775,6 +1957,10 @@ open-ai-canvas 中存在三种工作流。它们使用相同名称，但事实�
 - cancel、retry、refund 和 settle 具有幂等性。
 - Provider 回调重复到达不会重复创建 Asset 或扣费。
 - Task、Attempt、Billing 和事件在失败场景下保持一致。
+- generation_effect_key 重试不会重复创建正式 Asset。
+- Task succeeded 但 Canvas projection 失败时，continuation 可以安全重试。
+- media binding revision 变化后，旧任务结果不能覆盖新绑定。
+- Provider workflow profile 版本冻结后，重试不会读取新版本配置。
 
 ### 15.4 端到端验收
 
