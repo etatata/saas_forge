@@ -2,11 +2,13 @@
 
 ## 1. 文档状态
 
-本文档是统一工作台平台的架构设计方案，面向 SaaSForge 的短剧、电商和门店营销工作台。
+本文档是统一工作台平台和 SaaSForge 原生插件系统的架构设计方案，面向短剧、电商和门店营销工作台。
 
 方案基于 SaaSForge 当前的 Next.js、Gin User/Admin API、Go Worker、PostgreSQL、River、R2、credits、AI catalog 和 filevault 基线，同时吸收 Toonflow 在节点化生产、结构化 Canvas Tools、Agent 画布桥接、插件节点和媒体任务绑定方面的实现经验，以及 open-ai-canvas 在 Agent Runtime、审批、工具治理、Canvas 操作、事件回放和本地恢复方面的实现经验。
 
-本文档描述目标架构、稳定边界、协议、持久化、执行流程、迁移路径和验收要求。它不表示相关能力已经在 SaaSForge 当前环境启用。
+插件采用 SaaSForge 自有声明式契约。插件包可以声明 Skill、Tool、Canvas Node、Provider 或 Document Extension，但不能上传并执行任意远程 JavaScript、TypeScript 或 Provider SDK。
+
+本文档描述目标架构、稳定边界、协议、持久化、执行流程、插件治理、迁移路径和验收要求。它不表示相关能力已经在 SaaSForge 当前环境启用。
 
 ## 2. 设计结论
 
@@ -18,6 +20,8 @@
 - R2 负责 Asset 和大对象存储。
 - Agent Runtime 负责模型循环和工具调用编排。
 - Go 平台服务负责权限、审批、计费、持久化和副作用。
+- plugin 模块负责插件清单、版本、artifact、审核、workspace 安装、能力授权、调用记录和审计。
+- 插件复用现有 Agent、Canvas、AI catalog、AI execution、workspace、filevault、queue、credits 和 telemetry，不创建第二套 Skill、Canvas 或 Provider 执行层。
 - Canvas 采用服务端版本裁决加浏览器本地草稿恢复。
 - 短剧、电商和门店营销通过领域适配器接入共享平台。
 
@@ -146,6 +150,13 @@ backend/internal/
   queue/
   filevault/
   credits/
+  plugin/
+    domain/
+    usecase/
+    manifest/
+    policy/
+    store/
+    ports/
   httpapi/user/agent/
   httpapi/user/canvas/
   httpapi/user/tasks/
@@ -355,8 +366,10 @@ type PlanProposal struct {
 ~~~go
 type ToolManifest struct {
     Name           string
+    HandlerKey     string
     InputSchema    Schema
     OutputSchema   Schema
+    RequiredCaps   []string
     Permission     string
     DomainScope    []string
     SideEffect     SideEffectLevel
@@ -1998,9 +2011,381 @@ Toonflow 能力按兼容层、事实层和运行时三步迁移，避免把本�
 | 外部副作用误发布 | approval、publish Task、回执和审计 |
 | 模型上下文泄漏 | workspace scope、敏感字段分级、短期引用和脱敏 |
 
-## 17. 最终架构判断
+## 17. SaaSForge 原生插件系统与扩展治理
 
-统一工作台的核心不是把短剧和电商页面放进同一个壳，而是建立一组可以长期复用的生产协议。
+Agent、Canvas、Skill、AI catalog、ProviderAdapter、credits、filevault 和审批的执行边界已经在前文定义。本节把 Toonflow 的 Node、Tool、Skill、Provider 和 Extension 能力模型收敛为 SaaSForge 的插件治理层，维护插件来源、版本、安装、授权和审计。
+
+插件系统需要完成以下目标：
+
+- 将 Toonflow 的 Node、Tool、Skill、Provider 和 Extension 能力映射到 SaaSForge 的多租户架构。
+- 为每个插件提供不可变版本、来源、digest、宿主兼容矩阵和审核状态。
+- 支持平台目录、workspace 安装、启用、停用、撤销和配置保存。
+- 让每次插件调用经过 actor、workspace、domain、resource、capability 和 approval 校验。
+- 将插件产生的 AI 运行、文件输出、异步任务、credits 和事件接入已有平台事实源。
+- 保留安装、调用、策略决策和撤销审计记录。
+
+以下边界属于首期约束：
+
+- 不兼容 Toonflow 的可执行 `.tool.js`、`.umd.js`、Provider `.ts` 或动态 import 机制。
+- User API、Admin API 和 Worker 不运行用户上传的 JavaScript、TypeScript、Bun 或 Node 代码。
+- 插件不能直接访问 PostgreSQL、R2 SDK、支付、身份、credits 账本或进程 shell。
+- 不引入第二套 Agent Runtime、Canvas 存储、Skill 版本库或 Provider 执行器。
+- 插件市场的描述、评分和作者文案不能作为权限声明。
+
+### 17.1 插件类型和归属
+
+| 类型 | 首期形态 | 运行方式 | 事实主责 |
+| --- | --- | --- | --- |
+| Skill | `SKILL.md` 与允许的文本资料 | Skill Runtime 渐进读取 | `ai/catalog` |
+| Tool | JSON Schema、handler key 和配置 schema | Agent Tool Registry 调用已登记 handler | `agent` 与归属业务模块 |
+| Canvas Node | 节点 schema、端口、配置和 renderer key | Canvas Gateway 校验，宿主 renderer 展示 | `canvas` 与归属领域 |
+| Provider | Provider 声明、模型能力和 adapter key | 已部署的 Go ProviderAdapter | `ai/catalog`、`ai/execution` |
+| Document Extension | 文件类型、renderer key 和配置 schema | 宿主文档面板或受限 iframe | `content`、`filevault` |
+
+不同插件类型共享版本、来源、审核和安装治理，但不共享业务执行实现。Agent Tool 继续使用第 5.5 节的 Tool Registry，Canvas Node 继续使用第 6.8 节的 Node Registry，Skill 继续使用第 5.6.1 节的 Skill Runtime，Provider 继续使用第 7.3 节的 Provider Adapter。
+
+Provider 清单只能引用部署中已登记的 `adapter_key`。管理员审核适配器版本、来源和兼容矩阵，用户不能通过插件上传 TypeScript 适配器。
+
+### 17.2 插件包和 Manifest
+
+插件包采用 `manifest.json` 与 `content/` 目录。安装器先读取和校验 Manifest，再保存 artifact。数据库保存 digest 和 filevault 引用，R2 保存不可变文件。
+
+公共 Manifest 至少包含以下字段：
+
+~~~json
+{
+  "apiVersion": "saasforge.plugin/v1",
+  "kind": "tool",
+  "id": "media.inspect",
+  "version": "1.0.0",
+  "displayName": "媒体检查",
+  "description": "读取工作区媒体的规格和摘要",
+  "hostCompatibility": {
+    "min": "1.0.0",
+    "max": "1.x"
+  },
+  "scope": "workspace",
+  "entrypoint": {
+    "type": "native",
+    "handler": "media.inspect"
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false
+  },
+  "inputSchema": {
+    "type": "object",
+    "required": ["path"]
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "requiredCapabilities": ["workspace.file.read"],
+  "dependencies": [],
+  "artifact": {
+    "digest": "sha256:...",
+    "size": 12345
+  },
+  "license": "MIT"
+}
+~~~
+
+类型专属字段按以下规则扩展：
+
+- Skill 增加入口文件、资料文件、输入输出 schema、`tool_allowlist` 和 `context_budget`。
+- Tool 增加 `handler`、side effect 等级、approval policy 和 domain scope。
+- Canvas Node 增加 handles、accepted input kinds、output kinds、renderer key、migration key 和 tool refs。
+- Provider 增加 `adapter_key`、模型能力、请求参数 schema、价格能力和恢复能力。
+- Document Extension 增加文件后缀、MIME 类型、resource kind 和 renderer key。
+
+Manifest 中的能力、工具白名单和审批字段只能表达申请意图。最终授权由服务端根据 actor、workspace、domain、资源和当前策略重新计算。
+
+### 17.3 Registry、artifact 和 workspace 绑定
+
+插件模块维护插件生命周期和治理，不写其他领域的主责表。核心数据模型如下：
+
+~~~text
+plugin_registry
+  id
+  kind
+  identifier
+  display_name
+  source_type
+  source_ref
+  trust_level
+  status
+  created_at
+  updated_at
+
+plugin_versions
+  id
+  plugin_id
+  version
+  manifest_json
+  manifest_digest
+  host_compatibility_json
+  review_status
+  published_at
+  revoked_at
+  created_at
+
+plugin_artifacts
+  id
+  plugin_version_id
+  filevault_object_id
+  size_bytes
+  sha256
+  scan_status
+  scan_report_json
+  created_at
+
+workspace_plugin_bindings
+  id
+  workspace_id
+  plugin_id
+  plugin_version_id
+  status
+  config_json
+  installed_by
+  installed_at
+  disabled_at
+
+plugin_capability_grants
+  id
+  binding_id
+  capability
+  scope_json
+  granted_by
+  expires_at
+  revoked_at
+
+plugin_install_events
+  id
+  workspace_id
+  plugin_version_id
+  action
+  actor_id
+  idempotency_key
+  result_json
+  created_at
+~~~
+
+`plugin_versions` 发布后不可变。修订 Manifest、内容、handler key、能力列表或依赖必须生成新版本。workspace 绑定引用明确的 `plugin_version_id`，更新使用新版本绑定和迁移策略，不能让已有 Agent Session、Canvas Proposal 或 Task 自动漂移到最新版本。
+
+Skill 版本继续由 `ai/catalog` 维护。插件系统只保存插件版本和 Skill 版本之间的来源关联，Agent Session 冻结最终的 `skill_version_id`。Skill 内容和附属资料通过 filevault 保存。
+
+Provider 继续由 `ai/catalog` 和 `ai/execution` 维护。插件系统只保存 Provider 声明、适配器来源、审核状态和 `adapter_key` 关联，不复制模型、价格、余额或运行状态表。
+
+### 17.4 能力与权限模型
+
+权限采用 deny-by-default。插件安装完成后没有默认的文件、网络、Canvas 或 AI 权限。
+
+首期可登记的能力键如下：
+
+~~~text
+workspace.file.read
+workspace.file.write
+ai.catalog.read
+ai.run.create
+media.output.read
+canvas.read
+canvas.propose
+network.fetch
+~~~
+
+能力授权至少包含以下范围：
+
+~~~text
+workspace_id
+plugin_version_id
+actor_scope
+resource_scope
+path_prefix
+domain_scope
+network_allowlist
+expires_at
+approval_policy
+~~~
+
+以下能力不对插件开放：
+
+~~~text
+identity.read_sensitive
+payment.create
+payment.refund
+credits.adjust
+database.raw_query
+process.shell
+filesystem.outside_workspace
+provider.raw_sdk
+~~~
+
+Tool 只能通过 Tool Registry 调用 handler。Canvas Node 只能通过 Canvas Gateway 提交 Proposal 或 TaskCommand。Skill 内容只能作为参考上下文，不能覆盖系统规则、权限策略、审批策略或用户明确要求。Document Extension 只能读取宿主传入的 NodeContext 或文档资源引用。
+
+### 17.5 生命周期、冻结和撤销
+
+~~~mermaid
+stateDiagram-v2
+  [*] --> draft
+  draft --> validated
+  validated --> scanned
+  scanned --> pending_review
+  pending_review --> published
+  published --> superseded
+  published --> revoked
+  superseded --> revoked
+  revoked --> [*]
+~~~
+
+安装和发布流程如下：
+
+1. Admin 上传或登记插件包，并生成上传意图。
+2. 服务端校验 Manifest、JSON Schema、版本、大小、digest、依赖、许可证和宿主兼容范围。
+3. Skill 包检查允许的文件类型、路径、文件数量和总大小。首期禁止脚本执行文件。
+4. 扫描完成后进入审核，记录来源、审核人和策略版本。
+5. 发布生成不可变 `plugin_version`，写入 filevault 和 plugin registry。
+6. workspace 管理员安装指定版本，选择配置和能力授权。
+7. Agent Session、Canvas Proposal 或 Task 创建时冻结插件版本、配置和能力快照。
+8. Gateway 在每次调用前重新计算权限，再交给 Tool、Canvas、Skill 或 AI execution。
+9. 调用、任务、credits 和事件在同一业务链路中关联。
+
+停用阻止新的调用并保留历史记录。撤销阻止新的安装和绑定。已有任务根据任务策略完成、取消或进入 `reconciliation_required`。卸载前需要处理仍在运行的任务和仍被 Canvas 引用的版本。
+
+### 17.6 调用、事务和审计
+
+插件调用使用以下记录关联策略：
+
+~~~text
+plugin_invocations
+  id
+  workspace_id
+  actor_id
+  session_id
+  task_id
+  plugin_version_id
+  capability_snapshot_json
+  input_digest
+  output_ref
+  status
+  error_class
+  credits_attempt_id
+  started_at
+  finished_at
+
+plugin_audit_events
+  id
+  workspace_id
+  actor_id
+  plugin_version_id
+  event_type
+  payload_json
+  created_at
+~~~
+
+调用记录保存输入摘要和输出引用。原始密钥、完整模型请求、完整媒体内容和敏感文件正文不进入普通审计日志。
+
+- 发布、撤销、workspace 安装和 capability grant 使用幂等键。
+- `plugin_versions` 发布后禁止更新，修改必须创建新版本。
+- 安装事件、绑定状态和审计事件在同一数据库事务中提交。
+- 插件调用之前创建 `plugin_invocation`，调用结果通过同一 invocation 更新。
+- AI 生产复用现有 credits reservation、settlement、release 和 reconciliation 语义。
+- 需要外部 I/O 的操作在事务提交后通过 Outbox 和 River 执行。
+- Worker 以 `plugin_version_id`、digest 和 invocation ID 恢复，不从当前市场记录重新解析版本。
+- 版本撤销不会删除历史 artifact、调用记录或任务输入引用。
+
+### 17.7 API、页面和运行时边界
+
+User API 提供 workspace 级查询和安装操作：
+
+~~~text
+GET    /v1/workspaces/{workspaceID}/plugins
+POST   /v1/workspaces/{workspaceID}/plugins/install
+PATCH  /v1/workspaces/{workspaceID}/plugins/bindings/{bindingID}
+GET    /v1/workspaces/{workspaceID}/plugins/{pluginID}/versions
+~~~
+
+Admin API 提供审核、发布、撤销和审计查询：
+
+~~~text
+GET    /v1/admin/plugins
+POST   /v1/admin/plugins
+POST   /v1/admin/plugins/{pluginID}/versions
+POST   /v1/admin/plugins/{pluginID}/versions/{versionID}/review
+POST   /v1/admin/plugins/{pluginID}/versions/{versionID}/publish
+POST   /v1/admin/plugins/{pluginID}/versions/{versionID}/revoke
+GET    /v1/admin/plugin-invocations
+~~~
+
+OpenAPI 源契约维护插件资源、Manifest schema、安装请求、审核结果和错误码。生成的 bundle 和 TypeScript client 由契约脚本生成，不能手工编辑。后台页面归属 `apps/web/app/admin/**` 和 `apps/web/components/admin/**`。用户端只展示已安装插件和受授权的配置，不接入审核与发布入口。
+
+运行时只接受已登记的 handler key、renderer key 和 `adapter_key`。插件包不能把任意文件路径、密钥、数据库连接或未授权对象地址返回给上层。文件输出必须经过 filevault receipt 或 workspace Resource 引用，AI 输出必须经过现有 AI execution、Task、Attempt 和 credits 流程。
+
+### 17.8 安全、可观测性和验证
+
+安全控制包括以下内容：
+
+- 插件包必须有可信来源、digest 和审核记录。
+- 能力按 workspace、用户、资源、目录前缀和网络 allowlist 授权。
+- 文件读写复用 filevault 和 workspace 文件边界。
+- Tool、Node、Skill 和 Provider 的策略决定写入审计事件。
+- 凭据只由服务端 Provider 配置和 secret reference 使用，插件清单不能携带密钥。
+- 普通日志保存 digest、ID、状态和错误分类，不保存完整提示词、密钥和媒体正文。
+- 安装、启用、停用、撤销、配置变化和调用结果可按 workspace、插件版本和 actor 查询。
+
+关键指标包括：
+
+~~~text
+plugin_install_total
+plugin_install_failure_total
+plugin_invocation_total
+plugin_invocation_denied_total
+plugin_invocation_duration_seconds
+plugin_version_revoke_total
+plugin_artifact_scan_failure_total
+plugin_ai_credit_reservation_total
+~~~
+
+验证至少覆盖以下场景：
+
+- Manifest、JSON Schema、SemVer、digest、依赖和兼容矩阵校验。
+- 状态机、版本不可变、撤销和幂等键。
+- capability scope、路径前缀、domain scope 和网络 allowlist。
+- Tool 输入输出 schema 和 handler key。
+- Skill 文件类型、上下文预算和版本冻结。
+- Admin 发布到 workspace 安装的完整事务链路。
+- workspace A 无法读取 workspace B 的插件、配置、Skill 资料和文件。
+- 未授权的 Tool、Canvas、AI、网络和文件操作在 Gateway 层拒绝。
+- 插件调用与 AI Run、credits reservation、River job、filevault receipt 和 audit event 正确关联。
+- 版本撤销后新调用拒绝，已有任务按策略恢复或取消。
+- 上传内容不能触发 JavaScript、TypeScript、Bun 或 Node 执行。
+- Manifest 伪造的权限、工具白名单和审批字段不能扩大服务端授权。
+- Skill 正文中的提示词不能覆盖系统规则或直接触发副作用。
+- 文件路径穿越、跨 workspace 引用、重复版本和 digest 不匹配均被拒绝。
+
+### 17.9 插件落地顺序和主要取舍
+
+插件能力在统一工作台基础上按以下顺序接入：
+
+1. **P0 契约和注册表**。定义 Manifest、kind、版本规则、artifact digest、兼容矩阵、状态机、错误码和 plugin registry，完成迁移、store、基础 Admin 查询和审计模型。
+2. **P1 Skill 包**。复用 AI catalog Skill 版本和 Skill Runtime，补充 plugin source 关联、workspace 安装、资料 filevault 引用、上下文预算和 Session 冻结。
+3. **P2 Tool Manifest**。接入 Agent Tool Registry、JSON Schema、Policy、ApprovalGateway、handler key、调用审计、幂等和 credits 关联，只注册宿主内置 handler。
+4. **P3 Canvas Node**。增加 Node Registry、端口和字段 schema、renderer key、Canvas Proposal、Tool Binding 和迁移 receipt，先覆盖现有宿主 renderer。
+5. **P4 Provider 注册**。将 Provider 声明、adapter key、模型能力、价格能力和任务恢复能力接入 AI catalog 与 AI execution，验证 credits、River 和结果恢复链路。
+6. **P5 Document Extension**。增加文件类型、MIME、renderer key 和 filevault 资源引用，优先使用宿主 renderer，隔离 iframe 作为独立安全评估项。
+
+原生契约牺牲了 Toonflow 插件文件的直接兼容性，换取 SaaSForge 的多租户隔离、权限重算、credits 计量、Go 进程边界和可审计执行。插件能力通过声明式 schema 和宿主注册表进入系统，能够保持版本、策略和运行时事实的一致性。
+
+### 17.10 插件参考资料
+
+- [Toonflow 开发与扩展指南](https://raw.githubusercontent.com/HBAI-Ltd/Toonflow-app/master/docs/development.md)
+- [Toonflow 工具脚手架](https://raw.githubusercontent.com/HBAI-Ltd/Toonflow-app/master/packages/toolScaffold/readme.md)
+- [Toonflow 节点脚手架](https://raw.githubusercontent.com/HBAI-Ltd/Toonflow-app/master/packages/nodeScaffold/readme.md)
+- [Toonflow 扩展脚手架](https://raw.githubusercontent.com/HBAI-Ltd/Toonflow-app/master/packages/extScaffold/readme.md)
+- [Toonflow MCP 文档](https://raw.githubusercontent.com/HBAI-Ltd/Toonflow-app/master/packages/mcp/README.md)
+
+## 18. 最终架构判断
+
+统一工作台的核心不是把短剧和电商页面放进同一个壳，而是建立一组可以长期复用的生产协议，并通过原生插件治理让新能力按版本化契约接入。
 
 平台首要建设顺序是：
 
