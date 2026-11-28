@@ -10,7 +10,7 @@
 ## 2. 运行时配置装配
 
 - [x] 2.1 实现按 namespace 加载已发布快照的 runtime registry，验证新快照校验完成后原子替换，构造失败时保留上一快照并暴露目标版本。
-- [ ] 2.2 在 User API、Admin API 和 Worker 接入 PostgreSQL NOTIFY 或版本检查刷新机制，验证跨进程发布后各进程最终使用相同的 namespace revision。
+- [x] 2.2 在 User API、Admin API 和 Worker 接入 PostgreSQL NOTIFY 或版本检查刷新机制，验证跨进程发布后各进程最终使用相同的 namespace revision。
 - [x] 2.3 将启动引导配置与运行时配置分开，支持环境变量到缺省 namespace 的一次性导入，验证数据库已有版本不会被环境变量覆盖，并更新配置来源与排障指南。
 - [x] 2.4 扩展 readiness 和结构化指标，验证数据库版本、适配器状态、刷新延迟和失败分类可查询且不包含凭据。
 
