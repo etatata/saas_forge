@@ -373,6 +373,121 @@ status
 
 Agent 只能提出 memory.propose。Memory 写入通过用户确认或策略批准完成，并保留来源和审计。
 
+#### 5.6.1 Skill Library 与 Skill Runtime
+
+Skill 是可复用的领域方法、创作框架、质量检查和输入输出约定。它描述 Agent 应该怎样理解和组织工作，不直接代表一个模型能力、供应商调用或业务状态迁移。
+
+| 对象 | 负责的问题 | 典型例子 |
+|---|---|---|
+| Skill | 怎样思考、怎样组织方法和质量门槛 | 三幕式短剧、角色设计、广告导演思路、分镜方法 |
+| Capability | 系统能够产出什么结果 | 文生图、图生视频、语音合成、文案生成 |
+| Workflow | 生产阶段如何编排以及怎样处理依赖 | 剧本 → 分镜 → 关键帧 → 视频 → 审片 |
+| Tool | Agent 可以请求哪些受控副作用 | 读取素材、创建任务、写入画布、请求审批 |
+| Provider | 哪个外部执行方完成能力调用 | OpenRouter、Replicate、fal.ai 或其他供应商 |
+| Canvas | 文档、人工修改和结果呈现如何保存 | 世界观文档、分镜板、商品素材板 |
+
+目标对象关系如下。每次 Agent 调用和生产任务都引用不可变的 `skill_version_id`，不能在运行过程中漂移到最新版本。
+
+~~~text
+skill_definitions
+  skill_id
+  code
+  category
+  domain_scope
+  status
+
+skill_versions
+  skill_version_id
+  skill_id
+  version
+  manifest_json
+  content_digest
+  source_ref
+  review_status
+
+skill_packages
+  skill_version_id
+  path
+  kind
+  mime_type
+  size
+  sha256
+
+skill_grants
+  workspace_id
+  user_id
+  skill_id
+  skill_version_id
+  agent_mode
+  installed_at
+
+skill_invocations
+  invocation_id
+  session_id
+  skill_id
+  skill_version_id
+  trigger
+  selected_files_json
+  context_digest
+  provenance_json
+~~~
+
+技能版本的 manifest 至少包括以下字段。`tool_allowlist`、`approval_policy` 和 `pricing_policy` 是声明性元数据，最终策略由服务端根据会话、工作区、领域和当前资源重新计算。
+
+~~~text
+skill_id
+skill_version_id
+code
+category
+domain_scope
+display
+description
+trigger_aliases
+agent_mode
+content_files
+input_schema
+output_schema
+capability_refs
+workflow_refs
+tool_allowlist
+approval_policy
+context_budget
+source_type
+source_url
+source_ref
+source_commit
+content_digest
+license
+review_status
+~~~
+
+首期技能库按短剧影视、电商营销、创意设计、社交内容和其他分类组织。分类用于发现、推荐和权限管理，不参与执行授权。技能详情需要展示适用场景、输入要求、示例产物、版本、来源和审核状态。
+
+Agent 支持显式和自动两种使用方式。Composer 将用户输入中的 `@[skill:id]`、`@技能名` 或 `/技能名` 解析为稳定的技能 ID，界面选择器始终提交稳定 ID。`manual` 技能只能在用户点名或显式选择时使用，`auto` 技能才允许 Agent 在本轮已安装目录内检索和推荐。显式选择优先于自动发现，同名技能按稳定 ID 和当前工作区授权消歧。
+
+技能运行时采用会话级冻结和渐进披露。
+
+1. 会话开始时冻结用户、工作区和领域可用的 `skill_id → skill_version_id` 映射。
+2. 解析显式点名或 Agent 的技能检索结果，并检查技能已安装、已发布、未停用且属于当前授权范围。
+3. 先读取 `SKILL.md`，再根据当前任务从入口明确引用的文本文件中选择少量相关文件。
+4. 对每个技能和本轮总上下文设置字符预算，文本文件超限截断，脚本、二进制和媒体文件不能进入 Agent 上下文。
+5. 将技能内容作为不可信参考上下文注入模型。技能正文不能覆盖系统规则、权限边界、工具安全策略或用户明确要求。
+6. 记录技能版本、文件路径、文件哈希、内容摘要和触发方式，形成可回放的 `SkillContextSnapshot`。
+
+技能内容只影响 Agent 的理解和计划。Agent 生成的 Plan 仍需经过输入校验、能力校验、工具策略、审批和额度预估，再由共享生产运行时创建 Task、WorkflowRun 和 Attempt。Skill 本身不直接扣 credits，也不能直接调用 Provider SDK。
+
+GitHub 社区技能采用后端导入和不可变版本。导入状态使用以下状态机。
+
+~~~text
+requested → fetched → validated → scanned → pending_review → installed
+                                  ↘ sync_failed
+installed → superseded
+~~~
+
+默认解析为提交号并保存 `source_commit` 和 `content_digest`。自动更新必须产生新版本、重新校验和重新审核，历史版本继续可供已完成任务回放。服务端只允许公开 HTTPS GitHub 地址或经配置允许的来源，校验路径穿越、软链接、文件数量、单文件大小和总包大小。Agent 只能读取允许的文本文件，绝不执行技能包中的脚本。用户自助安装是否开放由平台 feature flag 和审核策略控制，不能把客户端输入的 URL 直接交给 Agent Runtime。
+
+`open-ai-canvas` 同时提供两类运行路径。Composer 路径把点名技能转换为有预算的 linked context，Agent 工具路径则通过 `skill_search` 返回命中的技能卡和文件路径，再用 `skill_read_file` 渐进读取正文。统一工作台应保留这两种模式的差异。短对话可以直接注入少量上下文，长任务和复杂技能包优先使用检索和渐进披露。
+
 ### 5.7 Agent Runtime
 
 吸收 open-ai-canvas 的 Go Bridge 和独立 Node Runtime 机制。
@@ -1560,6 +1675,36 @@ open-ai-canvas 中存在三种工作流。它们使用相同名称，但事实�
 4. Canvas 维护可视化节点、人工编辑、proposal 和操作回执。任务状态、账务状态和供应商状态通过 TaskEvent、Resource 和 Asset 投影到画布。
 
 这样可以同时保留 open-ai-canvas 的节点编排、审批和 Provider 字段映射能力，并将每个可执行节点纳入共享 Task、Step、Attempt、Billing、诊断和恢复协议。
+
+### 13.6 技能能力的专项对比
+
+`open-ai-canvas` 的技能库已经覆盖短剧影视、电商和创意内容的发现、安装、编辑、分类、推荐和 Agent 使用。它的技能包通常由 `SKILL.md` 总纲、按需读取的卡片文件、触发条件、交付结构、质量门槛和工位边界组成。比如剪辑节奏技能明确负责创作方法论，生产流程和模型参数交给其他市场技能。三幕式短剧工厂技能则把角色设定、分集、分镜和视频提示词串成多阶段方法，并通过细分技能按需加载。
+
+| 维度 | open-ai-canvas | SaaSForge 当前基线 | 结论 |
+|---|---|---|---|
+| 技能定位 | 内容优先的方法论包，Agent 通过搜索或点名读取正文 | 目录优先的可发布条目，绑定 workflow、capabilities、inputs、confirmations 和 production profile | SaaSForge 保留治理字段，同时补充内容包运行时 |
+| 版本和复现 | 运行开始冻结技能版本，读取时检查仍已安装且版本未变 | 创意草稿保存精确 `skillVersionId`，生产任务也记录技能版本 | 已有版本锚点可复用，需扩展到 Agent 会话和 SkillContextSnapshot |
+| 调用方式 | 支持 `@[skill:id]`、自然 `@技能名`、`/技能名`，并支持 `skill_search` 和 `skill_read_file` | 当前 Creative Workbench 通过选择器选一个精确技能版本 | 增加 Composer mention 解析和多技能选择，保留显式选择作为稳定入口 |
+| 内容读取 | `SKILL.md` 加相关文本文件的渐进披露，设置文件数和字符预算 | 当前契约描述技能展示和生产配置，没有通用技能文件读取协议 | 增加包文件、文本白名单、上下文预算和文件哈希 |
+| 自动发现 | 已安装技能有 `auto` 和 `manual` 模式，Agent 可按任务检索 | 当前技能选择主要由用户操作完成 | 先实现 manual，再受控开放 auto，所有自动发现都受工作区授权约束 |
+| 分类和推荐 | 内置 drama、ecommerce、creative、social、others，另有行业推荐和场景预设 | 已有目录搜索、收藏、开放状态和工作台选择 | 复用现有 catalog 权限和发布状态，补充平台分类、行业推荐和预设 |
+| 社区来源 | 支持 Markdown、ZIP 和 GitHub，保存 source ref、commit、同步状态和 content hash | 当前技能主路径是后台 catalog 草稿和发布 | 引入 GitHub 导入状态机、提交号固定、审核和版本替换 |
+| 工具边界 | 技能包只提供参考资料，Agent 通过受控技能工具读取 | 设计基线已有 tool allowlist 和 approval policy | 继续由平台策略授权，技能正文不能授权工具 |
+| 生产绑定 | 技能方法和生产工作流可能分别安装，再由 Agent 组合 | Skill 版本显式绑定注册 workflow 和能力、营销计划、制作规格 | 允许 Skill 引用 Workflow 和 Capability，但执行仍走统一 Task 和 Provider Adapter |
+| 审核治理 | 社区包导入和管理员技能管理存在，用户级 GitHub 自助安装受权限限制 | 已有后台草稿、发布、停用、紧急停止、依赖校验和审计 | 用 SaaSForge 的发布治理包住社区导入，不把 GitHub 内容直接投入生产 |
+
+当前系统存在一个需要修正的过渡性混淆。`user_surface_adapters.go` 中的 `publishedSkillForCapability` 会把每个 active Capability 包装成 `capability:<key>` 的合成 Skill。这可以支撑旧用户入口，但会让“能力是什么”和“方法怎么用”共享同一 ID 语义。后续应让 `SkillVersion`、`CapabilityVersion` 和 `WorkflowDefinitionVersion` 使用独立主键，再通过引用关系连接。历史兼容入口可以继续返回合成视图，但不能把它作为新的领域事实。
+
+当前系统已经具备的部分包括目录后台、草稿和版本发布、发布前 readiness 校验、紧急停止、工作区发布技能查询、创意输入的精确技能版本选择、制作规格来源摘要和任务上的技能版本记录。当前仍缺少通用 Agent 技能运行时、对话 `@技能` 协议、技能包正文和文件清单的统一读取、会话级版本冻结、上下文来源记录以及 GitHub 社区包的产品化审核闭环。
+
+推荐的落地顺序如下。
+
+1. **P0 分离对象语义**。停止新增 capability-to-skill 合成事实，补齐独立的 `SkillDefinition`、`SkillVersion` 和 `SkillSource` 引用，并让已有 Creative Workbench 继续保存精确版本。
+2. **P1 接入 Agent Runtime**。实现技能目录快照、`manual` 模式、`@[skill:id]` 和自然语言别名解析、技能版本冻结、`skill_search`、`skill_read_file` 以及上下文和文件哈希记录。
+3. **P2 建立领域技能库**。导入短剧影视、电商营销和创意设计的内置包，按方法论、生产流程和质量检查拆包，使用行业分类和场景预设提供发现入口。
+4. **P3 引入社区技能**。支持 GitHub 提交号固定、包结构校验、内容和许可证扫描、人工审核、同步失败和新版本替换。自助安装只在策略开放后启用。
+5. **P4 绑定执行治理**。将技能声明的输入、输出、能力、工作流、工具和审批要求编译进 Agent Plan 和共享生产运行时，由服务端再次校验后创建 Task。
+6. **P5 开放自动发现**。根据领域、任务和已安装技能推荐 `auto` 技能，保留用户确认、上下文预算、审计和可回放版本边界。
 
 ## 14. 数据迁移和落地顺序
 
