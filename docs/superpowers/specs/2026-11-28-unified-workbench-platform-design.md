@@ -1346,6 +1346,41 @@ CanvasProject.PayloadJSON
 
 最终选择是机制复用和契约重建。直接复制 open-ai-canvas 的业务表和页面会保留短剧耦合，完全重新实现则会丢失已经验证的 Agent 和 Canvas 可靠性机制。
 
+### 13.5 工作流能力的专项对比
+
+open-ai-canvas 中存在三种工作流。它们使用相同名称，但事实主责和运行方式不同，接入统一工作台时需要分别映射。
+
+| open-ai-canvas 机制 | 主要实现 | 实际语义 | 统一工作台映射 |
+|---|---|---|---|
+| 画布 Agent 工作流 | CanvasWorkflowInput、workflow builder、CanvasOperation、creative proposal | Agent 生成一组节点、引用和连线，经过预览与审批后写入画布，并按依赖准备媒体生成 | Agent Plan/Proposal 加 CanvasOperation。它描述用户可见的计划和文档变更 |
+| 外部 Provider 工作流 | RunningHub Workflow/App、workflowJson、字段映射、测试工作台、提交和轮询 | 把外部 ComfyUI 类图作为一次图片、视频或音频生成调用 | Provider workflow profile 加 ProviderAdapter。运行时编译成规范化 Input |
+| 短剧领域工作流 | 模板版本、实例、步骤、状态门禁、产物登记 | 剧情、资产、分镜、预演、视频和交付的业务阶段 | DomainWorkflow 加 DomainExecutor。它维护领域阶段和业务完成条件 |
+
+画布 Agent 工作流的核心入口是 CanvasWorkflowInput。它包含节点 ref、节点类型、素材引用、连线、布局方向和 autoRun，builder 会生成 add_node、connect_nodes、select_nodes 和 run_generation 操作。creative proposal 会校验引用循环、模型能力、视频规格和方案版本，再等待用户确认。run_generation 表达执行意图，真实媒体生产仍通过生成任务完成。它适合作为 Agent 的可审阅计划，不能单独承担共享运行时的租约、重试、unknown、reconciliation 和账务事实。
+
+外部 Provider 工作流有完整的配置体验。用户可以拉取 workflow 或 App，读取拓扑 JSON，编辑动态字段映射，在测试工作台上传参考素材并运行真实请求。服务端会推断字段、校验媒体槽位、上传素材、组装供应商参数、提交请求、保存 provider request id、轮询状态并下载结果。这部分适合沉淀为 ProviderAdapter 的 workflow execution profile，profile 应保存 workflow digest、schema version、字段映射和供应商协议版本，Task 和 Attempt 只引用冻结后的 profile。
+
+短剧领域工作流是业务状态机。open-ai-canvas 已有短剧模板 v2，包含 story、assets、storyboard、previz、video 和 delivery 步骤，并对分镜版本、待确认资产、动作预演和可交付视频设置完成门禁。它与画布节点图的区别在于，领域工作流决定业务是否进入下一阶段，画布只展示和编辑阶段所需的文档与素材。
+
+| open-ai-canvas 概念 | 统一工作台落点 |
+|---|---|
+| CanvasWorkflowInput 和 proposal.workflow | AgentPlan、CanvasProposal、CanvasOperation |
+| generationItems | TaskStep 的输入规格和依赖 |
+| run_generation | TaskCommandGateway 的创建或恢复命令 |
+| workflowJson 和 WorkflowFieldMapping | ProviderWorkflowProfile 的不可变版本和字段编译规则 |
+| provider request id、轮询和下载 | Attempt 的 provider submission、poll、materialize 阶段 |
+| WorkflowTemplateVersion 和 WorkflowInstance | DomainWorkflowDefinition、DomainWorkflowRun |
+| WorkflowStepTask 和 ProductionTaskLink | TaskStep 与 Resource、Asset、领域实体的绑定 |
+
+统一工作台应补齐四项工作流细节。
+
+1. 共享运行时增加 workflow definition version、workflow run、step dependency 和 step input/output binding。工作流节点执行时生成 TaskStep，每次供应商调用生成 Attempt。
+2. Provider workflow 作为目录和路由的配置快照，经过 digest 和 schema 校验后进入 Attempt。Provider Adapter 只负责协议转换和状态归一化。
+3. DomainWorkflow 维护短剧、电商和门店营销的阶段、门禁和产物关系。领域阶段不直接复用 CanvasNodeType。
+4. Canvas 维护可视化节点、人工编辑、proposal 和操作回执。任务状态、账务状态和供应商状态通过 TaskEvent、Resource 和 Asset 投影到画布。
+
+这样可以同时保留 open-ai-canvas 的节点编排、审批和 Provider 字段映射能力，并将每个可执行节点纳入共享 Task、Step、Attempt、Billing、诊断和恢复协议。
+
 ## 14. 数据迁移和落地顺序
 
 ### 14.1 P0 统一契约
