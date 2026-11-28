@@ -1,0 +1,80 @@
+"use client"
+
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react"
+import { flushSync } from "react-dom"
+import { usePathname } from "next/navigation"
+import { Button } from "@/components/ui/button"
+import { SessionBoundary, cacheScope } from "../../../../packages/api-client/src/session-boundary"
+import { teamAPI } from "../../../../packages/api-client/src/team"
+import { onSessionChange } from "../../../../packages/api-client/src/session-events"
+import { alignBrowserActionRecovery, clearBrowserActionRecovery } from "../../../../packages/api-client/src/action-recovery"
+import { resolveLocale } from "@/lib/i18n"
+import { userAppPath } from "@/lib/user-surface"
+import { UserSessionScope } from "./user-session-context"
+
+function localeFromPath(path: string) {
+  return resolveLocale(path.split("/")[1] ?? "")
+}
+
+function workspacePath(path: string) {
+  const match = /^\/[^/]+\/app\/workspaces\/([^/]+)(?:\/|$)/.exec(path)
+  return match ? decodeURIComponent(match[1]) : undefined
+}
+
+export function UserBoundary({ children }: { children: ReactNode }) {
+  const path = usePathname()
+  const locale = localeFromPath(path)
+  const protectedRoute = /^\/[^/]+\/app(?:\/|$)/.test(path)
+  const [guard] = useState(() => new SessionBoundary(teamAPI, clearBrowserActionRecovery, alignBrowserActionRecovery))
+  const state = useSyncExternalStore(guard.subscribe, guard.snapshot, guard.snapshot)
+  useEffect(() => {
+    const validate = () => { if (protectedRoute) void guard.check(path) }
+    validate()
+    const suspend = () => { if (protectedRoute) flushSync(() => guard.invalidate()) }
+    const visibility = () => { if (document.visibilityState === "hidden") suspend(); else validate() }
+    const restore = (event: PageTransitionEvent) => { if (event.persisted) validate() }
+    const off = onSessionChange("merchant", () => {
+      if (protectedRoute) { flushSync(() => guard.invalidate(true)); validate() }
+      else window.location.reload()
+    })
+    window.addEventListener("pagehide", suspend)
+    window.addEventListener("focus", validate)
+    window.addEventListener("pageshow", restore)
+    document.addEventListener("visibilitychange", visibility)
+    return () => {
+      off()
+      guard.dispose()
+      window.removeEventListener("pagehide", suspend)
+      window.removeEventListener("focus", validate)
+      window.removeEventListener("pageshow", restore)
+      document.removeEventListener("visibilitychange", visibility)
+    }
+  }, [guard, path, protectedRoute])
+  useEffect(() => {
+    if (!protectedRoute || !state.destination) return
+    if (state.destination === "reload") window.location.reload()
+    else window.location.replace(state.destination)
+  }, [protectedRoute, state.destination])
+  const wid = workspacePath(path)
+  const sameRoute = state.validatedPath === path
+  const mounted = !protectedRoute || (!!state.treeScope && sameRoute)
+  const allowed = !protectedRoute || (state.status === "allowed" && sameRoute)
+  const login = `${userAppPath(locale).replace(/\/app$/, "/login")}?returnTo=${encodeURIComponent(path)}`
+  const home = userAppPath(locale)
+  return <>
+    <div key={protectedRoute ? state.treeScope : "public"} hidden={!allowed} inert={!allowed}>
+      <UserSessionScope.Provider value={protectedRoute ? state.treeScope || (wid ? cacheScope("merchant", state.userId, wid) : "") : ""}>
+        {mounted ? children : null}
+      </UserSessionScope.Provider>
+    </div>
+    {!allowed && <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center gap-5 p-8">
+      <h1 className="text-2xl font-semibold">{state.status === "checking" ? "正在核对访问权限…" : "当前页面无法继续访问"}</h1>
+      <p role={state.status === "blocked" ? "alert" : "status"} className="text-sm text-muted-foreground">{state.error || "确认当前账号与空间权限后继续；原输入在核对期间保留。"}</p>
+      {state.status === "blocked" && !state.destination && <>
+        <Button variant="outline" onClick={() => void guard.check(path)}>重新核对</Button>
+        <a href={home} className="text-sm underline">返回控制台</a>
+        <a href={login} className="text-sm underline">账号登录</a>
+      </>}
+    </main>}
+  </>
+}
