@@ -38,10 +38,10 @@
 
 ## 6. 集成验收与交付
 
-- [ ] 6.1 使用隔离 PostgreSQL、provider stub 和 mail outbox 验证配置版本事务、跨进程刷新、readiness、审计脱敏和服务重启恢复。
-- [ ] 6.2 使用受控 R2 与 AWS S3 acceptance 配置验证私有 bucket、SigV4 presign、条件写入、回读摘要、切换后历史对象访问和失败清理。
-- [ ] 6.3 使用 Playwright 验证管理员登录、权限、step-up、配置草稿、测试、发布、回退，以及用户上传、邮件触发和 Google OAuth 登录流程。
-- [ ] 6.4 在所有实现任务的独立提交集成到稳定基线后，运行 `go test ./...`、`go vet ./...`、迁移检查、领域边界检查、契约生成检查和 `pnpm check`，记录失败复验和最终证据。
+- [x] 6.1 使用隔离 PostgreSQL、provider stub 和 mail outbox 验证配置版本事务、跨进程刷新、readiness、审计脱敏和服务重启恢复。
+- [x] 6.2 使用受控 R2 与 AWS S3 acceptance 配置验证私有 bucket、SigV4 presign、条件写入、回读摘要、切换后历史对象访问和失败清理。
+- [x] 6.3 使用 Playwright 验证管理员登录、权限、step-up、配置草稿、测试、发布、回退，以及用户上传、邮件触发和 Google OAuth 登录流程。
+- [x] 6.4 在所有实现任务的独立提交集成到稳定基线后，运行 `go test ./...`、`go vet ./...`、迁移检查、领域边界检查、契约生成检查和 `pnpm check`，记录失败复验和最终证据。
 
 ## Workflow follow-up
 
