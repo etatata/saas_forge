@@ -12,6 +12,7 @@ function backend(value: string | undefined, fallback: string, key: string) {
 // Rewrites are fixed at build time. Never route a failed request to the other identity domain.
 export function apiRewrites(env: Environment) {
  if (env.BACKEND_URL !== undefined) throw new Error("BACKEND_URL is retired; use USER_BACKEND_URL and ADMIN_BACKEND_URL")
+ if (env.MERCHANT_BACKEND_URL !== undefined) throw new Error("MERCHANT_BACKEND_URL is retired; use USER_BACKEND_URL")
  const hosts = surfaceHosts(env)
  const user = backend(env.USER_BACKEND_URL, "http://127.0.0.1:8080", "USER_BACKEND_URL")
  const admin = backend(env.ADMIN_BACKEND_URL, "http://127.0.0.1:8081", "ADMIN_BACKEND_URL")

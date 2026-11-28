@@ -240,77 +240,6 @@ paths:
     $ref: ./paths/catalog.yaml#/~1workspaces~1%7BworkspaceId%7D~1catalog~1skills
   /workspaces/{workspaceId}/catalog/skill-versions/{versionId}:
     $ref: ./paths/catalog.yaml#/~1workspaces~1%7BworkspaceId%7D~1catalog~1skill-versions~1%7BversionId%7D
-  /workspaces/{workspaceId}/reference-selection-check:
-    $ref: ./paths/assets.yaml#/~1workspaces~1{workspaceId}~1reference-selection-check
-  /workspaces/{workspaceId}/assets:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1assets
-  /workspaces/{workspaceId}/asset-profiles/{profileId}:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-profiles~1%7BprofileId%7D
-  /workspaces/{workspaceId}/asset-profiles/{profileId}/versions/{versionId}:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-profiles~1%7BprofileId%7D~1versions~1%7BversionId%7D
-  /workspaces/{workspaceId}/asset-profiles/{profileId}/versions/{versionId}/files/{fileVersionId}/preview:
-    $ref: >-
-      ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-profiles~1%7BprofileId%7D~1versions~1%7BversionId%7D~1files~1%7BfileVersionId%7D~1preview
-  /workspaces/{workspaceId}/projects:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects
-  /workspaces/{workspaceId}/projects/{projectId}:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D
-  /workspaces/{workspaceId}/projects/{projectId}/profile-snapshots:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1profile-snapshots
-  /workspaces/{workspaceId}/projects/{projectId}/profile-diff:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1profile-diff
-  /workspaces/{workspaceId}/asset-profiles:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-profiles
-  /workspaces/{workspaceId}/asset-profiles/{profileId}/versions:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-profiles~1%7BprofileId%7D~1versions
-  /workspaces/{workspaceId}/asset-snapshots:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-snapshots
-  /workspaces/{workspaceId}/asset-snapshots/{snapshotId}:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-snapshots~1%7BsnapshotId%7D
-  /workspaces/{workspaceId}/asset-licenses:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-licenses
-  /workspaces/{workspaceId}/asset-licenses/{licenseId}/revoke:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-licenses~1%7BlicenseId%7D~1revoke
-  /workspaces/{workspaceId}/asset-licenses/{licenseId}/check:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-licenses~1%7BlicenseId%7D~1check
-  /workspaces/{workspaceId}/characters:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1characters
-  /workspaces/{workspaceId}/characters/{characterId}:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1characters~1%7BcharacterId%7D
-  /workspaces/{workspaceId}/characters/{characterId}/versions:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1characters~1%7BcharacterId%7D~1versions
-  /workspaces/{workspaceId}/characters/{characterId}/files/{fileVersionId}/preview:
-    $ref: >-
-      ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1characters~1%7BcharacterId%7D~1files~1%7BfileVersionId%7D~1preview
-  /workspaces/{workspaceId}/projects/{projectId}/licenses:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1licenses
-  /workspaces/{workspaceId}/projects/{projectId}/license-requirements:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1license-requirements
-  /workspaces/{workspaceId}/projects/{projectId}/license-requirements/remove:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1license-requirements~1remove
-  /workspaces/{workspaceId}/projects/{projectId}/license-checks:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1license-checks
-  /workspaces/{workspaceId}/projects/{projectId}/license-checks/{checkId}/confirm:
-    $ref: >-
-      ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1license-checks~1%7BcheckId%7D~1confirm
-  /workspaces/{workspaceId}/system-assets:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1system-assets
-  /workspaces/{workspaceId}/system-assets/{systemAssetId}/preview:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1system-assets~1%7BsystemAssetId%7D~1preview
-  /workspaces/{workspaceId}/system-assets/{systemAssetId}/selections:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1system-assets~1%7BsystemAssetId%7D~1selections
-  /workspaces/{workspaceId}/projects/{projectId}/system-assets:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1system-assets
-  /workspaces/{workspaceId}/asset-folders:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1asset-folders
-  /workspaces/{workspaceId}/uploads/{uploadId}/organization:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1uploads~1%7BuploadId%7D~1organization
-  /workspaces/{workspaceId}/uploads/{uploadId}/purpose:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1uploads~1%7BuploadId%7D~1purpose
-  /workspaces/{workspaceId}/uploads/{uploadId}/preview:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1uploads~1%7BuploadId%7D~1preview
-  /workspaces/{workspaceId}/uploads/{uploadId}/retry:
-    $ref: ./paths/assets.yaml#/~1workspaces~1%7BworkspaceId%7D~1uploads~1%7BuploadId%7D~1retry
   /workspaces/{workspaceId}/uploads:
     $ref: ./paths/filevault.yaml#/~1workspaces~1%7BworkspaceId%7D~1uploads
   /workspaces/{workspaceId}/uploads/{uploadId}:
@@ -355,113 +284,10 @@ paths:
     $ref: ./paths/assets.yaml#/~1admin~1system-assets~1%7Bid%7D~1versions
   /admin/system-assets/{id}/versions/{version}/publish:
     $ref: ./paths/assets.yaml#/~1admin~1system-assets~1%7Bid%7D~1versions~1%7Bversion%7D~1publish
-  /workspaces/{workspaceId}/creative-drafts:
-    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1creative-drafts
-  /workspaces/{workspaceId}/creative-drafts/{draftId}:
-    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1creative-drafts~1%7BdraftId%7D
-  /workspaces/{workspaceId}/creative-drafts/{draftId}/summary:
-    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1creative-drafts~1%7BdraftId%7D~1summary
-  /workspaces/{workspaceId}/creative-input-skills:
-    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1creative-input-skills
-  /workspaces/{workspaceId}/projects/{projectId}/storyboard:
-    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1storyboard
-  /workspaces/{workspaceId}/projects/{projectId}/storyboard/{storyboardId}/confirm:
-    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1storyboard~1%7BstoryboardId%7D~1confirm
-  /workspaces/{workspaceId}/projects/{projectId}/storyboard/{storyboardId}/revisions:
-    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1storyboard~1%7BstoryboardId%7D~1revisions
-  /workspaces/{workspaceId}/creative-skills:
-    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1creative-skills
-  /workspaces/{workspaceId}/creative-skills/{skillId}/favorite:
-    $ref: ./paths/creation.yaml#/~1workspaces~1%7BworkspaceId%7D~1creative-skills~1%7BskillId%7D~1favorite
-  /workspaces/{workspaceId}/projects/{projectId}/storyboard/document:
-    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1document
-
-  /workspaces/{workspaceId}/projects/{projectId}/storyboard/document/confirm:
-    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1document~1confirm
-  /workspaces/{workspaceId}/projects/{projectId}/storyboard/native-video-plan:
-    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1native-video-plan
-  /workspaces/{workspaceId}/projects/{projectId}/storyboard/document/narration-alignment-candidates:
-    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1document~1narration-alignment-candidates
-  /workspaces/{workspaceId}/projects/{projectId}/storyboard/document/narration-alignment:
-    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1document~1narration-alignment
-
-  /workspaces/{workspaceId}/projects/{projectId}/storyboard/document/versions/{revision}:
-    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1document~1versions~1{revision}
-  /workspaces/{workspaceId}/projects/{projectId}/storyboard/document/versions/{revision}/audio/{trackId}/preview:
-    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1document~1versions~1{revision}~1audio~1{trackId}~1preview
-
-  /workspaces/{workspaceId}/projects/{projectId}/storyboard/budgets:
-    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1budgets
-
-  /workspaces/{workspaceId}/projects/{projectId}/storyboard/budget-quotes:
-    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1budget-quotes
-
-  /workspaces/{workspaceId}/projects/{projectId}/storyboard/production:
-    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1production
-
-  /workspaces/{workspaceId}/projects/{projectId}/storyboard/production/{videoTaskId}/{revision}:
-    $ref: ./paths/storyboard.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1storyboard~1production~1{videoTaskId}~1{revision}
-
-  /workspaces/{workspaceId}/works/{workId}/versions:
-    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1works~1{workId}~1versions
-  /workspaces/{workspaceId}/works:
-    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1works
-  /workspaces/{workspaceId}/projects/{projectId}/work-package:
-    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1work-package
-  /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}:
-    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1works~1{workVersionId}
-  /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/inspections:
-    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1works~1{workVersionId}~1inspections
-  /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/sample-continuation:
-    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1works~1{workVersionId}~1sample-continuation
-  /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/acceptance:
-    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1works~1{workVersionId}~1acceptance
-  /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/quality-appeals:
-    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1works~1{workVersionId}~1quality-appeals
-  /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/file:
-    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1works~1{workVersionId}~1file
-  /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/material:
-    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1works~1{workVersionId}~1material
-  /workspaces/{workspaceId}/work-materials:
-    $ref: ./paths/works.yaml#/~1workspaces~1{workspaceId}~1work-materials
-
-  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests:
-    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests
-
-  /workspaces/{workspaceId}/projects/{projectId}/input-supplements:
-    $ref: ./paths/task-input-supplements.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1input-supplements
-  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/input-supplement:
-    $ref: ./paths/task-input-supplements.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1input-supplement
   /admin/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/input-supplement:
     $ref: ./paths/task-input-supplements.yaml#/~1admin~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1input-supplement
   /admin/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/input-supplement/review:
     $ref: ./paths/task-input-supplements.yaml#/~1admin~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1input-supplement~1review
-  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/quote-summary:
-    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1quote-summary
-  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/status:
-    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1status
-  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/stage-preview:
-    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1stage-preview
-  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/stage-preview/regenerations:
-    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1stage-preview~1regenerations
-  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/stage-preview/regeneration-quotes:
-    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1stage-preview~1regeneration-quotes
-  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/stage-preview/regeneration-quotes/{quoteId}/confirm:
-    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1stage-preview~1regeneration-quotes~1{quoteId}~1confirm
-  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/stage-preview/keyframes/{outputId}:
-    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1stage-preview~1keyframes~1{outputId}
-  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/total-quotes:
-    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1total-quotes
-  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/total-quotes/{quoteId}/confirm:
-    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1total-quotes~1{quoteId}~1confirm
-  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/wait-recovery:
-    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1wait-recovery
-  /workspaces/{workspaceId}/projects/{projectId}/wait-recoveries:
-    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1wait-recoveries
-  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/wait-recovery-quotes:
-    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1wait-recovery-quotes
-  /workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/wait-recovery-quotes/{quoteId}/confirm:
-    $ref: ./paths/marketing.yaml#/~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1wait-recovery-quotes~1{quoteId}~1confirm
 components:
   securitySchemes:
     MerchantSession:
@@ -583,6 +409,10 @@ components:
       $ref: ./components/platform-admin.yaml#/schemas/AdminWorkspacePage
     AdminWorkspaceMember:
       $ref: ./components/platform-admin.yaml#/schemas/AdminWorkspaceMember
+    MemberFeeLimit:
+      $ref: ./components/workspace.yaml#/schemas/MemberFeeLimit
+    MemberFeeLimitInput:
+      $ref: ./components/workspace.yaml#/schemas/MemberFeeLimitInput
     BillingQuoteQuantity:
       $ref: ./components/billing.yaml#/schemas/BillingQuoteQuantity
     BillingQuoteLine:
@@ -881,6 +711,10 @@ components:
       $ref: ./components/catalog.yaml#/schemas/PublishedSkillPage
     UserSubscription:
       $ref: ./components/subscription.yaml#/schemas/UserSubscription
+    AIRun:
+      $ref: ./components/ai-runs.yaml#/schemas/AIRun
+    AIRunPage:
+      $ref: ./components/ai-runs.yaml#/schemas/AIRunPage
     ResourceId:
       $ref: ./components/shared.yaml#/schemas/ResourceId
     Credits:
