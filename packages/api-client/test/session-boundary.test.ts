@@ -8,6 +8,18 @@ test("removed member cannot resume old workspace content",async()=>{
  const {api,data}=fixture();const guard=new SessionBoundary(api);await guard.check("/w/space/settings");assert.equal(guard.snapshot().status,"allowed")
  data.member=false;const checking=guard.check("/w/space/settings");assert.equal(guard.snapshot().status,"checking");await checking;assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().scope,"")
 })
+test("locale workspace paths are revalidated with a locale return destination",async()=>{
+ const {api}=fixture();let requested="";api.workspace=async(id)=>{requested=id;return {id,name:"test",role:"member",revision:"0",memberCount:2,canConfirmFees:false,restricted:false}}
+ const guard=new SessionBoundary(api);await guard.check("/en-US/app/workspaces/space%2Fone/settings")
+ assert.equal(requested,"space/one");assert.equal(guard.snapshot().status,"allowed")
+})
+test("merchant boundary rejects admin audience and preserves the locale login return path",async()=>{
+ const guard=new SessionBoundary({async session(){return {...session(),identityDomain:"admin"}},async workspace(){throw new Error("workspace must not be read")}})
+ await guard.check("/en-US/app/workspaces/space/settings")
+ assert.equal(guard.snapshot().status,"blocked")
+ assert.equal(guard.snapshot().destination,"/en-US/login?returnTo=%2Fen-US%2Fapp%2Fworkspaces%2Fspace%2Fsettings")
+ assert.equal(guard.snapshot().scope,"")
+})
 test("account switch clears identity and workspace cache scope before navigation",async()=>{
  const {api,data}=fixture();const guard=new SessionBoundary(api);await guard.check("/w/space/settings");assert.equal(guard.snapshot().scope,cacheScope("merchant","one","space"));data.user="two";await guard.check("/w/space/settings");assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().scope,"");assert.equal(guard.snapshot().destination,"/spaces")
  assert.notEqual(cacheScope("merchant","one","space"),cacheScope("merchant","two","space"));assert.notEqual(cacheScope("merchant","one","space"),cacheScope("admin","one","space"));assert.notEqual(cacheScope("merchant","one","space"),cacheScope("merchant","one","other"))

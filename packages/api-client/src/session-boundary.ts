@@ -3,6 +3,10 @@ import type { Workspace } from "./workspaces.ts"
 export interface BoundaryAPI {session(signal:AbortSignal):Promise<AuthSession>;workspace(id:string,signal:AbortSignal):Promise<Workspace>}
 export interface BoundaryState {status:"checking"|"allowed"|"blocked";userId:string;scope:string;treeScope:string;validatedPath:string;error:string;destination:string|null}
 export function cacheScope(domain:string,userId:string,workspaceId?:string){return JSON.stringify([domain,userId,workspaceId??null])}
+function localeForPath(path:string){const match=/^\/([^/]+)\/app(?:\/|$)/.exec(path);if(!match)return null;return match[1]==="en-US"?"en-US":"zh-CN"}
+function workspaceFromPath(path:string){const legacy=/^\/w\/([^/]+)(?:\/|$)/.exec(path);if(legacy)return decodeURIComponent(legacy[1]);const locale=/^\/[^/]+\/app\/workspaces\/([^/]+)(?:\/|$)/.exec(path);return locale?decodeURIComponent(locale[1]):undefined}
+function loginDestination(path:string){const locale=localeForPath(path);return locale?`/${locale}/login?returnTo=${encodeURIComponent(path)}`:"/login"}
+function homeDestination(path:string){const locale=localeForPath(path);return locale?`/${locale}/app`:"/spaces"}
 export class SessionBoundary {
  private state:BoundaryState={status:"checking",userId:"",scope:"",treeScope:"",validatedPath:"",error:"",destination:null}
  private listeners=new Set<()=>void>()
@@ -24,18 +28,18 @@ export class SessionBoundary {
   try{
    const session=await this.api.session(signal);if(generation!==this.generation)return
    if(session.identityDomain!=="merchant")throw new AuthError("UNAUTHENTICATED")
-   if(this.user&&this.user!==session.userId){this.accessLost();this.update({status:"blocked",treeScope:"",userId:"",destination:"/spaces",error:"登录账号已变化，正在清理旧上下文。"});return}
-   const match=/^\/w\/([^/]+)(?:\/|$)/.exec(path);const wid=match?decodeURIComponent(match[1]):undefined
+   if(this.user&&this.user!==session.userId){this.accessLost();this.update({status:"blocked",treeScope:"",userId:"",destination:homeDestination(path),error:"登录账号已变化，正在清理旧上下文。"});return}
+   const wid=workspaceFromPath(path)
    let role=""
    if(wid){const workspace=await this.api.workspace(wid,signal);if(generation!==this.generation)return;role=workspace.role
     const current=await this.api.session(signal);if(generation!==this.generation)return
-    if(current.userId!==session.userId||current.identityDomain!=="merchant"){this.accessLost();this.update({status:"blocked",treeScope:"",userId:"",destination:"/spaces",error:"登录账号已变化，正在清理旧上下文。"});return}
+    if(current.userId!==session.userId||current.identityDomain!=="merchant"){this.accessLost();this.update({status:"blocked",treeScope:"",userId:"",destination:homeDestination(path),error:"登录账号已变化，正在清理旧上下文。"});return}
     if(this.workspaceId===wid&&this.workspaceRole&&this.workspaceRole!==role){this.accessLost();this.update({status:"blocked",treeScope:"",scope:"",destination:"reload",error:"空间角色已变化，正在重新读取页面。"});return}
    }
    this.user=session.userId;this.workspaceId=wid??"";this.workspaceRole=role
    this.scopeChecked(cacheScope("merchant",session.userId,wid))
    this.update({status:"allowed",userId:session.userId,scope:cacheScope("merchant",session.userId,wid),treeScope:cacheScope("merchant",session.userId,wid),validatedPath:path,error:"",destination:null})
-  }catch(error){if(generation!==this.generation)return;if(error instanceof AuthError&&["UNAUTHENTICATED","FORBIDDEN","NOT_FOUND","WORKSPACE_RESTRICTED","EMAIL_VERIFICATION_REQUIRED"].includes(error.code))this.accessLost();this.update({status:"blocked",treeScope:"",scope:"",userId:"",destination:error instanceof AuthError&&error.code==="UNAUTHENTICATED"?"/login":null,error:error instanceof AuthError?error.message:"无法核对当前访问权限，请重试。"})}
+  }catch(error){if(generation!==this.generation)return;if(error instanceof AuthError&&["UNAUTHENTICATED","FORBIDDEN","NOT_FOUND","WORKSPACE_RESTRICTED","EMAIL_VERIFICATION_REQUIRED"].includes(error.code))this.accessLost();this.update({status:"blocked",treeScope:"",scope:"",userId:"",destination:error instanceof AuthError&&error.code==="UNAUTHENTICATED"?loginDestination(path):null,error:error instanceof AuthError?error.message:"无法核对当前访问权限，请重试。"})}
  }
  dispose(){this.generation++;this.request?.abort()}
 }
