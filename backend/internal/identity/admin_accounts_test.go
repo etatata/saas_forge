@@ -62,7 +62,7 @@ func activationToken(t *testing.T, s *Service, mail *captureSender, email string
 	}
 	for i := len(mail.messages) - 1; i >= 0; i-- {
 		m := mail.messages[i]
-		if m.To != email || !strings.Contains(m.Text, "https://admin.test/admin/activate?token=") {
+		if m.To != email || !strings.Contains(m.Text, "https://admin.test/admin/zh-CN/activate?token=") {
 			continue
 		}
 		words := strings.Fields(m.Text)

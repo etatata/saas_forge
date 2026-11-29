@@ -207,7 +207,7 @@ func TestEmailLinksOpenTheirDomainPages(t *testing.T) {
 	if _, err := s.ProvisionAdmin(ctx, "admin@example.test", fixturePassword, []string{}); err != nil {
 		t.Fatal(err)
 	}
-	if got := link(); !strings.HasPrefix(got, "https://admin.test/admin/verify-email?token=") {
+	if got := link(); !strings.HasPrefix(got, "https://admin.test/admin/zh-CN/verify-email?token=") {
 		t.Fatalf("admin verification link = %q", got)
 	}
 	if err := s.ConsumeEmail(ctx, Admin, "verify_email", emailToken(t, mail), ""); err != nil {
@@ -216,7 +216,7 @@ func TestEmailLinksOpenTheirDomainPages(t *testing.T) {
 	if err := s.RequestEmail(ctx, Admin, "admin@example.test", "reset_password"); err != nil {
 		t.Fatal(err)
 	}
-	if got := link(); !strings.HasPrefix(got, "https://admin.test/admin/reset-password?token=") {
+	if got := link(); !strings.HasPrefix(got, "https://admin.test/admin/zh-CN/reset-password?token=") {
 		t.Fatalf("admin recovery link = %q", got)
 	}
 }
