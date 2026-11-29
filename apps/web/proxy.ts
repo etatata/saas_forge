@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { contentSecurityPolicy, routeRequest, surfaceHosts, type SurfaceHosts } from "@/lib/surface"
+import { requestHeadersForPathname } from "@/lib/i18n"
 
 let hosts: SurfaceHosts | null | undefined
 
@@ -18,7 +19,7 @@ export function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith("/api/") || request.nextUrl.pathname.startsWith("/_next/")) return NextResponse.next()
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64")
   const policy = contentSecurityPolicy(decision.surface, nonce, process.env.NODE_ENV === "development")
-  const forwarded = new Headers(request.headers)
+  const forwarded = requestHeadersForPathname(request.nextUrl.pathname, request.headers)
   forwarded.set("x-nonce", nonce)
   forwarded.set("Content-Security-Policy", policy)
   const response = NextResponse.next({ request: { headers: forwarded } })
