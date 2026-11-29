@@ -10,7 +10,7 @@
     "check": "bash scripts/check.sh",
     "contracts:bundle": "node scripts/bundle-openapi.mjs",
     "contracts:bundle:check": "node scripts/bundle-openapi.mjs --check",
-    "test:contracts": "node --test scripts/contracts.test.mjs",
+    "test:contracts": "node --test scripts/contracts.test.mjs scripts/contracts-generic-surface.test.mjs",
     "test:e2e": "node --test scripts/browser/lifecycle.test.mjs && node scripts/browser/run.mjs",
     "test:browser": "pnpm test:e2e",
     "web:typecheck": "./node_modules/.bin/tsc --noEmit --incremental false --pretty false --project apps/web/tsconfig.json",
