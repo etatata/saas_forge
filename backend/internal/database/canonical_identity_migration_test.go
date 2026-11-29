@@ -115,18 +115,19 @@ VALUES (repeat('c',64),'00000000-0000-0000-0000-000000000011','reset_password',4
 		t.Fatalf("canonical avatar = %d, %v", avatarBytes, err)
 	}
 	var tokenSecurity int64
-	var reauthenticated bool
-	if err := db.QueryRow(`SELECT user_id::text,security_version,reauthenticated_at IS NOT NULL FROM sessions WHERE token_hash=repeat('b',64)`).Scan(new(string), &tokenSecurity, &reauthenticated); err != nil {
+	var reauthenticated, revoked bool
+	if err := db.QueryRow(`SELECT user_id::text,security_version,reauthenticated_at IS NOT NULL,revoked_at IS NOT NULL FROM sessions WHERE token_hash=repeat('b',64)`).Scan(new(string), &tokenSecurity, &reauthenticated, &revoked); err != nil {
 		t.Fatal(err)
 	}
-	if tokenSecurity != 4 || !reauthenticated {
-		t.Fatalf("canonical session = %d/%t", tokenSecurity, reauthenticated)
+	if tokenSecurity != 4 || !reauthenticated || !revoked {
+		t.Fatalf("canonical session = %d/%t/%t", tokenSecurity, reauthenticated, revoked)
 	}
 	var kind, challengeUser string
-	if err := db.QueryRow(`SELECT kind,user_id::text FROM auth_tokens WHERE token_hash=repeat('c',64)`).Scan(&kind, &challengeUser); err != nil {
+	var consumed bool
+	if err := db.QueryRow(`SELECT kind,user_id::text,consumed_at IS NOT NULL FROM auth_tokens WHERE token_hash=repeat('c',64)`).Scan(&kind, &challengeUser, &consumed); err != nil {
 		t.Fatal(err)
 	}
-	if kind != "reset_password" || challengeUser != "00000000-0000-0000-0000-000000000011" {
-		t.Fatalf("canonical token = %s/%s", kind, challengeUser)
+	if kind != "reset_password" || challengeUser != "00000000-0000-0000-0000-000000000011" || !consumed {
+		t.Fatalf("canonical token = %s/%s/%t", kind, challengeUser, consumed)
 	}
 }

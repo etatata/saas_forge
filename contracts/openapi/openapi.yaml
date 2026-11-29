@@ -6055,13 +6055,13 @@ components:
     UserSession:
       type: apiKey
       in: cookie
-      name: __Host-user-session
-      description: 用户 host-only、Secure、HttpOnly、Path=/、SameSite=Lax 会话；与后台独立用户及会话表。
+      name: saasforge_session
+      description: 用户 Secure、HttpOnly、Path=/、SameSite=Lax 会话；与后台独立用户及会话表。
     AdminSession:
       type: apiKey
       in: cookie
-      name: __Host-admin-session
-      description: 后台 host-only、Secure、HttpOnly、Path=/、SameSite=Lax 会话；用户会话不能替代。
+      name: saasforge_admin_session
+      description: 后台 Secure、HttpOnly、Path=/、SameSite=Lax 会话；用户会话不能替代。
   parameters:
     SkillId:
       name: skillId
