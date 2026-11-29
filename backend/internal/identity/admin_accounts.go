@@ -408,7 +408,7 @@ func (s *Service) StartAdminActivation(ctx context.Context, token string) (Admin
 		if err != nil {
 			return err
 		}
-		key, err := totp.Generate(totp.GenerateOpts{Issuer: "店映 AI Admin", AccountName: u.Email})
+		key, err := totp.Generate(totp.GenerateOpts{Issuer: "SaaSForge Admin", AccountName: u.Email})
 		if err != nil {
 			return err
 		}

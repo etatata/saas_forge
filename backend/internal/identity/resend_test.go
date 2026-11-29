@@ -51,13 +51,13 @@ func TestResendSenderAcceptsDisplayNameFromAddress(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&got); err != nil {
 			t.Fatal(err)
 		}
-		if got.From != "店映 AI <robot@example.test>" {
+		if got.From != "SaaSForge <robot@example.test>" {
 			t.Fatalf("unexpected from: %q", got.From)
 		}
 		return resendResponse(r, http.StatusOK, `{"id":"re_456"}`), nil
 	})}
 
-	sender := &ResendSender{APIKey: "re_test_secret", From: "店映 AI <robot@example.test>", Endpoint: "http://resend.test", Client: client}
+	sender := &ResendSender{APIKey: "re_test_secret", From: "SaaSForge <robot@example.test>", Endpoint: "http://resend.test", Client: client}
 	if err := sender.Send(context.Background(), Message{To: "owner@example.test", Subject: "subject", Text: "body"}); err != nil {
 		t.Fatal(err)
 	}

@@ -71,17 +71,17 @@ func (s *Service) queueEmailTx(ctx context.Context, tx Store, domain Domain, uid
 	now := s.cfg.Now().UTC()
 	expires := now.Add(30 * time.Minute)
 	route := "/verify-email"
-	subject := "验证店映 AI 邮箱"
+	subject := "验证 SaaSForge 邮箱"
 	intro := "请在 30 分钟内打开此链接；如非本人操作请忽略。\n"
 	if purpose == "reset_password" {
 		route = "/reset-password"
-		subject = "重设店映 AI 密码"
+		subject = "重设 SaaSForge 密码"
 	}
 	if activation {
 		expires = now.Add(24 * time.Hour)
 		route = "/activate"
-		subject = "激活店映 AI 运营后台账号"
-		intro = "你已被添加为店映 AI 运营后台账号。请在 24 小时内打开此链接，设置密码并绑定 MFA 验证器；链接只能使用一次，如非预期请忽略。\n"
+		subject = "激活 SaaSForge 运营后台账号"
+		intro = "你已被添加为 SaaSForge 运营后台账号。请在 24 小时内打开此链接，设置密码并绑定 MFA 验证器；链接只能使用一次，如非预期请忽略。\n"
 	}
 	if domain == Admin {
 		route = "/admin" + route
