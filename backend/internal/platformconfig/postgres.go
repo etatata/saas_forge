@@ -187,11 +187,11 @@ func (m *PostgresManager) Publish(ctx context.Context, namespace string, draftRe
 	}
 	version, err = scanPostgresVersion(tx.QueryRow(ctx, `
 		UPDATE platform_config_versions
-		SET state = 'published', actor_id = NULLIF($3, '')::uuid, reason = $4, published_at = now()
+		SET state = 'published', actor_id = NULLIF($3, '')::uuid, reason = $4, idempotency_key = $5, published_at = now()
 		WHERE namespace = $1 AND revision = $2 AND state = 'draft'
 		RETURNING namespace, revision, schema_version, state, payload,
 		          COALESCE(actor_id::text, ''), reason, idempotency_key,
-		          created_at, published_at`, namespace, draftRevision, actorID, reason))
+		          created_at, published_at`, namespace, draftRevision, actorID, reason, idempotencyKey))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Version{}, ErrVersionNotFound
 	}
