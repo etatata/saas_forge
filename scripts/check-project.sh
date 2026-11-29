@@ -6,6 +6,7 @@ cd "$repo_root"
 
 bash scripts/check-feature-boundaries.sh
 bash scripts/check-runtime-persistence-deps.sh
+node scripts/check-user-domain-clean.mjs
 
 echo "Checking OpenAPI"
 node_modules/.bin/redocly lint contracts/openapi/root.yaml

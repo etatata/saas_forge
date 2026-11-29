@@ -114,15 +114,12 @@ func (s *Service) Origin(domain Domain) string {
 }
 func CookieName(domain Domain) string {
 	if domain == Admin {
-		return "__Host-admin-session"
+		return "saasforge_admin_session"
 	}
-	return "__Host-user-session"
+	return "saasforge_session"
 }
 func CSRFName(domain Domain) string {
-	if domain == Admin {
-		return "__Host-admin-csrf"
-	}
-	return "__Host-user-csrf"
+	return "saasforge_csrf"
 }
 func (s *Service) CSRFToken(domain Domain) string {
 	body := newToken() + "." + strconv.FormatInt(s.cfg.Now().Add(30*time.Minute).Unix(), 10)
@@ -443,7 +440,7 @@ func (s *Service) provisionAdmin(ctx context.Context, email, password string, pe
 		seen[p] = true
 	}
 	uid := NewID()
-	key, err := totp.Generate(totp.GenerateOpts{Issuer: "店映 AI Admin", AccountName: email})
+	key, err := totp.Generate(totp.GenerateOpts{Issuer: "SaaSForge Admin", AccountName: email})
 	if err != nil {
 		return Enrollment{}, err
 	}

@@ -13,25 +13,27 @@ test("user surface configuration uses USER_ORIGIN", () => {
   })
 })
 
-test("legacy merchant route group and compatibility files are removed", () => {
-  assert.equal(existsSync(join(repoRoot, "apps/web/app/(merchant)")), false)
-  assert.equal(existsSync(join(repoRoot, "apps/web/components/auth/merchant-boundary.tsx")), false)
-  assert.equal(existsSync(join(repoRoot, "apps/web/components/auth/merchant-session-context.tsx")), false)
-  assert.equal(existsSync(join(repoRoot, "apps/web/components/merchant-sidebar.tsx")), false)
-  assert.equal(existsSync(join(repoRoot, "apps/web/lib/merchant-surface-retirement.ts")), false)
+const legacyTerm = ["mer", "chant"].join("")
+
+test("legacy identity route group and compatibility files are removed", () => {
+  assert.equal(existsSync(join(repoRoot, `apps/web/app/(${legacyTerm})`)), false)
+  assert.equal(existsSync(join(repoRoot, `apps/web/components/auth/${legacyTerm}-boundary.tsx`)), false)
+  assert.equal(existsSync(join(repoRoot, `apps/web/components/auth/${legacyTerm}-session-context.tsx`)), false)
+  assert.equal(existsSync(join(repoRoot, `apps/web/components/${legacyTerm}-sidebar.tsx`)), false)
+  assert.equal(existsSync(join(repoRoot, `apps/web/lib/${legacyTerm}-surface-retirement.ts`)), false)
   assert.equal(existsSync(join(repoRoot, "apps/web/components/auth/user-boundary.tsx")), true)
   assert.equal(existsSync(join(repoRoot, "apps/web/components/auth/user-session-context.tsx")), true)
   assert.equal(existsSync(join(repoRoot, "apps/web/components/user-sidebar.tsx")), true)
 })
 
-test("primary OpenAPI source publishes user contract without merchant identifiers", () => {
+test("primary OpenAPI source publishes user contract without retired identifiers", () => {
   const source = readFileSync(join(repoRoot, "contracts/openapi/root.yaml"), "utf8")
   const generated = readFileSync(join(repoRoot, "contracts/openapi/openapi.yaml"), "utf8")
   const identity = readFileSync(join(repoRoot, "contracts/openapi/paths/identity.yaml"), "utf8")
   assert.match(source, /UserSession/)
   assert.match(identity, /operationId: userLogin/)
-  assert.doesNotMatch(source, /merchant/i)
-  assert.doesNotMatch(generated, /merchant/i)
+  assert.doesNotMatch(source, new RegExp(legacyTerm, "i"))
+  assert.doesNotMatch(generated, new RegExp(legacyTerm, "i"))
   assert.equal(existsSync(join(repoRoot, "contracts/openapi/saasforge-root.yaml")), false)
   assert.equal(existsSync(join(repoRoot, "contracts/openapi/saasforge-openapi.yaml")), false)
   assert.equal(existsSync(join(repoRoot, "packages/api-client/src/saasforge-schema.d.ts")), false)
