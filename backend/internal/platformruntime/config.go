@@ -29,6 +29,9 @@ func (c Config) Validate() error {
 	if c.DatabaseURL == "" {
 		return errors.New("DATABASE_URL is required")
 	}
+	if c.RegistrationPolicy != "" && c.RegistrationPolicy != "open" && c.RegistrationPolicy != "invite" {
+		return errors.New("REGISTRATION_POLICY must be open or invite")
+	}
 	return nil
 }
 
