@@ -29,7 +29,7 @@
 ## 6. 邮件默认语言与文档元数据
 
 - [x] 6.1 为 Admin 验证、重置和激活邮件使用 `zh-CN` 模板与 `/admin/zh-CN/...` 链接编写失败优先的 identity 和邮件测试，确认实现前按预期失败，并为本任务创建 Git commit
-- [ ] 6.2 更新 identity 邮件链接生成和相关测试，保持 token 单次消费、有效期、MFA 约束和 outbox 行为，运行后台身份测试确认通过，并为本任务创建 Git commit
+- [x] 6.2 更新 identity 邮件链接生成和相关测试，保持 token 单次消费、有效期、MFA 约束和 outbox 行为，运行后台身份测试确认通过，并为本任务创建 Git commit
 - [ ] 6.3 为后台 locale layout、page metadata、noindex、proxy locale header 和初始 HTML `lang` 编写失败优先测试，确认实现前按预期失败，并为本任务创建 Git commit
 - [ ] 6.4 实现后台 metadata、noindex、根布局 HTML `lang` 和后台 locale 请求头，核对 page-plan 中的 canonical 路由与源码一致，运行 metadata、proxy 和 page-plan 检查确认通过，并为本任务创建 Git commit
 
