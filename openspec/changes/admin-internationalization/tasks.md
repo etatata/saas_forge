@@ -17,8 +17,8 @@
 
 ## 4. 后台 Shell 与通用组件
 
-- [ ] 4.1 为 AdminShell、Header、侧边栏、当前导航、step-up 对话框、加载、禁止访问、重试、空状态和通用错误的中英文渲染编写失败优先测试，确认实现前按预期失败，并为本任务创建 Git commit
-- [ ] 4.2 接入 locale-aware AdminShell、console layout、console-kit、错误 code 映射和日期时间数字格式化，运行通用后台组件测试确认通过，并为本任务创建 Git commit
+- [x] 4.1 为 AdminShell、Header、侧边栏、当前导航、step-up 对话框、加载、禁止访问、重试、空状态和通用错误的中英文渲染编写失败优先测试，确认实现前按预期失败，并为本任务创建 Git commit
+- [x] 4.2 接入 locale-aware AdminShell、console layout、console-kit、错误 code 映射和日期时间数字格式化，运行通用后台组件测试确认通过，并为本任务创建 Git commit
 
 ## 5. 业务控制台迁移
 
