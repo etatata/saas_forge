@@ -2,24 +2,16 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { adminConsoleAPI, type AdminWorkspaceDetail, type AdminWorkspacePage } from "../../../../packages/api-client/src/admin-console"
+import { adminLocalePath } from "@/lib/admin-locale"
 import { useAdminSession } from "./admin-boundary"
 import { WorkspaceTicketList } from "./tickets-console"
-import { Badge, Detail, Empty, errorMessage, Forbidden, formatTime, LoadState, ReasonAction, SearchBar, useConsoleLoad, useStepUp } from "./console-kit"
+import { Badge, Detail, Empty, errorMessage, Forbidden, formatTime, LoadState, ReasonAction, SearchBar, useAdminCopy, useConsoleLoad, useStepUp } from "./console-kit"
 
-const roles: Record<string, string> = { owner: "所有者", admin: "管理员", member: "成员" }
-const kinds: Record<string, string> = {
-  grant: "入账",
-  adjustment_debit: "人工扣减",
-  generation_reserve: "生成预占",
-  generation_release: "释放生成预占",
-  generation_settle: "生成结算",
-  generation_refund: "消耗退回",
-  refund_reserve: "退款冻结",
-  refund_release: "释放退款冻结",
-  refund_commit: "退款扣除",
-}
+const roleLabel = (role: string, locale: string) => ({ owner: locale === "en-US" ? "Owner" : "所有者", admin: locale === "en-US" ? "Admin" : "管理员", member: locale === "en-US" ? "Member" : "成员" }[role] ?? role)
+const kindLabel = (kind: string, locale: string) => ({ grant: locale === "en-US" ? "Grant" : "入账", adjustment_debit: locale === "en-US" ? "Manual debit" : "人工扣减", generation_reserve: locale === "en-US" ? "Generation reserve" : "生成预占", generation_release: locale === "en-US" ? "Generation release" : "释放生成预占", generation_settle: locale === "en-US" ? "Generation settlement" : "生成结算", generation_refund: locale === "en-US" ? "Generation refund" : "消耗退回", refund_reserve: locale === "en-US" ? "Refund reserve" : "退款冻结", refund_release: locale === "en-US" ? "Refund release" : "释放退款冻结", refund_commit: locale === "en-US" ? "Refund debit" : "退款扣除" }[kind] ?? kind)
 
 export function WorkspacesConsole() {
+  const { locale, t, common } = useAdminCopy()
   const { permissions } = useAdminSession()
   const canRead = permissions.includes("user.read")
   const canManage = permissions.includes("user.manage")
@@ -35,21 +27,21 @@ export function WorkspacesConsole() {
     try {
       const next = await adminConsoleAPI.workspaces(query, cursor)
       setMore(current => ({ items: [...current.items, ...next.items], cursor: next.pageInfo.nextCursor, error: "" }))
-    } catch (error) { setMore(current => ({ ...current, error: errorMessage(error) })) }
+    } catch (error) { setMore(current => ({ ...current, error: errorMessage(error, locale) })) }
   }
   function search(value: string) { setQuery(value); setMore({ items: [], cursor: null, error: "" }); setSelected(null) }
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">用户空间</h1>
-        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">查询用户工作空间的成员、余额和近 30 天用量。限制空间会阻止新建上传等付费或生成入口，已有内容仍可查看和导出；后台不能修改用户素材或确认报价。</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("workspaces.title")}</h1>
+        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{t("workspaces.description")}</p>
       </header>
-      <SearchBar placeholder="空间名称或完整空间 ID" initial={query} onSearch={search} hint="名称支持包含匹配；输入完整 ID 时精确查询。" />
+      <SearchBar placeholder={t("workspaces.searchPlaceholder")} initial={query} onSearch={search} hint={t("workspaces.searchHint")} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <section aria-label="空间列表" className="space-y-3">
+        <section aria-label={t("workspaces.listLabel")} className="space-y-3">
           <LoadState state={list.state} permission="user.read" onRetry={list.reload}>{data => {
             const items = [...data.items, ...more.items]
-            if (!items.length) return <Empty>{query ? "没有符合条件的空间。" : "暂无用户空间。"}</Empty>
+            if (!items.length) return <Empty>{query ? t("workspaces.emptySearch") : t("workspaces.empty")}</Empty>
             return <>
               <ul className="divide-y rounded-xl border">
                 {items.map(item => (
@@ -57,27 +49,27 @@ export function WorkspacesConsole() {
                     <button type="button" onClick={() => setSelected(item.id)} aria-current={selected === item.id ? "true" : undefined} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/60 aria-[current=true]:bg-muted">
                       <span className="min-w-0 space-y-1">
                         <span className="block truncate font-medium">{item.name}</span>
-                        <span className="block text-xs text-muted-foreground">{item.memberCount} 名成员 · 创建于 {formatTime(item.createdAt)}</span>
+                        <span className="block text-xs text-muted-foreground">{item.memberCount} {locale === "en-US" ? "members" : "名成员"} · {locale === "en-US" ? "Created" : "创建于"} {formatTime(item.createdAt, locale)}</span>
                       </span>
-                      {item.restricted ? <Badge tone="warning">已限制</Badge> : <Badge tone="muted">正常</Badge>}
+                      {item.restricted ? <Badge tone="warning">{t("workspaces.restricted")}</Badge> : <Badge tone="muted">{t("workspaces.normal")}</Badge>}
                     </button>
                   </li>
                 ))}
               </ul>
               {more.error && <p role="alert" className="text-sm text-destructive">{more.error}</p>}
-              {cursor && <Button variant="outline" onClick={() => void loadMore()}>加载更多</Button>}
+              {cursor && <Button variant="outline" onClick={() => void loadMore()}>{common("loadMore")}</Button>}
             </>
           }}</LoadState>
         </section>
-        <section aria-label="空间详情">
-          {selected ? <WorkspaceDetail key={selected} id={selected} canManage={canManage} onChanged={() => { list.reload(); setMore({ items: [], cursor: null, error: "" }) }} /> : <Empty>选择左侧空间查看详情。</Empty>}
+        <section aria-label={t("workspaces.detailLabel")}>
+          {selected ? <WorkspaceDetail key={selected} id={selected} canManage={canManage} locale={locale} t={t} onChanged={() => { list.reload(); setMore({ items: [], cursor: null, error: "" }) }} /> : <Empty>{t("workspaces.select")}</Empty>}
         </section>
       </div>
     </div>
   )
 }
 
-function WorkspaceDetail({ id, canManage, onChanged }: { id: string; canManage: boolean; onChanged: () => void }) {
+function WorkspaceDetail({ id, canManage, locale, t, onChanged }: { id: string; canManage: boolean; locale: string; t: (key: string, params?: Record<string, string | number | boolean | null | undefined>) => string; onChanged: () => void }) {
   const { permissions } = useAdminSession()
   const detail = useConsoleLoad<AdminWorkspaceDetail>(signal => adminConsoleAPI.workspace(id, signal), id)
   const orders = useConsoleLoad(permissions.includes("payment.read") ? signal => adminConsoleAPI.workspacePaymentOrders(id, signal) : null, `payment-orders:${id}:${permissions.includes("payment.read")}`)
@@ -91,45 +83,45 @@ function WorkspaceDetail({ id, canManage, onChanged }: { id: string; canManage: 
             <h2 className="text-lg font-semibold">{workspace.name}</h2>
             <p className="font-mono text-xs text-muted-foreground">{workspace.id}</p>
           </div>
-          {workspace.restriction ? <Badge tone="warning">已限制</Badge> : <Badge tone="muted">正常</Badge>}
+          {workspace.restriction ? <Badge tone="warning">{t("workspaces.restricted")}</Badge> : <Badge tone="muted">{t("workspaces.normal")}</Badge>}
         </div>
         <dl className="grid gap-4 sm:grid-cols-3">
-          <Detail label="创建时间">{formatTime(workspace.createdAt)}</Detail>
-          <Detail label="成员数">{workspace.memberCount}</Detail>
-          <Detail label="可用点数">{workspace.wallet.available}</Detail>
-          <Detail label="生成预占">{workspace.wallet.reserved}</Detail>
-          <Detail label="退款冻结">{workspace.wallet.refundReserved}</Detail>
+          <Detail label={locale === "en-US" ? "Created" : "创建时间"}>{formatTime(workspace.createdAt, locale)}</Detail>
+          <Detail label={locale === "en-US" ? "Members" : "成员数"}>{workspace.memberCount}</Detail>
+          <Detail label={locale === "en-US" ? "Available credits" : "可用点数"}>{workspace.wallet.available}</Detail>
+          <Detail label={locale === "en-US" ? "Generation reserve" : "生成预占"}>{workspace.wallet.reserved}</Detail>
+          <Detail label={locale === "en-US" ? "Refund reserve" : "退款冻结"}>{workspace.wallet.refundReserved}</Detail>
         </dl>
         {workspace.restriction && (
           <div role="status" className="space-y-1 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
-            <p className="font-medium text-destructive">空间已限制，新建上传等付费或生成入口不可用。</p>
-            <p>原因：{workspace.restriction.reason}</p>
-            <p className="text-xs text-muted-foreground">由 {workspace.restriction.restrictedBy} 于 {formatTime(workspace.restriction.restrictedAt)} 设置</p>
+            <p className="font-medium text-destructive">{locale === "en-US" ? "This workspace is restricted. New paid or generated operations are unavailable." : "空间已限制，新建上传等付费或生成入口不可用。"}</p>
+            <p>{locale === "en-US" ? "Reason" : "原因"}：{workspace.restriction.reason}</p>
+            <p className="text-xs text-muted-foreground">{locale === "en-US" ? "Set by" : "由"} {workspace.restriction.restrictedBy} {locale === "en-US" ? "at" : "于"} {formatTime(workspace.restriction.restrictedAt, locale)}</p>
           </div>
         )}
         {canManage && (workspace.restriction
-          ? <ReasonAction label="解除限制" confirmLabel="确认解除" description="解除后用户可恢复新建上传等操作。" run={run} onSubmit={async reason => { detail.replace(await adminConsoleAPI.restrictWorkspace(id, false, reason)); onChanged() }} />
-          : <ReasonAction destructive label="限制空间" confirmLabel="确认限制" description="限制后该空间不能新建上传等付费或生成操作，已有内容、成员和余额保持不变。" run={run} onSubmit={async reason => { detail.replace(await adminConsoleAPI.restrictWorkspace(id, true, reason)); onChanged() }} />)}
+          ? <ReasonAction label={t("workspaces.unrestrict")} confirmLabel={locale === "en-US" ? "Confirm" : "确认解除"} description={locale === "en-US" ? "Users can start new operations again after removal." : "解除后用户可恢复新建上传等操作。"} run={run} onSubmit={async reason => { detail.replace(await adminConsoleAPI.restrictWorkspace(id, false, reason)); onChanged() }} />
+          : <ReasonAction destructive label={t("workspaces.restrict")} confirmLabel={locale === "en-US" ? "Confirm" : "确认限制"} description={locale === "en-US" ? "New paid or generated operations will be blocked." : "限制后该空间不能新建上传等付费或生成操作，已有内容、成员和余额保持不变。"} run={run} onSubmit={async reason => { detail.replace(await adminConsoleAPI.restrictWorkspace(id, true, reason)); onChanged() }} />)}
         <div className="space-y-2">
-          <h3 className="text-sm font-semibold">成员</h3>
+          <h3 className="text-sm font-semibold">{t("workspaces.members")}</h3>
           {workspace.members.length ? (
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-muted-foreground"><tr><th className="py-1 font-normal">邮箱（脱敏）</th><th className="font-normal">角色</th><th className="font-normal">账号状态</th><th className="font-normal">加入时间</th></tr></thead>
               <tbody className="divide-y">{workspace.members.map(member => (
-                <tr key={member.userId}><td className="py-2">{member.maskedEmail}</td><td>{roles[member.role] ?? member.role}</td><td>{member.status === "disabled" ? <Badge tone="warning">已停用</Badge> : "正常"}</td><td>{formatTime(member.joinedAt)}</td></tr>
+                <tr key={member.userId}><td className="py-2">{member.maskedEmail}</td><td>{roleLabel(member.role, locale)}</td><td>{member.status === "disabled" ? <Badge tone="warning">{locale === "en-US" ? "Disabled" : "已停用"}</Badge> : t("workspaces.normal")}</td><td>{formatTime(member.joinedAt, locale)}</td></tr>
               ))}</tbody>
             </table>
-          ) : <Empty>该空间暂无成员。</Empty>}
+          ) : <Empty>{t("workspaces.noMembers")}</Empty>}
         </div>
         <div className="space-y-2">
-          <h3 className="text-sm font-semibold">近 30 天点数流水（自 {formatTime(workspace.usageSince)}）</h3>
+          <h3 className="text-sm font-semibold">{t("workspaces.usage", { date: formatTime(workspace.usageSince, locale) })}</h3>
           {workspace.usage.length ? (
             <ul className="grid gap-2 sm:grid-cols-2">{workspace.usage.map(item => (
-              <li key={item.kind} className="rounded-lg bg-muted/50 px-3 py-2 text-sm">{kinds[item.kind] ?? item.kind}：{item.amount} 点（{item.entries} 笔）</li>
+              <li key={item.kind} className="rounded-lg bg-muted/50 px-3 py-2 text-sm">{kindLabel(item.kind, locale)}: {item.amount} {locale === "en-US" ? "credits" : "点"} ({item.entries} {locale === "en-US" ? "entries" : "笔"})</li>
             ))}</ul>
-          ) : <Empty>近 30 天没有点数流水。</Empty>}
+          ) : <Empty>{t("workspaces.noUsage")}</Empty>}
         </div>
-        {permissions.includes("payment.read") && <div className="space-y-2"><h3 className="text-sm font-semibold">关联支付订单</h3><LoadState state={orders.state} permission="payment.read" onRetry={orders.reload}>{data => data.items.length ? <ul className="grid gap-2 sm:grid-cols-2">{data.items.map(order => <li key={order.id} className="rounded-lg bg-muted/50 px-3 py-2 text-sm"><a className="font-medium text-primary underline" href={`/admin/orders?orderId=${encodeURIComponent(order.id)}`}>{order.id}</a><span className="ml-2">{order.status} · {order.price.amountMinor} {order.price.currency}</span></li>)}</ul> : <Empty>该空间暂无支付订单。</Empty>}</LoadState></div>}
+        {permissions.includes("payment.read") && <div className="space-y-2"><h3 className="text-sm font-semibold">{t("workspaces.paymentOrders")}</h3><LoadState state={orders.state} permission="payment.read" onRetry={orders.reload}>{data => data.items.length ? <ul className="grid gap-2 sm:grid-cols-2">{data.items.map(order => <li key={order.id} className="rounded-lg bg-muted/50 px-3 py-2 text-sm"><a className="font-medium text-primary underline" href={`${adminLocalePath(locale, "orders")}?orderId=${encodeURIComponent(order.id)}`}>{order.id}</a><span className="ml-2">{order.status} · {order.price.amountMinor} {order.price.currency}</span></li>)}</ul> : <Empty>{t("workspaces.noPaymentOrders")}</Empty>}</LoadState></div>}
         {permissions.includes("ops_ticket.read") && <WorkspaceTicketList workspaceId={id} />}
       </>}</LoadState>
     </div>
