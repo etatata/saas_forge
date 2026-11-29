@@ -31,7 +31,7 @@ func TestResendSenderPostsEmailWithBearerAuth(t *testing.T) {
 	})}
 
 	sender := &ResendSender{APIKey: "re_test_secret", From: "robot@example.test", Endpoint: "http://resend.test/emails", Client: client}
-	err := sender.Send(context.Background(), Message{To: "owner@example.test", Subject: "验证邮箱", Text: "https://merchant.test/verify-email?token=only-recipient"})
+	err := sender.Send(context.Background(), Message{To: "owner@example.test", Subject: "验证邮箱", Text: "https://user.test/verify-email?token=only-recipient"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestResendSenderRejectsNonSuccessWithoutLoggingPayload(t *testing.T) {
 
 func TestConfigUsesResendWhenCompleteAndRejectsPartialConfig(t *testing.T) {
 	t.Setenv("IDENTITY_KEY_HEX", strings.Repeat("a", 64))
-	t.Setenv("MERCHANT_ORIGIN", "http://localhost:3000")
+	t.Setenv("USER_ORIGIN", "http://localhost:3000")
 	t.Setenv("ADMIN_ORIGIN", "http://localhost:3001")
 	t.Setenv("SMTP_ADDR", "")
 	t.Setenv("SMTP_FROM", "")
@@ -134,7 +134,7 @@ func TestResendRejectsRedirectInsteadOfReportingDelivery(t *testing.T) {
 
 func TestResendOutboxRetriesProviderFailureAndClearsEnvelopeAfterAcceptance(t *testing.T) {
 	s, now := fixture(t)
-	seedMerchant(t, s)
+	seedUser(t, s)
 	requests := 0
 	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		requests++
@@ -145,7 +145,7 @@ func TestResendOutboxRetriesProviderFailureAndClearsEnvelopeAfterAcceptance(t *t
 	})}
 	s.cfg.Sender = &ResendSender{APIKey: "re_fake", From: "robot@example.test", Endpoint: "http://resend.test", Client: client}
 	ctx := context.Background()
-	if err := s.RequestEmail(ctx, Merchant, "owner@example.test", "reset_password"); err != nil {
+	if err := s.RequestEmail(ctx, User, "owner@example.test", "reset_password"); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := s.ProcessMailBatch(ctx); n != 0 || !errors.Is(err, ErrDelivery) {

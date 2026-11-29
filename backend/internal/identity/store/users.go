@@ -8,17 +8,17 @@ import (
 	"time"
 )
 
-const merchantUserColumns = `u.id::text,u.email,u.status,u.email_verified_at IS NOT NULL,u.created_at,(SELECT count(*) FROM workspace_membership_directory m WHERE m.user_id=u.id)`
+const userColumns = `u.id::text,u.email,u.status,u.email_verified_at IS NOT NULL,u.created_at,(SELECT count(*) FROM workspace_membership_directory m WHERE m.user_id=u.id)`
 
-func scanMerchantUser(row interface{ Scan(...any) error }) (identity.MerchantUserRecord, error) {
-	var m identity.MerchantUserSummary
+func scanUser(row interface{ Scan(...any) error }) (identity.UserRecord, error) {
+	var m identity.UserSummary
 	var email string
 	err := row.Scan(&m.ID, &email, &m.Status, &m.EmailVerified, &m.CreatedAt, &m.WorkspaceCount)
 	m.CreatedAt = m.CreatedAt.UTC()
-	return identity.MerchantUserRecord{User: m, Email: email}, err
+	return identity.UserRecord{User: m, Email: email}, err
 }
 
-func (s *Store) ListMerchantUsers(ctx context.Context, f identity.MerchantFilter) ([]identity.MerchantUserRecord, error) {
+func (s *Store) ListUsers(ctx context.Context, f identity.UserFilter) ([]identity.UserRecord, error) {
 	where, args := []string{}, []any{f.Limit}
 	if f.ID != "" {
 		where = append(where, "u.id=$2::uuid")
@@ -31,7 +31,7 @@ func (s *Store) ListMerchantUsers(ctx context.Context, f identity.MerchantFilter
 		args = append(args, f.Before, f.Last)
 		where = append(where, "(u.created_at,u.id)<($"+strconv.Itoa(len(args)-1)+",$"+strconv.Itoa(len(args))+"::uuid)")
 	}
-	query := "SELECT " + merchantUserColumns + " FROM merchant_users u"
+	query := "SELECT " + userColumns + " FROM users u"
 	if len(where) > 0 {
 		query += " WHERE " + strings.Join(where, " AND ")
 	}
@@ -40,9 +40,9 @@ func (s *Store) ListMerchantUsers(ctx context.Context, f identity.MerchantFilter
 		return nil, err
 	}
 	defer rows.Close()
-	out := []identity.MerchantUserRecord{}
+	out := []identity.UserRecord{}
 	for rows.Next() {
-		m, err := scanMerchantUser(rows)
+		m, err := scanUser(rows)
 		if err != nil {
 			return nil, err
 		}
@@ -50,18 +50,18 @@ func (s *Store) ListMerchantUsers(ctx context.Context, f identity.MerchantFilter
 	}
 	return out, rows.Err()
 }
-func (s *Store) ReadMerchantUser(ctx context.Context, id string) (identity.MerchantUserRecord, error) {
-	m, err := scanMerchantUser(s.q.QueryRowContext(ctx, "SELECT "+merchantUserColumns+" FROM merchant_users u WHERE u.id=$1", id))
+func (s *Store) ReadUser(ctx context.Context, id string) (identity.UserRecord, error) {
+	m, err := scanUser(s.q.QueryRowContext(ctx, "SELECT "+userColumns+" FROM users u WHERE u.id=$1", id))
 	return m, missing(err)
 }
-func (s *Store) ReadMerchantHistory(ctx context.Context, id, email string) (identity.MerchantUserDetail, error) {
-	detail := identity.MerchantUserDetail{Memberships: []identity.MerchantMembership{}, Invitations: []identity.MerchantInvitationRecord{}, RecentLogins: []time.Time{}}
+func (s *Store) ReadUserHistory(ctx context.Context, id, email string) (identity.UserDetail, error) {
+	detail := identity.UserDetail{Memberships: []identity.UserMembership{}, Invitations: []identity.UserInvitationRecord{}, RecentLogins: []time.Time{}}
 	rows, err := s.q.QueryContext(ctx, "SELECT workspace_id::text,workspace_name,role,created_at,restricted FROM workspace_membership_directory WHERE user_id=$1 ORDER BY created_at,workspace_id LIMIT 100", id)
 	if err != nil {
 		return detail, err
 	}
 	for rows.Next() {
-		var m identity.MerchantMembership
+		var m identity.UserMembership
 		if err := rows.Scan(&m.WorkspaceID, &m.WorkspaceName, &m.Role, &m.JoinedAt, &m.WorkspaceRestricted); err != nil {
 			rows.Close()
 			return detail, err
@@ -78,7 +78,7 @@ func (s *Store) ReadMerchantHistory(ctx context.Context, id, email string) (iden
 		return detail, err
 	}
 	for rows.Next() {
-		var r identity.MerchantInvitationRecord
+		var r identity.UserInvitationRecord
 		if err := rows.Scan(&r.ID, &r.Kind, &r.Role, &r.WorkspaceName, &r.CreatedAt, &r.ExpiresAt, &r.AcceptedAt, &r.RevokedAt, &r.DeliveredAt, &r.DeliveryFailed); err != nil {
 			rows.Close()
 			return detail, err
@@ -93,7 +93,7 @@ func (s *Store) ReadMerchantHistory(ctx context.Context, id, email string) (iden
 	if err := closeRows(rows); err != nil {
 		return detail, err
 	}
-	rows, err = s.q.QueryContext(ctx, "SELECT occurred_at FROM identity_audit WHERE identity_domain='merchant' AND actor_id=$1 AND action='login' ORDER BY occurred_at DESC LIMIT 20", id)
+	rows, err = s.q.QueryContext(ctx, "SELECT occurred_at FROM identity_audit WHERE identity_domain='user' AND actor_id=$1 AND action='login' ORDER BY occurred_at DESC LIMIT 20", id)
 	if err != nil {
 		return detail, err
 	}

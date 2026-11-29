@@ -3,8 +3,8 @@ package workspace
 import (
 	"context"
 
-	"saasforge.local/backend/internal/kernel"
 	"errors"
+	"saasforge.local/backend/internal/kernel"
 
 	"strings"
 	"time"
@@ -12,7 +12,7 @@ import (
 )
 
 func (s *Service) ListAdminWorkspaces(ctx context.Context, session kernel.Actor, query, cursor string, limit int) (AdminWorkspacePage, error) {
-	if err := s.hooks.AdminRead(ctx, session, PermissionMerchantRead); err != nil {
+	if err := s.hooks.AdminRead(ctx, session, PermissionUserRead); err != nil {
 		return AdminWorkspacePage{}, err
 	}
 	query = strings.TrimSpace(query)
@@ -38,7 +38,7 @@ func (s *Service) ListAdminWorkspaces(ctx context.Context, session kernel.Actor,
 }
 
 func (s *Service) GetAdminWorkspace(ctx context.Context, session kernel.Actor, id string) (AdminWorkspaceDetail, error) {
-	if err := s.hooks.AdminRead(ctx, session, PermissionMerchantRead); err != nil {
+	if err := s.hooks.AdminRead(ctx, session, PermissionUserRead); err != nil {
 		return AdminWorkspaceDetail{}, err
 	}
 	if !validID(id) {
@@ -87,7 +87,7 @@ func (s *Service) SetWorkspaceRestriction(ctx context.Context, session kernel.Ac
 		return AdminWorkspaceDetail{}, err
 	}
 	var result AdminWorkspaceDetail
-	err = s.hooks.AdminWrite(ctx, session, PermissionMerchantManage, func(tx Session, operator string) error {
+	err = s.hooks.AdminWrite(ctx, session, PermissionUserManage, func(tx Session, operator string) error {
 		if !validID(id) {
 			return ErrNotFound
 		}
@@ -112,7 +112,7 @@ func (s *Service) SetWorkspaceRestriction(ctx context.Context, session kernel.Ac
 		if err != nil {
 			return err
 		}
-		if err := tx.AdminAudit(ctx, operator, id, id, action, map[string]any{"targetDomain": "merchant", "reason": reason, "restrictedBefore": current, "restrictedAfter": restricted}); err != nil {
+		if err := tx.AdminAudit(ctx, operator, id, id, action, map[string]any{"targetDomain": "user", "reason": reason, "restrictedBefore": current, "restrictedAfter": restricted}); err != nil {
 			return err
 		}
 		result, err = s.loadAdminWorkspace(ctx, tx, id)

@@ -112,7 +112,7 @@ func (t Transactions) WithFreshAdminTx(ctx context.Context, session identity.Ses
 }
 
 func (t Transactions) WithWorkspaceTx(ctx context.Context, session identity.Session, wid string, fn func(*sql.Tx) error) error {
-	if session.IdentityDomain != kernel.Merchant {
+	if session.IdentityDomain != kernel.User {
 		return kernel.ErrForbidden
 	}
 	if fn == nil || t.DB == nil {
@@ -123,7 +123,7 @@ func (t Transactions) WithWorkspaceTx(ctx context.Context, session identity.Sess
 		bound := t.Identity.Bind(cap)
 		actor := kernel.Actor{Domain: session.IdentityDomain, UserID: session.UserID, WorkspaceID: wid}
 		if err := workspace.Authorize(ctx, actor, cap.WorkspaceData(), func(ctx context.Context, lock bool) error {
-			_, err := bound.VerifyMerchant(ctx, session, lock)
+			_, err := bound.VerifyUser(ctx, session, lock)
 			return err
 		}); err != nil {
 			return err
@@ -144,11 +144,11 @@ func (t Transactions) RevalidateWorkspaceTx(ctx context.Context, tx *sql.Tx, ses
 	if tx == nil || t.Identity == nil {
 		return kernel.ErrInvalid
 	}
-	if session.IdentityDomain != kernel.Merchant {
+	if session.IdentityDomain != kernel.User {
 		return kernel.ErrForbidden
 	}
 	cap := store.New(tx)
-	if _, err := t.Identity.Bind(cap).VerifyMerchant(ctx, session, false); err != nil {
+	if _, err := t.Identity.Bind(cap).VerifyUser(ctx, session, false); err != nil {
 		return err
 	}
 	_, _, err := workspace.NameAndRole(ctx, cap.WorkspaceData(), session.UserID, wid, false)
@@ -161,7 +161,7 @@ func (t Transactions) RevalidateWorkspaceFreshTx(ctx context.Context, tx *sql.Tx
 	if err := t.RevalidateWorkspaceTx(ctx, tx, session, wid); err != nil {
 		return err
 	}
-	return t.Identity.Bind(store.New(tx)).VerifyMerchantFresh(ctx, session)
+	return t.Identity.Bind(store.New(tx)).VerifyUserFresh(ctx, session)
 }
 
 // AdminAudit appends the domain audit facts to the caller's authorized transaction.

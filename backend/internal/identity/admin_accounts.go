@@ -23,9 +23,9 @@ import (
 )
 
 const (
-	PermissionAdminManage    = identityperms.AdminManage
-	PermissionMerchantRead   = workspaceperms.MerchantRead
-	PermissionMerchantManage = workspaceperms.MerchantManage
+	PermissionAdminManage = identityperms.AdminManage
+	PermissionUserRead    = workspaceperms.UserRead
+	PermissionUserManage  = workspaceperms.UserManage
 )
 
 type ConsolePageInfo = facts.ConsolePageInfo

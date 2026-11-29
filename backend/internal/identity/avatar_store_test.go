@@ -11,7 +11,7 @@ import (
 
 func TestDevelopmentAvatarConfigRejectsPublicOriginsAndImplicitEnablement(t *testing.T) {
 	t.Setenv("IDENTITY_KEY_HEX", hex.EncodeToString([]byte(strings.Repeat("K", 32))))
-	t.Setenv("MERCHANT_ORIGIN", "https://merchant.test")
+	t.Setenv("USER_ORIGIN", "https://user.test")
 	t.Setenv("ADMIN_ORIGIN", "https://admin.test")
 	t.Setenv("SMTP_ADDR", "")
 	t.Setenv("DEV_AVATAR_DIR", filepath.Join(t.TempDir(), "private"))
@@ -21,9 +21,9 @@ func TestDevelopmentAvatarConfigRejectsPublicOriginsAndImplicitEnablement(t *tes
 	}
 	t.Setenv("PROFILE_DEV_MODE", "true")
 	if _, err := ConfigFromEnv(); err == nil {
-		t.Fatal("developer storage accepted public merchant origin")
+		t.Fatal("developer storage accepted public user origin")
 	}
-	t.Setenv("MERCHANT_ORIGIN", "http://localhost:4300")
+	t.Setenv("USER_ORIGIN", "http://localhost:4300")
 	cfg, err := ConfigFromEnv()
 	if err != nil || cfg.AvatarStore == nil {
 		t.Fatal("explicit localhost developer storage unavailable", err)

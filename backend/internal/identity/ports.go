@@ -2,9 +2,9 @@ package identity
 
 import (
 	"context"
+	"errors"
 	"saasforge.local/backend/internal/identity/facts"
 	"saasforge.local/backend/internal/workspace"
-	"errors"
 )
 
 type Store = facts.Store
@@ -33,10 +33,10 @@ func (s *Service) transact(ctx context.Context, fn func(Store) error) error {
 	return s.cfg.Transact(ctx, fn)
 }
 
-// VerifyMerchant retains the private session credential in identity. Account
+// VerifyUser retains the private session credential in identity. Account
 // locks precede session revalidation, including after a contended lock wait.
-func (s *Service) VerifyMerchant(ctx context.Context, session Session, lock bool) (AccountRecord, error) {
-	if session.IdentityDomain != Merchant {
+func (s *Service) VerifyUser(ctx context.Context, session Session, lock bool) (AccountRecord, error) {
+	if session.IdentityDomain != User {
 		return AccountRecord{}, ErrForbidden
 	}
 	return s.verifySession(ctx, session, lock)

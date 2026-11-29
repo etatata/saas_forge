@@ -46,7 +46,7 @@ func TestInvitedRegistrationIsAtomicVerifiedAndHasNoUnconfiguredGift(t *testing.
 	if _, err := s.RegisterInvited(ctx, "invited@example.test", "a-different-passphrase", token, "first-key", "client"); !errors.Is(err, ErrConflict) {
 		t.Fatal("replayed invitation changed credentials", err)
 	}
-	session, _, err := s.Login(ctx, Merchant, "invited@example.test", fixturePassword, "", "client")
+	session, _, err := s.Login(ctx, User, "invited@example.test", fixturePassword, "", "client")
 	if err != nil {
 		t.Fatal("email possession was not verified", err)
 	}
@@ -55,7 +55,7 @@ func TestInvitedRegistrationIsAtomicVerifiedAndHasNoUnconfiguredGift(t *testing.
 		t.Fatal("registration has no stable default owner", err)
 	}
 	var users, spaces, events int
-	if err := fixtureDB(t, s).QueryRow("SELECT (SELECT count(*) FROM merchant_users),(SELECT count(*) FROM workspaces),(SELECT count(*) FROM onboarding_eligibility_events)").Scan(&users, &spaces, &events); err != nil {
+	if err := fixtureDB(t, s).QueryRow("SELECT (SELECT count(*) FROM users),(SELECT count(*) FROM workspaces),(SELECT count(*) FROM onboarding_eligibility_events)").Scan(&users, &spaces, &events); err != nil {
 		t.Fatal(err)
 	}
 	if users != 1 || spaces != 1 || events != 1 {
@@ -99,7 +99,7 @@ func TestRegistrationRejectsMissingUndeliveredExpiredRevokedOrWrongEmail(t *test
 		t.Fatal("revoked invitation accepted", err)
 	}
 	var users int
-	if err := fixtureDB(t, s).QueryRow("SELECT count(*) FROM merchant_users").Scan(&users); err != nil || users != 0 {
+	if err := fixtureDB(t, s).QueryRow("SELECT count(*) FROM users").Scan(&users); err != nil || users != 0 {
 		t.Fatal("invalid invitation created account", err)
 	}
 }
@@ -107,14 +107,14 @@ func TestRegistrationConcurrentRecoveryAndAuditFailure(t *testing.T) {
 	s, _ := fixture(t)
 	ctx := context.Background()
 	_, token := inviteForTest(t, s, "concurrent@example.test")
-	if _, err := fixtureDB(t, s).Exec("ALTER TABLE identity_audit ADD CONSTRAINT reject_registration CHECK(action <> 'merchant_registered') NOT VALID"); err != nil {
+	if _, err := fixtureDB(t, s).Exec("ALTER TABLE identity_audit ADD CONSTRAINT reject_registration CHECK(action <> 'user_registered') NOT VALID"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.RegisterInvited(ctx, "concurrent@example.test", fixturePassword, token, "key", "client"); err == nil {
 		t.Fatal("registration ignored audit failure")
 	}
 	var count int
-	if err := fixtureDB(t, s).QueryRow("SELECT count(*) FROM merchant_users").Scan(&count); err != nil || count != 0 {
+	if err := fixtureDB(t, s).QueryRow("SELECT count(*) FROM users").Scan(&count); err != nil || count != 0 {
 		t.Fatal("failed registration left partial account", err)
 	}
 	if _, err := fixtureDB(t, s).Exec("ALTER TABLE identity_audit DROP CONSTRAINT reject_registration"); err != nil {
@@ -167,7 +167,7 @@ func TestRegistrationDeliveryFailureCanRecoverWithoutPartialAccount(t *testing.T
 		t.Fatal("undelivered invitation created account", err)
 	}
 	var count int
-	if err := fixtureDB(t, s).QueryRow("SELECT count(*) FROM merchant_users").Scan(&count); err != nil || count != 0 {
+	if err := fixtureDB(t, s).QueryRow("SELECT count(*) FROM users").Scan(&count); err != nil || count != 0 {
 		t.Fatal("undelivered invitation left account", err)
 	}
 	*now = now.Add(2 * time.Minute)

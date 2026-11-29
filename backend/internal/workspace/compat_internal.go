@@ -15,7 +15,7 @@ var (
 	ErrForbidden       = kernel.ErrForbidden
 )
 
-const Merchant = kernel.Merchant
+const User = kernel.User
 
 func NewID() string { return kernel.NewID() }
 func newToken() string {

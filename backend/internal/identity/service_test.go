@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"saasforge.local/backend/internal/testutil"
 	"github.com/pquerna/otp/totp"
 	"golang.org/x/crypto/bcrypt"
 	"net/url"
+	"saasforge.local/backend/internal/testutil"
 )
 
 const fixturePassword = "a-local-test-passphrase"
@@ -20,21 +20,21 @@ func fixture(t *testing.T) (*Service, *time.Time) {
 	t.Helper()
 	db := testutil.MigratedDatabase(t)
 	now := time.Date(2026, 11, 7, 12, 0, 0, 0, time.UTC)
-	s, err := newSQLFixtureService(t, db, Config{AllowedPermissions: []string{"admin.manage", "catalog.read", "content.read"}, Key: []byte(strings.Repeat("K", 32)), OperatorRef: "test:operator", MerchantOrigin: "https://merchant.test", AdminOrigin: "https://admin.test", Now: func() time.Time { return now }})
+	s, err := newSQLFixtureService(t, db, Config{AllowedPermissions: []string{"admin.manage", "catalog.read", "content.read"}, Key: []byte(strings.Repeat("K", 32)), OperatorRef: "test:operator", UserOrigin: "https://user.test", AdminOrigin: "https://admin.test", Now: func() time.Time { return now }})
 	if err != nil {
 		t.Fatal(err)
 	}
 	registerFixtureDB(t, s, db)
 	return s, &now
 }
-func seedMerchant(t *testing.T, s *Service) string {
+func seedUser(t *testing.T, s *Service) string {
 	t.Helper()
 	hash, err := bcrypt.GenerateFromPassword([]byte(fixturePassword), 12)
 	if err != nil {
 		t.Fatal(err)
 	}
 	id := "00000000-0000-0000-0000-000000000001"
-	_, err = fixtureDB(t, s).Exec(`INSERT INTO merchant_users(id,email,password_hash,email_verified_at) VALUES ($1,'owner@example.test',$2,$3)`, id, string(hash), s.cfg.Now())
+	_, err = fixtureDB(t, s).Exec(`INSERT INTO users(id,email,password_hash,email_verified_at) VALUES ($1,'owner@example.test',$2,$3)`, id, string(hash), s.cfg.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,43 +42,43 @@ func seedMerchant(t *testing.T, s *Service) string {
 }
 
 // Removing the per-domain session lookup or fresh status check must break this test.
-func TestMerchantSessionIsolationLogoutAndDisable(t *testing.T) {
+func TestUserSessionIsolationLogoutAndDisable(t *testing.T) {
 	s, _ := fixture(t)
-	id := seedMerchant(t, s)
+	id := seedUser(t, s)
 	ctx := context.Background()
-	session, token, err := s.Login(ctx, Merchant, "OWNER@example.test", fixturePassword, "", "client-1")
+	session, token, err := s.Login(ctx, User, "OWNER@example.test", fixturePassword, "", "client-1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if session.UserID != id || session.IdentityDomain != Merchant {
+	if session.UserID != id || session.IdentityDomain != User {
 		t.Fatalf("wrong session: %+v", session)
 	}
 	if _, err := s.Authenticate(ctx, Admin, token); !errors.Is(err, ErrUnauthenticated) {
-		t.Fatal("merchant session entered admin domain")
+		t.Fatal("user session entered admin domain")
 	}
-	if _, err := s.Authenticate(ctx, Merchant, token); err != nil {
+	if _, err := s.Authenticate(ctx, User, token); err != nil {
 		t.Fatal(err)
 	}
 	var digest string
-	if err := fixtureDB(t, s).QueryRow("SELECT token_digest FROM merchant_sessions").Scan(&digest); err != nil {
+	if err := fixtureDB(t, s).QueryRow("SELECT token_digest FROM sessions").Scan(&digest); err != nil {
 		t.Fatal(err)
 	}
 	if digest == token || strings.Contains(digest, token) {
 		t.Fatal("raw session persisted")
 	}
-	if _, err := fixtureDB(t, s).Exec("UPDATE merchant_users SET status='disabled' WHERE id=$1", id); err != nil {
+	if _, err := fixtureDB(t, s).Exec("UPDATE users SET status='disabled' WHERE id=$1", id); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Authenticate(ctx, Merchant, token); !errors.Is(err, ErrUnauthenticated) {
+	if _, err := s.Authenticate(ctx, User, token); !errors.Is(err, ErrUnauthenticated) {
 		t.Fatal("disabled account retained access")
 	}
-	if _, err := fixtureDB(t, s).Exec("UPDATE merchant_users SET status='active' WHERE id=$1", id); err != nil {
+	if _, err := fixtureDB(t, s).Exec("UPDATE users SET status='active' WHERE id=$1", id); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Logout(ctx, Merchant, token); err != nil {
+	if err := s.Logout(ctx, User, token); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Authenticate(ctx, Merchant, token); !errors.Is(err, ErrUnauthenticated) {
+	if _, err := s.Authenticate(ctx, User, token); !errors.Is(err, ErrUnauthenticated) {
 		t.Fatal("logout retained access")
 	}
 }
@@ -157,15 +157,15 @@ func TestAdminMFAReplayPermissionRefreshAndStepUp(t *testing.T) {
 // Bad and missing users must share the same public credential error and be bounded.
 func TestLoginFailureDoesNotEnumerateAndIsRateLimited(t *testing.T) {
 	s, _ := fixture(t)
-	seedMerchant(t, s)
+	seedUser(t, s)
 	ctx := context.Background()
 	for _, email := range []string{"owner@example.test", "missing@example.test"} {
 		for range 5 {
-			if _, _, err := s.Login(ctx, Merchant, email, "wrong-password", "", "same-client"); !errors.Is(err, ErrUnauthenticated) {
+			if _, _, err := s.Login(ctx, User, email, "wrong-password", "", "same-client"); !errors.Is(err, ErrUnauthenticated) {
 				t.Fatalf("credential failure mismatch: %v", err)
 			}
 		}
-		if _, _, err := s.Login(ctx, Merchant, email, "wrong-password", "", "same-client"); !errors.Is(err, ErrRateLimited) {
+		if _, _, err := s.Login(ctx, User, email, "wrong-password", "", "same-client"); !errors.Is(err, ErrRateLimited) {
 			t.Fatalf("unbounded login failures: %v", err)
 		}
 	}
@@ -174,13 +174,13 @@ func TestLoginFailureDoesNotEnumerateAndIsRateLimited(t *testing.T) {
 // Password changes must invalidate every issued session, not only the active browser.
 func TestPasswordChangeRevokesSessions(t *testing.T) {
 	s, _ := fixture(t)
-	seedMerchant(t, s)
+	seedUser(t, s)
 	ctx := context.Background()
-	session, first, err := s.Login(ctx, Merchant, "owner@example.test", fixturePassword, "", "client")
+	session, first, err := s.Login(ctx, User, "owner@example.test", fixturePassword, "", "client")
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, second, err := s.Login(ctx, Merchant, "owner@example.test", fixturePassword, "", "client")
+	_, second, err := s.Login(ctx, User, "owner@example.test", fixturePassword, "", "client")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +191,7 @@ func TestPasswordChangeRevokesSessions(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, token := range []string{first, second} {
-		if _, err := s.Authenticate(ctx, Merchant, token); !errors.Is(err, ErrUnauthenticated) {
+		if _, err := s.Authenticate(ctx, User, token); !errors.Is(err, ErrUnauthenticated) {
 			t.Fatal("old session survived password change")
 		}
 	}
@@ -199,16 +199,16 @@ func TestPasswordChangeRevokesSessions(t *testing.T) {
 
 func TestAuthenticatedSessionTimestampsRemainUTCOnWire(t *testing.T) {
 	s, _ := fixture(t)
-	seedMerchant(t, s)
+	seedUser(t, s)
 	ctx := context.Background()
-	session, token, err := s.Login(ctx, Merchant, "owner@example.test", fixturePassword, "", "wire-client")
+	session, token, err := s.Login(ctx, User, "owner@example.test", fixturePassword, "", "wire-client")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := s.Reauthenticate(ctx, session, fixturePassword, ""); err != nil {
 		t.Fatal(err)
 	}
-	current, err := s.Authenticate(ctx, Merchant, token)
+	current, err := s.Authenticate(ctx, User, token)
 	if err != nil {
 		t.Fatal(err)
 	}

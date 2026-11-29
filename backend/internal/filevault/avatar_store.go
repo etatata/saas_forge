@@ -1,12 +1,12 @@
 package filevault
 
 import (
-	"saasforge.local/backend/internal/kernel"
 	"errors"
 	"io"
 	"os"
 	"path/filepath"
 	"regexp"
+	"saasforge.local/backend/internal/kernel"
 )
 
 var ErrAvatarUnavailable = errors.New("avatar storage unavailable")

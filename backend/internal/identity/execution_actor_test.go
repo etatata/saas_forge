@@ -15,7 +15,7 @@ type executionActorMemory struct {
 	afterLock        func()
 }
 
-func (m *executionActorMemory) LockMerchantAccounts(_ context.Context, ids []string) ([]string, error) {
+func (m *executionActorMemory) LockUserAccounts(_ context.Context, ids []string) ([]string, error) {
 	if len(ids) != 1 || ids[0] != "actor" {
 		return nil, ErrInvalid
 	}
@@ -32,22 +32,22 @@ func (m *executionActorMemory) LockMerchantAccounts(_ context.Context, ids []str
 	return []string{"actor"}, nil
 }
 
-func (m *executionActorMemory) ReadMerchantUser(_ context.Context, id string) (facts.MerchantUserRecord, error) {
+func (m *executionActorMemory) ReadUser(_ context.Context, id string) (facts.UserRecord, error) {
 	if !m.locked || id != "actor" {
-		return facts.MerchantUserRecord{}, ErrConflict
+		return facts.UserRecord{}, ErrConflict
 	}
-	return facts.MerchantUserRecord{User: facts.MerchantUserSummary{ID: id, Status: m.status}}, m.readErr
+	return facts.UserRecord{User: facts.UserSummary{ID: id, Status: m.status}}, m.readErr
 }
 
 func TestExecutionActorChecksCurrentStatusAfterLock(t *testing.T) {
 	m := &executionActorMemory{status: "active"}
-	allowed, err := LockMerchantExecutionActor(context.Background(), m, "actor")
+	allowed, err := LockUserExecutionActor(context.Background(), m, "actor")
 	if err != nil || !allowed {
 		t.Fatalf("active actor rejected: allowed=%v err=%v", allowed, err)
 	}
 	m.locked = false
 	m.afterLock = func() { m.status = "disabled" }
-	allowed, err = LockMerchantExecutionActor(context.Background(), m, "actor")
+	allowed, err = LockUserExecutionActor(context.Background(), m, "actor")
 	if err != nil || allowed {
 		t.Fatalf("actor disabled during lock wait accepted: allowed=%v err=%v", allowed, err)
 	}
@@ -65,7 +65,7 @@ func TestExecutionActorKeepsMissingAndPersistenceErrorsDistinct(t *testing.T) {
 		{"read failure", &executionActorMemory{status: "active", readErr: storageErr}, storageErr},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			allowed, err := LockMerchantExecutionActor(context.Background(), tt.store, "actor")
+			allowed, err := LockUserExecutionActor(context.Background(), tt.store, "actor")
 			if allowed || !errors.Is(err, tt.want) {
 				t.Fatalf("allowed=%v err=%v want=%v", allowed, err, tt.want)
 			}

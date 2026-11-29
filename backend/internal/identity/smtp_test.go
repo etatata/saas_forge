@@ -85,7 +85,7 @@ func TestSMTPRequiresTLSAndDeliversRecipientLink(t *testing.T) {
 			sender := &SMTPSender{Addr: "example.com:587", From: "robot@example.test", TLSConfig: &tls.Config{RootCAs: roots, ServerName: "example.com", MinVersion: tls.VersionTLS12}, DialContext: func(context.Context, string, string) (net.Conn, error) { return client, nil }}
 			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 			defer cancel()
-			err := sender.Send(ctx, Message{To: "owner@example.test", Subject: "验证邮箱", Text: "https://merchant.test/verify-email?token=only-recipient"})
+			err := sender.Send(ctx, Message{To: "owner@example.test", Subject: "验证邮箱", Text: "https://user.test/verify-email?token=only-recipient"})
 			if secure && err != nil {
 				t.Fatal(err)
 			}

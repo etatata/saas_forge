@@ -3,14 +3,14 @@ package identity
 import (
 	"context"
 	"database/sql"
-	"saasforge.local/backend/internal/identity/store"
 	"errors"
+	"saasforge.local/backend/internal/identity/store"
 	"strings"
 	"testing"
 )
 
 func TestPermissionConfigurationIsDetachedAndRejectsWildcard(t *testing.T) {
-	cfg := Config{Key: []byte(strings.Repeat("K", 32)), MerchantOrigin: "https://merchant.test", AdminOrigin: "https://admin.test", AllowedPermissions: []string{"catalog.read"}}
+	cfg := Config{Key: []byte(strings.Repeat("K", 32)), UserOrigin: "https://user.test", AdminOrigin: "https://admin.test", AllowedPermissions: []string{"catalog.read"}}
 	cfg.Store = store.New(new(sql.DB))
 	cfg.Transact = func(context.Context, func(Store) error) error {
 		t.Fatal("unconfigured permission opened transaction")

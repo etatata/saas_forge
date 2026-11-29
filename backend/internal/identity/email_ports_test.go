@@ -12,7 +12,7 @@ import (
 func TestEmailPortDoesNotDiscloseMissingAccount(t *testing.T) {
 	p := &emailMemory{missing: true}
 	s := emailPortService(p)
-	if err := s.RequestEmail(context.Background(), Merchant, "missing@example.test", "reset_password"); err != nil {
+	if err := s.RequestEmail(context.Background(), User, "missing@example.test", "reset_password"); err != nil {
 		t.Fatal(err)
 	}
 	if p.challenges != 0 || p.outbox != 0 {
@@ -22,7 +22,7 @@ func TestEmailPortDoesNotDiscloseMissingAccount(t *testing.T) {
 func TestEmailPortOutboxFailureRollsBackChallenge(t *testing.T) {
 	p := &emailMemory{outboxError: errors.New("outbox unavailable")}
 	s := emailPortService(p)
-	err := s.RequestEmail(context.Background(), Merchant, "owner@example.test", "reset_password")
+	err := s.RequestEmail(context.Background(), User, "owner@example.test", "reset_password")
 	if !errors.Is(err, p.outboxError) || p.challenges != 0 || p.outbox != 0 {
 		t.Fatalf("partial email: %v %+v", err, p)
 	}

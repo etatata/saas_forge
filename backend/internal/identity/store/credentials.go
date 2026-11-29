@@ -29,7 +29,8 @@ func (s *Store) CreateSession(ctx context.Context, d identity.Domain, token, uid
 	if err != nil {
 		return err
 	}
-	_, err = s.q.ExecContext(ctx, "INSERT INTO "+sessions+"(token_digest,user_id,security_version,created_at,expires_at) VALUES ($1,$2,$3,$4,$5)", token, uid, version, now, expiry)
+	tokenColumn, userColumn := sessionColumns(d)
+	_, err = s.q.ExecContext(ctx, "INSERT INTO "+sessions+"("+tokenColumn+","+userColumn+",security_version,created_at,expires_at) VALUES ($1,$2,$3,$4,$5)", token, uid, version, now, expiry)
 	return err
 }
 func (s *Store) ReadSession(ctx context.Context, d identity.Domain, token string, now time.Time) (identity.SessionRecord, error) {
@@ -38,7 +39,8 @@ func (s *Store) ReadSession(ctx context.Context, d identity.Domain, token string
 	if err != nil {
 		return r, err
 	}
-	err = s.q.QueryRowContext(ctx, "SELECT user_id::text,security_version,expires_at,reauthenticated_at FROM "+sessions+" WHERE token_digest=$1 AND revoked_at IS NULL AND expires_at>$2", token, now).Scan(&r.UserID, &r.SecurityVersion, &r.ExpiresAt, &r.ReauthenticatedAt)
+	tokenColumn, userColumn := sessionColumns(d)
+	err = s.q.QueryRowContext(ctx, "SELECT "+userColumn+"::text,security_version,expires_at,reauthenticated_at FROM "+sessions+" WHERE "+tokenColumn+"=$1 AND revoked_at IS NULL AND expires_at>$2", token, now).Scan(&r.UserID, &r.SecurityVersion, &r.ExpiresAt, &r.ReauthenticatedAt)
 	return r, missing(err)
 }
 func (s *Store) RevokeSession(ctx context.Context, d identity.Domain, token string, now time.Time) error {
@@ -46,7 +48,8 @@ func (s *Store) RevokeSession(ctx context.Context, d identity.Domain, token stri
 	if err != nil {
 		return err
 	}
-	_, err = s.q.ExecContext(ctx, "UPDATE "+sessions+" SET revoked_at=$1 WHERE token_digest=$2 AND revoked_at IS NULL", now, token)
+	tokenColumn, _ := sessionColumns(d)
+	_, err = s.q.ExecContext(ctx, "UPDATE "+sessions+" SET revoked_at=$1 WHERE "+tokenColumn+"=$2 AND revoked_at IS NULL", now, token)
 	return err
 }
 func (s *Store) RevokeUserSessions(ctx context.Context, d identity.Domain, uid string, now time.Time) error {
@@ -54,7 +57,8 @@ func (s *Store) RevokeUserSessions(ctx context.Context, d identity.Domain, uid s
 	if err != nil {
 		return err
 	}
-	_, err = s.q.ExecContext(ctx, "UPDATE "+sessions+" SET revoked_at=$1 WHERE user_id=$2 AND revoked_at IS NULL", now, uid)
+	_, userColumn := sessionColumns(d)
+	_, err = s.q.ExecContext(ctx, "UPDATE "+sessions+" SET revoked_at=$1 WHERE "+userColumn+"=$2 AND revoked_at IS NULL", now, uid)
 	return err
 }
 func (s *Store) MarkReauthenticated(ctx context.Context, d identity.Domain, token, uid string, version int64, now time.Time) (bool, error) {
@@ -62,7 +66,8 @@ func (s *Store) MarkReauthenticated(ctx context.Context, d identity.Domain, toke
 	if err != nil {
 		return false, err
 	}
-	result, err := s.q.ExecContext(ctx, "UPDATE "+sessions+" SET reauthenticated_at=$1 WHERE token_digest=$2 AND user_id=$3 AND security_version=$4 AND revoked_at IS NULL AND expires_at>$1", now, token, uid, version)
+	tokenColumn, userColumn := sessionColumns(d)
+	result, err := s.q.ExecContext(ctx, "UPDATE "+sessions+" SET reauthenticated_at=$1 WHERE "+tokenColumn+"=$2 AND "+userColumn+"=$3 AND security_version=$4 AND revoked_at IS NULL AND expires_at>$1", now, token, uid, version)
 	if err != nil {
 		return false, err
 	}
@@ -75,8 +80,16 @@ func (s *Store) SessionFresh(ctx context.Context, d identity.Domain, token, uid 
 		return false, err
 	}
 	var fresh bool
-	err = s.q.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM "+sessions+" s JOIN "+users+" u ON u.id=s.user_id WHERE s.token_digest=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>$3 AND s.reauthenticated_at>$4 AND s.security_version=u.security_version AND u.status='active')", token, uid, now, since).Scan(&fresh)
+	tokenColumn, userColumn := sessionColumns(d)
+	err = s.q.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM "+sessions+" s JOIN "+users+" u ON u.id=s."+userColumn+" WHERE s."+tokenColumn+"=$1 AND s."+userColumn+"=$2 AND s.revoked_at IS NULL AND s.expires_at>$3 AND s.reauthenticated_at>$4 AND s.security_version=u.security_version AND u.status='active')", token, uid, now, since).Scan(&fresh)
 	return fresh, err
+}
+
+func sessionColumns(d identity.Domain) (token, user string) {
+	if d == identity.Admin {
+		return "token_hash", "admin_user_id"
+	}
+	return "token_hash", "user_id"
 }
 func (s *Store) SetPassword(ctx context.Context, d identity.Domain, uid, hash string) error {
 	users, _, _, err := tables(d)

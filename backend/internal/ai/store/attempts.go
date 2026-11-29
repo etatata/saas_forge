@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"saasforge.local/backend/internal/ai"
 	"saasforge.local/backend/internal/kernel"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type Store struct{ tx *sql.Tx }

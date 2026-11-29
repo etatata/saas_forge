@@ -13,7 +13,7 @@ import (
 func TestProfilePortRechecksSessionAfterLock(t *testing.T) {
 	p := &memoryProfile{profile: Profile{UserID: "u", Revision: "0", UILocale: "zh-CN"}, revokedOnLock: true}
 	s := profilePortService(p)
-	_, err := s.UpdateProfile(context.Background(), Session{IdentityDomain: Merchant, UserID: "u"}, ProfileInput{Nickname: "changed", UILocale: "zh-CN", ExpectedRevision: "0"})
+	_, err := s.UpdateProfile(context.Background(), Session{IdentityDomain: User, UserID: "u"}, ProfileInput{Nickname: "changed", UILocale: "zh-CN", ExpectedRevision: "0"})
 	if !errors.Is(err, ErrUnauthenticated) || p.profile.Nickname != "" {
 		t.Fatalf("revoked session wrote profile: %v %+v", err, p.profile)
 	}
@@ -21,7 +21,7 @@ func TestProfilePortRechecksSessionAfterLock(t *testing.T) {
 func TestProfilePortAuditFailureRollsBack(t *testing.T) {
 	p := &memoryProfile{profile: Profile{UserID: "u", Revision: "0", UILocale: "zh-CN"}, auditError: errors.New("audit unavailable")}
 	s := profilePortService(p)
-	_, err := s.UpdateProfile(context.Background(), Session{IdentityDomain: Merchant, UserID: "u"}, ProfileInput{Nickname: " changed ", UILocale: "zh-CN", ExpectedRevision: "0"})
+	_, err := s.UpdateProfile(context.Background(), Session{IdentityDomain: User, UserID: "u"}, ProfileInput{Nickname: " changed ", UILocale: "zh-CN", ExpectedRevision: "0"})
 	if !errors.Is(err, p.auditError) || p.profile.Nickname != "" || p.profile.Revision != "0" {
 		t.Fatalf("partial update: %v %+v", err, p.profile)
 	}
@@ -29,7 +29,7 @@ func TestProfilePortAuditFailureRollsBack(t *testing.T) {
 func TestProfilePortNormalizesAndRejectsStaleRevision(t *testing.T) {
 	p := &memoryProfile{profile: Profile{UserID: "u", Revision: "0", UILocale: "zh-CN"}}
 	s := profilePortService(p)
-	session := Session{IdentityDomain: Merchant, UserID: "u"}
+	session := Session{IdentityDomain: User, UserID: "u"}
 	got, err := s.UpdateProfile(context.Background(), session, ProfileInput{Nickname: " changed ", UILocale: "zh-CN", ExpectedRevision: "0"})
 	if err != nil || got.Nickname != "changed" || got.Revision != "1" {
 		t.Fatalf("update: %+v %v", got, err)
@@ -89,7 +89,7 @@ func TestAvatarPortWritesObjectOutsideTransaction(t *testing.T) {
 	}
 	objects := &profileObjects{inTx: &inTx, t: t}
 	s.cfg.AvatarStore = objects
-	got, err := s.UploadAvatar(context.Background(), Session{IdentityDomain: Merchant, UserID: "u"}, "0", bytes.NewReader(avatarPNG(t)))
+	got, err := s.UploadAvatar(context.Background(), Session{IdentityDomain: User, UserID: "u"}, "0", bytes.NewReader(avatarPNG(t)))
 	if err != nil || got.AvatarVersion == nil || len(objects.data) == 0 {
 		t.Fatalf("avatar install: %+v %v", got, err)
 	}

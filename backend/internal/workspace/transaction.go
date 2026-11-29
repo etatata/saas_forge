@@ -8,7 +8,7 @@ import (
 // Authorize rechecks private identity credentials after waiting for the workspace
 // lock. Transaction ownership and construction of Access remain infrastructure.
 func Authorize(ctx context.Context, actor kernel.Actor, access Access, authenticate func(context.Context, bool) error) error {
-	if actor.Domain != kernel.Merchant {
+	if actor.Domain != kernel.User {
 		return kernel.ErrForbidden
 	}
 	if authenticate == nil || access == nil {

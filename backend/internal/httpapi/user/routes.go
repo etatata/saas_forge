@@ -116,7 +116,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 		}
 		setSessionCookie(c, "saasforge_session", session.ID, session.ExpiresAt, deps.CookieSecure)
 		noStore(c)
-		c.JSON(http.StatusOK, gin.H{"userId": session.UserID, "identityDomain": "merchant", "email": input.Email, "permissions": []string{}, "expiresAt": session.ExpiresAt, "reauthenticatedAt": nil})
+		c.JSON(http.StatusOK, gin.H{"userId": session.UserID, "identityDomain": "user", "email": input.Email, "permissions": []string{}, "expiresAt": session.ExpiresAt, "reauthenticatedAt": nil})
 	})
 	router.POST("/api/v1/auth/magic-link", func(c *gin.Context) {
 		if !requireCSRF(c) {

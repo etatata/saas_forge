@@ -4,12 +4,12 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"saasforge.local/backend/internal/identity/facts"
 	"encoding/hex"
 	"image"
 	_ "image/jpeg"
 	"image/png"
 	"io"
+	"saasforge.local/backend/internal/identity/facts"
 	"strconv"
 	"strings"
 	"unicode"
@@ -25,7 +25,7 @@ func (s *Service) profile(ctx context.Context, store ProfileStore, uid string) (
 	return p, err
 }
 func (s *Service) GetProfile(ctx context.Context, session Session) (Profile, error) {
-	if _, err := s.VerifyMerchant(ctx, session, false); err != nil {
+	if _, err := s.VerifyUser(ctx, session, false); err != nil {
 		return Profile{}, err
 	}
 	return s.profile(ctx, s.cfg.Store, session.UserID)
@@ -37,7 +37,7 @@ func (s *Service) UpdateProfile(ctx context.Context, session Session, input Prof
 	}
 	var result Profile
 	err := s.transact(ctx, func(tx Store) error {
-		if _, err := s.Bind(tx).VerifyMerchant(ctx, session, true); err != nil {
+		if _, err := s.Bind(tx).VerifyUser(ctx, session, true); err != nil {
 			return err
 		}
 		current, err := s.profile(ctx, tx, session.UserID)
@@ -50,7 +50,7 @@ func (s *Service) UpdateProfile(ctx context.Context, session Session, input Prof
 		if err = tx.SaveProfile(ctx, session.UserID, input.Nickname, input.UILocale); err != nil {
 			return err
 		}
-		if err = tx.AppendAudit(ctx, AuditRecord{ID: NewID(), Domain: Merchant, ActorID: session.UserID, Action: "profile_updated"}); err != nil {
+		if err = tx.AppendAudit(ctx, AuditRecord{ID: NewID(), Domain: User, ActorID: session.UserID, Action: "profile_updated"}); err != nil {
 			return err
 		}
 		result, err = s.profile(ctx, tx, session.UserID)
@@ -90,7 +90,7 @@ func normalizedAvatar(input io.Reader) ([]byte, error) {
 	return encoded.Bytes(), nil
 }
 func (s *Service) UploadAvatar(ctx context.Context, session Session, revision string, input io.Reader) (Profile, error) {
-	if _, err := s.VerifyMerchant(ctx, session, false); err != nil {
+	if _, err := s.VerifyUser(ctx, session, false); err != nil {
 		return Profile{}, err
 	}
 	if s.cfg.AvatarStore == nil {
@@ -119,7 +119,7 @@ func (s *Service) UploadAvatar(ctx context.Context, session Session, revision st
 	}
 	var result Profile
 	err = s.transact(ctx, func(tx Store) error {
-		if _, err := s.Bind(tx).VerifyMerchant(ctx, session, true); err != nil {
+		if _, err := s.Bind(tx).VerifyUser(ctx, session, true); err != nil {
 			return err
 		}
 		current, err := s.profile(ctx, tx, session.UserID)
@@ -136,7 +136,7 @@ func (s *Service) UploadAvatar(ctx context.Context, session Session, revision st
 		if err = tx.SetAvatar(ctx, session.UserID, version); err != nil {
 			return err
 		}
-		if err = tx.AppendAudit(ctx, AuditRecord{ID: NewID(), Domain: Merchant, ActorID: session.UserID, Action: "avatar_updated"}); err != nil {
+		if err = tx.AppendAudit(ctx, AuditRecord{ID: NewID(), Domain: User, ActorID: session.UserID, Action: "avatar_updated"}); err != nil {
 			return err
 		}
 		result, err = s.profile(ctx, tx, session.UserID)

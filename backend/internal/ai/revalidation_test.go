@@ -2,8 +2,8 @@ package ai
 
 import (
 	"context"
-	"saasforge.local/backend/internal/kernel"
 	"errors"
+	"saasforge.local/backend/internal/kernel"
 	"strings"
 	"testing"
 )

@@ -14,8 +14,8 @@ import (
 type Domain = kernel.Domain
 
 const (
-	Merchant = kernel.Merchant
-	Admin    = kernel.Admin
+	User  = kernel.User
+	Admin = kernel.Admin
 )
 
 var (

@@ -14,7 +14,7 @@ func TestMailPortSendsOutsideTransactionAndFinalizesLease(t *testing.T) {
 	now := *timeRef()
 	data, _ := json.Marshal(Message{To: "owner@example.test", Subject: "test"})
 	nonce := make([]byte, base.cipher.NonceSize())
-	p.job = MailJob{ID: "job", Domain: Merchant, UserID: "u", TokenDigest: "digest", Data: base.cipher.Seal(nonce, nonce, data, []byte("identity-mail:merchant:job"))}
+	p.job = MailJob{ID: "job", Domain: User, UserID: "u", TokenDigest: "digest", Data: base.cipher.Seal(nonce, nonce, data, []byte("identity-mail:user:job"))}
 	base.cfg.Store = p
 	base.cfg.Transact = func(ctx context.Context, fn func(Store) error) error {
 		p.inTx = true

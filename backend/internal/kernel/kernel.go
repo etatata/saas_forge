@@ -12,8 +12,8 @@ import (
 type Domain string
 
 const (
-	Merchant Domain = "merchant"
-	Admin    Domain = "admin"
+	User  Domain = "user"
+	Admin Domain = "admin"
 )
 
 // Actor is the minimum request identity that a domain may carry between

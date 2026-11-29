@@ -16,22 +16,22 @@ import (
 // A source change must not reset the victim account's password/MFA failure budget.
 func TestLoginLimitsAccountAcrossClientsAndSourceAcrossEmails(t *testing.T) {
 	s, _ := fixture(t)
-	seedMerchant(t, s)
+	seedUser(t, s)
 	ctx := context.Background()
 	for i := 0; i < 5; i++ {
-		if _, _, err := s.Login(ctx, Merchant, "owner@example.test", "incorrect", "", fmt.Sprintf("source-%d", i)); !errors.Is(err, ErrUnauthenticated) {
+		if _, _, err := s.Login(ctx, User, "owner@example.test", "incorrect", "", fmt.Sprintf("source-%d", i)); !errors.Is(err, ErrUnauthenticated) {
 			t.Fatal(err)
 		}
 	}
-	if _, _, err := s.Login(ctx, Merchant, "owner@example.test", "incorrect", "", "new-source"); !errors.Is(err, ErrRateLimited) {
+	if _, _, err := s.Login(ctx, User, "owner@example.test", "incorrect", "", "new-source"); !errors.Is(err, ErrRateLimited) {
 		t.Fatal("rotating source bypassed account budget")
 	}
 	for i := 0; i < 20; i++ {
-		if _, _, err := s.Login(ctx, Merchant, fmt.Sprintf("missing-%d@example.test", i), "incorrect", "", "shared-source"); !errors.Is(err, ErrUnauthenticated) {
+		if _, _, err := s.Login(ctx, User, fmt.Sprintf("missing-%d@example.test", i), "incorrect", "", "shared-source"); !errors.Is(err, ErrUnauthenticated) {
 			t.Fatal(err)
 		}
 	}
-	if _, _, err := s.Login(ctx, Merchant, "other@example.test", "incorrect", "", "shared-source"); !errors.Is(err, ErrRateLimited) {
+	if _, _, err := s.Login(ctx, User, "other@example.test", "incorrect", "", "shared-source"); !errors.Is(err, ErrRateLimited) {
 		t.Fatal("rotating email bypassed source budget")
 	}
 }
@@ -39,9 +39,9 @@ func TestLoginLimitsAccountAcrossClientsAndSourceAcrossEmails(t *testing.T) {
 // Current-password checking must not be an unthrottled alternate login endpoint.
 func TestReauthenticationAndPasswordChangeShareFailureBudget(t *testing.T) {
 	s, _ := fixture(t)
-	seedMerchant(t, s)
+	seedUser(t, s)
 	ctx := context.Background()
-	session, _, err := s.Login(ctx, Merchant, "owner@example.test", fixturePassword, "", "client")
+	session, _, err := s.Login(ctx, User, "owner@example.test", fixturePassword, "", "client")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,15 +64,15 @@ func TestReauthenticationAndPasswordChangeShareFailureBudget(t *testing.T) {
 // An accidentally mismatched Session object must not change another account's password.
 func TestPasswordChangeBindsSessionToUser(t *testing.T) {
 	s, _ := fixture(t)
-	seedMerchant(t, s)
+	seedUser(t, s)
 	ctx := context.Background()
-	session, _, err := s.Login(ctx, Merchant, "owner@example.test", fixturePassword, "", "client")
+	session, _, err := s.Login(ctx, User, "owner@example.test", fixturePassword, "", "client")
 	if err != nil {
 		t.Fatal(err)
 	}
 	hash, _ := bcrypt.GenerateFromPassword([]byte(fixturePassword), 12)
 	target := "00000000-0000-0000-0000-000000000002"
-	if _, err := fixtureDB(t, s).Exec("INSERT INTO merchant_users(id,email,password_hash,email_verified_at) VALUES ($1,'other@example.test',$2,$3)", target, string(hash), s.cfg.Now()); err != nil {
+	if _, err := fixtureDB(t, s).Exec("INSERT INTO users(id,email,password_hash,email_verified_at) VALUES ($1,'other@example.test',$2,$3)", target, string(hash), s.cfg.Now()); err != nil {
 		t.Fatal(err)
 	}
 	session.UserID = target
@@ -113,15 +113,15 @@ func emailToken(t *testing.T, m *captureSender) string {
 // Mail possession, domain, expiry and one-time consumption must bind account recovery.
 func TestEmailRecoveryRevokesSessionsAndRejectsReplay(t *testing.T) {
 	s, _ := fixture(t)
-	seedMerchant(t, s)
+	seedUser(t, s)
 	ctx := context.Background()
 	mail := &captureSender{}
 	s.cfg.Sender = mail
-	_, token, err := s.Login(ctx, Merchant, "owner@example.test", fixturePassword, "", "client")
+	_, token, err := s.Login(ctx, User, "owner@example.test", fixturePassword, "", "client")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.RequestEmail(ctx, Merchant, "owner@example.test", "reset_password"); err != nil {
+	if err := s.RequestEmail(ctx, User, "owner@example.test", "reset_password"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.ProcessMailBatch(ctx); err != nil {
@@ -131,27 +131,27 @@ func TestEmailRecoveryRevokesSessionsAndRejectsReplay(t *testing.T) {
 	if err := s.ConsumeEmail(ctx, Admin, "reset_password", challenge, "a-new-test-passphrase"); !errors.Is(err, ErrInvalid) {
 		t.Fatal("recovery token crossed identity domain")
 	}
-	if err := s.ConsumeEmail(ctx, Merchant, "reset_password", challenge, "a-new-test-passphrase"); err != nil {
+	if err := s.ConsumeEmail(ctx, User, "reset_password", challenge, "a-new-test-passphrase"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Authenticate(ctx, Merchant, token); !errors.Is(err, ErrUnauthenticated) {
+	if _, err := s.Authenticate(ctx, User, token); !errors.Is(err, ErrUnauthenticated) {
 		t.Fatal("recovery kept old session alive")
 	}
-	if err := s.ConsumeEmail(ctx, Merchant, "reset_password", challenge, "yet-another-passphrase"); !errors.Is(err, ErrInvalid) {
+	if err := s.ConsumeEmail(ctx, User, "reset_password", challenge, "yet-another-passphrase"); !errors.Is(err, ErrInvalid) {
 		t.Fatal("recovery token was reusable")
 	}
-	if _, _, err := s.Login(ctx, Merchant, "owner@example.test", "a-new-test-passphrase", "", "client"); err != nil {
+	if _, _, err := s.Login(ctx, User, "owner@example.test", "a-new-test-passphrase", "", "client"); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestRecoveryExpiryUnverifiedEmailAndFailedDelivery(t *testing.T) {
 	s, now := fixture(t)
-	id := seedMerchant(t, s)
+	id := seedUser(t, s)
 	ctx := context.Background()
 	mail := &captureSender{}
 	s.cfg.Sender = mail
-	if err := s.RequestEmail(ctx, Merchant, "owner@example.test", "reset_password"); err != nil {
+	if err := s.RequestEmail(ctx, User, "owner@example.test", "reset_password"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.ProcessMailBatch(ctx); err != nil {
@@ -159,26 +159,26 @@ func TestRecoveryExpiryUnverifiedEmailAndFailedDelivery(t *testing.T) {
 	}
 	expired := emailToken(t, mail)
 	*now = now.Add(31 * time.Minute)
-	if err := s.ConsumeEmail(ctx, Merchant, "reset_password", expired, "a-new-test-passphrase"); !errors.Is(err, ErrInvalid) {
+	if err := s.ConsumeEmail(ctx, User, "reset_password", expired, "a-new-test-passphrase"); !errors.Is(err, ErrInvalid) {
 		t.Fatal("expired recovery accepted")
 	}
 	mail.fail = true
-	if err := s.RequestEmail(ctx, Merchant, "owner@example.test", "reset_password"); err != nil {
+	if err := s.RequestEmail(ctx, User, "owner@example.test", "reset_password"); err != nil {
 		t.Fatal(err)
 	}
 	if sent, err := s.ProcessMailBatch(ctx); sent != 0 || !errors.Is(err, ErrDelivery) {
 		t.Fatal("delivery failure was reported as sent")
 	}
-	if err := s.ConsumeEmail(ctx, Merchant, "reset_password", emailToken(t, mail), "a-new-test-passphrase"); !errors.Is(err, ErrInvalid) {
+	if err := s.ConsumeEmail(ctx, User, "reset_password", emailToken(t, mail), "a-new-test-passphrase"); !errors.Is(err, ErrInvalid) {
 		t.Fatal("failed delivery left usable challenge")
 	}
-	if _, err := fixtureDB(t, s).Exec("UPDATE merchant_users SET email_verified_at=NULL WHERE id=$1", id); err != nil {
+	if _, err := fixtureDB(t, s).Exec("UPDATE users SET email_verified_at=NULL WHERE id=$1", id); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.RequestEmail(ctx, Merchant, "owner@example.test", "reset_password"); err != nil {
+	if err := s.RequestEmail(ctx, User, "owner@example.test", "reset_password"); err != nil {
 		t.Fatal("unverified email response enumerated account")
 	}
-	if err := s.RequestEmail(ctx, Merchant, "missing@example.test", "reset_password"); err != nil {
+	if err := s.RequestEmail(ctx, User, "missing@example.test", "reset_password"); err != nil {
 		t.Fatal("missing email response enumerated account")
 	}
 }
@@ -186,7 +186,7 @@ func TestRecoveryExpiryUnverifiedEmailAndFailedDelivery(t *testing.T) {
 // Each identity domain links to its own console pages; admin pages live under /admin on the admin host.
 func TestEmailLinksOpenTheirDomainPages(t *testing.T) {
 	s, _ := fixture(t)
-	seedMerchant(t, s)
+	seedUser(t, s)
 	ctx := context.Background()
 	mail := &captureSender{}
 	s.cfg.Sender = mail
@@ -198,11 +198,11 @@ func TestEmailLinksOpenTheirDomainPages(t *testing.T) {
 		words := strings.Fields(mail.messages[len(mail.messages)-1].Text)
 		return words[len(words)-1]
 	}
-	if err := s.RequestEmail(ctx, Merchant, "owner@example.test", "reset_password"); err != nil {
+	if err := s.RequestEmail(ctx, User, "owner@example.test", "reset_password"); err != nil {
 		t.Fatal(err)
 	}
-	if got := link(); !strings.HasPrefix(got, "https://merchant.test/reset-password?token=") {
-		t.Fatalf("merchant recovery link = %q", got)
+	if got := link(); !strings.HasPrefix(got, "https://user.test/reset-password?token=") {
+		t.Fatalf("user recovery link = %q", got)
 	}
 	if _, err := s.ProvisionAdmin(ctx, "admin@example.test", fixturePassword, []string{}); err != nil {
 		t.Fatal(err)

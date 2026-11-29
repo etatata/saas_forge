@@ -2,9 +2,9 @@ package identity
 
 import (
 	"context"
+	"errors"
 	"saasforge.local/backend/internal/identity/facts"
 	"saasforge.local/backend/internal/workspace"
-	"errors"
 	"strings"
 	"testing"
 )
@@ -12,12 +12,12 @@ import (
 func TestWorkspaceCapabilityPreservesConfiguredFactory(t *testing.T) {
 	store := &workspaceRunnerMemory{}
 	want := &workspace.Service{}
-	session := Session{IdentityDomain: Merchant, UserID: "configured-actor"}
+	session := Session{IdentityDomain: User, UserID: "configured-actor"}
 	called := false
 	s, err := New(Config{Store: store, Transact: func(context.Context, func(Store) error) error {
 		t.Fatal("factory eagerly entered transaction")
 		return nil
-	}, Key: []byte(strings.Repeat("K", 32)), MerchantOrigin: "https://merchant.test", AdminOrigin: "https://admin.test", Workspace: func(actual Session, actualStore Store) *workspace.Service {
+	}, Key: []byte(strings.Repeat("K", 32)), UserOrigin: "https://user.test", AdminOrigin: "https://admin.test", Workspace: func(actual Session, actualStore Store) *workspace.Service {
 		called = true
 		if actual.UserID != session.UserID || actual.IdentityDomain != session.IdentityDomain || actualStore != store {
 			t.Fatal("configured factory lost session or store")
@@ -36,11 +36,11 @@ func TestWorkspacePortEntersConfiguredTransactionBeforeIdentityRead(t *testing.T
 	runnerError := errors.New("transaction unavailable")
 	p := &workspaceRunnerMemory{}
 	poolCalls := 0
-	s, err := New(Config{Store: p, Transact: func(context.Context, func(Store) error) error { poolCalls++; return runnerError }, Key: []byte(strings.Repeat("K", 32)), MerchantOrigin: "https://merchant.test", AdminOrigin: "https://admin.test"})
+	s, err := New(Config{Store: p, Transact: func(context.Context, func(Store) error) error { poolCalls++; return runnerError }, Key: []byte(strings.Repeat("K", 32)), UserOrigin: "https://user.test", AdminOrigin: "https://admin.test"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = s.WorkspaceService(Session{IdentityDomain: Merchant, UserID: "u"}).EnsureWorkspace(context.Background(), workspaceActor(Session{IdentityDomain: Merchant, UserID: "u"}))
+	_, err = s.WorkspaceService(Session{IdentityDomain: User, UserID: "u"}).EnsureWorkspace(context.Background(), workspaceActor(Session{IdentityDomain: User, UserID: "u"}))
 	if !errors.Is(err, runnerError) || poolCalls != 1 {
 		t.Fatalf("workspace skipped configured transaction runner: %v", err)
 	}
@@ -66,11 +66,11 @@ func TestWorkspacePortBoundServiceReusesTransactionWithoutPoolRunner(t *testing.
 	s, err := New(Config{Store: p, Transact: func(context.Context, func(Store) error) error {
 		poolCalls++
 		return errors.New("unexpected pool transaction")
-	}, Key: []byte(strings.Repeat("K", 32)), MerchantOrigin: "https://merchant.test", AdminOrigin: "https://admin.test"})
+	}, Key: []byte(strings.Repeat("K", 32)), UserOrigin: "https://user.test", AdminOrigin: "https://admin.test"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = s.Bind(p).WorkspaceService(Session{IdentityDomain: Merchant, UserID: "u"}).EnsureWorkspace(context.Background(), workspaceActor(Session{IdentityDomain: Merchant, UserID: "u"}))
+	_, err = s.Bind(p).WorkspaceService(Session{IdentityDomain: User, UserID: "u"}).EnsureWorkspace(context.Background(), workspaceActor(Session{IdentityDomain: User, UserID: "u"}))
 	if !errors.Is(err, readError) || poolCalls != 0 {
 		t.Fatalf("bound workspace opened pool transaction: calls=%d err=%v", poolCalls, err)
 	}

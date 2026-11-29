@@ -13,7 +13,7 @@ type Store interface {
 	CheckReady(context.Context) error
 	RegistrationStore
 	WorkspaceStore
-	MerchantStore
+	UserStore
 	AdminStore
 	EmailStore
 	AuthorizationStore
@@ -70,15 +70,15 @@ type CredentialStore interface {
 type AuthorizationStore interface {
 	LockAdminShared(context.Context, string) error
 	LockAdminManagers(context.Context, []string) error
-	LockMerchantAccounts(context.Context, []string) ([]string, error)
+	LockUserAccounts(context.Context, []string) ([]string, error)
 	AdminManagerCount(context.Context, []string) (int, error)
 }
 
 type Domain = kernel.Domain
 
 const (
-	Merchant = kernel.Merchant
-	Admin    = kernel.Admin
+	User  = kernel.User
+	Admin = kernel.Admin
 )
 
 var (
@@ -159,7 +159,7 @@ type AdminActivation struct {
 	URI    string `json:"otpauthUri"`
 }
 
-type MerchantUserSummary struct {
+type UserSummary struct {
 	ID             string    `json:"id"`
 	MaskedEmail    string    `json:"maskedEmail"`
 	Status         string    `json:"status"`
@@ -168,12 +168,12 @@ type MerchantUserSummary struct {
 	WorkspaceCount int       `json:"workspaceCount"`
 }
 
-type MerchantUserPage struct {
-	Items    []MerchantUserSummary `json:"items"`
-	PageInfo ConsolePageInfo       `json:"pageInfo"`
+type UserPage struct {
+	Items    []UserSummary   `json:"items"`
+	PageInfo ConsolePageInfo `json:"pageInfo"`
 }
 
-type MerchantMembership struct {
+type UserMembership struct {
 	WorkspaceID         string    `json:"workspaceId"`
 	WorkspaceName       string    `json:"workspaceName"`
 	Role                string    `json:"role"`
@@ -181,7 +181,7 @@ type MerchantMembership struct {
 	WorkspaceRestricted bool      `json:"workspaceRestricted"`
 }
 
-type MerchantInvitationRecord struct {
+type UserInvitationRecord struct {
 	ID             string     `json:"id"`
 	Kind           string     `json:"kind"`
 	Role           string     `json:"role"`
@@ -195,11 +195,11 @@ type MerchantInvitationRecord struct {
 	DeliveryFailed bool       `json:"deliveryFailed"`
 }
 
-type MerchantUserDetail struct {
-	User         MerchantUserSummary        `json:"user"`
-	Memberships  []MerchantMembership       `json:"memberships"`
-	Invitations  []MerchantInvitationRecord `json:"invitations"`
-	RecentLogins []time.Time                `json:"recentLogins"`
+type UserDetail struct {
+	User         UserSummary            `json:"user"`
+	Memberships  []UserMembership       `json:"memberships"`
+	Invitations  []UserInvitationRecord `json:"invitations"`
+	RecentLogins []time.Time            `json:"recentLogins"`
 }
 
 type EmailStore interface {
@@ -233,19 +233,19 @@ type AdminStore interface {
 	ActivateAdmin(context.Context, string, string, time.Time, int64) error
 }
 
-type MerchantUserRecord struct {
-	User  MerchantUserSummary
+type UserRecord struct {
+	User  UserSummary
 	Email string
 }
-type MerchantFilter struct {
+type UserFilter struct {
 	ID, Email, Last string
 	Before          time.Time
 	Limit           int
 }
-type MerchantStore interface {
-	ListMerchantUsers(context.Context, MerchantFilter) ([]MerchantUserRecord, error)
-	ReadMerchantUser(context.Context, string) (MerchantUserRecord, error)
-	ReadMerchantHistory(context.Context, string, string) (MerchantUserDetail, error)
+type UserStore interface {
+	ListUsers(context.Context, UserFilter) ([]UserRecord, error)
+	ReadUser(context.Context, string) (UserRecord, error)
+	ReadUserHistory(context.Context, string, string) (UserDetail, error)
 }
 
 type RegistrationRecord struct {
@@ -255,7 +255,7 @@ type RegistrationRecord struct {
 }
 type RevocationRecord struct{ AcceptedAt, RevokedAt *time.Time }
 type RegistrationStore interface {
-	MerchantEmailExists(context.Context, string) (bool, error)
+	UserEmailExists(context.Context, string) (bool, error)
 	ActiveBootstrapInvitation(context.Context, string, time.Time) (RegistrationRecord, error)
 	RevokeBootstrapInvitations(context.Context, string, time.Time) error
 	InsertBootstrapInvitation(context.Context, string, string, string, string, time.Time, time.Time) error
@@ -265,7 +265,7 @@ type RegistrationStore interface {
 	FindRegistrationInvitation(context.Context, string, string, time.Time) (RegistrationRecord, error)
 	LockRegistrationInvitation(context.Context, string, string, string, time.Time) (RegistrationRecord, error)
 	RegisteredUserActive(context.Context, string, string) (bool, error)
-	InsertMerchant(context.Context, string, string, string, time.Time) error
+	InsertUser(context.Context, string, string, string, time.Time) error
 	InsertEligibility(context.Context, string, string, string, string, time.Time) error
 	AcceptBootstrapInvitation(context.Context, string, string, string, string, string, string, time.Time) error
 	DeliverableInvitation(context.Context, string, string, time.Time) (RegistrationRecord, error)

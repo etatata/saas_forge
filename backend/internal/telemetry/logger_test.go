@@ -8,7 +8,7 @@ import (
 func TestLoggerDropsUnallowedFields(t *testing.T) {
 	sink := NewRecordSink(4)
 	p := Ports{Logger: NewSinkLogger(sink)}
-	p.Logger.Log(context.Background(), RequestLog{Service: "merchant", RequestID: "r", Method: "GET", Route: "/ok", Fields: map[string]string{"token": "secret", "outcome": "ok"}})
+	p.Logger.Log(context.Background(), RequestLog{Service: "user", RequestID: "r", Method: "GET", Route: "/ok", Fields: map[string]string{"token": "secret", "outcome": "ok"}})
 	items := sink.Records()
 	if len(items) != 1 || items[0].Fields["token"] != "" || items[0].Fields["outcome"] != "ok" {
 		t.Fatalf("records=%+v", items)

@@ -110,7 +110,7 @@ func (s *Store) ListPendingControlClosures(ctx context.Context, wid, task, refer
 }
 
 // A normal M1 capability line is one confirmed charging range. Independent
-// operator attempt #2 cannot close that range or trigger merchant effects.
+// operator attempt #2 cannot close that range or trigger user effects.
 func (s *Store) ControlLineClosure(ctx context.Context, wid, unit, capability string) (string, error) {
 	var id string
 	e := s.tx.QueryRowContext(ctx, `SELECT o.event_id::text FROM ai_execution_control_outbox o JOIN ai_attempts a ON a.workspace_id=o.workspace_id AND a.id=o.attempt_id JOIN ai_execution_control_events e ON e.id=o.event_id JOIN workflow_ai_control_run_sources r ON r.workspace_id=a.workspace_id AND r.id=a.run_id JOIN workflow_ai_control_job_sources j ON j.workspace_id=a.workspace_id AND j.id=a.job_id WHERE a.workspace_id=$1 AND a.billing_unit_id=$2 AND a.capability_code=$3 AND a.attempt_number=1 AND r.funding_kind='quote' AND COALESCE(to_jsonb(j)->>'kind','') NOT IN ('marketing_regeneration','regeneration_keyframe') AND o.kind IN ('canceled','queue_expired','attempt_limit','risk_closed','scope_closed') ORDER BY e.ordinal LIMIT 1`, wid, unit, capability).Scan(&id)

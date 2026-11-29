@@ -7,7 +7,7 @@ func NameAndRole(ctx context.Context, q Access, uid, wid string, lock bool) (str
 }
 
 // LockExecutionMember checks current membership under the workspace lock. The
-// caller must already hold the originating merchant account lock.
+// caller must already hold the originating user account lock.
 func LockExecutionMember(ctx context.Context, q Access, uid, wid string) (bool, error) {
 	_, role, err := q.NameAndRole(ctx, uid, wid, true)
 	if err != nil {

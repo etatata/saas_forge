@@ -3,9 +3,9 @@ package workspace
 import (
 	"context"
 
-	"saasforge.local/backend/internal/kernel"
 	"encoding/json"
 	"errors"
+	"saasforge.local/backend/internal/kernel"
 	"time"
 )
 
@@ -90,7 +90,7 @@ func (s *Service) IssueWorkspaceInvite(ctx context.Context, session kernel.Actor
 			}
 			id, token := NewID(), newToken()
 			expires := now.Add(7 * 24 * time.Hour)
-			if err := tx.InsertInvitation(ctx, id, email, digest(token), "merchant:"+u.id, now, expires, wid, u.id, role); err != nil {
+			if err := tx.InsertInvitation(ctx, id, email, digest(token), "user:"+u.id, now, expires, wid, u.id, role); err != nil {
 				return err
 			}
 			if err := tx.EnqueueInvite(ctx, email, name, role, now, expires, id, token); err != nil {
@@ -173,7 +173,7 @@ func (s *Service) PreviewWorkspaceInvite(ctx context.Context, token string) (Wor
 	return result, nil
 }
 func (s *Service) AcceptWorkspaceInvite(ctx context.Context, session kernel.Actor, token, key string) (WorkspaceEntry, error) {
-	if session.Domain != Merchant {
+	if session.Domain != User {
 		return WorkspaceEntry{}, ErrForbidden
 	}
 	if len(token) < 32 || len(token) > 128 || !validMutationKey(key) {

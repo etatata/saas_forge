@@ -1,4 +1,4 @@
-// Package workspace owns merchant-space membership and restriction gates.
+// Package workspace owns user-space membership and restriction gates.
 // Authentication and admin policy remain in identity; this package accepts
 // only an already opened query boundary and never trusts client claims.
 package workspace

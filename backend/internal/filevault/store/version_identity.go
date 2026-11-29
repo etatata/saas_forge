@@ -55,7 +55,7 @@ func ReadyVersion(ctx context.Context, tx *sql.Tx, wid, version string) (filevau
 	return out, err
 }
 
-// ReadyUploadedWAV resolves only a validated merchant upload with an exact
+// ReadyUploadedWAV resolves only a validated user upload with an exact
 // version identity. It grants no access to the audio's bytes.
 func ReadyUploadedWAV(ctx context.Context, tx *sql.Tx, wid, version string) (filevault.ReadyFileVersion, error) {
 	var out filevault.ReadyFileVersion

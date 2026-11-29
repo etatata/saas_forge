@@ -4,9 +4,9 @@ package store
 import (
 	"context"
 	"database/sql"
-	identity "saasforge.local/backend/internal/identity/facts"
 	"encoding/json"
 	"errors"
+	identity "saasforge.local/backend/internal/identity/facts"
 	"time"
 )
 
@@ -26,8 +26,8 @@ func missing(err error) error {
 }
 func tables(d identity.Domain) (users, sessions, challenges string, err error) {
 	switch d {
-	case identity.Merchant:
-		return "merchant_users", "merchant_sessions", "merchant_challenges", nil
+	case identity.User:
+		return "users", "sessions", "auth_tokens", nil
 	case identity.Admin:
 		return "admin_users", "admin_sessions", "admin_challenges", nil
 	default:
@@ -73,7 +73,8 @@ func (s *Store) sessionValid(ctx context.Context, d identity.Domain, token, uid 
 		return false, err
 	}
 	var valid bool
-	query := "SELECT EXISTS(SELECT 1 FROM " + sessions + " WHERE token_digest=$1 AND user_id=$2 AND security_version=$3 AND revoked_at IS NULL AND expires_at>$4"
+	tokenColumn, userColumn := sessionColumns(d)
+	query := "SELECT EXISTS(SELECT 1 FROM " + sessions + " WHERE " + tokenColumn + "=$1 AND " + userColumn + "=$2 AND security_version=$3 AND revoked_at IS NULL AND expires_at>$4"
 	if share {
 		query += " FOR SHARE"
 	}

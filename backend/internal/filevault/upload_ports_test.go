@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"saasforge.local/backend/internal/kernel"
 	"encoding/hex"
 	"errors"
 	"path/filepath"
+	"saasforge.local/backend/internal/kernel"
 	"testing"
 	"time"
 )
@@ -127,7 +127,7 @@ func TestUploadLifecycleUsesSemanticPortsAndFreezesOneVersion(t *testing.T) {
 				return Media{Kind: "image", ContentType: "image/png", Width: 8, Height: 8, Streams: 1}, nil
 			}}
 			service := New(store, validator, func() time.Time { return clock }, nil, Hooks{Within: memory.within})
-			actor := kernel.Actor{Domain: kernel.Merchant, UserID: "actor"}
+			actor := kernel.Actor{Domain: kernel.User, UserID: "actor"}
 			raw := []byte("synthetic-byte-fixture")
 			hash := sha256.Sum256(raw)
 			input := Input{Name: "fixture.png", ContentType: "image/png", ByteSize: int64(len(raw)), SHA256: hex.EncodeToString(hash[:]), RightsBasis: "synthetic"}

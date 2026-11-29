@@ -6,9 +6,9 @@ import (
 	"time"
 )
 
-func (s *Store) MerchantEmailExists(ctx context.Context, email string) (bool, error) {
+func (s *Store) UserEmailExists(ctx context.Context, email string) (bool, error) {
 	var exists bool
-	err := s.q.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM merchant_users WHERE email=$1)", email).Scan(&exists)
+	err := s.q.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE email=$1)", email).Scan(&exists)
 	return exists, err
 }
 func (s *Store) ActiveBootstrapInvitation(ctx context.Context, email string, now time.Time) (identity.RegistrationRecord, error) {
@@ -50,11 +50,11 @@ func (s *Store) LockRegistrationInvitation(ctx context.Context, id, email, token
 }
 func (s *Store) RegisteredUserActive(ctx context.Context, id, email string) (bool, error) {
 	var active bool
-	err := s.q.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM merchant_users WHERE id=$1 AND email=$2 AND status='active' AND email_verified_at IS NOT NULL)", id, email).Scan(&active)
+	err := s.q.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id=$1 AND email=$2 AND status='active' AND email_verified_at IS NOT NULL)", id, email).Scan(&active)
 	return active, err
 }
-func (s *Store) InsertMerchant(ctx context.Context, id, email, hash string, now time.Time) error {
-	_, err := s.q.ExecContext(ctx, "INSERT INTO merchant_users(id,email,password_hash,email_verified_at) VALUES($1,$2,$3,$4)", id, email, hash, now)
+func (s *Store) InsertUser(ctx context.Context, id, email, hash string, now time.Time) error {
+	_, err := s.q.ExecContext(ctx, "INSERT INTO users(id,email,password_hash,email_verified_at) VALUES($1,$2,$3,$4)", id, email, hash, now)
 	return err
 }
 func (s *Store) InsertEligibility(ctx context.Context, id, uid, wid, invite string, now time.Time) error {

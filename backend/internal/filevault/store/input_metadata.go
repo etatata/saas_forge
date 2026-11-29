@@ -3,10 +3,10 @@ package filevaultstore
 import (
 	"context"
 	"database/sql"
-	"saasforge.local/backend/internal/filevault"
-	"saasforge.local/backend/internal/kernel"
 	"encoding/json"
 	"errors"
+	"saasforge.local/backend/internal/filevault"
+	"saasforge.local/backend/internal/kernel"
 )
 
 func (s *Store) InputMetadata(ctx context.Context, wid, id string) (filevault.Upload, error) {

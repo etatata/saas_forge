@@ -3,8 +3,8 @@ package workspacestore
 import (
 	"context"
 	"database/sql"
-	"saasforge.local/backend/internal/workspace"
 	"errors"
+	"saasforge.local/backend/internal/workspace"
 )
 
 type Queryer interface {

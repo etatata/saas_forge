@@ -24,7 +24,7 @@ type RegistrationPort interface {
 }
 
 // ProfilePort owns profile and avatar reads and writes for an authenticated
-// merchant session.
+// user session.
 type ProfilePort interface {
 	GetProfile(context.Context, Session) (Profile, error)
 	UpdateProfile(context.Context, Session, ProfileInput) (Profile, error)

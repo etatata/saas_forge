@@ -3,22 +3,22 @@ package identity
 import (
 	"context"
 	"database/sql"
-	"saasforge.local/backend/internal/identity/store"
-	workspacestore "saasforge.local/backend/internal/workspace/store"
 	"encoding/json"
 	"errors"
 	"net/url"
+	"saasforge.local/backend/internal/identity/store"
+	workspacestore "saasforge.local/backend/internal/workspace/store"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
-	"saasforge.local/backend/internal/database"
 	"github.com/pquerna/otp/totp"
+	"saasforge.local/backend/internal/database"
 )
 
-var operatorPermissions = []string{"admin.manage", "merchant.read", "merchant.manage"}
+var operatorPermissions = []string{"admin.manage", "user.read", "user.manage"}
 
 type testAdmin struct {
 	session Session
@@ -130,11 +130,11 @@ func TestConsoleProvisionedAdminActivatesWithMFAAndLogsInWithFreshCode(t *testin
 	s.cfg.Sender = mail
 	op := loginAdmin(t, s, now, "operator@example.test", operatorPermissions)
 	stepUp(t, s, now, op)
-	account, err := s.ProvisionAdminAccount(ctx, op.session, "New@Example.test", []string{"merchant.read"}, "新运营入职")
+	account, err := s.ProvisionAdminAccount(ctx, op.session, "New@Example.test", []string{"user.read"}, "新运营入职")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if account.Status != "pending" || account.Email != "new@example.test" || !slices.Equal(account.Permissions, []string{"merchant.read"}) {
+	if account.Status != "pending" || account.Email != "new@example.test" || !slices.Equal(account.Permissions, []string{"user.read"}) {
 		t.Fatalf("unexpected provisioned account %+v", account)
 	}
 	var ciphertext []byte
@@ -189,7 +189,7 @@ func TestConsoleProvisionedAdminActivatesWithMFAAndLogsInWithFreshCode(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(session.Permissions, []string{"merchant.read"}) {
+	if !slices.Equal(session.Permissions, []string{"user.read"}) {
 		t.Fatal("activated account permissions changed", session.Permissions)
 	}
 	var provisions []auditRow
@@ -201,7 +201,7 @@ func TestConsoleProvisionedAdminActivatesWithMFAAndLogsInWithFreshCode(t *testin
 	if len(provisions) != 1 || provisions[0].actor != op.session.UserID || provisions[0].target != account.ID || provisions[0].details["reason"] != "新运营入职" {
 		t.Fatalf("provision audit = %+v", provisions)
 	}
-	if after, _ := provisions[0].details["permissionsAfter"].([]any); len(after) != 1 || after[0] != "merchant.read" {
+	if after, _ := provisions[0].details["permissionsAfter"].([]any); len(after) != 1 || after[0] != "user.read" {
 		t.Fatal("provision audit lacks granted permissions", provisions[0].details)
 	}
 	if rows := auditRows(t, s, "admin_activate"); len(rows) != 1 || rows[0].target != account.ID {
@@ -265,9 +265,9 @@ func TestActivationLinkExpiresAndResendInvalidatesOlderLink(t *testing.T) {
 func TestAdminCannotGrantOrRemovePermissionsBeyondOwn(t *testing.T) {
 	s, now := fixture(t)
 	ctx := context.Background()
-	op := loginAdmin(t, s, now, "operator@example.test", []string{"admin.manage", "merchant.read"})
-	peer := loginAdmin(t, s, now, "peer@example.test", []string{"merchant.read"})
-	costly := loginAdmin(t, s, now, "costly@example.test", []string{"cost.read", "merchant.read"})
+	op := loginAdmin(t, s, now, "operator@example.test", []string{"admin.manage", "user.read"})
+	peer := loginAdmin(t, s, now, "peer@example.test", []string{"user.read"})
+	costly := loginAdmin(t, s, now, "costly@example.test", []string{"cost.read", "user.read"})
 	stepUp(t, s, now, op)
 	permissions := func(id string) []string {
 		t.Helper()
@@ -277,19 +277,19 @@ func TestAdminCannotGrantOrRemovePermissionsBeyondOwn(t *testing.T) {
 		}
 		return u.Permissions
 	}
-	if _, err := s.SetAdminPermissions(ctx, op.session, peer.session.UserID, []string{"merchant.read", "cost.read"}, "越权"); !errors.Is(err, ErrForbidden) {
+	if _, err := s.SetAdminPermissions(ctx, op.session, peer.session.UserID, []string{"user.read", "cost.read"}, "越权"); !errors.Is(err, ErrForbidden) {
 		t.Fatal("operator granted a permission it does not hold", err)
 	}
-	if got := permissions(peer.session.UserID); !slices.Equal(got, []string{"merchant.read"}) {
+	if got := permissions(peer.session.UserID); !slices.Equal(got, []string{"user.read"}) {
 		t.Fatal("rejected grant changed permissions", got)
 	}
 	if _, err := s.ProvisionAdminAccount(ctx, op.session, "new@example.test", []string{"cost.read"}, "越权"); !errors.Is(err, ErrForbidden) {
 		t.Fatal("operator provisioned a permission it does not hold", err)
 	}
-	if _, err := s.SetAdminPermissions(ctx, op.session, costly.session.UserID, []string{"merchant.read"}, "越权移除"); !errors.Is(err, ErrForbidden) {
+	if _, err := s.SetAdminPermissions(ctx, op.session, costly.session.UserID, []string{"user.read"}, "越权移除"); !errors.Is(err, ErrForbidden) {
 		t.Fatal("operator removed a permission it does not hold", err)
 	}
-	if _, err := s.SetAdminPermissions(ctx, op.session, peer.session.UserID, []string{"merchant.read", "*"}, "通配"); !errors.Is(err, ErrInvalid) {
+	if _, err := s.SetAdminPermissions(ctx, op.session, peer.session.UserID, []string{"user.read", "*"}, "通配"); !errors.Is(err, ErrInvalid) {
 		t.Fatal("unknown permission accepted", err)
 	}
 	updated, err := s.SetAdminPermissions(ctx, op.session, costly.session.UserID, []string{"cost.read"}, "调整")
@@ -306,14 +306,14 @@ func TestAdminCannotGrantOrRemovePermissionsBeyondOwn(t *testing.T) {
 	if before, _ := rows[0].details["permissionsBefore"].([]any); len(before) != 2 {
 		t.Fatal("permission audit lacks previous value", rows[0].details)
 	}
-	if _, err := s.SetAdminPermissions(ctx, op.session, op.session.UserID, []string{"merchant.read"}, "自改"); !errors.Is(err, ErrSelfChange) {
+	if _, err := s.SetAdminPermissions(ctx, op.session, op.session.UserID, []string{"user.read"}, "自改"); !errors.Is(err, ErrSelfChange) {
 		t.Fatal("operator changed its own permissions", err)
 	}
 	if _, err := s.SetAdminStatus(ctx, op.session, op.session.UserID, true, "自停"); !errors.Is(err, ErrSelfChange) {
 		t.Fatal("operator disabled itself", err)
 	}
 	stepUp(t, s, now, peer)
-	if _, err := s.SetAdminPermissions(ctx, peer.session, costly.session.UserID, []string{"cost.read", "merchant.read"}, "无权"); !errors.Is(err, ErrForbidden) {
+	if _, err := s.SetAdminPermissions(ctx, peer.session, costly.session.UserID, []string{"cost.read", "user.read"}, "无权"); !errors.Is(err, ErrForbidden) {
 		t.Fatal("admin without admin.manage changed permissions", err)
 	}
 	if _, err := s.ListAdmins(ctx, peer.session, "", 20); !errors.Is(err, ErrForbidden) {
@@ -402,13 +402,13 @@ func TestAdminHighRiskOperationsRequireRecentReauthentication(t *testing.T) {
 	ctx := context.Background()
 	s.cfg.Sender = &captureSender{}
 	op := loginAdmin(t, s, now, "operator@example.test", operatorPermissions)
-	uid := seedMerchant(t, s)
-	_, merchantToken, err := s.Login(ctx, Merchant, "owner@example.test", fixturePassword, "", "client")
+	uid := seedUser(t, s)
+	_, userToken, err := s.Login(ctx, User, "owner@example.test", fixturePassword, "", "client")
 	if err != nil {
 		t.Fatal(err)
 	}
-	merchant, _ := s.Authenticate(ctx, Merchant, merchantToken)
-	w, err := s.WorkspaceService(merchant).EnsureWorkspace(ctx, workspaceActor(merchant))
+	user, _ := s.Authenticate(ctx, User, userToken)
+	w, err := s.WorkspaceService(user).EnsureWorkspace(ctx, workspaceActor(user))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -417,7 +417,7 @@ func TestAdminHighRiskOperationsRequireRecentReauthentication(t *testing.T) {
 			_, err := s.ProvisionAdminAccount(ctx, op.session, "x@example.test", []string{}, "入职")
 			return err
 		},
-		"disable":    func() error { _, err := s.SetMerchantUserStatus(ctx, op.session, uid, true, "违规"); return err },
+		"disable":    func() error { _, err := s.SetUserStatus(ctx, op.session, uid, true, "违规"); return err },
 		"restrict":   func() error { _, err := s.SetWorkspaceRestriction(ctx, op.session, w.ID, true, "风控"); return err },
 		"permission": func() error { _, err := s.SetAdminPermissions(ctx, op.session, uid, []string{}, "调整"); return err },
 	}
@@ -444,33 +444,33 @@ func TestAdminHighRiskOperationsRequireRecentReauthentication(t *testing.T) {
 
 // Disabling bumps the account security version through the existing trigger, so
 // the next request fails while memberships and workspace data stay untouched.
-func TestDisablingMerchantUserEndsNextRequestAndKeepsWorkspace(t *testing.T) {
+func TestDisablingUserEndsNextRequestAndKeepsWorkspace(t *testing.T) {
 	s, now := fixture(t)
 	ctx := context.Background()
 	op := loginAdmin(t, s, now, "operator@example.test", operatorPermissions)
-	uid := seedMerchant(t, s)
-	_, token, err := s.Login(ctx, Merchant, "owner@example.test", fixturePassword, "", "client")
+	uid := seedUser(t, s)
+	_, token, err := s.Login(ctx, User, "owner@example.test", fixturePassword, "", "client")
 	if err != nil {
 		t.Fatal(err)
 	}
-	merchant, _ := s.Authenticate(ctx, Merchant, token)
-	w, err := s.WorkspaceService(merchant).EnsureWorkspace(ctx, workspaceActor(merchant))
+	user, _ := s.Authenticate(ctx, User, token)
+	w, err := s.WorkspaceService(user).EnsureWorkspace(ctx, workspaceActor(user))
 	if err != nil {
 		t.Fatal(err)
 	}
 	stepUp(t, s, now, op)
-	user, err := s.SetMerchantUserStatus(ctx, op.session, uid, true, "违规内容")
+	summary, err := s.SetUserStatus(ctx, op.session, uid, true, "违规内容")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if user.Status != "disabled" || user.MaskedEmail != "o***@example.test" {
-		t.Fatalf("disable result %+v", user)
+	if summary.Status != "disabled" || summary.MaskedEmail != "o***@example.test" {
+		t.Fatalf("disable result %+v", summary)
 	}
-	if _, err := s.Authenticate(ctx, Merchant, token); !errors.Is(err, ErrUnauthenticated) {
-		t.Fatal("disabled merchant session still authenticated")
+	if _, err := s.Authenticate(ctx, User, token); !errors.Is(err, ErrUnauthenticated) {
+		t.Fatal("disabled user session still authenticated")
 	}
-	if _, _, err := s.Login(ctx, Merchant, "owner@example.test", fixturePassword, "", "client"); !errors.Is(err, ErrUnauthenticated) {
-		t.Fatal("disabled merchant could log in")
+	if _, _, err := s.Login(ctx, User, "owner@example.test", fixturePassword, "", "client"); !errors.Is(err, ErrUnauthenticated) {
+		t.Fatal("disabled user could log in")
 	}
 	var memberships, workspaces int
 	if err := fixtureDB(t, s).QueryRow("SELECT count(*) FROM workspace_memberships WHERE user_id=$1 AND role='owner'", uid).Scan(&memberships); err != nil {
@@ -482,39 +482,39 @@ func TestDisablingMerchantUserEndsNextRequestAndKeepsWorkspace(t *testing.T) {
 	if memberships != 1 || workspaces != 1 {
 		t.Fatal("disabling removed workspace ownership")
 	}
-	if _, err := s.SetMerchantUserStatus(ctx, op.session, uid, true, "重复"); !errors.Is(err, ErrConflict) {
+	if _, err := s.SetUserStatus(ctx, op.session, uid, true, "重复"); !errors.Is(err, ErrConflict) {
 		t.Fatal("disabling twice was not a conflict", err)
 	}
-	if _, err := s.SetMerchantUserStatus(ctx, op.session, uid, false, "申诉通过"); err != nil {
+	if _, err := s.SetUserStatus(ctx, op.session, uid, false, "申诉通过"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Authenticate(ctx, Merchant, token); !errors.Is(err, ErrUnauthenticated) {
-		t.Fatal("restore revived an old merchant session")
+	if _, err := s.Authenticate(ctx, User, token); !errors.Is(err, ErrUnauthenticated) {
+		t.Fatal("restore revived an old user session")
 	}
-	if _, _, err := s.Login(ctx, Merchant, "owner@example.test", fixturePassword, "", "client"); err != nil {
-		t.Fatal("restored merchant cannot log in", err)
+	if _, _, err := s.Login(ctx, User, "owner@example.test", fixturePassword, "", "client"); err != nil {
+		t.Fatal("restored user cannot log in", err)
 	}
-	rows := auditRows(t, s, "merchant_user_disable")
-	if len(rows) != 1 || rows[0].actor != op.session.UserID || rows[0].target != uid || rows[0].details["targetDomain"] != "merchant" || rows[0].details["reason"] != "违规内容" {
-		t.Fatalf("merchant disable audit = %+v", rows)
+	rows := auditRows(t, s, "user_disable")
+	if len(rows) != 1 || rows[0].actor != op.session.UserID || rows[0].target != uid || rows[0].details["targetDomain"] != "user" || rows[0].details["reason"] != "违规内容" {
+		t.Fatalf("user disable audit = %+v", rows)
 	}
-	if rows := auditRows(t, s, "merchant_user_restore"); len(rows) != 1 {
-		t.Fatalf("merchant restore audit = %+v", rows)
+	if rows := auditRows(t, s, "user_restore"); len(rows) != 1 {
+		t.Fatalf("user restore audit = %+v", rows)
 	}
 	assertNoSecretsInAudit(t, s, token)
 }
 
-func TestWorkspaceRestrictionGateAndMerchantReadFlag(t *testing.T) {
+func TestWorkspaceRestrictionGateAndUserReadFlag(t *testing.T) {
 	s, now := fixture(t)
 	ctx := context.Background()
 	op := loginAdmin(t, s, now, "operator@example.test", operatorPermissions)
-	seedMerchant(t, s)
-	_, token, err := s.Login(ctx, Merchant, "owner@example.test", fixturePassword, "", "client")
+	seedUser(t, s)
+	_, token, err := s.Login(ctx, User, "owner@example.test", fixturePassword, "", "client")
 	if err != nil {
 		t.Fatal(err)
 	}
-	merchant, _ := s.Authenticate(ctx, Merchant, token)
-	w, err := s.WorkspaceService(merchant).EnsureWorkspace(ctx, workspaceActor(merchant))
+	user, _ := s.Authenticate(ctx, User, token)
+	w, err := s.WorkspaceService(user).EnsureWorkspace(ctx, workspaceActor(user))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -538,9 +538,9 @@ func TestWorkspaceRestrictionGateAndMerchantReadFlag(t *testing.T) {
 	if err := gate(); !errors.Is(err, ErrWorkspaceRestricted) {
 		t.Fatal("restricted workspace passed the gate", err)
 	}
-	current, err := s.WorkspaceService(merchant).GetWorkspace(ctx, workspaceActor(merchant), w.ID)
+	current, err := s.WorkspaceService(user).GetWorkspace(ctx, workspaceActor(user), w.ID)
 	if err != nil || !current.Restricted {
-		t.Fatal("merchant workspace read lacks restriction flag", err)
+		t.Fatal("user workspace read lacks restriction flag", err)
 	}
 	if _, err := s.SetWorkspaceRestriction(ctx, op.session, w.ID, true, "重复"); !errors.Is(err, ErrConflict) {
 		t.Fatal("double restriction was not a conflict", err)
@@ -555,7 +555,7 @@ func TestWorkspaceRestrictionGateAndMerchantReadFlag(t *testing.T) {
 		t.Fatal("unknown workspace passed the gate", err)
 	}
 	rows := auditRows(t, s, "workspace_restrict")
-	if len(rows) != 1 || rows[0].workspace != w.ID || rows[0].target != w.ID || rows[0].actor != op.session.UserID || rows[0].details["targetDomain"] != "merchant" {
+	if len(rows) != 1 || rows[0].workspace != w.ID || rows[0].target != w.ID || rows[0].actor != op.session.UserID || rows[0].details["targetDomain"] != "user" {
 		t.Fatalf("restriction audit = %+v", rows)
 	}
 	if rows := auditRows(t, s, "workspace_unrestrict"); len(rows) != 1 || rows[0].details["reason"] != "核实无误" {
@@ -563,18 +563,18 @@ func TestWorkspaceRestrictionGateAndMerchantReadFlag(t *testing.T) {
 	}
 }
 
-func TestMerchantReadCannotManageAndQueriesAreMasked(t *testing.T) {
+func TestUserReadCannotManageAndQueriesAreMasked(t *testing.T) {
 	s, now := fixture(t)
 	ctx := context.Background()
-	reader := loginAdmin(t, s, now, "reader@example.test", []string{"merchant.read"})
+	reader := loginAdmin(t, s, now, "reader@example.test", []string{"user.read"})
 	none := loginAdmin(t, s, now, "none@example.test", []string{})
-	uid := seedMerchant(t, s)
-	_, token, err := s.Login(ctx, Merchant, "owner@example.test", fixturePassword, "", "client")
+	uid := seedUser(t, s)
+	_, token, err := s.Login(ctx, User, "owner@example.test", fixturePassword, "", "client")
 	if err != nil {
 		t.Fatal(err)
 	}
-	merchant, _ := s.Authenticate(ctx, Merchant, token)
-	w, err := s.WorkspaceService(merchant).EnsureWorkspace(ctx, workspaceActor(merchant))
+	user, _ := s.Authenticate(ctx, User, token)
+	w, err := s.WorkspaceService(user).EnsureWorkspace(ctx, workspaceActor(user))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -582,31 +582,31 @@ func TestMerchantReadCannotManageAndQueriesAreMasked(t *testing.T) {
 	if _, err := fixtureDB(t, s).Exec("INSERT INTO registration_invitations(id,email,token_digest,issuer_ref,created_at,expires_at,revoked_at,delivered_at) VALUES ($1,'owner@example.test',$2,'test:operator',$3,$4,$3,$3)", NewID(), digest("seeded-invitation"), now.Add(-time.Hour), now.Add(6*24*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	page, err := s.ListMerchantUsers(ctx, reader.session, "", "", 20)
+	page, err := s.ListUsers(ctx, reader.session, "", "", 20)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(page.Items) != 1 || page.Items[0].MaskedEmail != "o***@example.test" || page.Items[0].ID != uid {
-		t.Fatalf("merchant list %+v", page.Items)
+		t.Fatalf("user list %+v", page.Items)
 	}
 	for _, q := range []string{"OWNER@example.test", uid} {
-		found, err := s.ListMerchantUsers(ctx, reader.session, q, "", 20)
+		found, err := s.ListUsers(ctx, reader.session, q, "", 20)
 		if err != nil || len(found.Items) != 1 {
 			t.Fatalf("exact lookup %q = %+v %v", q, found.Items, err)
 		}
 	}
-	if found, err := s.ListMerchantUsers(ctx, reader.session, "owner", "", 20); err != nil || len(found.Items) != 0 {
-		t.Fatal("partial email matched a merchant account", found.Items, err)
+	if found, err := s.ListUsers(ctx, reader.session, "owner", "", 20); err != nil || len(found.Items) != 0 {
+		t.Fatal("partial email matched a user account", found.Items, err)
 	}
-	detail, err := s.GetMerchantUser(ctx, reader.session, uid)
+	detail, err := s.GetUser(ctx, reader.session, uid)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(detail.Memberships) != 1 || detail.Memberships[0].WorkspaceID != w.ID || detail.Memberships[0].Role != "owner" || len(detail.RecentLogins) != 1 {
-		t.Fatalf("merchant detail %+v", detail)
+		t.Fatalf("user detail %+v", detail)
 	}
 	if len(detail.Invitations) != 1 || detail.Invitations[0].Status != "revoked" || detail.Invitations[0].DeliveredAt == nil {
-		t.Fatalf("merchant invitation records %+v", detail.Invitations)
+		t.Fatalf("user invitation records %+v", detail.Invitations)
 	}
 	spaces, err := s.ListAdminWorkspaces(ctx, reader.session, "我的", "", 20)
 	if err != nil || len(spaces.Items) != 1 || spaces.Items[0].ID != w.ID {
@@ -628,23 +628,23 @@ func TestMerchantReadCannotManageAndQueriesAreMasked(t *testing.T) {
 	}
 	raw, _ := json.Marshal([]any{page, detail, spaces, space})
 	if strings.Contains(string(raw), "owner@example.test") {
-		t.Fatal("merchant query exposed an unmasked email")
+		t.Fatal("user query exposed an unmasked email")
 	}
 	stepUp(t, s, now, reader)
-	if _, err := s.SetMerchantUserStatus(ctx, reader.session, uid, true, "违规"); !errors.Is(err, ErrForbidden) {
-		t.Fatal("merchant.read disabled a merchant user", err)
+	if _, err := s.SetUserStatus(ctx, reader.session, uid, true, "违规"); !errors.Is(err, ErrForbidden) {
+		t.Fatal("user.read disabled a user user", err)
 	}
 	if _, err := s.SetWorkspaceRestriction(ctx, reader.session, w.ID, true, "风控"); !errors.Is(err, ErrForbidden) {
-		t.Fatal("merchant.read restricted a workspace", err)
+		t.Fatal("user.read restricted a workspace", err)
 	}
-	if _, err := s.ListMerchantUsers(ctx, none.session, "", "", 20); !errors.Is(err, ErrForbidden) {
-		t.Fatal("admin without merchant.read listed merchant users", err)
+	if _, err := s.ListUsers(ctx, none.session, "", "", 20); !errors.Is(err, ErrForbidden) {
+		t.Fatal("admin without user.read listed user users", err)
 	}
 	if _, err := s.GetAdminWorkspace(ctx, none.session, w.ID); !errors.Is(err, ErrForbidden) {
-		t.Fatal("admin without merchant.read opened a workspace", err)
+		t.Fatal("admin without user.read opened a workspace", err)
 	}
-	if _, err := s.ListMerchantUsers(ctx, merchant, "", "", 20); !errors.Is(err, ErrForbidden) {
-		t.Fatal("merchant session reached admin query", err)
+	if _, err := s.ListUsers(ctx, user, "", "", 20); !errors.Is(err, ErrForbidden) {
+		t.Fatal("user session reached admin query", err)
 	}
 }
 

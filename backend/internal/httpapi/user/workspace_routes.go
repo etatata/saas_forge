@@ -72,7 +72,7 @@ func registerWorkspaceRoutes(router *gin.Engine, deps Dependencies) {
 		noStore(c)
 		c.JSON(http.StatusOK, gin.H{
 			"userId":            session.UserID,
-			"identityDomain":    "merchant",
+			"identityDomain":    "user",
 			"email":             session.Email,
 			"permissions":       []string{},
 			"expiresAt":         session.ExpiresAt,

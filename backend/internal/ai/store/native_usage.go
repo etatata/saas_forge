@@ -3,8 +3,8 @@ package aistore
 import (
 	"context"
 	"database/sql"
-	"saasforge.local/backend/internal/ai"
 	"errors"
+	"saasforge.local/backend/internal/ai"
 )
 
 func (s *Store) FindNativeUsage(ctx context.Context, wid, id string) (ai.UsageObservation, bool, error) {
