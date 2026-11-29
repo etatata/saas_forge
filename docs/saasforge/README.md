@@ -18,7 +18,7 @@ pnpm --dir apps/web dev
 ## 检查
 
 ```bash
-bash scripts/check-saasforge.sh
+bash scripts/check.sh
 ```
 
 检查覆盖 SaaSForge OpenAPI、生成 TypeScript schema、Go 核心模块、River job contracts、locale 消息和 Next.js 类型。
