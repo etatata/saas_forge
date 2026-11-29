@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 
 import { supportedLocales, type Locale } from "@/lib/i18n"
+import { adminLocaleMetadata } from "@/lib/admin-metadata"
 
 function requireAdminLocale(value: string): Locale {
   if (!supportedLocales.includes(value as Locale)) notFound()
@@ -9,6 +10,10 @@ function requireAdminLocale(value: string): Locale {
 
 export function generateStaticParams() {
   return supportedLocales.map((locale) => ({ locale }))
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return adminLocaleMetadata((await params).locale)
 }
 
 export default async function AdminLocaleLayout({

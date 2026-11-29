@@ -5,6 +5,7 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils";
 import { resolvePublishedThemeKey } from "@/lib/design-system/server"
+import { localeRequestHeader, resolveDocumentLocale } from "@/lib/i18n"
 
 const inter = Inter({subsets:['latin'],variable:'--font-sans'})
 
@@ -18,11 +19,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const nonce = (await headers()).get("x-nonce") ?? undefined
+  const requestHeaders = await headers()
+  const nonce = requestHeaders.get("x-nonce") ?? undefined
+  const locale = resolveDocumentLocale(requestHeaders.get(localeRequestHeader))
   const themeKey = await resolvePublishedThemeKey()
   return (
     <html
-      lang="zh-CN"
+      lang={locale}
       suppressHydrationWarning
       data-theme={themeKey}
       className={cn("antialiased", fontMono.variable, "font-sans", inter.variable)}
