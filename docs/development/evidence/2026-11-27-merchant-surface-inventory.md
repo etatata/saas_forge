@@ -1,5 +1,7 @@
 # Merchant Surface 迁移盘点
 
+> historical-only
+
 ## 基线
 
 - 工作目录：`/Users/ll/work/saas_forge`

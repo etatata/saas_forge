@@ -1,5 +1,7 @@
 # Merchant Surface 最终门禁记录
 
+> historical-only
+
 ## 范围
 
 - OpenSpec 变更：`migrate-merchant-surface`

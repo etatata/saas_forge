@@ -1,5 +1,7 @@
 # Merchant Surface 数据转换核对
 
+> historical-only
+
 ## 核对范围
 
 - 历史转换迁移：`backend/migrations-saasforge/0010_legacy_to_canonical.sql`

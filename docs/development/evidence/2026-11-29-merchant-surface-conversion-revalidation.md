@@ -1,5 +1,7 @@
 # Merchant Surface 转换复验
 
+> historical-only
+
 ## 范围
 
 - OpenSpec 变更：`migrate-merchant-surface`
