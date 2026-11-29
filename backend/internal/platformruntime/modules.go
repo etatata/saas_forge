@@ -90,14 +90,14 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	modules.Pool = pool
 	modules.Identity = components.Identity
 	workspaceStore := workspacestore.NewCanonicalStore(pool)
-	merchantOrigin := strings.TrimRight(strings.TrimSpace(os.Getenv("MERCHANT_ORIGIN")), "/")
+	userOrigin := strings.TrimRight(strings.TrimSpace(os.Getenv("USER_ORIGIN")), "/")
 	workspaceStore.SetInvitationDelivery(func(ctx context.Context, tx pgx.Tx, invitationID, email, token, workspaceID, role string, expires time.Time) error {
 		payload := map[string]string{
 			"token": token, "workspaceId": workspaceID, "role": role,
 			"expiresAt": expires.UTC().Format(time.RFC3339Nano),
 		}
-		if merchantOrigin != "" {
-			payload["joinURL"] = merchantOrigin + "/join?token=" + url.QueryEscape(token)
+		if userOrigin != "" {
+			payload["joinURL"] = userOrigin + "/join?token=" + url.QueryEscape(token)
 		}
 		_, err := notificationstore.New(tx).Enqueue(ctx, notification.Message{
 			ID: invitationID, Kind: "workspace_invitation", Locale: "zh-CN", Recipient: email,

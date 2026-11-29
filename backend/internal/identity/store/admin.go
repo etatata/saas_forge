@@ -3,8 +3,8 @@ package store
 import (
 	"context"
 	"database/sql"
-	identity "saasforge.local/backend/internal/identity/facts"
 	"encoding/json"
+	identity "saasforge.local/backend/internal/identity/facts"
 	"time"
 )
 

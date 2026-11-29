@@ -2,8 +2,8 @@
 package permissions
 
 const (
-	MerchantRead   = "merchant.read"
-	MerchantManage = "merchant.manage"
+	UserRead   = "user.read"
+	UserManage = "user.manage"
 )
 
 type Role string
@@ -38,4 +38,4 @@ func Allows(role Role, permission string) bool {
 	}
 }
 
-func All() []string { return []string{MerchantRead, MerchantManage} }
+func All() []string { return []string{UserRead, UserManage} }

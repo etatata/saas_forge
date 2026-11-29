@@ -34,7 +34,7 @@ func TestWorkspaceInvitationFailuresRollbackAllRegistrationFacts(t *testing.T) {
 				if failure == "audit" {
 					action := "workspace_invitation_accepted"
 					if operation == "register" {
-						action = "merchant_registered"
+						action = "user_registered"
 					}
 					trigger = `CREATE FUNCTION fail_invitation_commit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action='` + action + `' THEN RAISE EXCEPTION 'test invitation audit failed'; END IF; RETURN NEW; END $$; CREATE TRIGGER fail_invitation_commit BEFORE INSERT ON identity_audit FOR EACH ROW EXECUTE FUNCTION fail_invitation_commit()`
 				}
@@ -47,7 +47,7 @@ func TestWorkspaceInvitationFailuresRollbackAllRegistrationFacts(t *testing.T) {
 					// Rate-limit budgets deliberately commit before registration. Only
 					// facts owned by the invitation transaction belong in this snapshot.
 					if err := db.QueryRow(`SELECT jsonb_build_object(
-					 'users',(SELECT jsonb_agg(to_jsonb(u) ORDER BY id) FROM merchant_users u),
+					 'users',(SELECT jsonb_agg(to_jsonb(u) ORDER BY id) FROM users u),
 					 'spaces',(SELECT jsonb_agg(to_jsonb(w) ORDER BY id) FROM workspaces w),
 					 'members',(SELECT jsonb_agg(to_jsonb(m) ORDER BY workspace_id,user_id) FROM workspace_memberships m),
 					 'member_versions',(SELECT jsonb_agg(to_jsonb(v) ORDER BY workspace_id,user_id) FROM workspace_membership_versions v),

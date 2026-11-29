@@ -2,7 +2,7 @@ package workspace
 
 import perms "saasforge.local/backend/internal/workspace/permissions"
 
-// ValidRole validates the merchant workspace role, never a platform admin role.
+// ValidRole validates the user workspace role, never a platform admin role.
 func ValidRole(role string) bool {
 	return perms.ValidRole(role)
 }

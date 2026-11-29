@@ -3,8 +3,8 @@ package workspace
 import (
 	"context"
 
-	"saasforge.local/backend/internal/kernel"
 	"errors"
+	"saasforge.local/backend/internal/kernel"
 	"strings"
 
 	"unicode/utf8"

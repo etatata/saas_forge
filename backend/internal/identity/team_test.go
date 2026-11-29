@@ -13,7 +13,7 @@ import (
 func teamOwner(t *testing.T) (*Service, Session, Workspace, *time.Time) {
 	t.Helper()
 	s, now := fixture(t)
-	session := merchantSession(t, s)
+	session := userSession(t, s)
 	ctx := context.Background()
 	w, err := s.WorkspaceService(session).EnsureWorkspace(ctx, workspaceActor(session))
 	if err != nil {
@@ -31,10 +31,10 @@ func teamActor(t *testing.T, s *Service, email string) Session {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := fixtureDB(t, s).Exec("INSERT INTO merchant_users(id,email,password_hash,email_verified_at) VALUES($1,$2,$3,$4)", id, email, hash, s.cfg.Now()); err != nil {
+	if _, err := fixtureDB(t, s).Exec("INSERT INTO users(id,email,password_hash,email_verified_at) VALUES($1,$2,$3,$4)", id, email, hash, s.cfg.Now()); err != nil {
 		t.Fatal(err)
 	}
-	session, _, err := s.Login(context.Background(), Merchant, email, fixturePassword, "", "client:"+email)
+	session, _, err := s.Login(context.Background(), User, email, fixturePassword, "", "client:"+email)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func TestWorkspaceInvitationRegistersDirectlyIntoTargetSpace(t *testing.T) {
 	if result.WorkspaceID != w.ID || result.InitialAllowance != "not_configured" {
 		t.Fatal("registration changed invitation scope")
 	}
-	session, _, err := s.Login(ctx, Merchant, "new-member@example.test", fixturePassword, "", "new-client")
+	session, _, err := s.Login(ctx, User, "new-member@example.test", fixturePassword, "", "new-client")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +232,7 @@ func TestTeamRevocationExpiryIssuerWithdrawalAndFreshness(t *testing.T) {
 		t.Fatal("stale step-up granted invite", err)
 	}
 	*now = now.Add(7 * 24 * time.Hour)
-	recipient, _, err = s.Login(ctx, Merchant, recipient.Email, fixturePassword, "", "renewed-client")
+	recipient, _, err = s.Login(ctx, User, recipient.Email, fixturePassword, "", "renewed-client")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -399,7 +399,7 @@ func TestTeamManagementAuditFailureRollsBackAndRemovalPreservesResources(t *test
 	if _, err = fixtureDB(t, s).Exec("INSERT INTO workspace_memberships(workspace_id,user_id,role) VALUES($1,$2,'member')", w.ID, member.UserID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = fixtureDB(t, s).Exec("UPDATE merchant_users SET default_workspace_id=$1 WHERE id=$2", w.ID, member.UserID); err != nil {
+	if _, err = fixtureDB(t, s).Exec("UPDATE users SET default_workspace_id=$1 WHERE id=$2", w.ID, member.UserID); err != nil {
 		t.Fatal(err)
 	}
 	project := NewID()
@@ -416,7 +416,7 @@ func TestTeamManagementAuditFailureRollsBackAndRemovalPreservesResources(t *test
 		t.Fatal("removal ignored failed audit")
 	}
 	var role, revision, pointer string
-	if err = fixtureDB(t, s).QueryRow("SELECT m.role,m.revision::text,u.default_workspace_id::text FROM workspace_memberships m JOIN merchant_users u ON u.id=m.user_id WHERE m.workspace_id=$1 AND m.user_id=$2", w.ID, member.UserID).Scan(&role, &revision, &pointer); err != nil || role != "member" || revision != "0" || pointer != w.ID {
+	if err = fixtureDB(t, s).QueryRow("SELECT m.role,m.revision::text,u.default_workspace_id::text FROM workspace_memberships m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=$1 AND m.user_id=$2", w.ID, member.UserID).Scan(&role, &revision, &pointer); err != nil || role != "member" || revision != "0" || pointer != w.ID {
 		t.Fatal("audit failure left partial role, revision or default pointer", role, revision, pointer, err)
 	}
 	if _, err = fixtureDB(t, s).Exec("ALTER TABLE identity_audit DROP CONSTRAINT fixture_team_audit_failure"); err != nil {
@@ -429,7 +429,7 @@ func TestTeamManagementAuditFailureRollsBackAndRemovalPreservesResources(t *test
 	if err = s.RemoveWorkspaceMember(ctx, owner, w.ID, member.UserID, changed.Revision); err != nil {
 		t.Fatal(err)
 	}
-	if err = fixtureDB(t, s).QueryRow("SELECT default_workspace_id::text FROM merchant_users WHERE id=$1", member.UserID).Scan(&pointer); err != nil || pointer != fallback.ID {
+	if err = fixtureDB(t, s).QueryRow("SELECT default_workspace_id::text FROM users WHERE id=$1", member.UserID).Scan(&pointer); err != nil || pointer != fallback.ID {
 		t.Fatal("removal lost fallback default", pointer, err)
 	}
 	var projects, audits int

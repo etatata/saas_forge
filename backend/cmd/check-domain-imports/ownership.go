@@ -151,9 +151,9 @@ func registeredTableOwners() map[string]relationOwner {
  credits_wallets
 `,
 		"catalog": `
- merchant_explore_actions
- merchant_skill_favorites
- merchant_template_favorites
+ user_explore_actions
+ user_skill_favorites
+ user_template_favorites
  platform_capabilities
  platform_capability_tier_versions
  platform_capability_tiers
@@ -226,10 +226,10 @@ func registeredTableOwners() map[string]relationOwner {
  identity_audit
  identity_login_limits
  identity_mail_outbox
- merchant_avatar_versions
- merchant_challenges
- merchant_sessions
- merchant_users
+ user_avatar_versions
+ auth_tokens
+ sessions
+ users
  onboarding_eligibility_events
  registration_invitations
 `,

@@ -17,11 +17,11 @@ import (
 	"strings"
 	"time"
 
-	"saasforge.local/backend/internal/kernel"
-	"saasforge.local/backend/internal/workspace"
 	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
 	"golang.org/x/crypto/bcrypt"
+	"saasforge.local/backend/internal/kernel"
+	"saasforge.local/backend/internal/workspace"
 )
 
 const passwordCost = 12
@@ -32,7 +32,7 @@ func New(cfg Config) (*Service, error) {
 	if cfg.Store == nil || cfg.Transact == nil || len(cfg.Key) != 32 {
 		return nil, fmt.Errorf("identity store, transaction capability and 32-byte key are required")
 	}
-	if !validOrigin(cfg.MerchantOrigin) || !validOrigin(cfg.AdminOrigin) || cfg.MerchantOrigin == cfg.AdminOrigin {
+	if !validOrigin(cfg.UserOrigin) || !validOrigin(cfg.AdminOrigin) || cfg.UserOrigin == cfg.AdminOrigin {
 		return nil, fmt.Errorf("distinct valid frontend origins are required")
 	}
 	if cfg.Now == nil {
@@ -98,14 +98,14 @@ func newToken() string {
 func digest(token string) string { h := sha256.Sum256([]byte(token)); return hex.EncodeToString(h[:]) }
 
 func validateDomain(domain Domain) error {
-	if domain != Merchant && domain != Admin {
+	if domain != User && domain != Admin {
 		return ErrUnauthenticated
 	}
 	return nil
 }
 func (s *Service) Origin(domain Domain) string {
-	if domain == Merchant {
-		return s.cfg.MerchantOrigin
+	if domain == User {
+		return s.cfg.UserOrigin
 	}
 	if domain == Admin {
 		return s.cfg.AdminOrigin
@@ -116,13 +116,13 @@ func CookieName(domain Domain) string {
 	if domain == Admin {
 		return "__Host-admin-session"
 	}
-	return "__Host-merchant-session"
+	return "__Host-user-session"
 }
 func CSRFName(domain Domain) string {
 	if domain == Admin {
 		return "__Host-admin-csrf"
 	}
-	return "__Host-merchant-csrf"
+	return "__Host-user-csrf"
 }
 func (s *Service) CSRFToken(domain Domain) string {
 	body := newToken() + "." + strconv.FormatInt(s.cfg.Now().Add(30*time.Minute).Unix(), 10)

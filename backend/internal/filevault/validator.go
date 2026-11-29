@@ -3,7 +3,6 @@ package filevault
 import (
 	"bytes"
 	"context"
-	"saasforge.local/backend/internal/kernel"
 	"encoding/json"
 	"errors"
 	"io"
@@ -12,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"saasforge.local/backend/internal/kernel"
 	"strconv"
 	"strings"
 	"time"

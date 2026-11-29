@@ -3,8 +3,8 @@ package aistore
 import (
 	"context"
 	"database/sql"
-	"saasforge.local/backend/internal/ai"
 	"errors"
+	"saasforge.local/backend/internal/ai"
 )
 
 func (s *Store) LockExecutionBudget(ctx context.Context, p ai.ExecutionBudgetPolicy) (ai.ExecutionBudgetPolicy, ai.ExecutionBudgetUsage, error) {

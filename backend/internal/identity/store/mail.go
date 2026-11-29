@@ -30,7 +30,8 @@ func (s *Store) ReadChallengeDelivery(ctx context.Context, d identity.Domain, to
 		return identity.ChallengeDeliveryRecord{}, err
 	}
 	var r identity.ChallengeDeliveryRecord
-	err = s.q.QueryRowContext(ctx, "SELECT u.status,c.purpose,c.security_version,u.security_version FROM "+challenges+" c JOIN "+users+" u ON u.id=c.user_id WHERE c.token_digest=$1 AND c.user_id=$2 AND c.consumed_at IS NULL AND c.expires_at>$3", token, uid, now).Scan(&r.Status, &r.Purpose, &r.ChallengeVersion, &r.UserVersion)
+	tokenColumn, kindColumn, userColumn := challengeColumns(d)
+	err = s.q.QueryRowContext(ctx, "SELECT u.status,c."+kindColumn+",c.security_version,u.security_version FROM "+challenges+" c JOIN "+users+" u ON u.id=c."+userColumn+" WHERE c."+tokenColumn+"=$1 AND c."+userColumn+"=$2 AND c.consumed_at IS NULL AND c.expires_at>$3", token, uid, now).Scan(&r.Status, &r.Purpose, &r.ChallengeVersion, &r.UserVersion)
 	return r, missing(err)
 }
 func (s *Store) ReadMailLease(ctx context.Context, id string) (identity.MailLease, error) {
@@ -47,7 +48,8 @@ func (s *Store) MarkMailDelivery(ctx context.Context, d identity.Domain, token, 
 	if err != nil {
 		return err
 	}
-	where := "token_digest=$3"
+	tokenColumn, _, _ := challengeColumns(d)
+	where := tokenColumn + "=$3"
 	args := []any{now, !sent, token}
 	if inviteID != "" {
 		table = "registration_invitations"

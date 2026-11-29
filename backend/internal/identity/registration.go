@@ -4,10 +4,10 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
-	"saasforge.local/backend/internal/workspace"
 	"encoding/json"
 	"errors"
 	"net/url"
+	"saasforge.local/backend/internal/workspace"
 	"strings"
 	"time"
 	"unicode"
@@ -40,7 +40,7 @@ func (s *Service) IssueRegistrationInvite(ctx context.Context, email string) (Re
 		if err := s.registrationEmailLock(ctx, tx, email); err != nil {
 			return err
 		}
-		exists, err := tx.MerchantEmailExists(ctx, email)
+		exists, err := tx.UserEmailExists(ctx, email)
 		if err != nil {
 			return err
 		}
@@ -64,7 +64,7 @@ func (s *Service) IssueRegistrationInvite(ctx context.Context, email string) (Re
 		if err := tx.InsertBootstrapInvitation(ctx, id, email, digest(token), s.cfg.OperatorRef, now, expires); err != nil {
 			return err
 		}
-		message := Message{To: email, Subject: "邀请加入店映 AI", Text: "你收到店映 AI 注册邀请。请在七天内打开链接，显式验证邮箱并设置密码；如非本人需要请忽略。\n" + s.Origin(Merchant) + "/register?token=" + url.QueryEscape(token)}
+		message := Message{To: email, Subject: "邀请加入店映 AI", Text: "你收到店映 AI 注册邀请。请在七天内打开链接，显式验证邮箱并设置密码；如非本人需要请忽略。\n" + s.Origin(User) + "/register?token=" + url.QueryEscape(token)}
 		jobID := NewID()
 		data, err := json.Marshal(message)
 		if err != nil {
@@ -74,11 +74,11 @@ func (s *Service) IssueRegistrationInvite(ctx context.Context, email string) (Re
 		if _, err := rand.Read(nonce); err != nil {
 			return err
 		}
-		encrypted := s.cipher.Seal(nonce, nonce, data, []byte("identity-mail:merchant:"+jobID))
-		if err := tx.EnqueueMail(ctx, MailRecord{ID: jobID, Domain: Merchant, TokenDigest: digest(token), EncryptedMessage: encrypted, CreatedAt: now, ExpiresAt: expires, Kind: "registration_invitation", InvitationID: id}); err != nil {
+		encrypted := s.cipher.Seal(nonce, nonce, data, []byte("identity-mail:user:"+jobID))
+		if err := tx.EnqueueMail(ctx, MailRecord{ID: jobID, Domain: User, TokenDigest: digest(token), EncryptedMessage: encrypted, CreatedAt: now, ExpiresAt: expires, Kind: "registration_invitation", InvitationID: id}); err != nil {
 			return err
 		}
-		if err := tx.AppendAudit(ctx, AuditRecord{ID: NewID(), Domain: Merchant, ActorRef: s.cfg.OperatorRef, TargetID: id, Action: "registration_invite_issued"}); err != nil {
+		if err := tx.AppendAudit(ctx, AuditRecord{ID: NewID(), Domain: User, ActorRef: s.cfg.OperatorRef, TargetID: id, Action: "registration_invite_issued"}); err != nil {
 			return err
 		}
 		result = RegistrationInvitation{ID: id, ExpiresAt: expires}
@@ -112,7 +112,7 @@ func (s *Service) RevokeRegistrationInvite(ctx context.Context, id string) error
 		if err := tx.RevokeRegistrationInvitation(ctx, id, s.cfg.Now()); err != nil {
 			return err
 		}
-		return tx.AppendAudit(ctx, AuditRecord{ID: NewID(), Domain: Merchant, ActorRef: s.cfg.OperatorRef, TargetID: id, Action: "registration_invite_revoked"})
+		return tx.AppendAudit(ctx, AuditRecord{ID: NewID(), Domain: User, ActorRef: s.cfg.OperatorRef, TargetID: id, Action: "registration_invite_revoked"})
 	})
 }
 func (s *Service) RegisterInvited(ctx context.Context, email, password, token, key, client string) (RegistrationResult, error) {
@@ -120,7 +120,7 @@ func (s *Service) RegisterInvited(ctx context.Context, email, password, token, k
 	if err != nil || len(token) < 32 || len(token) > 128 || strings.TrimSpace(key) == "" || len(key) > 128 || strings.ContainsFunc(key, unicode.IsControl) {
 		return RegistrationResult{}, ErrInvalid
 	}
-	if _, err := s.recordBudget(ctx, Merchant, "registration", email, client); err != nil {
+	if _, err := s.recordBudget(ctx, User, "registration", email, client); err != nil {
 		return RegistrationResult{}, err
 	}
 	invitation, err := s.cfg.Store.FindRegistrationInvitation(ctx, digest(token), email, s.cfg.Now())
@@ -180,7 +180,7 @@ func (s *Service) RegisterInvited(ctx context.Context, email, password, token, k
 				return ErrInvalid
 			}
 		}
-		exists, err := tx.MerchantEmailExists(ctx, email)
+		exists, err := tx.UserEmailExists(ctx, email)
 		if err != nil {
 			return err
 		}
@@ -189,7 +189,7 @@ func (s *Service) RegisterInvited(ctx context.Context, email, password, token, k
 		}
 		userID, eventID := NewID(), NewID()
 		now := s.cfg.Now().UTC()
-		if err := tx.InsertMerchant(ctx, userID, email, hash, now); err != nil {
+		if err := tx.InsertUser(ctx, userID, email, hash, now); err != nil {
 			return err
 		}
 		var workspace Workspace
@@ -217,7 +217,7 @@ func (s *Service) RegisterInvited(ctx context.Context, email, password, token, k
 				return err
 			}
 		}
-		if err := tx.AppendAudit(ctx, AuditRecord{ID: NewID(), Domain: Merchant, ActorID: userID, Action: "merchant_registered"}); err != nil {
+		if err := tx.AppendAudit(ctx, AuditRecord{ID: NewID(), Domain: User, ActorID: userID, Action: "user_registered"}); err != nil {
 			return err
 		}
 		result = RegistrationResult{UserID: userID, WorkspaceID: workspace.ID, EligibilityEventID: eventID, InitialAllowance: "not_configured"}

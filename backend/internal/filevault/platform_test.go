@@ -95,7 +95,7 @@ func TestActorCannotAuthorizeVaultWithoutSessionHook(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := New(store, resultValidator{}, nil, nil, Hooks{})
-	if _, err := s.Get(context.Background(), kernel.Actor{Domain: "merchant", UserID: kernel.NewID()}, kernel.NewID(), kernel.NewID()); !errors.Is(err, ErrUnavailable) {
+	if _, err := s.Get(context.Background(), kernel.Actor{Domain: "user", UserID: kernel.NewID()}, kernel.NewID(), kernel.NewID()); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("actor unexpectedly authorized access: %v", err)
 	}
 }

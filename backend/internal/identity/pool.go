@@ -8,7 +8,7 @@ import (
 
 // All processes read the same budget; deployment must count every replica.
 func poolLimit(role string) (int, error) {
-	values := map[string]int{"MERCHANT_DB_MAX_OPEN_CONNS": 10, "ADMIN_DB_MAX_OPEN_CONNS": 5, "WORKER_DB_MAX_OPEN_CONNS": 5, "DB_RESERVED_CONNECTIONS": 5, "DB_CONNECTION_BUDGET": 30}
+	values := map[string]int{"USER_DB_MAX_OPEN_CONNS": 10, "ADMIN_DB_MAX_OPEN_CONNS": 5, "WORKER_DB_MAX_OPEN_CONNS": 5, "DB_RESERVED_CONNECTIONS": 5, "DB_CONNECTION_BUDGET": 30}
 	for key, fallback := range values {
 		raw := os.Getenv(key)
 		if raw == "" {
@@ -21,12 +21,12 @@ func poolLimit(role string) (int, error) {
 		}
 		values[key] = n
 	}
-	if values["DB_RESERVED_CONNECTIONS"] < 2 || values["MERCHANT_DB_MAX_OPEN_CONNS"]+values["ADMIN_DB_MAX_OPEN_CONNS"]+values["WORKER_DB_MAX_OPEN_CONNS"]+values["DB_RESERVED_CONNECTIONS"] > values["DB_CONNECTION_BUDGET"] {
+	if values["DB_RESERVED_CONNECTIONS"] < 2 || values["USER_DB_MAX_OPEN_CONNS"]+values["ADMIN_DB_MAX_OPEN_CONNS"]+values["WORKER_DB_MAX_OPEN_CONNS"]+values["DB_RESERVED_CONNECTIONS"] > values["DB_CONNECTION_BUDGET"] {
 		return 0, errors.New("database connection budget exceeded or insufficient maintenance reserve")
 	}
 	switch role {
-	case "merchant":
-		return values["MERCHANT_DB_MAX_OPEN_CONNS"], nil
+	case "user":
+		return values["USER_DB_MAX_OPEN_CONNS"], nil
 	case "admin":
 		return values["ADMIN_DB_MAX_OPEN_CONNS"], nil
 	case "worker":

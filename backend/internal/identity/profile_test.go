@@ -14,7 +14,7 @@ import (
 
 func TestPersonalProfilePersistsOnlySelfAndRejectsStaleOrUnreleasedPreferences(t *testing.T) {
 	s, _ := fixture(t)
-	owner := merchantSession(t, s)
+	owner := userSession(t, s)
 	ctx := context.Background()
 	p, err := s.GetProfile(ctx, owner)
 	if err != nil || p.UserID != owner.UserID || p.Revision != "0" || p.UILocale != "zh-CN" {
@@ -37,7 +37,7 @@ func TestPersonalProfilePersistsOnlySelfAndRejectsStaleOrUnreleasedPreferences(t
 	if err != nil || unchanged.Nickname != "" {
 		t.Fatal("profile changed another account", err)
 	}
-	again, _, err := s.Login(ctx, Merchant, owner.Email, fixturePassword, "", "profile-relogin")
+	again, _, err := s.Login(ctx, User, owner.Email, fixturePassword, "", "profile-relogin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ func TestPersonalProfilePersistsOnlySelfAndRejectsStaleOrUnreleasedPreferences(t
 		t.Fatal("preferences lost on relogin", got, err)
 	}
 	if _, err = s.GetProfile(ctx, Session{IdentityDomain: Admin, UserID: owner.UserID}); !errors.Is(err, ErrForbidden) {
-		t.Fatal("admin identity used merchant profile", err)
+		t.Fatal("admin identity used user profile", err)
 	}
 }
 func avatarPNG(t *testing.T) []byte {
@@ -65,7 +65,7 @@ func avatarPNG(t *testing.T) []byte {
 }
 func TestAvatarIsValidatedNormalizedAndPrivateToCurrentAccount(t *testing.T) {
 	s, _ := fixture(t)
-	owner := merchantSession(t, s)
+	owner := userSession(t, s)
 	ctx := context.Background()
 	raw := avatarPNG(t)
 	if _, err := s.UploadAvatar(ctx, owner, "0", bytes.NewReader(raw)); !errors.Is(err, ErrAvatarUnavailable) {
@@ -103,7 +103,7 @@ func TestAvatarIsValidatedNormalizedAndPrivateToCurrentAccount(t *testing.T) {
 }
 func TestProfileAuditFailureRollsBackDataAndAvatarPointer(t *testing.T) {
 	s, _ := fixture(t)
-	owner := merchantSession(t, s)
+	owner := userSession(t, s)
 	ctx := context.Background()
 	store, err := NewLocalAvatarStore(filepath.Join(t.TempDir(), "avatars"))
 	if err != nil {

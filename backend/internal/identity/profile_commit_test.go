@@ -10,9 +10,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"saasforge.local/backend/internal/testutil"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
+	"saasforge.local/backend/internal/testutil"
 )
 
 // Keep the real PostgreSQL commit; lose only the client acknowledgement after it.
@@ -71,7 +71,7 @@ func (tx lostCommitTx) Commit() error {
 }
 func TestAvatarSurvivesACommittedTransactionWithLostAcknowledgement(t *testing.T) {
 	s, _ := fixture(t)
-	owner := merchantSession(t, s)
+	owner := userSession(t, s)
 	ctx := context.Background()
 	original := fixtureDB(t, s)
 	var schema string

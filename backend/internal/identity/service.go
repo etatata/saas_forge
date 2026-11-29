@@ -13,17 +13,17 @@ type Sender interface {
 	Send(context.Context, Message) error
 }
 type Config struct {
-	Workspace                   func(Session, Store) *workspace.Service
-	Store                       Store
-	Transact                    func(context.Context, func(Store) error) error
-	AllowedPermissions          []string
-	Key                         []byte
-	MerchantOrigin, AdminOrigin string
-	Now                         kernel.Clock
-	Sender                      Sender
-	SenderRegistry              *SenderRegistry
-	AvatarStore                 AvatarStore
-	OperatorRef                 string
+	Workspace               func(Session, Store) *workspace.Service
+	Store                   Store
+	Transact                func(context.Context, func(Store) error) error
+	AllowedPermissions      []string
+	Key                     []byte
+	UserOrigin, AdminOrigin string
+	Now                     kernel.Clock
+	Sender                  Sender
+	SenderRegistry          *SenderRegistry
+	AvatarStore             AvatarStore
+	OperatorRef             string
 }
 type Session struct {
 	UserID            string     `json:"userId"`

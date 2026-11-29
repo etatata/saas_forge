@@ -2,8 +2,8 @@ package filevault
 
 import (
 	"context"
-	"saasforge.local/backend/internal/kernel"
 	"errors"
+	"saasforge.local/backend/internal/kernel"
 	"testing"
 )
 

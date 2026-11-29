@@ -14,9 +14,9 @@ func ConfigFromEnv() (Config, error) {
 	if err != nil || len(key) != 32 {
 		return Config{}, errors.New("IDENTITY_KEY_HEX must contain a 32-byte encryption key")
 	}
-	c := Config{Key: key, MerchantOrigin: os.Getenv("MERCHANT_ORIGIN"), AdminOrigin: os.Getenv("ADMIN_ORIGIN")}
-	if !validOrigin(c.MerchantOrigin) || !validOrigin(c.AdminOrigin) || c.MerchantOrigin == c.AdminOrigin {
-		return Config{}, errors.New("distinct MERCHANT_ORIGIN and ADMIN_ORIGIN are required")
+	c := Config{Key: key, UserOrigin: os.Getenv("USER_ORIGIN"), AdminOrigin: os.Getenv("ADMIN_ORIGIN")}
+	if !validOrigin(c.UserOrigin) || !validOrigin(c.AdminOrigin) || c.UserOrigin == c.AdminOrigin {
+		return Config{}, errors.New("distinct USER_ORIGIN and ADMIN_ORIGIN are required")
 	}
 	mode, directory := os.Getenv("PROFILE_DEV_MODE"), os.Getenv("DEV_AVATAR_DIR")
 	if mode != "" && mode != "true" {
@@ -26,11 +26,11 @@ func ConfigFromEnv() (Config, error) {
 		return Config{}, errors.New("avatar directory requires explicit development mode")
 	}
 	if mode == "true" {
-		origin, _ := url.Parse(c.MerchantOrigin)
+		origin, _ := url.Parse(c.UserOrigin)
 		host := origin.Hostname()
 		ip := net.ParseIP(host)
 		if host != "localhost" && (ip == nil || !ip.IsLoopback()) {
-			return Config{}, errors.New("developer avatar storage requires a loopback merchant origin")
+			return Config{}, errors.New("developer avatar storage requires a loopback user origin")
 		}
 		store, err := NewLocalAvatarStore(directory)
 		if err != nil {

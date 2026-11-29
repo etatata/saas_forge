@@ -2,18 +2,18 @@ package identity
 
 import (
 	"context"
+	"errors"
 	"saasforge.local/backend/internal/identity/facts"
 	"saasforge.local/backend/internal/workspace"
-	"errors"
 	"strings"
 	"unicode/utf8"
 )
 
-type MerchantUserSummary = facts.MerchantUserSummary
-type MerchantUserPage = facts.MerchantUserPage
-type MerchantMembership = facts.MerchantMembership
-type MerchantInvitationRecord = facts.MerchantInvitationRecord
-type MerchantUserDetail = facts.MerchantUserDetail
+type UserSummary = facts.UserSummary
+type UserPage = facts.UserPage
+type UserMembership = facts.UserMembership
+type UserInvitationRecord = facts.UserInvitationRecord
+type UserDetail = facts.UserDetail
 type WorkspaceRestriction = workspace.WorkspaceRestriction
 type AdminWorkspaceSummary = workspace.AdminWorkspaceSummary
 type AdminWorkspacePage = workspace.AdminWorkspacePage
@@ -31,19 +31,19 @@ func maskEmail(email string) string {
 	return string(first) + "***" + email[at:]
 }
 
-func merchantSummary(r facts.MerchantUserRecord) MerchantUserSummary {
+func userSummary(r facts.UserRecord) UserSummary {
 	r.User.MaskedEmail = maskEmail(r.Email)
 	return r.User
 }
-func (s *Service) ListMerchantUsers(ctx context.Context, session Session, query, cursor string, limit int) (MerchantUserPage, error) {
-	if err := s.consoleReader(ctx, session, PermissionMerchantRead); err != nil {
-		return MerchantUserPage{}, err
+func (s *Service) ListUsers(ctx context.Context, session Session, query, cursor string, limit int) (UserPage, error) {
+	if err := s.consoleReader(ctx, session, PermissionUserRead); err != nil {
+		return UserPage{}, err
 	}
 	if limit < 1 || limit > 100 {
-		return MerchantUserPage{}, ErrInvalid
+		return UserPage{}, ErrInvalid
 	}
 	query = strings.TrimSpace(query)
-	filter := facts.MerchantFilter{Limit: limit + 1}
+	filter := facts.UserFilter{Limit: limit + 1}
 	switch {
 	case query == "":
 	case validUUID(query):
@@ -51,26 +51,26 @@ func (s *Service) ListMerchantUsers(ctx context.Context, session Session, query,
 	case strings.Contains(query, "@"):
 		email, err := normalizedEmail(query)
 		if err != nil {
-			return MerchantUserPage{}, ErrInvalid
+			return UserPage{}, ErrInvalid
 		}
 		query = email
 		filter.Email = email
 	default:
-		return MerchantUserPage{Items: []MerchantUserSummary{}}, nil
+		return UserPage{Items: []UserSummary{}}, nil
 	}
-	scope := "merchant-users:" + query
+	scope := "users:" + query
 	at, last, err := s.decodeCursor(scope, cursor)
 	if err != nil {
-		return MerchantUserPage{}, err
+		return UserPage{}, err
 	}
 	filter.Before, filter.Last = at, last
-	records, err := s.cfg.Store.ListMerchantUsers(ctx, filter)
+	records, err := s.cfg.Store.ListUsers(ctx, filter)
 	if err != nil {
-		return MerchantUserPage{}, err
+		return UserPage{}, err
 	}
-	page := MerchantUserPage{Items: []MerchantUserSummary{}}
+	page := UserPage{Items: []UserSummary{}}
 	for _, r := range records {
-		page.Items = append(page.Items, merchantSummary(r))
+		page.Items = append(page.Items, userSummary(r))
 	}
 	if len(page.Items) > limit {
 		page.Items = page.Items[:limit]
@@ -80,22 +80,22 @@ func (s *Service) ListMerchantUsers(ctx context.Context, session Session, query,
 	return page, nil
 }
 
-func (s *Service) GetMerchantUser(ctx context.Context, session Session, id string) (MerchantUserDetail, error) {
-	if err := s.consoleReader(ctx, session, PermissionMerchantRead); err != nil {
-		return MerchantUserDetail{}, err
+func (s *Service) GetUser(ctx context.Context, session Session, id string) (UserDetail, error) {
+	if err := s.consoleReader(ctx, session, PermissionUserRead); err != nil {
+		return UserDetail{}, err
 	}
 	if !validUUID(id) {
-		return MerchantUserDetail{}, ErrNotFound
+		return UserDetail{}, ErrNotFound
 	}
-	record, err := s.cfg.Store.ReadMerchantUser(ctx, id)
+	record, err := s.cfg.Store.ReadUser(ctx, id)
 	if err != nil {
-		return MerchantUserDetail{}, err
+		return UserDetail{}, err
 	}
-	detail, err := s.cfg.Store.ReadMerchantHistory(ctx, id, record.Email)
+	detail, err := s.cfg.Store.ReadUserHistory(ctx, id, record.Email)
 	if err != nil {
-		return MerchantUserDetail{}, err
+		return UserDetail{}, err
 	}
-	detail.User = merchantSummary(record)
+	detail.User = userSummary(record)
 	for i := range detail.Invitations {
 		r := &detail.Invitations[i]
 		switch {
@@ -112,17 +112,17 @@ func (s *Service) GetMerchantUser(ctx context.Context, session Session, id strin
 	return detail, nil
 }
 
-func (s *Service) SetMerchantUserStatus(ctx context.Context, session Session, id string, disabled bool, reason string) (MerchantUserSummary, error) {
+func (s *Service) SetUserStatus(ctx context.Context, session Session, id string, disabled bool, reason string) (UserSummary, error) {
 	reason, err := consoleReason(reason, true)
 	if err != nil {
-		return MerchantUserSummary{}, err
+		return UserSummary{}, err
 	}
-	var result MerchantUserSummary
-	err = s.consoleWrite(ctx, session, PermissionMerchantManage, nil, func(tx Store, op AccountRecord) error {
+	var result UserSummary
+	err = s.consoleWrite(ctx, session, PermissionUserManage, nil, func(tx Store, op AccountRecord) error {
 		if !validUUID(id) {
 			return ErrNotFound
 		}
-		account, err := tx.ReadAccount(ctx, Merchant, "id", id, true)
+		account, err := tx.ReadAccount(ctx, User, "id", id, true)
 		status := account.Status
 		if errors.Is(err, ErrNotFound) {
 			return ErrNotFound
@@ -130,27 +130,27 @@ func (s *Service) SetMerchantUserStatus(ctx context.Context, session Session, id
 		if err != nil {
 			return err
 		}
-		next, action := "disabled", "merchant_user_disable"
+		next, action := "disabled", "user_disable"
 		if !disabled {
-			next, action = "active", "merchant_user_restore"
+			next, action = "active", "user_restore"
 		}
 		if status == next {
 			return ErrConflict
 		}
 		// The status trigger raises security_version, so existing sessions fail on their next request.
-		if err := tx.SetAccountStatus(ctx, Merchant, id, next); err != nil {
+		if err := tx.SetAccountStatus(ctx, User, id, next); err != nil {
 			return err
 		}
 		if disabled {
-			if err := tx.RevokeUserSessions(ctx, Merchant, id, s.cfg.Now()); err != nil {
+			if err := tx.RevokeUserSessions(ctx, User, id, s.cfg.Now()); err != nil {
 				return err
 			}
 		}
-		if err := consoleAudit(ctx, tx, op.ID, id, "", action, map[string]any{"targetDomain": "merchant", "reason": reason, "statusBefore": status, "statusAfter": next}); err != nil {
+		if err := consoleAudit(ctx, tx, op.ID, id, "", action, map[string]any{"targetDomain": "user", "reason": reason, "statusBefore": status, "statusAfter": next}); err != nil {
 			return err
 		}
-		record, readErr := tx.ReadMerchantUser(ctx, id)
-		result, err = merchantSummary(record), readErr
+		record, readErr := tx.ReadUser(ctx, id)
+		result, err = userSummary(record), readErr
 		return err
 	})
 	return result, err

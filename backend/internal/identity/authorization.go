@@ -111,24 +111,24 @@ func (s *Service) AdminWrite(ctx context.Context, session Session, permission st
 		return fn(tx, op)
 	})
 }
-func (s *Service) VerifyMerchantFresh(ctx context.Context, session Session) error {
-	if _, err := s.VerifyMerchant(ctx, session, false); err != nil {
+func (s *Service) VerifyUserFresh(ctx context.Context, session Session) error {
+	if _, err := s.VerifyUser(ctx, session, false); err != nil {
 		return err
 	}
 	return s.RequireFresh(ctx, session)
 }
-func (s *Service) LockMerchantUsers(ctx context.Context, session Session, target string) error {
-	if session.IdentityDomain != Merchant {
+func (s *Service) LockUsers(ctx context.Context, session Session, target string) error {
+	if session.IdentityDomain != User {
 		return ErrForbidden
 	}
-	ids, err := s.cfg.Store.LockMerchantAccounts(ctx, []string{session.UserID, target})
+	ids, err := s.cfg.Store.LockUserAccounts(ctx, []string{session.UserID, target})
 	if err != nil {
 		return err
 	}
 	if !slices.Contains(ids, target) {
 		return ErrNotFound
 	}
-	_, err = s.VerifyMerchant(ctx, session, false)
+	_, err = s.VerifyUser(ctx, session, false)
 	return err
 }
 func (s *Service) RequireAdminManagerRemains(ctx context.Context, excluding []string) error {

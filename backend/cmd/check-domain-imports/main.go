@@ -143,10 +143,10 @@ func main() {
 					"creation":    `(?i)\b(?:insert\s+into|update|delete\s+from)\s+(?:public\.)?(asset_project_snapshots|asset_project_selections|asset_profile_versions|asset_profile_files|asset_licenses)\b`,
 					"media":       `(?i)\b(?:insert\s+into|update|delete\s+from)\s+(?:public\.)?(files|file_versions|file_replicas|upload_sessions|creation_[a-z_]+|workflow_[a-z_]+|billing_[a-z_]+|projects|workspaces)\b`,
 					"catalog":     `(?i)\b(?:insert\s+into|update|delete\s+from)\s+(?:public\.)?(projects|creative_drafts|creative_storyboards|asset_project_snapshots)\b`,
-					"filevault":   `(?i)\b(?:insert\s+into|update|delete\s+from)\s+(?:public\.)?(asset_[a-z_]+|system_assets|system_asset_versions|project_system_asset_refs|merchant_[a-z_]+|admin_[a-z_]+|identity_[a-z_]+|workspace[a-z_]*|credits_[a-z_]+|projects)\b`,
-					"assets":      `(?i)\b(?:insert\s+into|update|delete\s+from)\s+(?:public\.)?(files|file_versions|file_replicas|upload_sessions|system_asset_files|projects|creative_drafts|creative_storyboards|asset_project_create_receipts|merchant_template_favorites|merchant_skill_favorites|merchant_explore_actions|billing_wallets|billing_ledger|billing_reservations|billing_units|billing_quotes|billing_outbox|billing_protected_deliveries|billing_dispatch_outbox|billing_delivery_protections|billing_settlement_actions|billing_consumption_returns|billing_pending_delivery_units|billing_pending_delivery_allocations|billing_delivery_resource_bindings|billing_delivery_closures|billing_settlement_action_identities)\b|(?i)\b(?:from|join)\s+(?:public\.)?(projects|creative_storyboards)\b`,
+					"filevault":   `(?i)\b(?:insert\s+into|update|delete\s+from)\s+(?:public\.)?(asset_[a-z_]+|system_assets|system_asset_versions|project_system_asset_refs|user_[a-z_]+|admin_[a-z_]+|identity_[a-z_]+|workspace[a-z_]*|credits_[a-z_]+|projects)\b`,
+					"assets":      `(?i)\b(?:insert\s+into|update|delete\s+from)\s+(?:public\.)?(files|file_versions|file_replicas|upload_sessions|system_asset_files|projects|creative_drafts|creative_storyboards|asset_project_create_receipts|user_template_favorites|user_skill_favorites|user_explore_actions|billing_wallets|billing_ledger|billing_reservations|billing_units|billing_quotes|billing_outbox|billing_protected_deliveries|billing_dispatch_outbox|billing_delivery_protections|billing_settlement_actions|billing_consumption_returns|billing_pending_delivery_units|billing_pending_delivery_allocations|billing_delivery_resource_bindings|billing_delivery_closures|billing_settlement_action_identities)\b|(?i)\b(?:from|join)\s+(?:public\.)?(projects|creative_storyboards)\b`,
 					"identity":    `(?i)\b(?:insert\s+into|update|delete\s+from)\s+(?:public\.)?(workspaces|workspace_memberships|workspace_create_requests|workspace_invite_requests)\b|(?i)\b(?:from|join|insert\s+into|update|delete\s+from)\s+(?:public\.)?(billing_[a-z_]+|credits_wallets|credits_ledger)\b`,
-					"workspace":   `(?i)\b(?:insert\s+into|update|delete\s+from)\s+(?:public\.)?(merchant_users|merchant_sessions|admin_users|admin_sessions|identity_mail_outbox|credits_wallets|credits_ledger|identity_audit|registration_invitations)\b`,
+					"workspace":   `(?i)\b(?:insert\s+into|update|delete\s+from)\s+(?:public\.)?(users|sessions|admin_users|admin_sessions|identity_mail_outbox|credits_wallets|credits_ledger|identity_audit|registration_invitations)\b`,
 					"monitoring":  `(?i)\b(?:from|join|insert\s+into|update|delete\s+from)\s+(?:public\.)?(creation_[a-z_]+|workspaces|ai_[a-z_]+)\b`,
 					"ops":         `(?i)\b(?:from|join|insert\s+into|update|delete\s+from)\s+(?:public\.)?(billing_[a-z_]+|credits_wallets|credits_ledger|workflow_[a-z_]+)\b`,
 				}
@@ -258,7 +258,7 @@ func checkMeteringKernel(file *ast.File, path string) bool {
 func checkCompositionBoundaries(repo string) bool {
 	const prefix = "saasforge.local/backend/internal/"
 	domains := map[string]bool{"application": true, "assets": true, "billing": true, "catalog": true, "creation": true, "filevault": true, "identity": true, "workspace": true, "workflow": true, "ai": true, "media": true, "ops": true, "monitoring": true, "payment": true, "platformconfig": true}
-	builders := map[string]bool{"BuildMerchantDependencies": true, "BuildAdminDependencies": true}
+	builders := map[string]bool{"BuildUserDependencies": true, "BuildAdminDependencies": true}
 	if f, err := parser.ParseFile(token.NewFileSet(), filepath.Join(repo, "backend/internal/apiserver/dependencies.go"), nil, 0); err == nil {
 		for _, decl := range f.Decls {
 			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil {
@@ -702,11 +702,10 @@ func checkHTTPBoundaries(repo string) bool {
 	}
 	allowed := map[string]map[string]bool{
 		"root":       {"apiserver": true},
-		"merchant":   {"application": true, "billing": true, "creation": true, "assets": true, "catalog": true, "identity": true, "workspace": true, "kernel": true, "httpapi/protocol": true, "httpapi/auth": true, "httpapi/middleware": true},
+		"user":       {"application": true, "billing": true, "creation": true, "assets": true, "catalog": true, "identity": true, "identity/usecase": true, "workspace": true, "kernel": true, "httpapi/protocol": true, "httpapi/auth": true, "httpapi/middleware": true},
 		"admin":      {"admin/usecase": true, "assets": true, "assets/permissions": true, "catalog": true, "identity": true, "platformconfig": true, "monitoring": true, "ops": true, "billing": true, "payment": true, "payment/permissions": true, "httpapi/protocol": true, "httpapi/auth": true, "httpapi/middleware": true},
 		"auth":       {"identity": true, "httpapi/protocol": true},
 		"callbacks":  {"kernel": true, "httpapi/protocol": true},
-		"user":       {"identity/usecase": true, "workspace": true},
 		"protocol":   {"identity": true, "catalog": true},
 		"middleware": {"identity": true, "httpapi/protocol": true, "telemetry": true},
 	}
@@ -759,7 +758,7 @@ func checkHTTPBoundaries(repo string) bool {
 		protocolFunctions := map[string]bool{"CurrentSession": true, "Decode": true, "DecodeLimited": true, "IdentityError": true, "IdentitySite": true, "PublicError": true, "SetErrorCode": true, "CatalogError": true}
 		for _, decl := range f.Decls {
 			if fn, ok := decl.(*ast.FuncDecl); ok {
-				if area == "root" && fn.Name.Name != "NewMerchantRouter" && fn.Name.Name != "NewAdminRouter" {
+				if area == "root" && fn.Name.Name != "NewUserRouter" && fn.Name.Name != "NewAdminRouter" {
 					report(path, "root handler "+fn.Name.Name)
 				}
 				if area == "protocol" && !protocolFunctions[fn.Name.Name] {

@@ -3,9 +3,9 @@ package aistore
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"saasforge.local/backend/internal/ai"
 	"saasforge.local/backend/internal/kernel"
-	"errors"
 )
 
 func (s *Store) FindValidationArtifact(ctx context.Context, wid, id string) (ai.ValidationArtifact, bool, error) {

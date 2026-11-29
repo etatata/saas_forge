@@ -54,8 +54,8 @@ func (s *Store) LockAdminManagers(ctx context.Context, ids []string) error {
 	}
 	return closeErr
 }
-func (s *Store) LockMerchantAccounts(ctx context.Context, ids []string) ([]string, error) {
-	rows, err := s.q.QueryContext(ctx, "SELECT id::text FROM merchant_users WHERE id::text=ANY($1::text[]) ORDER BY id FOR UPDATE", ids)
+func (s *Store) LockUserAccounts(ctx context.Context, ids []string) ([]string, error) {
+	rows, err := s.q.QueryContext(ctx, "SELECT id::text FROM users WHERE id::text=ANY($1::text[]) ORDER BY id FOR UPDATE", ids)
 	if err != nil {
 		return nil, err
 	}

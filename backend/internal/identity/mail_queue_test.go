@@ -26,11 +26,11 @@ func TestProvisionAdminRollsBackWhenChallengeCannotBeQueued(t *testing.T) {
 }
 func TestMailRetriesThenClearsEncryptedCredential(t *testing.T) {
 	s, now := fixture(t)
-	seedMerchant(t, s)
+	seedUser(t, s)
 	mail := &captureSender{fail: true}
 	s.cfg.Sender = mail
 	ctx := context.Background()
-	if err := s.RequestEmail(ctx, Merchant, "owner@example.test", "reset_password"); err != nil {
+	if err := s.RequestEmail(ctx, User, "owner@example.test", "reset_password"); err != nil {
 		t.Fatal(err)
 	}
 	var encrypted []byte
@@ -57,11 +57,11 @@ func TestMailRetriesThenClearsEncryptedCredential(t *testing.T) {
 }
 func TestMailLeaseRecoversAfterCrashAndObsoleteChallengesCannotSend(t *testing.T) {
 	s, now := fixture(t)
-	seedMerchant(t, s)
+	seedUser(t, s)
 	mail := &captureSender{}
 	s.cfg.Sender = mail
 	ctx := context.Background()
-	if err := s.RequestEmail(ctx, Merchant, "owner@example.test", "reset_password"); err != nil {
+	if err := s.RequestEmail(ctx, User, "owner@example.test", "reset_password"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := fixtureDB(t, s).Exec("UPDATE identity_mail_outbox SET state='sending',lease_owner='crashed',lease_until=$1,attempts=1", now.Add(time.Minute)); err != nil {
@@ -74,10 +74,10 @@ func TestMailLeaseRecoversAfterCrashAndObsoleteChallengesCannotSend(t *testing.T
 	if n, err := s.ProcessMailBatch(ctx); n != 1 || err != nil {
 		t.Fatalf("expired lease did not recover: %d,%v", n, err)
 	}
-	if err := s.RequestEmail(ctx, Merchant, "owner@example.test", "reset_password"); err != nil {
+	if err := s.RequestEmail(ctx, User, "owner@example.test", "reset_password"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := fixtureDB(t, s).Exec("UPDATE merchant_users SET status='disabled'"); err != nil {
+	if _, err := fixtureDB(t, s).Exec("UPDATE users SET status='disabled'"); err != nil {
 		t.Fatal(err)
 	}
 	if n, _ := s.ProcessMailBatch(ctx); n != 0 {
@@ -87,9 +87,9 @@ func TestMailLeaseRecoversAfterCrashAndObsoleteChallengesCannotSend(t *testing.T
 
 func TestExpiredOnlyMailQueueCommitsCleanup(t *testing.T) {
 	s, now := fixture(t)
-	seedMerchant(t, s)
+	seedUser(t, s)
 	s.cfg.Sender = &captureSender{}
-	if err := s.RequestEmail(context.Background(), Merchant, "owner@example.test", "reset_password"); err != nil {
+	if err := s.RequestEmail(context.Background(), User, "owner@example.test", "reset_password"); err != nil {
 		t.Fatal(err)
 	}
 	*now = now.Add(31 * time.Minute)

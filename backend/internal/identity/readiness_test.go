@@ -32,7 +32,7 @@ func TestReadinessRejectsIncompleteOrChangedMigrations(t *testing.T) {
 	if err := database.Migrate(ctx, db, early); err != nil {
 		t.Fatal(err)
 	}
-	s, err := newSQLFixtureService(t, db, Config{AllowedPermissions: []string{"admin.manage", "catalog.read", "content.read"}, Key: []byte(strings.Repeat("K", 32)), MerchantOrigin: "https://merchant.test", AdminOrigin: "https://admin.test"})
+	s, err := newSQLFixtureService(t, db, Config{AllowedPermissions: []string{"admin.manage", "catalog.read", "content.read"}, Key: []byte(strings.Repeat("K", 32)), UserOrigin: "https://user.test", AdminOrigin: "https://admin.test"})
 	if err != nil {
 		t.Fatal(err)
 	}

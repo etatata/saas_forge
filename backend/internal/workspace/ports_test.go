@@ -2,8 +2,8 @@ package workspace
 
 import (
 	"context"
-	"saasforge.local/backend/internal/kernel"
 	"errors"
+	"saasforge.local/backend/internal/kernel"
 	"strings"
 	"testing"
 	"time"
@@ -171,17 +171,17 @@ func memoryService(m *memorySession) *Service {
 	}})
 }
 
-var merchant = kernel.Actor{Domain: kernel.Merchant, UserID: "user"}
+var userActor = kernel.Actor{Domain: kernel.User, UserID: "user"}
 
 func TestReadDerivesFeePermissionFromCurrentRole(t *testing.T) {
 	m := &memorySession{space: Workspace{Role: "owner"}}
-	got, err := memoryService(m).GetWorkspace(context.Background(), merchant, "space")
+	got, err := memoryService(m).GetWorkspace(context.Background(), userActor, "space")
 	if err != nil || !got.CanConfirmFees {
 		t.Fatalf("owner fee permission: %+v %v", got, err)
 	}
 	m.space.Role = "member"
 	m.space.CanConfirmFees = false
-	got, err = memoryService(m).GetWorkspace(context.Background(), merchant, "space")
+	got, err = memoryService(m).GetWorkspace(context.Background(), userActor, "space")
 	if err != nil || !got.CanConfirmFees {
 		t.Fatalf("stale fee permission: %+v %v", got, err)
 	}
@@ -190,24 +190,24 @@ func TestCreationReceiptReplayAndAuditRollback(t *testing.T) {
 	ctx := context.Background()
 	m := &memorySession{}
 	s := memoryService(m)
-	first, err := s.CreateWorkspace(ctx, merchant, " name ", "request")
+	first, err := s.CreateWorkspace(ctx, userActor, " name ", "request")
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := s.CreateWorkspace(ctx, merchant, "name", "request")
+	again, err := s.CreateWorkspace(ctx, userActor, "name", "request")
 	if err != nil || again != first || m.inserted != 1 {
 		t.Fatalf("replay %+v %v inserted=%d", again, err, m.inserted)
 	}
-	if _, err = s.CreateWorkspace(ctx, merchant, "different", "request"); !errors.Is(err, ErrConflict) {
+	if _, err = s.CreateWorkspace(ctx, userActor, "different", "request"); !errors.Is(err, ErrConflict) {
 		t.Fatalf("payload drift %v", err)
 	}
 	m.member = false
-	if _, err = s.CreateWorkspace(ctx, merchant, "name", "request"); !errors.Is(err, ErrNotFound) {
+	if _, err = s.CreateWorkspace(ctx, userActor, "name", "request"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("removed creator replay %v", err)
 	}
 	failure := errors.New("audit failed")
 	m = &memorySession{auditErr: failure}
-	if _, err = memoryService(m).CreateWorkspace(ctx, merchant, "name", "request"); !errors.Is(err, failure) || m.inserted != 0 || m.member || m.receipt != nil {
+	if _, err = memoryService(m).CreateWorkspace(ctx, userActor, "name", "request"); !errors.Is(err, failure) || m.inserted != 0 || m.member || m.receipt != nil {
 		t.Fatalf("partial creation: %+v %v", m, err)
 	}
 }
@@ -215,16 +215,16 @@ func TestRenameRequiresCurrentRevisionAndRole(t *testing.T) {
 	ctx := context.Background()
 	m := &memorySession{space: Workspace{Name: "old", Revision: "7"}, actorRole: "owner"}
 	s := memoryService(m)
-	if _, err := s.RenameWorkspace(ctx, merchant, "space", "new", "6"); !errors.Is(err, ErrConflict) || m.space.Name != "old" {
+	if _, err := s.RenameWorkspace(ctx, userActor, "space", "new", "6"); !errors.Is(err, ErrConflict) || m.space.Name != "old" {
 		t.Fatalf("stale rename: %v %+v", err, m.space)
 	}
 	m.actorRole = "member"
-	if _, err := s.RenameWorkspace(ctx, merchant, "space", "new", "7"); !errors.Is(err, ErrForbidden) {
+	if _, err := s.RenameWorkspace(ctx, userActor, "space", "new", "7"); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("member rename %v", err)
 	}
 	m.actorRole = "owner"
 	m.auditErr = errors.New("audit failed")
-	if _, err := s.RenameWorkspace(ctx, merchant, "space", "new", "7"); !errors.Is(err, m.auditErr) || m.space.Name != "old" {
+	if _, err := s.RenameWorkspace(ctx, userActor, "space", "new", "7"); !errors.Is(err, m.auditErr) || m.space.Name != "old" {
 		t.Fatalf("rename rollback %v %+v", err, m.space)
 	}
 }
@@ -234,18 +234,18 @@ func TestLastOwnerAndMemberRevision(t *testing.T) {
 		s := memoryService(m)
 		var err error
 		if remove {
-			err = s.RemoveWorkspaceMember(context.Background(), merchant, "space", "target", "7")
+			err = s.RemoveWorkspaceMember(context.Background(), userActor, "space", "target", "7")
 		} else {
-			_, err = s.UpdateWorkspaceMember(context.Background(), merchant, "space", "target", "member", "7")
+			_, err = s.UpdateWorkspaceMember(context.Background(), userActor, "space", "target", "member", "7")
 		}
 		if !errors.Is(err, ErrLastOwner) || !m.member || m.current.Role != "owner" {
 			t.Fatalf("last owner removal=%v err=%v", remove, err)
 		}
 		m.count = 2
 		if remove {
-			err = s.RemoveWorkspaceMember(context.Background(), merchant, "space", "target", "6")
+			err = s.RemoveWorkspaceMember(context.Background(), userActor, "space", "target", "6")
 		} else {
-			_, err = s.UpdateWorkspaceMember(context.Background(), merchant, "space", "target", "member", "6")
+			_, err = s.UpdateWorkspaceMember(context.Background(), userActor, "space", "target", "member", "6")
 		}
 		if !errors.Is(err, ErrConflict) {
 			t.Fatalf("stale member revision %v", err)
@@ -257,23 +257,23 @@ func TestAcceptInvitationRechecksIssuerAndNeverRestoresRemovedMember(t *testing.
 	m := &memorySession{email: "member@example.test", space: Workspace{ID: "space"}, inviter: "member"}
 	s := memoryService(m)
 	token := strings.Repeat("t", 32)
-	if _, err := s.AcceptWorkspaceInvite(ctx, merchant, token, "key"); !errors.Is(err, ErrInvalid) || m.member {
+	if _, err := s.AcceptWorkspaceInvite(ctx, userActor, token, "key"); !errors.Is(err, ErrInvalid) || m.member {
 		t.Fatalf("revoked issuer %v", err)
 	}
 	m.inviter = "owner"
 	m.auditErr = errors.New("audit failed")
-	if _, err := s.AcceptWorkspaceInvite(ctx, merchant, token, "key"); !errors.Is(err, m.auditErr) || m.member || m.accepted != nil {
+	if _, err := s.AcceptWorkspaceInvite(ctx, userActor, token, "key"); !errors.Is(err, m.auditErr) || m.member || m.accepted != nil {
 		t.Fatalf("accept rollback %v", err)
 	}
 	m.auditErr = nil
-	if _, err := s.AcceptWorkspaceInvite(ctx, merchant, token, "key"); err != nil || !m.member {
+	if _, err := s.AcceptWorkspaceInvite(ctx, userActor, token, "key"); err != nil || !m.member {
 		t.Fatalf("accept %v", err)
 	}
-	if _, err := s.AcceptWorkspaceInvite(ctx, merchant, token, "key"); err != nil || m.inserted != 1 {
+	if _, err := s.AcceptWorkspaceInvite(ctx, userActor, token, "key"); err != nil || m.inserted != 1 {
 		t.Fatalf("accept replay %v", err)
 	}
 	m.member = false
-	if _, err := s.AcceptWorkspaceInvite(ctx, merchant, token, "key"); !errors.Is(err, ErrInvalid) || m.member {
+	if _, err := s.AcceptWorkspaceInvite(ctx, userActor, token, "key"); !errors.Is(err, ErrInvalid) || m.member {
 		t.Fatalf("removed acceptance replay %v", err)
 	}
 }
@@ -290,7 +290,7 @@ func (a waitingAccess) NameAndRole(context.Context, string, string, bool) (strin
 func TestAuthorizationRechecksPrivateSessionAfterLockWait(t *testing.T) {
 	revoked := false
 	calls := 0
-	err := Authorize(context.Background(), kernel.Actor{Domain: kernel.Merchant, UserID: "u", WorkspaceID: "w"}, waitingAccess{afterLock: func() { revoked = true }}, func(_ context.Context, lock bool) error {
+	err := Authorize(context.Background(), kernel.Actor{Domain: kernel.User, UserID: "u", WorkspaceID: "w"}, waitingAccess{afterLock: func() { revoked = true }}, func(_ context.Context, lock bool) error {
 		calls++
 		if lock && calls != 1 {
 			t.Fatal("account lock repeated after workspace lock")
@@ -311,9 +311,9 @@ func TestMemberMutationsRollbackOnAuditFailure(t *testing.T) {
 		s := memoryService(m)
 		var err error
 		if remove {
-			err = s.RemoveWorkspaceMember(context.Background(), merchant, "space", "target", "7")
+			err = s.RemoveWorkspaceMember(context.Background(), userActor, "space", "target", "7")
 		} else {
-			_, err = s.UpdateWorkspaceMember(context.Background(), merchant, "space", "target", "member", "7")
+			_, err = s.UpdateWorkspaceMember(context.Background(), userActor, "space", "target", "member", "7")
 		}
 		if !errors.Is(err, failure) || !m.member || m.current.Role != "owner" {
 			t.Fatalf("member rollback remove=%v: %+v %v", remove, m, err)
@@ -397,23 +397,23 @@ func TestInvitationIssueReplayDriftAndOutboxRollback(t *testing.T) {
 	ctx := context.Background()
 	m := &memorySession{actorRole: "owner"}
 	s := invitationService(m)
-	first, err := s.IssueWorkspaceInvite(ctx, merchant, "space", "TEST@example.test", "admin", "key")
+	first, err := s.IssueWorkspaceInvite(ctx, userActor, "space", "TEST@example.test", "admin", "key")
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := s.IssueWorkspaceInvite(ctx, merchant, "space", "test@example.test", "admin", "key")
+	again, err := s.IssueWorkspaceInvite(ctx, userActor, "space", "test@example.test", "admin", "key")
 	if err != nil || again != first || m.issued != 1 || m.delivered != 1 {
 		t.Fatalf("invitation replay %+v %v %+v", again, err, m)
 	}
-	if _, err = s.IssueWorkspaceInvite(ctx, merchant, "space", "test@example.test", "member", "key"); !errors.Is(err, ErrConflict) {
+	if _, err = s.IssueWorkspaceInvite(ctx, userActor, "space", "test@example.test", "member", "key"); !errors.Is(err, ErrConflict) {
 		t.Fatalf("invitation payload drift %v", err)
 	}
 	m = &memorySession{actorRole: "owner", mailErr: errors.New("outbox failed")}
-	if _, err = invitationService(m).IssueWorkspaceInvite(ctx, merchant, "space", "test@example.test", "member", "key"); !errors.Is(err, m.mailErr) || m.issued != 0 || m.inviteReceipt != nil {
+	if _, err = invitationService(m).IssueWorkspaceInvite(ctx, userActor, "space", "test@example.test", "member", "key"); !errors.Is(err, m.mailErr) || m.issued != 0 || m.inviteReceipt != nil {
 		t.Fatalf("partial invitation: %+v %v", m, err)
 	}
 	m = &memorySession{actorRole: "admin"}
-	if _, err = invitationService(m).IssueWorkspaceInvite(ctx, merchant, "space", "test@example.test", "owner", "key"); !errors.Is(err, ErrForbidden) || m.issued != 0 {
+	if _, err = invitationService(m).IssueWorkspaceInvite(ctx, userActor, "space", "test@example.test", "owner", "key"); !errors.Is(err, ErrForbidden) || m.issued != 0 {
 		t.Fatalf("admin granted owner %v", err)
 	}
 }
@@ -421,20 +421,20 @@ func TestInvitationRevokePreservesAcceptanceAndAuditAtomicity(t *testing.T) {
 	ctx := context.Background()
 	m := &memorySession{actorRole: "owner", invitationRole: "member", email: "member@example.test", auditErr: errors.New("audit failed")}
 	s := invitationService(m)
-	if err := s.RevokeWorkspaceInvite(ctx, merchant, "space", "invite"); !errors.Is(err, m.auditErr) || m.revoked {
+	if err := s.RevokeWorkspaceInvite(ctx, userActor, "space", "invite"); !errors.Is(err, m.auditErr) || m.revoked {
 		t.Fatalf("revocation audit rollback: %+v %v", m, err)
 	}
 	m.auditErr = nil
-	if err := s.RevokeWorkspaceInvite(ctx, merchant, "space", "invite"); err != nil || !m.revoked {
+	if err := s.RevokeWorkspaceInvite(ctx, userActor, "space", "invite"); err != nil || !m.revoked {
 		t.Fatalf("revoke %v", err)
 	}
-	if err := s.RevokeWorkspaceInvite(ctx, merchant, "space", "invite"); err != nil {
+	if err := s.RevokeWorkspaceInvite(ctx, userActor, "space", "invite"); err != nil {
 		t.Fatalf("revoke replay %v", err)
 	}
 	uid := "member"
 	m.accepted = &uid
 	m.revoked = false
-	if err := s.RevokeWorkspaceInvite(ctx, merchant, "space", "invite"); !errors.Is(err, ErrConflict) || m.revoked {
+	if err := s.RevokeWorkspaceInvite(ctx, userActor, "space", "invite"); !errors.Is(err, ErrConflict) || m.revoked {
 		t.Fatalf("revoked accepted invitation %v", err)
 	}
 }

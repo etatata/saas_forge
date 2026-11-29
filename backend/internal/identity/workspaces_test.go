@@ -8,10 +8,10 @@ import (
 	"testing"
 )
 
-func merchantSession(t *testing.T, s *Service) Session {
+func userSession(t *testing.T, s *Service) Session {
 	t.Helper()
-	seedMerchant(t, s)
-	session, _, err := s.Login(context.Background(), Merchant, "owner@example.test", fixturePassword, "", "client")
+	seedUser(t, s)
+	session, _, err := s.Login(context.Background(), User, "owner@example.test", fixturePassword, "", "client")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -19,7 +19,7 @@ func merchantSession(t *testing.T, s *Service) Session {
 }
 func TestDefaultWorkspaceInitializationIsConcurrentAndIdempotent(t *testing.T) {
 	s, _ := fixture(t)
-	session := merchantSession(t, s)
+	session := userSession(t, s)
 	ctx := context.Background()
 	results := make(chan Workspace, 4)
 	failures := make(chan error, 4)
@@ -58,9 +58,9 @@ func TestDefaultWorkspaceInitializationIsConcurrentAndIdempotent(t *testing.T) {
 		t.Fatal("default membership was not stable", err)
 	}
 }
-func TestWorkspaceReadsRequireCurrentMembershipAndMerchantSession(t *testing.T) {
+func TestWorkspaceReadsRequireCurrentMembershipAndUserSession(t *testing.T) {
 	s, _ := fixture(t)
-	session := merchantSession(t, s)
+	session := userSession(t, s)
 	ctx := context.Background()
 	w, err := s.WorkspaceService(session).EnsureWorkspace(ctx, workspaceActor(session))
 	if err != nil {
@@ -73,7 +73,7 @@ func TestWorkspaceReadsRequireCurrentMembershipAndMerchantSession(t *testing.T) 
 	if _, err := s.WorkspaceService(session).GetWorkspace(ctx, workspaceActor(session), foreign); !errors.Is(err, ErrNotFound) {
 		t.Fatal("foreign workspace was visible", err)
 	}
-	if _, err := fixtureDB(t, s).Exec("UPDATE merchant_users SET default_workspace_id=NULL WHERE id=$1", session.UserID); err != nil {
+	if _, err := fixtureDB(t, s).Exec("UPDATE users SET default_workspace_id=NULL WHERE id=$1", session.UserID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := fixtureDB(t, s).Exec("DELETE FROM workspace_memberships WHERE workspace_id=$1 AND user_id=$2", w.ID, session.UserID); err != nil {
@@ -84,13 +84,13 @@ func TestWorkspaceReadsRequireCurrentMembershipAndMerchantSession(t *testing.T) 
 	}
 	session.IdentityDomain = Admin
 	if _, err := s.WorkspaceService(session).ListWorkspacePage(ctx, workspaceActor(session), "", 100); !errors.Is(err, ErrForbidden) {
-		t.Fatal("admin session silently became merchant", err)
+		t.Fatal("admin session silently became user", err)
 	}
 }
 
 func TestWorkspaceCreationIsAtomicIdempotentAndValidatesNames(t *testing.T) {
 	s, _ := fixture(t)
-	session := merchantSession(t, s)
+	session := userSession(t, s)
 	ctx := context.Background()
 	for _, name := range []string{"  ", strings.Repeat("店", 81), "abc\nDEF"} {
 		if _, err := s.WorkspaceService(session).CreateWorkspace(ctx, workspaceActor(session), name, "invalid"); !errors.Is(err, ErrInvalid) {
@@ -131,7 +131,7 @@ func TestWorkspaceCreationIsAtomicIdempotentAndValidatesNames(t *testing.T) {
 }
 func TestConcurrentWorkspaceCreationReturnsOneReceipt(t *testing.T) {
 	s, _ := fixture(t)
-	session := merchantSession(t, s)
+	session := userSession(t, s)
 	ctx := context.Background()
 	var wg sync.WaitGroup
 	ids := make(chan string, 4)
@@ -169,7 +169,7 @@ func TestConcurrentWorkspaceCreationReturnsOneReceipt(t *testing.T) {
 }
 func TestWorkspaceRenameCurrentRoleAndRevision(t *testing.T) {
 	s, _ := fixture(t)
-	session := merchantSession(t, s)
+	session := userSession(t, s)
 	ctx := context.Background()
 	w, err := s.WorkspaceService(session).EnsureWorkspace(ctx, workspaceActor(session))
 	if err != nil {
@@ -206,23 +206,23 @@ func TestWorkspaceRenameCurrentRoleAndRevision(t *testing.T) {
 }
 func TestDefaultWorkspaceCompositeForeignKeyRejectsAnotherUsersMembership(t *testing.T) {
 	s, _ := fixture(t)
-	session := merchantSession(t, s)
+	session := userSession(t, s)
 	ctx := context.Background()
 	w, err := s.WorkspaceService(session).EnsureWorkspace(ctx, workspaceActor(session))
 	if err != nil {
 		t.Fatal(err)
 	}
 	other := NewID()
-	if _, err := fixtureDB(t, s).Exec("INSERT INTO merchant_users(id,email,password_hash) VALUES ($1,'other@example.test','test-no-login')", other); err != nil {
+	if _, err := fixtureDB(t, s).Exec("INSERT INTO users(id,email,password_hash) VALUES ($1,'other@example.test','test-no-login')", other); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := fixtureDB(t, s).Exec("UPDATE merchant_users SET default_workspace_id=$1 WHERE id=$2", w.ID, other); err == nil {
+	if _, err := fixtureDB(t, s).Exec("UPDATE users SET default_workspace_id=$1 WHERE id=$2", w.ID, other); err == nil {
 		t.Fatal("default pointer accepted another account's membership")
 	}
 }
 func TestWorkspacePaginationIsBoundedAndAccountBound(t *testing.T) {
 	s, _ := fixture(t)
-	session := merchantSession(t, s)
+	session := userSession(t, s)
 	ctx := context.Background()
 	for _, key := range []string{"a", "b", "c"} {
 		if _, err := s.WorkspaceService(session).CreateWorkspace(ctx, workspaceActor(session), key, key); err != nil {
@@ -250,10 +250,10 @@ func TestWorkspacePaginationIsBoundedAndAccountBound(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := fixtureDB(t, s).Exec("INSERT INTO merchant_users(id,email,password_hash,email_verified_at) VALUES ($1,'cursor-other@example.test',$2,$3)", other, hash, s.cfg.Now()); err != nil {
+	if _, err := fixtureDB(t, s).Exec("INSERT INTO users(id,email,password_hash,email_verified_at) VALUES ($1,'cursor-other@example.test',$2,$3)", other, hash, s.cfg.Now()); err != nil {
 		t.Fatal(err)
 	}
-	otherSession, _, err := s.Login(ctx, Merchant, "cursor-other@example.test", fixturePassword, "", "other")
+	otherSession, _, err := s.Login(ctx, User, "cursor-other@example.test", fixturePassword, "", "other")
 	if err != nil {
 		t.Fatal(err)
 	}

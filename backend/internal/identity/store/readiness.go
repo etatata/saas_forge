@@ -3,9 +3,9 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"saasforge.local/backend/internal/database"
 	migrations "saasforge.local/backend/migrations-saasforge"
-	"errors"
 )
 
 func (s *Store) CheckReady(ctx context.Context) error {
