@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-11-29
+goal: Perform a one-time breaking migration from merchant to user while
+  preserving canonical account and workspace data.
