@@ -8,8 +8,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -61,6 +65,7 @@ var _ identityusecase.InvitedRegistrationPort = (*PgxAuthService)(nil)
 var _ identityusecase.SessionPort = (*PgxAuthService)(nil)
 var _ identityusecase.SecurityPort = (*PgxAuthService)(nil)
 var _ identityusecase.EmailPort = (*PgxAuthService)(nil)
+var _ identityusecase.ProfilePort = (*PgxAuthService)(nil)
 var _ identityusecase.OAuthStatePort = (*PgxAuthService)(nil)
 var _ identityusecase.SessionAuthenticator = (*PgxAuthService)(nil)
 var _ PgxDB = (*pgxpool.Pool)(nil)
@@ -241,6 +246,112 @@ func (s *PgxAuthService) AuthenticateSession(ctx context.Context, token string) 
 		return identityusecase.AuthenticatedSession{}, err
 	}
 	return session, nil
+}
+
+type profileRowReader interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
+func readProfile(ctx context.Context, reader profileRowReader, userID string) (identityusecase.Profile, error) {
+	var profile identityusecase.Profile
+	err := reader.QueryRow(ctx, `
+		SELECT id::text, email, nickname, ui_locale, profile_revision::text, avatar_version::text
+		FROM users
+		WHERE id = $1::uuid`, userID).Scan(
+		&profile.UserID, &profile.Email, &profile.Nickname, &profile.UILocale,
+		&profile.Revision, &profile.AvatarVersion,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return identityusecase.Profile{}, identityusecase.ErrProfileNotFound
+	}
+	if err != nil {
+		return identityusecase.Profile{}, err
+	}
+	return profile, nil
+}
+
+func validProfileRevision(value string) bool {
+	number, err := strconv.ParseInt(value, 10, 64)
+	return err == nil && number >= 0 && strconv.FormatInt(number, 10) == value
+}
+
+func validateProfileInput(input identityusecase.ProfileInput) error {
+	if !validProfileRevision(input.ExpectedRevision) || !utf8.ValidString(input.Nickname) || utf8.RuneCountInString(input.Nickname) > 80 || strings.ContainsFunc(input.Nickname, unicode.IsControl) || input.UILocale != "zh-CN" {
+		return identityusecase.ErrProfileInvalid
+	}
+	return nil
+}
+
+func (s *PgxAuthService) GetProfile(ctx context.Context, token string) (identityusecase.Profile, error) {
+	session, err := s.AuthenticateSession(ctx, token)
+	if err != nil {
+		return identityusecase.Profile{}, err
+	}
+	return readProfile(ctx, s.db, session.UserID)
+}
+
+func (s *PgxAuthService) UpdateProfile(ctx context.Context, token string, input identityusecase.ProfileInput) (identityusecase.Profile, error) {
+	input.Nickname = strings.TrimSpace(input.Nickname)
+	if err := validateProfileInput(input); err != nil {
+		return identityusecase.Profile{}, err
+	}
+	expectedRevision, _ := strconv.ParseInt(input.ExpectedRevision, 10, 64)
+	var result identityusecase.Profile
+	err := database.WithinPgxTx(ctx, s.db, func(tx pgx.Tx) error {
+		var userID string
+		err := tx.QueryRow(ctx, `
+			SELECT s.user_id::text
+			FROM sessions s
+			JOIN users u ON u.id = s.user_id
+			WHERE s.token_hash = $1
+			  AND s.revoked_at IS NULL
+			  AND s.expires_at > now()
+			  AND u.status = 'active'
+			  AND u.email_verified_at IS NOT NULL
+			  AND s.security_version = u.security_version
+			FOR UPDATE`, hashToken(token)).Scan(&userID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return identityusecase.ErrInvalidCredentials
+		}
+		if err != nil {
+			return err
+		}
+		current, err := readProfile(ctx, tx, userID)
+		if err != nil {
+			return err
+		}
+		if current.Revision != input.ExpectedRevision {
+			return identityusecase.ErrConflict
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE users
+			SET nickname = $1, ui_locale = $2, profile_revision = profile_revision + 1, updated_at = now()
+			WHERE id = $3::uuid AND profile_revision = $4`, input.Nickname, input.UILocale, userID, expectedRevision); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO audit_events (actor_user_id, action, resource_type, resource_id, metadata)
+			VALUES ($1::uuid, 'profile_updated', 'user', $1::uuid, '{}'::jsonb)`, userID); err != nil {
+			return err
+		}
+		result, err = readProfile(ctx, tx, userID)
+		return err
+	})
+	return result, err
+}
+
+func (s *PgxAuthService) UploadAvatar(ctx context.Context, token, _ string, _ io.Reader) (identityusecase.Profile, error) {
+	if _, err := s.AuthenticateSession(ctx, token); err != nil {
+		return identityusecase.Profile{}, err
+	}
+	return identityusecase.Profile{}, identityusecase.ErrProfileAvatarUnavailable
+}
+
+func (s *PgxAuthService) ReadAvatar(ctx context.Context, token, _ string) ([]byte, error) {
+	if _, err := s.AuthenticateSession(ctx, token); err != nil {
+		return nil, err
+	}
+	return nil, identityusecase.ErrProfileAvatarUnavailable
 }
 
 // CheckAdminPermission reads the current permission set for a signed admin

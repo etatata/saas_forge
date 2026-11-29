@@ -33,6 +33,7 @@ import (
 type Modules struct {
 	Pool                  *pgxpool.Pool
 	Identity              identityusecase.AuthPort
+	Profile               identityusecase.ProfilePort
 	Workspace             *workspacestore.CanonicalStore
 	OAuth                 identityusecase.OAuthExchangePort
 	Subscription          *usecase.Service
@@ -89,6 +90,7 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	modules := NewModules()
 	modules.Pool = pool
 	modules.Identity = components.Identity
+	modules.Profile = components.Profile
 	workspaceStore := workspacestore.NewCanonicalStore(pool)
 	userOrigin := strings.TrimRight(strings.TrimSpace(os.Getenv("USER_ORIGIN")), "/")
 	workspaceStore.SetInvitationDelivery(func(ctx context.Context, tx pgx.Tx, invitationID, email, token, workspaceID, role string, expires time.Time) error {

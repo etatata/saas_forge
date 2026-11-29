@@ -34,6 +34,7 @@ import (
 
 type Components struct {
 	Identity             identityusecase.AuthPort
+	Profile              identityusecase.ProfilePort
 	OAuth                identityusecase.OAuthExchangePort
 	Credits              *store.Store
 	Notifications        *notificationstore.Store
@@ -105,6 +106,7 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 	providers := provider.NewRegistry(configuredProvider("openrouter", provider.OpenRouterHTTP), configuredProvider("replicate", provider.ReplicateHTTP), configuredProvider("fal.ai", provider.FalAIHTTP))
 	return Components{
 		Identity:             identity,
+		Profile:              identity,
 		OAuth:                oauth,
 		Credits:              store.New(pool),
 		Notifications:        notificationstore.New(pool),

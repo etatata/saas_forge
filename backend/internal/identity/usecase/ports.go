@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"io"
 	"time"
 )
 
@@ -50,6 +51,16 @@ type SecurityPort interface {
 type EmailPort interface {
 	RequestEmail(string, string, time.Time) error
 	ConsumeEmail(string, string, string, time.Time) error
+}
+
+// ProfilePort owns the authenticated user's profile and avatar facts. The
+// HTTP boundary passes the raw session token so durable implementations can
+// revalidate the session inside the same authorization path as the mutation.
+type ProfilePort interface {
+	GetProfile(context.Context, string) (Profile, error)
+	UpdateProfile(context.Context, string, ProfileInput) (Profile, error)
+	UploadAvatar(context.Context, string, string, io.Reader) (Profile, error)
+	ReadAvatar(context.Context, string, string) ([]byte, error)
 }
 
 // AuthenticatedSession is the minimal user-session view needed by HTTP

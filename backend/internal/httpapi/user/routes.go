@@ -28,6 +28,7 @@ type Dependencies struct {
 	SessionAuth         identityusecase.SessionAuthenticator
 	Security            identityusecase.SecurityPort
 	Email               identityusecase.EmailPort
+	Profile             identityusecase.ProfilePort
 	RegistrationPolicy  string
 	TrustedOrigin       string
 	Workspace           WorkspaceSurface
@@ -60,6 +61,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 		})
 	}
 	registerWorkspaceRoutes(router, deps)
+	registerProfileRoutes(router, deps)
 	registerSurfaceRoutes(router, deps)
 	router.POST("/api/v1/auth/register", func(c *gin.Context) {
 		if deps.registrationPort() == nil && deps.invitedRegistrationPort() == nil {

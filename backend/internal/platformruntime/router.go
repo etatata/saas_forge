@@ -62,6 +62,7 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 		}
 		userDeps := userapi.Dependencies{
 			Identity: modules.Identity, Registration: modules.Identity, Sessions: modules.Identity,
+			Profile:             modules.Profile,
 			InvitedRegistration: invitedRegistrationPort(modules.Identity),
 			RegistrationPolicy:  runtimeRegistrationPolicy(runtime),
 			TrustedOrigin:       strings.TrimRight(strings.TrimSpace(os.Getenv("USER_ORIGIN")), "/"),
