@@ -2,7 +2,7 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { useAdminSession } from "./admin-boundary"
-import { Empty, Forbidden, LoadState, useConsoleLoad } from "./console-kit"
+import { Empty, Forbidden, LoadState, useAdminCopy, useConsoleLoad } from "./console-kit"
 import type { components } from "../../../../packages/api-client/src/schema"
 import { siteJSON } from "../../../../packages/api-client/src/auth"
 
@@ -12,11 +12,12 @@ const templateEndpoint = "/api/v1/admin/catalog/templates"
 const fetchContent = (signal?: AbortSignal) => siteJSON("admin", templateEndpoint, "GET", undefined, {}, signal) as Promise<{ items: Content[] }>
 
 export function ContentConsole({ kind }: { kind: "templates" | "explore" }) {
+  const { locale, t } = useAdminCopy()
   const session = useAdminSession(), canRead = session.permissions.includes("content.read")
   const list = useConsoleLoad(canRead ? signal => fetchContent(signal) : null, `${canRead}:${kind}`)
   const [busy, setBusy] = useState<string | null>(null)
   if (!canRead) return <Forbidden permission="content.read" />
-  const title = kind === "templates" ? "模板管理" : "探索内容"
+  const title = kind === "templates" ? t("content.templates") : t("content.explore")
   async function setListing(item: Content) {
     if (!session.permissions.includes("content.publish") || !item.latest) return
     setBusy(item.id)
@@ -35,5 +36,5 @@ export function ContentConsole({ kind }: { kind: "templates" | "explore" }) {
       list.reload()
     } finally { setBusy(null) }
   }
-  return <div className="space-y-6"><header><h1 className="text-2xl font-semibold">{title}</h1><p className="mt-2 text-sm text-muted-foreground">版本、发布状态、排序与上下架均由服务端按内容运营权限和修订号校验。</p></header><LoadState state={list.state} permission="content.read" onRetry={list.reload}>{data => <section className="overflow-x-auto rounded-xl border"><table className="w-full text-left text-sm"><thead className="bg-muted"><tr><th className="p-3">标识</th><th className="p-3">版本</th><th className="p-3">状态</th><th className="p-3">操作</th></tr></thead><tbody>{data.items.map(item => <tr key={item.id} className="border-t"><td className="p-3 font-medium">{item.code ?? item.name ?? item.id}<span className="block text-xs text-muted-foreground">{item.kind ?? ""}</span></td><td className="p-3">v{item.latest?.version ?? "—"}</td><td className="p-3">{item.listed ? "上架" : "下架"}</td><td className="p-3">{session.permissions.includes("content.publish") && <><Button size="sm" variant="outline" disabled={busy === item.id} onClick={() => setListing(item)}>{item.listed ? "下架" : "上架"}</Button>{item.latest?.state === "draft" && <Button size="sm" disabled={busy === item.id} onClick={() => publish(item)}>发布草稿</Button>}</>}</td></tr>)}</tbody></table>{!data.items.length && <Empty>暂无内容</Empty>}</section>}</LoadState></div>
+  return <div className="space-y-6"><header><h1 className="text-2xl font-semibold">{title}</h1><p className="mt-2 text-sm text-muted-foreground">{t("content.description")}</p></header><LoadState state={list.state} permission="content.read" onRetry={list.reload}>{data => <section className="overflow-x-auto rounded-xl border"><table className="w-full text-left text-sm"><thead className="bg-muted"><tr><th className="p-3">{locale === "en-US" ? "Identifier" : "标识"}</th><th className="p-3">{locale === "en-US" ? "Version" : "版本"}</th><th className="p-3">{locale === "en-US" ? "Status" : "状态"}</th><th className="p-3">{locale === "en-US" ? "Action" : "操作"}</th></tr></thead><tbody>{data.items.map(item => <tr key={item.id} className="border-t"><td className="p-3 font-medium">{item.code ?? item.name ?? item.id}<span className="block text-xs text-muted-foreground">{item.kind ?? ""}</span></td><td className="p-3">v{item.latest?.version ?? "—"}</td><td className="p-3">{item.listed ? (locale === "en-US" ? "Listed" : "上架") : (locale === "en-US" ? "Unlisted" : "下架")}</td><td className="p-3">{session.permissions.includes("content.publish") && <><Button size="sm" variant="outline" disabled={busy === item.id} onClick={() => setListing(item)}>{item.listed ? t("content.unlist") : t("content.list")}</Button>{item.latest?.state === "draft" && <Button size="sm" disabled={busy === item.id} onClick={() => publish(item)}>{t("content.publish")}</Button>}</>}</td></tr>)}</tbody></table>{!data.items.length && <Empty>{t("content.empty")}</Empty>}</section>}</LoadState></div>
 }

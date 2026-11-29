@@ -4,19 +4,21 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { tierPricingAPI as api, type TierRelease } from "../../../../packages/api-client/src/tier-pricing"
 import { useAdminSession } from "./admin-boundary"
-import { Badge, Empty, errorMessage, Forbidden, formatTime, LoadState, useConsoleLoad } from "./console-kit"
+import { Badge, Empty, errorMessage, Forbidden, formatTime, LoadState, useAdminCopy, useConsoleLoad } from "./console-kit"
+import { adminLocalePath } from "@/lib/admin-locale"
 
 export function ProvidersConsole() {
   const session = useAdminSession(), canRead = session.permissions.includes("catalog.read")
+  const { locale, t } = useAdminCopy()
   const list = useConsoleLoad(canRead ? signal => api.list(signal) : null, String(canRead))
   const [selected, setSelected] = useState<string | null>(null), [query, setQuery] = useState("")
   if (!canRead) return <Forbidden permission="catalog.read" />
-  return <div className="space-y-6"><header className="space-y-2"><h1 className="text-2xl font-semibold">AI 供应商列表</h1><p className="text-sm text-muted-foreground">查看模型所属能力档位及目标账号、地域的验证成本。凭证由环境或密钥服务维护，此页仅显示逻辑账号和验证状态。</p></header>
-    <Input aria-label="搜索供应商或模型" placeholder="搜索供应商或模型" value={query} onChange={e => setQuery(e.target.value)} className="max-w-sm" />
+  return <div className="space-y-6"><header className="space-y-2"><h1 className="text-2xl font-semibold">{t("providers.title")}</h1><p className="text-sm text-muted-foreground">{t("providers.description")}</p></header>
+    <Input aria-label={t("providers.search")} placeholder={t("providers.search")} value={query} onChange={e => setQuery(e.target.value)} className="max-w-sm" />
     <LoadState state={list.state} permission="catalog.read" onRetry={list.reload}>{items => {
       const filtered = items.filter(r => r.draft.models.some(m => `${m.provider} ${m.model}`.toLowerCase().includes(query.toLowerCase())))
       const active = items.find(r => r.tierId === selected) ?? filtered[0]
-      return <><section className="overflow-x-auto rounded-xl border"><table className="w-full text-left text-sm"><thead className="bg-muted"><tr><th className="p-3">供应商 / 模型</th><th className="p-3">所属能力档位</th><th className="p-3">验证状态</th><th className="p-3">操作</th></tr></thead><tbody>{filtered.flatMap(r => r.draft.models.map(m => <tr key={`${r.id}:${m.provider}:${m.model}`} className="border-t"><td className="p-3 font-medium">{m.provider} / {m.model}<span className="block text-xs text-muted-foreground">{m.region} · {m.accountRef}</span></td><td className="p-3">{r.draft.capabilityName} / {r.draft.tierName}</td><td className="p-3"><Badge tone="muted">{r.costVerified ? "整组成本已验证" : "待核对验证成本"}</Badge></td><td className="p-3"><Button variant="ghost" size="sm" onClick={() => setSelected(r.tierId)}>查看与登记成本</Button></td></tr>))}</tbody></table>{!filtered.length && <Empty>暂无模型。请先到 <a className="underline" href="/admin/capabilities">AI 能力</a>保存档位草稿，再登记其真实验证记录。</Empty>}</section>
+      return <><section className="overflow-x-auto rounded-xl border"><table className="w-full text-left text-sm"><thead className="bg-muted"><tr><th className="p-3">{locale === "en-US" ? "Provider / model" : "供应商 / 模型"}</th><th className="p-3">{locale === "en-US" ? "Capability tier" : "所属能力档位"}</th><th className="p-3">{locale === "en-US" ? "Verification" : "验证状态"}</th><th className="p-3">{locale === "en-US" ? "Action" : "操作"}</th></tr></thead><tbody>{filtered.flatMap(r => r.draft.models.map(m => <tr key={`${r.id}:${m.provider}:${m.model}`} className="border-t"><td className="p-3 font-medium">{m.provider} / {m.model}<span className="block text-xs text-muted-foreground">{m.region} · {m.accountRef}</span></td><td className="p-3">{r.draft.capabilityName} / {r.draft.tierName}</td><td className="p-3"><Badge tone="muted">{r.costVerified ? t("providers.verified") : t("providers.pending")}</Badge></td><td className="p-3"><Button variant="ghost" size="sm" onClick={() => setSelected(r.tierId)}>{t("providers.view")}</Button></td></tr>))}</tbody></table>{!filtered.length && <Empty>{t("providers.empty")} <a className="underline" href={adminLocalePath(locale, "capabilities")}>{locale === "en-US" ? "AI capabilities" : "AI 能力"}</a></Empty>}</section>
         {active && <ProviderEvidence key={active.id} release={active} canConfigure={session.permissions.includes("catalog.configure")} onChanged={list.reload} />}</>
     }}</LoadState>
   </div>
