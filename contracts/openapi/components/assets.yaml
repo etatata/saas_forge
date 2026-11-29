@@ -938,7 +938,7 @@ schemas:
       - media
       - previewable
       - generationPurposes
-    description: 商家可见的系统资料；权利证据、存储位置与下架记录只在平台侧维护。
+    description: 用户可见的系统资料；权利证据、存储位置与下架记录只在平台侧维护。
     properties:
       id:
         $ref: ../components/shared.yaml#/schemas/ResourceId

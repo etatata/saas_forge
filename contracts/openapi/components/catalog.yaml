@@ -1408,7 +1408,7 @@ schemas:
       - capabilities
       - locales
       - publishedAt
-    description: 商家可见的已发布技能版本；不含路由、渠道账号或价格。
+    description: 用户可见的已发布技能版本；不含路由、渠道账号或价格。
     properties:
       skillId:
         $ref: ../components/shared.yaml#/schemas/ResourceId

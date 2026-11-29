@@ -441,7 +441,7 @@ schemas:
         format: uuid
       identityDomain:
         type: string
-        const: merchant
+        const: user
       revision:
         $ref: ../components/shared.yaml#/schemas/ResourceRevision
       mode:

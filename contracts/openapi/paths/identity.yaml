@@ -1,7 +1,7 @@
 /auth/profile:
   get:
     operationId: getPersonalProfile
-    summary: 读取当前商家本人资料
+    summary: 读取当前用户本人资料
     tags:
       - Authentication
     responses:
@@ -142,7 +142,7 @@
         $ref: ../components/shared.yaml#/responses/Unavailable
 /auth/csrf:
   get:
-    operationId: merchantCsrf
+    operationId: userCsrf
     summary: 取得站点 CSRF 凭证
     tags:
       - Authentication
@@ -169,8 +169,8 @@
         $ref: ../components/shared.yaml#/responses/Unavailable
 /auth/register:
   post:
-    operationId: registerInvitedMerchant
-    summary: 显式确认邮件邀请并完成商家注册
+    operationId: registerInvitedUser
+    summary: 显式确认邮件邀请并完成用户注册
     tags:
       - Authentication
     security: []
@@ -205,7 +205,7 @@
         $ref: ../components/shared.yaml#/responses/Unavailable
 /auth/login:
   post:
-    operationId: merchantLogin
+    operationId: userLogin
     summary: 邮箱密码登录
     tags:
       - Authentication
@@ -240,13 +240,13 @@
         $ref: ../components/shared.yaml#/responses/Unavailable
 /auth/session:
   get:
-    operationId: merchantSession
+    operationId: userSession
     summary: 查询当前会话
     tags:
       - Authentication
     description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 操作成功。
@@ -268,13 +268,13 @@
         $ref: ../components/shared.yaml#/responses/Unavailable
 /auth/logout:
   post:
-    operationId: merchantLogout
+    operationId: userLogout
     summary: 注销当前会话
     tags:
       - Authentication
     description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - $ref: ../components/shared.yaml#/parameters/CSRFToken
     responses:
@@ -294,13 +294,13 @@
         $ref: ../components/shared.yaml#/responses/Unavailable
 /auth/reauth:
   post:
-    operationId: merchantReauth
+    operationId: userReauth
     summary: 高风险操作重新验证
     tags:
       - Authentication
     description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - $ref: ../components/shared.yaml#/parameters/CSRFToken
     requestBody:
@@ -326,13 +326,13 @@
         $ref: ../components/shared.yaml#/responses/Unavailable
 /auth/password:
   post:
-    operationId: merchantPassword
+    operationId: userPassword
     summary: 修改密码并撤销全部会话
     tags:
       - Authentication
     description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - $ref: ../components/shared.yaml#/parameters/CSRFToken
     requestBody:
@@ -358,7 +358,7 @@
         $ref: ../components/shared.yaml#/responses/Unavailable
 /auth/email/request:
   post:
-    operationId: merchantEmailRequest
+    operationId: userEmailRequest
     summary: 受理验证或找回邮件请求
     tags:
       - Authentication
@@ -389,7 +389,7 @@
         $ref: ../components/shared.yaml#/responses/Unavailable
 /auth/email/consume:
   post:
-    operationId: merchantEmailConsume
+    operationId: userEmailConsume
     summary: 消费单次邮件凭证
     tags:
       - Authentication

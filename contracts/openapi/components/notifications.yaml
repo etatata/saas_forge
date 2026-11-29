@@ -1,5 +1,5 @@
 schemas:
-  MerchantNotification:
+  UserNotification:
     type: object
     required: [id, kind, projectId, taskId, occurredAt, readAt]
     properties:
@@ -11,19 +11,19 @@ schemas:
       taskId: { type: string, format: uuid }
       occurredAt: { type: string, format: date-time }
       readAt: { type: [string, 'null'], format: date-time }
-  MerchantNotificationPage:
+  UserNotificationPage:
     type: object
     required: [items, readAt, nextCursor]
     properties:
       items:
         type: array
-        items: { $ref: '#/schemas/MerchantNotification' }
+        items: { $ref: '#/schemas/UserNotification' }
       readAt:
         type: string
         format: date-time
         description: 服务端读取本页的时刻。
       nextCursor: { type: [string, 'null'], maxLength: 1024 }
-  MerchantNotificationRead:
+  UserNotificationRead:
     type: object
     required: [readAt]
     properties:

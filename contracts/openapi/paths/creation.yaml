@@ -16,7 +16,7 @@
           default: 20
     responses:
       '200':
-        description: 当前商家账号与空间内的结果；响应 no-store。
+        description: 当前用户账号与空间内的结果；响应 no-store。
         content:
           application/json:
             schema:
@@ -50,7 +50,7 @@
           $ref: ../components/creation.yaml#/schemas/CreativeDraftId
     responses:
       '200':
-        description: 当前商家账号与空间内的结果；响应 no-store。
+        description: 当前用户账号与空间内的结果；响应 no-store。
         content:
           application/json:
             schema:
@@ -84,7 +84,7 @@
       - $ref: ../components/shared.yaml#/parameters/CSRFToken
     responses:
       '200':
-        description: 当前商家账号与空间内的结果；响应 no-store。
+        description: 当前用户账号与空间内的结果；响应 no-store。
         content:
           application/json:
             schema:
@@ -104,7 +104,7 @@
       '503':
         $ref: ../components/shared.yaml#/responses/Unavailable
     description: >-
-      真实商家会话及当前空间成员；expectedRevision 冲突返回 409，不覆盖其他修订。正文使用独立私有加密存储，缺少配置返回 503
+      真实用户会话及当前空间成员；expectedRevision 冲突返回 409，不覆盖其他修订。正文使用独立私有加密存储，缺少配置返回 503
       CREATIVE_DRAFT_UNAVAILABLE；旧格式只读。附件/引用是候选标识，不授予访问或制作权。仅保存，不创建项目、视频任务、报价、预占或外发。
     requestBody:
       required: true
@@ -132,7 +132,7 @@
           $ref: ../components/shared.yaml#/schemas/ResourceRevision
     responses:
       '200':
-        description: 当前商家账号与空间内的结果；响应 no-store。
+        description: 当前用户账号与空间内的结果；响应 no-store。
         content:
           application/json:
             schema:
@@ -168,7 +168,7 @@
           format: uuid
     responses:
       '200':
-        description: 当前商家账号与空间内的结果；响应 no-store。
+        description: 当前用户账号与空间内的结果；响应 no-store。
         content:
           application/json:
             schema:

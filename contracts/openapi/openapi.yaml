@@ -1,7 +1,7 @@
 # 此文件由 root.yaml 经 pnpm contracts:bundle 生成；请勿手工修改。
 openapi: 3.1.0
 info:
-  title: 店映 AI API
+  title: SaaSForge API
   version: 0.1.0
   description: M0 身份认证与共享类型契约；其余业务接口随对应任务扩展。
   license:
@@ -10,26 +10,26 @@ info:
 servers:
   - url: /api/v1
 security:
-  - MerchantSession: []
+  - UserSession: []
 tags:
   - name: DevelopmentAssets
     description: 仅本机自有／合成测试上传；技术就绪不授予生成或公开下载。
   - name: Operations
     description: 进程观测，不代替数据库或业务就绪检查。
   - name: Workspaces
-    description: 商家工作空间与当前成员上下文。
+    description: 用户工作空间与当前成员上下文。
   - name: Authentication
     description: 当前站点的会话；普通用户与 admin 会话分别认证。
   - name: PlatformAdmin
-    description: 平台运营后台的空间、普通用户与 admin 账号管理；只在后台主机以 admin 会话访问，不提供修改商家资产或代替商家确认报价的接口。
+    description: 平台运营后台的空间、普通用户与 admin 账号管理；只在后台主机以 admin 会话访问，不提供修改用户资产或代替用户确认报价的接口。
   - name: PlatformCatalog
-    description: 平台级版本化目录。后台按 catalog.read／catalog.configure／skill.publish 逐次鉴权维护技能；商家只读取 active 技能的已发布版本。档位发布包原子维护模型归属、路由、规格与档位价格，并校验财务毛利。
+    description: 平台级版本化目录。后台按 catalog.read／catalog.configure／skill.publish 逐次鉴权维护技能；用户只读取 active 技能的已发布版本。档位发布包原子维护模型归属、路由、规格与档位价格，并校验财务毛利。
   - name: CreativeInputs
-    description: 商家私有创作草稿与输入核对；保存与摘要不执行制作或收费。
+    description: 用户私有创作草稿与输入核对；保存与摘要不执行制作或收费。
 paths:
   /workspaces/{workspaceId}/notifications:
     get:
-      operationId: listMerchantNotifications
+      operationId: listUserNotifications
       summary: 读取当前空间的本人站内通知
       tags:
         - Workspaces
@@ -55,7 +55,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MerchantNotificationPage'
+                $ref: '#/components/schemas/UserNotificationPage'
         '400':
           $ref: '#/components/responses/InvalidInput'
         '401':
@@ -70,7 +70,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
   /workspaces/{workspaceId}/notifications/{notificationId}/read:
     post:
-      operationId: markMerchantNotificationRead
+      operationId: markUserNotificationRead
       summary: 标记本人的一条通知已读
       tags:
         - Workspaces
@@ -89,7 +89,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MerchantNotificationRead'
+                $ref: '#/components/schemas/UserNotificationRead'
         '400':
           $ref: '#/components/responses/InvalidInput'
         '401':
@@ -104,7 +104,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
   /workspaces/{workspaceId}/billing/usage:
     get:
-      operationId: readMerchantCreditUsage
+      operationId: readUserCreditUsage
       summary: 读取当前空间钱包及 Credits 用量
       description: 按空间经营时区和自然日期读取入账流水。省略两个日期时使用本月。净消耗为本期间生成结算减已结算消耗退回。任务数仅计入期间发生结算的关联视频任务，每个任务一次。每次读取都检查当前会话和空间权限。
       tags:
@@ -142,7 +142,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MerchantCreditUsage'
+                $ref: '#/components/schemas/UserCreditUsage'
         '400':
           $ref: '#/components/responses/InvalidInput'
         '401':
@@ -173,7 +173,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MerchantCreditUsage'
+                $ref: '#/components/schemas/UserCreditUsage'
         '400':
           $ref: '#/components/responses/InvalidInput'
         '401':
@@ -337,7 +337,7 @@ paths:
     get:
       operationId: getReadiness
       summary: 检查当前 API 的数据库与身份基础就绪
-      description: 商家与 Admin 服务分别探测；不执行迁移、不检查模型或支付渠道。仅通过显式迁移与配置检查后用于接流，不表示所有业务已开放。
+      description: 用户与 Admin 服务分别探测；不执行迁移、不检查模型或支付渠道。仅通过显式迁移与配置检查后用于接流，不表示所有业务已开放。
       tags:
         - Operations
       security: []
@@ -362,7 +362,7 @@ paths:
   /auth/profile:
     get:
       operationId: getPersonalProfile
-      summary: 读取当前商家本人资料
+      summary: 读取当前用户本人资料
       tags:
         - Authentication
       responses:
@@ -503,7 +503,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
   /auth/csrf:
     get:
-      operationId: merchantCsrf
+      operationId: userCsrf
       summary: 取得站点 CSRF 凭证
       tags:
         - Authentication
@@ -530,8 +530,8 @@ paths:
           $ref: '#/components/responses/Unavailable'
   /auth/register:
     post:
-      operationId: registerInvitedMerchant
-      summary: 显式确认邮件邀请并完成商家注册
+      operationId: registerInvitedUser
+      summary: 显式确认邮件邀请并完成用户注册
       tags:
         - Authentication
       security: []
@@ -566,7 +566,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
   /auth/login:
     post:
-      operationId: merchantLogin
+      operationId: userLogin
       summary: 邮箱密码登录
       tags:
         - Authentication
@@ -601,13 +601,13 @@ paths:
           $ref: '#/components/responses/Unavailable'
   /auth/session:
     get:
-      operationId: merchantSession
+      operationId: userSession
       summary: 查询当前会话
       tags:
         - Authentication
       description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
       security:
-        - MerchantSession: []
+        - UserSession: []
       responses:
         '200':
           description: 操作成功。
@@ -629,13 +629,13 @@ paths:
           $ref: '#/components/responses/Unavailable'
   /auth/logout:
     post:
-      operationId: merchantLogout
+      operationId: userLogout
       summary: 注销当前会话
       tags:
         - Authentication
       description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
       security:
-        - MerchantSession: []
+        - UserSession: []
       parameters:
         - $ref: '#/components/parameters/CSRFToken'
       responses:
@@ -655,13 +655,13 @@ paths:
           $ref: '#/components/responses/Unavailable'
   /auth/reauth:
     post:
-      operationId: merchantReauth
+      operationId: userReauth
       summary: 高风险操作重新验证
       tags:
         - Authentication
       description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
       security:
-        - MerchantSession: []
+        - UserSession: []
       parameters:
         - $ref: '#/components/parameters/CSRFToken'
       requestBody:
@@ -687,13 +687,13 @@ paths:
           $ref: '#/components/responses/Unavailable'
   /auth/password:
     post:
-      operationId: merchantPassword
+      operationId: userPassword
       summary: 修改密码并撤销全部会话
       tags:
         - Authentication
       description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
       security:
-        - MerchantSession: []
+        - UserSession: []
       parameters:
         - $ref: '#/components/parameters/CSRFToken'
       requestBody:
@@ -719,7 +719,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
   /auth/email/request:
     post:
-      operationId: merchantEmailRequest
+      operationId: userEmailRequest
       summary: 受理验证或找回邮件请求
       tags:
         - Authentication
@@ -750,7 +750,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
   /auth/email/consume:
     post:
-      operationId: merchantEmailConsume
+      operationId: userEmailConsume
       summary: 消费单次邮件凭证
       tags:
         - Authentication
@@ -1347,13 +1347,13 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/Unavailable'
-  /admin/merchant-users:
+  /admin/users:
     get:
-      operationId: listMerchantUsers
+      operationId: listUsers
       summary: 分页查询普通用户账号
       tags:
         - PlatformAdmin
-      description: 需要 merchant.read；按创建时间倒序，可用完整邮箱或账号 ID 精确查找，邮箱默认脱敏（保留首字符与域名），不提供明文。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
+      description: 需要 user.read；按创建时间倒序，可用完整邮箱或账号 ID 精确查找，邮箱默认脱敏（保留首字符与域名），不提供明文。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
       security:
         - AdminSession: []
       parameters:
@@ -1366,7 +1366,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MerchantUserPage'
+                $ref: '#/components/schemas/UserPage'
         '400':
           $ref: '#/components/responses/InvalidInput'
         '401':
@@ -1379,15 +1379,15 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/Unavailable'
-  /admin/merchant-users/{merchantUserId}:
+  /admin/users/{userId}:
     parameters:
-      - $ref: '#/components/parameters/MerchantUserId'
+      - $ref: '#/components/parameters/UserId'
     get:
-      operationId: getMerchantUser
+      operationId: getUser
       summary: 查看普通用户账号详情
       tags:
         - PlatformAdmin
-      description: 需要 merchant.read；含所属空间与角色、受邀记录（不含凭证）及最近 20 次登录时间，邮箱脱敏。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
+      description: 需要 user.read；含所属空间与角色、受邀记录（不含凭证）及最近 20 次登录时间，邮箱脱敏。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
       security:
         - AdminSession: []
       responses:
@@ -1396,7 +1396,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MerchantUserDetail'
+                $ref: '#/components/schemas/UserDetail'
         '400':
           $ref: '#/components/responses/InvalidInput'
         '401':
@@ -1409,15 +1409,15 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/Unavailable'
-  /admin/merchant-users/{merchantUserId}/disable:
+  /admin/users/{userId}/disable:
     parameters:
-      - $ref: '#/components/parameters/MerchantUserId'
+      - $ref: '#/components/parameters/UserId'
     post:
-      operationId: disableMerchantUser
+      operationId: disableUser
       summary: 停用普通用户账号
       tags:
         - PlatformAdmin
-      description: 需要 merchant.manage；提升账号安全版本，下一次请求即被拒绝；空间、资产与账务保留，不转移所有权。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
+      description: 需要 user.manage；提升账号安全版本，下一次请求即被拒绝；空间、资产与账务保留，不转移所有权。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
       security:
         - AdminSession: []
       parameters:
@@ -1434,7 +1434,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MerchantUserSummary'
+                $ref: '#/components/schemas/UserSummary'
         '400':
           $ref: '#/components/responses/InvalidInput'
         '401':
@@ -1449,15 +1449,15 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/Unavailable'
-  /admin/merchant-users/{merchantUserId}/restore:
+  /admin/users/{userId}/restore:
     parameters:
-      - $ref: '#/components/parameters/MerchantUserId'
+      - $ref: '#/components/parameters/UserId'
     post:
-      operationId: restoreMerchantUser
+      operationId: restoreUser
       summary: 恢复普通用户账号
       tags:
         - PlatformAdmin
-      description: 需要 merchant.manage；恢复后须重新登录，旧会话不恢复。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
+      description: 需要 user.manage；恢复后须重新登录，旧会话不恢复。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
       security:
         - AdminSession: []
       parameters:
@@ -1474,7 +1474,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MerchantUserSummary'
+                $ref: '#/components/schemas/UserSummary'
         '400':
           $ref: '#/components/responses/InvalidInput'
         '401':
@@ -1492,10 +1492,10 @@ paths:
   /admin/workspaces:
     get:
       operationId: listAdminWorkspaces
-      summary: 分页查询商家空间
+      summary: 分页查询用户空间
       tags:
         - PlatformAdmin
-      description: 需要 merchant.read；按创建时间倒序，q 为空间 ID 时精确匹配，否则按名称包含匹配。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
+      description: 需要 user.read；按创建时间倒序，q 为空间 ID 时精确匹配，否则按名称包含匹配。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
       security:
         - AdminSession: []
       parameters:
@@ -1627,10 +1627,10 @@ paths:
       - $ref: '#/components/parameters/AdminWorkspaceId'
     get:
       operationId: getAdminWorkspace
-      summary: 查看商家空间详情
+      summary: 查看用户空间详情
       tags:
         - PlatformAdmin
-      description: 需要 merchant.read；含成员（脱敏邮箱、角色、账号状态）、钱包可用与预占余额、近 30 天账本按类型汇总及限制状态。关联任务通过独立 video-tasks 接口按 video_task.read 查询。订单与工单区块由后续任务补入。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
+      description: 需要 user.read；含成员（脱敏邮箱、角色、账号状态）、钱包可用与预占余额、近 30 天账本按类型汇总及限制状态。关联任务通过独立 video-tasks 接口按 video_task.read 查询。订单与工单区块由后续任务补入。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
       security:
         - AdminSession: []
       responses:
@@ -1660,7 +1660,7 @@ paths:
       summary: 分页查看空间关联任务元数据
       tags:
         - PlatformAdmin
-      description: 独立需要当前 video_task.read，merchant.read 不授予任务访问权。后台主机来源与 admin 会话；每页在授权事务内重新验证权限，响应 no-store。 默认每页 20，最大 100，按创建时间和任务 ID 倒序。游标绑定当前 admin、空间和筛选。批量父级仅为汇总，不计视频任务。 当地日期条件需同时提供开始、结束和 IANA 时区，区间最多 366 个当地日。 仅返回结构化关联和当前任务状态，不返回正文、参数、邮箱、对象引用或费用。空空间返回 items 空数组，未知空间 404。
+      description: 独立需要当前 video_task.read，user.read 不授予任务访问权。后台主机来源与 admin 会话；每页在授权事务内重新验证权限，响应 no-store。 默认每页 20，最大 100，按创建时间和任务 ID 倒序。游标绑定当前 admin、空间和筛选。批量父级仅为汇总，不计视频任务。 当地日期条件需同时提供开始、结束和 IANA 时区，区间最多 366 个当地日。 仅返回结构化关联和当前任务状态，不返回正文、参数、邮箱、对象引用或费用。空空间返回 items 空数组，未知空间 404。
       security:
         - AdminSession: []
       parameters:
@@ -1716,7 +1716,7 @@ paths:
       tags:
         - PlatformAdmin
       summary: 查看原任务局部恢复的当前代次和截止时间
-      description: 需要当前 merchant.manage 和 video_task.read。没有有效恢复窗口时返回空 offer。提交时重新核对全部恢复条件。响应 no-store。
+      description: 需要当前 user.manage 和 video_task.read。没有有效恢复窗口时返回空 offer。提交时重新核对全部恢复条件。响应 no-store。
       security:
         - AdminSession: []
       responses:
@@ -1764,7 +1764,7 @@ paths:
       tags:
         - PlatformAdmin
       summary: 恢复原任务中符合条件的失败范围
-      description: 需要当前 merchant.manage 和 video_task.read。重验原期限、授权、执行范围和成功产物。相同管理员重放同一动作返回同一回执。响应 no-store。
+      description: 需要当前 user.manage 和 video_task.read。重验原期限、授权、执行范围和成功产物。相同管理员重放同一动作返回同一回执。响应 no-store。
       security:
         - AdminSession: []
       parameters:
@@ -2841,10 +2841,10 @@ paths:
       - $ref: '#/components/parameters/AdminWorkspaceId'
     post:
       operationId: restrictWorkspace
-      summary: 限制商家空间
+      summary: 限制用户空间
       tags:
         - PlatformAdmin
-      description: 需要 merchant.manage；限制后该空间新的付费或生成动作返回 403 WORKSPACE_RESTRICTED，已有内容仍可查看与导出；已限制返回 409。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
+      description: 需要 user.manage；限制后该空间新的付费或生成动作返回 403 WORKSPACE_RESTRICTED，已有内容仍可查看与导出；已限制返回 409。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
       security:
         - AdminSession: []
       parameters:
@@ -2881,10 +2881,10 @@ paths:
       - $ref: '#/components/parameters/AdminWorkspaceId'
     post:
       operationId: unrestrictWorkspace
-      summary: 解除商家空间限制
+      summary: 解除用户空间限制
       tags:
         - PlatformAdmin
-      description: 需要 merchant.manage；未限制返回 409。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
+      description: 需要 user.manage；未限制返回 409。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
       security:
         - AdminSession: []
       parameters:
@@ -4021,7 +4021,7 @@ paths:
     get:
       operationId: previewCatalogSkillVersion
       summary: 后台预览任一版本及发布前校验
-      description: 需要 catalog.read，仅后台主机与 admin 会话可用；草稿也可预览。readiness 一次列出全部缺失项，与发布时的校验相同。商家无对应接口。
+      description: 需要 catalog.read，仅后台主机与 admin 会话可用；草稿也可预览。readiness 一次列出全部缺失项，与发布时的校验相同。用户无对应接口。
       tags:
         - PlatformCatalog
       security:
@@ -4222,7 +4222,7 @@ paths:
       tags:
         - DevelopmentAssets
       security:
-        - MerchantSession: []
+        - UserSession: []
       parameters:
         - in: query
           name: category
@@ -4264,7 +4264,7 @@ paths:
       tags:
         - DevelopmentAssets
       security:
-        - MerchantSession: []
+        - UserSession: []
       responses:
         '200':
           description: 收藏列表。
@@ -4290,7 +4290,7 @@ paths:
       tags:
         - DevelopmentAssets
       security:
-        - MerchantSession: []
+        - UserSession: []
       parameters:
         - $ref: '#/components/parameters/CSRFToken'
       responses:
@@ -4315,7 +4315,7 @@ paths:
       tags:
         - DevelopmentAssets
       security:
-        - MerchantSession: []
+        - UserSession: []
       parameters:
         - $ref: '#/components/parameters/CSRFToken'
       requestBody:
@@ -4357,7 +4357,7 @@ paths:
       tags:
         - PlatformCatalog
       security:
-        - MerchantSession: []
+        - UserSession: []
       responses:
         '200':
           description: 当前发布版本。
@@ -4383,7 +4383,7 @@ paths:
       tags:
         - PlatformCatalog
       security:
-        - MerchantSession: []
+        - UserSession: []
       parameters:
         - $ref: '#/components/parameters/PageCursor'
         - $ref: '#/components/parameters/PageLimit'
@@ -4419,7 +4419,7 @@ paths:
       tags:
         - PlatformCatalog
       security:
-        - MerchantSession: []
+        - UserSession: []
       responses:
         '200':
           description: 已发布版本。
@@ -4597,7 +4597,7 @@ paths:
       summary: 分页查询当前用户的空间
       tags:
         - Workspaces
-      description: 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+      description: 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
       parameters:
         - $ref: '#/components/parameters/PageCursor'
         - $ref: '#/components/parameters/PageLimit'
@@ -4627,7 +4627,7 @@ paths:
       summary: 幂等创建工作空间
       tags:
         - Workspaces
-      description: 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+      description: 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
       parameters:
         - $ref: '#/components/parameters/CSRFToken'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -4664,7 +4664,7 @@ paths:
       summary: 幂等取得或初始化默认空间
       tags:
         - Workspaces
-      description: 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+      description: 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
       parameters:
         - $ref: '#/components/parameters/CSRFToken'
       responses:
@@ -4694,7 +4694,7 @@ paths:
       summary: 验证并读取当前空间
       tags:
         - Workspaces
-      description: 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+      description: 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
       responses:
@@ -4723,7 +4723,7 @@ paths:
       summary: 按修订号保存空间名称
       tags:
         - Workspaces
-      description: 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+      description: 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
         - $ref: '#/components/parameters/CSRFToken'
@@ -4760,7 +4760,7 @@ paths:
       summary: 分页搜索空间成员
       tags:
         - Workspaces
-      description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+      description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
         - $ref: '#/components/parameters/PageCursor'
@@ -4793,7 +4793,7 @@ paths:
       summary: 按修订变更成员角色
       tags:
         - Workspaces
-      description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+      description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
         - $ref: '#/components/parameters/MemberUserId'
@@ -4830,7 +4830,7 @@ paths:
       summary: 移除成员并处理默认空间指针
       tags:
         - Workspaces
-      description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+      description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
         - $ref: '#/components/parameters/MemberUserId'
@@ -4933,7 +4933,7 @@ paths:
       summary: 管理者分页查看待接受邀请
       tags:
         - Workspaces
-      description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+      description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
         - $ref: '#/components/parameters/PageCursor'
@@ -4964,7 +4964,7 @@ paths:
       summary: 幂等邀请成员
       tags:
         - Workspaces
-      description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+      description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
         - $ref: '#/components/parameters/CSRFToken'
@@ -5002,7 +5002,7 @@ paths:
       summary: 撤销未接受邀请
       tags:
         - Workspaces
-      description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+      description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
         - $ref: '#/components/parameters/InvitationId'
@@ -5030,7 +5030,7 @@ paths:
       summary: 使用邮件凭证查看邀请范围
       tags:
         - Workspaces
-      description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+      description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
       security: []
       parameters:
         - $ref: '#/components/parameters/CSRFToken'
@@ -5067,7 +5067,7 @@ paths:
       summary: 使用匹配邮箱会话显式接受邀请
       tags:
         - Workspaces
-      description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+      description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
       parameters:
         - $ref: '#/components/parameters/CSRFToken'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -5468,7 +5468,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
     post:
       operationId: requestTaskInput
-      summary: 要求商家补资料
+      summary: 要求用户补资料
       description: 需要 task_input.manage 权限。仅开放在首次报价确认前，事务内进入补资料等待。 响应 private, no-store。
       tags:
         - PlatformAdmin
@@ -5519,7 +5519,7 @@ paths:
   /admin/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/input-supplement/review:
     post:
       operationId: reviewTaskInput
-      summary: 审核当前商家补件
+      summary: 审核当前用户补件
       description: 需要 task_input.manage 权限。审核通过后原任务恢复待首次报价确认，旧报价失效。 响应 private, no-store。
       tags:
         - PlatformAdmin
@@ -5567,18 +5567,501 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /auth/magic-link:
+    post:
+      summary: 请求魔法链接
+      operationId: requestMagicLink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - locale
+              properties:
+                email:
+                  type: string
+                  format: email
+                locale:
+                  type: string
+                  enum:
+                    - zh-CN
+                    - en-US
+      responses:
+        '202':
+          description: 请求已进入邮件队列
+        '400':
+          description: 请求无效
+  /auth/magic-link/consume:
+    get:
+      summary: 消费魔法链接
+      operationId: consumeMagicLink
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 登录成功
+        '401':
+          description: 链接无效或已过期
+  /auth/email/verify:
+    post:
+      summary: 验证邮箱
+      operationId: verifyEmail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      responses:
+        '204':
+          description: 邮箱已验证
+        '400':
+          description: token 无效或已过期
+  /auth/password-reset:
+    post:
+      summary: 请求密码重置
+      operationId: requestPasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailLocaleRequest'
+      responses:
+        '202':
+          description: 请求已进入邮件队列
+        '400':
+          description: 请求无效
+  /auth/password-reset/consume:
+    post:
+      summary: 消费密码重置 token
+      operationId: consumePasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - token
+                - password
+              properties:
+                token:
+                  type: string
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+      responses:
+        '204':
+          description: 密码已更新
+        '400':
+          description: token 无效或已过期
+  /auth/oauth/{provider}:
+    get:
+      summary: 开始 OAuth 登录
+      operationId: startOAuth
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - google
+              - github
+      responses:
+        '200':
+          description: 返回 OAuth 授权地址
+        '302':
+          description: 重定向到 OAuth provider
+        '400':
+          description: provider 不支持
+  /auth/oauth/{provider}/callback:
+    get:
+      summary: 完成 OAuth 回调
+      operationId: completeOAuth
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - google
+              - github
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 登录成功
+        '400':
+          description: 回调校验失败
+  /me:
+    get:
+      summary: 获取当前用户
+      operationId: getCurrentUser
+      security:
+        - UserSession: []
+      responses:
+        '200':
+          description: 当前用户
+        '401':
+          description: 未认证
+  /subscriptions:
+    get:
+      summary: 获取当前订阅
+      operationId: listSubscriptions
+      security:
+        - UserSession: []
+      responses:
+        '200':
+          description: 当前空间订阅
+        '401':
+          description: 未认证
+  /checkout:
+    post:
+      summary: 创建一次 checkout 订单
+      operationId: createCheckout
+      security:
+        - UserSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - workspace_id
+                - provider
+                - idempotency_key
+                - amount_minor
+                - currency
+              properties:
+                workspace_id:
+                  type: string
+                  format: uuid
+                plan_id:
+                  type: string
+                  format: uuid
+                provider:
+                  type: string
+                idempotency_key:
+                  type: string
+                amount_minor:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                currency:
+                  type: string
+      responses:
+        '202':
+          description: 订单已创建
+        '400':
+          description: 请求无效
+        '503':
+          description: 支付不可用
+  /credits:
+    get:
+      summary: 获取 credits 余额
+      operationId: getCredits
+      security:
+        - UserSession: []
+      responses:
+        '200':
+          description: credits 余额
+        '401':
+          description: 未认证
+  /ai/runs:
+    post:
+      summary: 创建 AI 运行
+      operationId: createAIRun
+      security:
+        - UserSession: []
+      responses:
+        '202':
+          description: AI 任务已排队
+        '400':
+          description: 请求无效
+        '402':
+          description: credits 不足
+  /admin/providers:
+    get:
+      summary: 获取 AI 供应商
+      operationId: listAIProviders
+      security:
+        - AdminSession: []
+      responses:
+        '200':
+          description: AI 供应商
+        '401':
+          description: 未认证
+        '403':
+          description: 权限不足
+  /admin/operations:
+    get:
+      summary: 查询后台运营操作
+      operationId: listAdminOperations
+      security:
+        - AdminSession: []
+      responses:
+        '200':
+          description: 操作及审计摘要
+        '401':
+          description: 未认证
+        '403':
+          description: 权限不足
+    post:
+      summary: 创建后台运营操作
+      operationId: createAdminOperation
+      security:
+        - AdminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminOperationRequest'
+      responses:
+        '201':
+          description: 操作已记录
+        '400':
+          description: 缺少原因或幂等键
+        '403':
+          description: 权限不足
+  /admin/credits/adjustments:
+    post:
+      summary: 调整 workspace credits
+      operationId: adjustAdminCredits
+      security:
+        - AdminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/AdminOperationRequest'
+                - type: object
+                  required:
+                    - workspaceId
+                    - amount
+                  properties:
+                    workspaceId:
+                      type: string
+                      format: uuid
+                    amount:
+                      type: integer
+                      format: int64
+      responses:
+        '201':
+          description: credits 调整已记录
+        '400':
+          description: 请求无效
+        '403':
+          description: 权限不足
+  /admin/jobs/{job}/retry:
+    post:
+      summary: 重试失败任务
+      operationId: retryAdminJob
+      security:
+        - AdminSession: []
+      parameters:
+        - name: job
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminOperationRequest'
+      responses:
+        '202':
+          description: 任务已重新排队
+        '400':
+          description: 请求无效
+        '403':
+          description: 权限不足
+  /admin/subscriptions/{subscription}/reconcile:
+    post:
+      summary: 重新同步订阅状态
+      operationId: reconcileSubscription
+      security:
+        - AdminSession: []
+      parameters:
+        - name: subscription
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '202':
+          description: 对账任务已排队
+        '401':
+          description: 未认证
+        '403':
+          description: 权限不足
+  /admin/content/publish:
+    post:
+      summary: 发布内容
+      operationId: publishContent
+      security:
+        - AdminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - locale
+                - slug
+              properties:
+                locale:
+                  type: string
+                  enum:
+                    - zh-CN
+                    - en-US
+                slug:
+                  type: string
+      responses:
+        '202':
+          description: 内容已发布
+        '400':
+          description: 请求无效
+        '403':
+          description: 权限不足
+  /site-design:
+    get:
+      summary: 读取当前公开站点设计配置
+      operationId: getPublicSiteDesign
+      parameters:
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - zh-CN
+              - en-US
+            default: zh-CN
+      responses:
+        '200':
+          description: 已发布站点设计最小字段
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSiteDesign'
+        '400':
+          description: scope 或 locale 无效
+  /admin/site-design:
+    get:
+      summary: 列出站点设计配置
+      operationId: listAdminSiteDesign
+      security:
+        - AdminSession: []
+      responses:
+        '200':
+          description: 配置列表
+        '401':
+          description: 未认证
+  /admin/site-design/{action}:
+    post:
+      summary: 执行站点设计草稿、校验、发布、撤销或回滚
+      operationId: mutateAdminSiteDesign
+      security:
+        - AdminSession: []
+      parameters:
+        - name: action
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - draft
+              - validate
+              - publish
+              - revoke
+              - rollback
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteDesignInput'
+      responses:
+        '200':
+          description: 操作成功
+        '400':
+          description: 请求或校验失败
+        '401':
+          description: 未认证
+        '403':
+          description: 权限不足
+  /admin/site-design/preview:
+    post:
+      summary: 创建站点设计预览
+      operationId: previewAdminSiteDesign
+      security:
+        - AdminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteDesignInput'
+      responses:
+        '200':
+          description: 预览令牌和 noindex 上下文
+        '400':
+          description: 请求或校验失败
+        '403':
+          description: 权限不足
+  /callbacks/stripe:
+    post:
+      summary: 接收 Stripe webhook
+      operationId: receiveStripeWebhook
+      responses:
+        '202':
+          description: 事件已接收
+        '400':
+          description: 签名无效
 components:
   securitySchemes:
-    MerchantSession:
+    UserSession:
       type: apiKey
       in: cookie
-      name: __Host-merchant-session
-      description: 商家 host-only、Secure、HttpOnly、Path=/、SameSite=Lax 会话；与后台独立用户及会话表。
+      name: __Host-user-session
+      description: 用户 host-only、Secure、HttpOnly、Path=/、SameSite=Lax 会话；与后台独立用户及会话表。
     AdminSession:
       type: apiKey
       in: cookie
       name: __Host-admin-session
-      description: 后台 host-only、Secure、HttpOnly、Path=/、SameSite=Lax 会话；商家会话不能替代。
+      description: 后台 host-only、Secure、HttpOnly、Path=/、SameSite=Lax 会话；用户会话不能替代。
   parameters:
     SkillId:
       name: skillId
@@ -5594,8 +6077,8 @@ components:
       description: 目标 admin 账号 ID。
       schema:
         $ref: '#/components/schemas/ResourceId'
-    MerchantUserId:
-      name: merchantUserId
+    UserId:
+      name: userId
       in: path
       required: true
       description: 目标普通用户账号 ID。
@@ -5605,7 +6088,7 @@ components:
       name: workspaceId
       in: path
       required: true
-      description: 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。
+      description: 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。
       schema:
         $ref: '#/components/schemas/ResourceId'
     ConsoleSearch:
@@ -5839,6 +6322,140 @@ components:
           schema:
             $ref: '#/components/schemas/CatalogPublishBlockedError'
   schemas:
+    PasswordAuthRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+    TokenRequest:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          minLength: 16
+    EmailLocaleRequest:
+      type: object
+      required:
+        - email
+        - locale
+      properties:
+        email:
+          type: string
+          format: email
+        locale:
+          type: string
+          enum:
+            - zh-CN
+            - en-US
+    AdminOperationRequest:
+      type: object
+      required:
+        - action
+        - resource
+        - reason
+        - idempotencyKey
+      properties:
+        action:
+          type: string
+          minLength: 1
+          maxLength: 100
+        resource:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        idempotencyKey:
+          type: string
+          minLength: 1
+          maxLength: 200
+    PublicSiteDesign:
+      type: object
+      required:
+        - locale
+        - theme_key
+        - template_key
+        - version
+      properties:
+        locale:
+          type: string
+          enum:
+            - zh-CN
+            - en-US
+        theme_key:
+          type: string
+          enum:
+            - saasforge-default
+            - saasforge-midnight
+        template_key:
+          type: string
+          enum:
+            - default
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+    SiteDesignInput:
+      type: object
+      required:
+        - environment
+        - scope_type
+        - scope_id
+        - locale
+        - theme_key
+        - template_key
+        - version
+        - reason
+        - idempotency_key
+      properties:
+        environment:
+          type: string
+          minLength: 1
+        scope_type:
+          type: string
+          enum:
+            - global
+            - workspace
+        scope_id:
+          type: string
+          minLength: 1
+        locale:
+          type: string
+          enum:
+            - zh-CN
+            - en-US
+        theme_key:
+          type: string
+          enum:
+            - saasforge-default
+            - saasforge-midnight
+        template_key:
+          type: string
+          enum:
+            - default
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+        reason:
+          type: string
+          maxLength: 500
+        idempotency_key:
+          type: string
+          minLength: 1
+          maxLength: 200
     RequestTaskInput:
       type: object
       additionalProperties: false
@@ -6043,11 +6660,11 @@ components:
         - cost.read
         - task_monitor.export
         - admin.manage
-        - merchant.read
-        - merchant.manage
+        - user.read
+        - user.manage
         - platform-config.read
         - platform-config.configure
-      description: 固定权限清单，不支持通配符；空列表无业务权限。catalog.read 查看与预览目录，catalog.configure 新建与编辑草稿，skill.publish 发布技能；route.publish 与 price.publish 同时用于档位整组发布，price.publish 用于套餐折算价发布。operation.read 查看运营参数与历史；operation.configure 配置普通参数；finance.configure 配置毛利、重试系数和 Credit 参考价。content_review 独立授权精确作品版本的人工内容复核与商业质量决定，不能代替商家接受。 credits.read 用于受控额度请求及审计读取，credits.adjust 用于经重新验证的额度处置；payment.read/payment.reissue、refund.approve/refund.process 分别限制支付查询、到账补发、退款审批和渠道退款结果，具体入口按其任务接线验收。
+      description: 固定权限清单，不支持通配符；空列表无业务权限。catalog.read 查看与预览目录，catalog.configure 新建与编辑草稿，skill.publish 发布技能；route.publish 与 price.publish 同时用于档位整组发布，price.publish 用于套餐折算价发布。operation.read 查看运营参数与历史；operation.configure 配置普通参数；finance.configure 配置毛利、重试系数和 Credit 参考价。content_review 独立授权精确作品版本的人工内容复核与商业质量决定，不能代替用户接受。 credits.read 用于受控额度请求及审计读取，credits.adjust 用于经重新验证的额度处置；payment.read/payment.reissue、refund.approve/refund.process 分别限制支付查询、到账补发、退款审批和渠道退款结果，具体入口按其任务接线验收。
     AdminAccountStatus:
       type: string
       enum:
@@ -6142,7 +6759,7 @@ components:
           type: string
           enum:
             - admin
-            - merchant
+            - user
         reason:
           type: string
         permissionsBefore:
@@ -6275,7 +6892,7 @@ components:
           type: string
           writeOnly: true
           description: 由激活页密钥生成的六位 TOTP；该时间步此后不能再用于登录。
-    MerchantUserSummary:
+    UserSummary:
       type: object
       additionalProperties: false
       required:
@@ -6303,7 +6920,7 @@ components:
         workspaceCount:
           type: integer
           minimum: 0
-    MerchantUserPage:
+    UserPage:
       type: object
       additionalProperties: false
       required:
@@ -6314,10 +6931,10 @@ components:
           type: array
           maxItems: 100
           items:
-            $ref: '#/components/schemas/MerchantUserSummary'
+            $ref: '#/components/schemas/UserSummary'
         pageInfo:
           $ref: '#/components/schemas/PageInfo'
-    MerchantMembership:
+    UserMembership:
       type: object
       additionalProperties: false
       required:
@@ -6337,7 +6954,7 @@ components:
           $ref: '#/components/schemas/Timestamp'
         workspaceRestricted:
           type: boolean
-    MerchantInvitationRecord:
+    UserInvitationRecord:
       type: object
       additionalProperties: false
       required:
@@ -6394,7 +7011,7 @@ components:
           format: date-time
         deliveryFailed:
           type: boolean
-    MerchantUserDetail:
+    UserDetail:
       type: object
       additionalProperties: false
       required:
@@ -6404,17 +7021,17 @@ components:
         - recentLogins
       properties:
         user:
-          $ref: '#/components/schemas/MerchantUserSummary'
+          $ref: '#/components/schemas/UserSummary'
         memberships:
           type: array
           maxItems: 100
           items:
-            $ref: '#/components/schemas/MerchantMembership'
+            $ref: '#/components/schemas/UserMembership'
         invitations:
           type: array
           maxItems: 20
           items:
-            $ref: '#/components/schemas/MerchantInvitationRecord'
+            $ref: '#/components/schemas/UserInvitationRecord'
         recentLogins:
           type: array
           maxItems: 20
@@ -6554,7 +7171,7 @@ components:
     BillingQuoteLine:
       type: object
       additionalProperties: false
-      description: 按报价行累计计量向上取整的不可变价格明细；实际产物逐次完成只结算累计应收与已结算之差，零差额保留完成事实而不写零金额流水。供应商和模型不参与商家报价。该结构不表示制作接口已开放。
+      description: 按报价行累计计量向上取整的不可变价格明细；实际产物逐次完成只结算累计应收与已结算之差，零差额保留完成事实而不写零金额流水。供应商和模型不参与用户报价。该结构不表示制作接口已开放。
       required:
         - key
         - capabilityCode
@@ -6618,7 +7235,7 @@ components:
     BillingQuoteLineSelection:
       type: object
       additionalProperties: false
-      description: 商家可选择的档位及计量；价格、规格版本和金额由服务端取得，不能由调用方提供。
+      description: 用户可选择的档位及计量；价格、规格版本和金额由服务端取得，不能由调用方提供。
       required:
         - key
         - tierId
@@ -6635,7 +7252,7 @@ components:
           description: 缺省时与 quantity 相同，提供时不得更小。
         scope:
           $ref: '#/components/schemas/scope'
-    MerchantCreditUsage:
+    UserCreditUsage:
       type: object
       required:
         - workspaceId
@@ -6744,7 +7361,7 @@ components:
     BillingLedgerEntry:
       type: object
       additionalProperties: false
-      description: billing 所有的只追加账务事实。生成预占与退款冻结使用不同桶；同一数据库事务中的空间事件共享事务组。此结构不表示已开放商家流水接口。
+      description: billing 所有的只追加账务事实。生成预占与退款冻结使用不同桶；同一数据库事务中的空间事件共享事务组。此结构不表示已开放用户流水接口。
       required:
         - id
         - workspaceId
@@ -8174,7 +8791,7 @@ components:
         - media
         - previewable
         - generationPurposes
-      description: 商家可见的系统资料；权利证据、存储位置与下架记录只在平台侧维护。
+      description: 用户可见的系统资料；权利证据、存储位置与下架记录只在平台侧维护。
       properties:
         id:
           $ref: '#/components/schemas/ResourceId'
@@ -10218,7 +10835,7 @@ components:
         - capabilities
         - locales
         - publishedAt
-      description: 商家可见的已发布技能版本；不含路由、渠道账号或价格。
+      description: 用户可见的已发布技能版本；不含路由、渠道账号或价格。
       properties:
         skillId:
           $ref: '#/components/schemas/ResourceId'
@@ -10356,7 +10973,7 @@ components:
     IdentityDomain:
       type: string
       enum:
-        - merchant
+        - user
         - admin
     Session:
       type: object
@@ -10871,7 +11488,7 @@ components:
           format: uuid
         identityDomain:
           type: string
-          const: merchant
+          const: user
         revision:
           $ref: '#/components/schemas/ResourceRevision'
         mode:
@@ -12729,7 +13346,7 @@ components:
             - open
             - confirmed
             - expired
-    MerchantNotification:
+    UserNotification:
       type: object
       required:
         - id
@@ -12766,7 +13383,7 @@ components:
             - string
             - 'null'
           format: date-time
-    MerchantNotificationPage:
+    UserNotificationPage:
       type: object
       required:
         - items
@@ -12776,7 +13393,7 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/MerchantNotification'
+            $ref: '#/components/schemas/UserNotification'
         readAt:
           type: string
           format: date-time
@@ -12786,7 +13403,7 @@ components:
             - string
             - 'null'
           maxLength: 1024
-    MerchantNotificationRead:
+    UserNotificationRead:
       type: object
       required:
         - readAt

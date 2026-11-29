@@ -19,7 +19,7 @@ schemas:
   BillingLedgerEntry:
     type: object
     additionalProperties: false
-    description: billing 所有的只追加账务事实。生成预占与退款冻结使用不同桶；同一数据库事务中的空间事件共享事务组。此结构不表示已开放商家流水接口。
+    description: billing 所有的只追加账务事实。生成预占与退款冻结使用不同桶；同一数据库事务中的空间事件共享事务组。此结构不表示已开放用户流水接口。
     required: [id, workspaceId, sequence, businessKey, kind, amount, transactionGroupId, billingUnitId, reservationId, grantLotId, availableDelta, reservedDelta, refundReservedDelta, allocations]
     properties:
       id:
@@ -74,7 +74,7 @@ schemas:
   BillingQuoteLine:
     type: object
     additionalProperties: false
-    description: 按报价行累计计量向上取整的不可变价格明细；实际产物逐次完成只结算累计应收与已结算之差，零差额保留完成事实而不写零金额流水。供应商和模型不参与商家报价。该结构不表示制作接口已开放。
+    description: 按报价行累计计量向上取整的不可变价格明细；实际产物逐次完成只结算累计应收与已结算之差，零差额保留完成事实而不写零金额流水。供应商和模型不参与用户报价。该结构不表示制作接口已开放。
     required: [key, capabilityCode, capabilityVersionId, capabilitySpec, tierId, tierVersionId, tierSpec, priceVersionId, unit, creditsPerUnit, quantity, maxQuantity, scope, estimateCredits, maxCredits]
     properties:
       key:
@@ -123,7 +123,7 @@ schemas:
   BillingQuoteLineSelection:
     type: object
     additionalProperties: false
-    description: 商家可选择的档位及计量；价格、规格版本和金额由服务端取得，不能由调用方提供。
+    description: 用户可选择的档位及计量；价格、规格版本和金额由服务端取得，不能由调用方提供。
     required: [key, tierId, quantity]
     properties:
       key:
@@ -137,7 +137,7 @@ schemas:
         description: 缺省时与 quantity 相同，提供时不得更小。
       scope:
         $ref: '#/schemas/BillingQuoteLine/properties/scope'
-  MerchantCreditUsage:
+  UserCreditUsage:
     type: object
     required: [workspaceId, timeZone, fromDate, beforeDate, readAt, wallet, summary, items]
     properties:

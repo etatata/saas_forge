@@ -14,7 +14,7 @@
         description: 当前空间 Credits 钱包和流水。
         content:
           application/json:
-            schema: { $ref: ../components/billing.yaml#/schemas/MerchantCreditUsage }
+            schema: { $ref: ../components/billing.yaml#/schemas/UserCreditUsage }
       '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
       '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
       '403': { $ref: ../components/shared.yaml#/responses/Forbidden }

@@ -12,7 +12,7 @@ export interface paths {
             cookie?: never;
         };
         /** 读取当前空间的本人站内通知 */
-        get: operations["listMerchantNotifications"];
+        get: operations["listUserNotifications"];
         put?: never;
         post?: never;
         delete?: never;
@@ -31,7 +31,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** 标记本人的一条通知已读 */
-        post: operations["markMerchantNotificationRead"];
+        post: operations["markUserNotificationRead"];
         delete?: never;
         options?: never;
         head?: never;
@@ -49,7 +49,7 @@ export interface paths {
          * 读取当前空间钱包及 Credits 用量
          * @description 按空间经营时区和自然日期读取入账流水。省略两个日期时使用本月。净消耗为本期间生成结算减已结算消耗退回。任务数仅计入期间发生结算的关联视频任务，每个任务一次。每次读取都检查当前会话和空间权限。
          */
-        get: operations["readMerchantCreditUsage"];
+        get: operations["readUserCreditUsage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -175,7 +175,7 @@ export interface paths {
         };
         /**
          * 检查当前 API 的数据库与身份基础就绪
-         * @description 商家与 Admin 服务分别探测；不执行迁移、不检查模型或支付渠道。仅通过显式迁移与配置检查后用于接流，不表示所有业务已开放。
+         * @description 用户与 Admin 服务分别探测；不执行迁移、不检查模型或支付渠道。仅通过显式迁移与配置检查后用于接流，不表示所有业务已开放。
          */
         get: operations["getReadiness"];
         put?: never;
@@ -193,7 +193,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 读取当前商家本人资料 */
+        /** 读取当前用户本人资料 */
         get: operations["getPersonalProfile"];
         put?: never;
         post?: never;
@@ -254,7 +254,7 @@ export interface paths {
          * 取得站点 CSRF 凭证
          * @description 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
          */
-        get: operations["merchantCsrf"];
+        get: operations["userCsrf"];
         put?: never;
         post?: never;
         delete?: never;
@@ -273,10 +273,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 显式确认邮件邀请并完成商家注册
+         * 显式确认邮件邀请并完成用户注册
          * @description 仅接受已成功投递、未撤销且未过期的邮箱绑定邀请；显式 POST 完成邮箱验证和注册，不自动登录。原合法载荷重试返回同一账号、空间及资格回执，不能通过重放修改密码。当前赠送规则未配置，响应不表示 Credits 到账。
          */
-        post: operations["registerInvitedMerchant"];
+        post: operations["registerInvitedUser"];
         delete?: never;
         options?: never;
         head?: never;
@@ -296,7 +296,7 @@ export interface paths {
          * 邮箱密码登录
          * @description 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
          */
-        post: operations["merchantLogin"];
+        post: operations["userLogin"];
         delete?: never;
         options?: never;
         head?: never;
@@ -314,7 +314,7 @@ export interface paths {
          * 查询当前会话
          * @description 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
          */
-        get: operations["merchantSession"];
+        get: operations["userSession"];
         put?: never;
         post?: never;
         delete?: never;
@@ -336,7 +336,7 @@ export interface paths {
          * 注销当前会话
          * @description 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
          */
-        post: operations["merchantLogout"];
+        post: operations["userLogout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -356,7 +356,7 @@ export interface paths {
          * 高风险操作重新验证
          * @description 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
          */
-        post: operations["merchantReauth"];
+        post: operations["userReauth"];
         delete?: never;
         options?: never;
         head?: never;
@@ -376,7 +376,7 @@ export interface paths {
          * 修改密码并撤销全部会话
          * @description 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
          */
-        post: operations["merchantPassword"];
+        post: operations["userPassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -396,7 +396,7 @@ export interface paths {
          * 受理验证或找回邮件请求
          * @description 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
          */
-        post: operations["merchantEmailRequest"];
+        post: operations["userEmailRequest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -416,7 +416,7 @@ export interface paths {
          * 消费单次邮件凭证
          * @description 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
          */
-        post: operations["merchantEmailConsume"];
+        post: operations["userEmailConsume"];
         delete?: never;
         options?: never;
         head?: never;
@@ -762,7 +762,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/merchant-users": {
+    "/admin/users": {
         parameters: {
             query?: never;
             header?: never;
@@ -771,9 +771,9 @@ export interface paths {
         };
         /**
          * 分页查询普通用户账号
-         * @description 需要 merchant.read；按创建时间倒序，可用完整邮箱或账号 ID 精确查找，邮箱默认脱敏（保留首字符与域名），不提供明文。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
+         * @description 需要 user.read；按创建时间倒序，可用完整邮箱或账号 ID 精确查找，邮箱默认脱敏（保留首字符与域名），不提供明文。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
          */
-        get: operations["listMerchantUsers"];
+        get: operations["listUsers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -782,21 +782,21 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/merchant-users/{merchantUserId}": {
+    "/admin/users/{userId}": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /** @description 目标普通用户账号 ID。 */
-                merchantUserId: components["parameters"]["MerchantUserId"];
+                userId: components["parameters"]["UserId"];
             };
             cookie?: never;
         };
         /**
          * 查看普通用户账号详情
-         * @description 需要 merchant.read；含所属空间与角色、受邀记录（不含凭证）及最近 20 次登录时间，邮箱脱敏。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
+         * @description 需要 user.read；含所属空间与角色、受邀记录（不含凭证）及最近 20 次登录时间，邮箱脱敏。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
          */
-        get: operations["getMerchantUser"];
+        get: operations["getUser"];
         put?: never;
         post?: never;
         delete?: never;
@@ -805,13 +805,13 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/merchant-users/{merchantUserId}/disable": {
+    "/admin/users/{userId}/disable": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /** @description 目标普通用户账号 ID。 */
-                merchantUserId: components["parameters"]["MerchantUserId"];
+                userId: components["parameters"]["UserId"];
             };
             cookie?: never;
         };
@@ -819,22 +819,22 @@ export interface paths {
         put?: never;
         /**
          * 停用普通用户账号
-         * @description 需要 merchant.manage；提升账号安全版本，下一次请求即被拒绝；空间、资产与账务保留，不转移所有权。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
+         * @description 需要 user.manage；提升账号安全版本，下一次请求即被拒绝；空间、资产与账务保留，不转移所有权。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
          */
-        post: operations["disableMerchantUser"];
+        post: operations["disableUser"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/admin/merchant-users/{merchantUserId}/restore": {
+    "/admin/users/{userId}/restore": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /** @description 目标普通用户账号 ID。 */
-                merchantUserId: components["parameters"]["MerchantUserId"];
+                userId: components["parameters"]["UserId"];
             };
             cookie?: never;
         };
@@ -842,9 +842,9 @@ export interface paths {
         put?: never;
         /**
          * 恢复普通用户账号
-         * @description 需要 merchant.manage；恢复后须重新登录，旧会话不恢复。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
+         * @description 需要 user.manage；恢复后须重新登录，旧会话不恢复。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
          */
-        post: operations["restoreMerchantUser"];
+        post: operations["restoreUser"];
         delete?: never;
         options?: never;
         head?: never;
@@ -859,8 +859,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 分页查询商家空间
-         * @description 需要 merchant.read；按创建时间倒序，q 为空间 ID 时精确匹配，否则按名称包含匹配。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
+         * 分页查询用户空间
+         * @description 需要 user.read；按创建时间倒序，q 为空间 ID 时精确匹配，否则按名称包含匹配。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
          */
         get: operations["listAdminWorkspaces"];
         put?: never;
@@ -920,14 +920,14 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
             };
             cookie?: never;
         };
         /**
-         * 查看商家空间详情
-         * @description 需要 merchant.read；含成员（脱敏邮箱、角色、账号状态）、钱包可用与预占余额、近 30 天账本按类型汇总及限制状态。关联任务通过独立 video-tasks 接口按 video_task.read 查询。订单与工单区块由后续任务补入。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
+         * 查看用户空间详情
+         * @description 需要 user.read；含成员（脱敏邮箱、角色、账号状态）、钱包可用与预占余额、近 30 天账本按类型汇总及限制状态。关联任务通过独立 video-tasks 接口按 video_task.read 查询。订单与工单区块由后续任务补入。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
          */
         get: operations["getAdminWorkspace"];
         put?: never;
@@ -943,14 +943,14 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
             };
             cookie?: never;
         };
         /**
          * 分页查看空间关联任务元数据
-         * @description 独立需要当前 video_task.read，merchant.read 不授予任务访问权。后台主机来源与 admin 会话；每页在授权事务内重新验证权限，响应 no-store。 默认每页 20，最大 100，按创建时间和任务 ID 倒序。游标绑定当前 admin、空间和筛选。批量父级仅为汇总，不计视频任务。 当地日期条件需同时提供开始、结束和 IANA 时区，区间最多 366 个当地日。 仅返回结构化关联和当前任务状态，不返回正文、参数、邮箱、对象引用或费用。空空间返回 items 空数组，未知空间 404。
+         * @description 独立需要当前 video_task.read，user.read 不授予任务访问权。后台主机来源与 admin 会话；每页在授权事务内重新验证权限，响应 no-store。 默认每页 20，最大 100，按创建时间和任务 ID 倒序。游标绑定当前 admin、空间和筛选。批量父级仅为汇总，不计视频任务。 当地日期条件需同时提供开始、结束和 IANA 时区，区间最多 366 个当地日。 仅返回结构化关联和当前任务状态，不返回正文、参数、邮箱、对象引用或费用。空空间返回 items 空数组，未知空间 404。
          */
         get: operations["listAdminWorkspaceTasks"];
         put?: never;
@@ -966,7 +966,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
                 projectId: string;
                 taskId: string;
@@ -975,13 +975,13 @@ export interface paths {
         };
         /**
          * 查看原任务局部恢复的当前代次和截止时间
-         * @description 需要当前 merchant.manage 和 video_task.read。没有有效恢复窗口时返回空 offer。提交时重新核对全部恢复条件。响应 no-store。
+         * @description 需要当前 user.manage 和 video_task.read。没有有效恢复窗口时返回空 offer。提交时重新核对全部恢复条件。响应 no-store。
          */
         get: operations["getAdminDAGRecoveryOffer"];
         put?: never;
         /**
          * 恢复原任务中符合条件的失败范围
-         * @description 需要当前 merchant.manage 和 video_task.read。重验原期限、授权、执行范围和成功产物。相同管理员重放同一动作返回同一回执。响应 no-store。
+         * @description 需要当前 user.manage 和 video_task.read。重验原期限、授权、执行范围和成功产物。相同管理员重放同一动作返回同一回执。响应 no-store。
          */
         post: operations["submitAdminDAGRecovery"];
         delete?: never;
@@ -1303,7 +1303,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
                 workVersionId: string;
             };
@@ -1368,7 +1368,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
             };
             cookie?: never;
@@ -1376,8 +1376,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 限制商家空间
-         * @description 需要 merchant.manage；限制后该空间新的付费或生成动作返回 403 WORKSPACE_RESTRICTED，已有内容仍可查看与导出；已限制返回 409。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
+         * 限制用户空间
+         * @description 需要 user.manage；限制后该空间新的付费或生成动作返回 403 WORKSPACE_RESTRICTED，已有内容仍可查看与导出；已限制返回 409。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
          */
         post: operations["restrictWorkspace"];
         delete?: never;
@@ -1391,7 +1391,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
             };
             cookie?: never;
@@ -1399,8 +1399,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 解除商家空间限制
-         * @description 需要 merchant.manage；未限制返回 409。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
+         * 解除用户空间限制
+         * @description 需要 user.manage；未限制返回 409。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
          */
         post: operations["unrestrictWorkspace"];
         delete?: never;
@@ -1929,7 +1929,7 @@ export interface paths {
         };
         /**
          * 后台预览任一版本及发布前校验
-         * @description 需要 catalog.read，仅后台主机与 admin 会话可用；草稿也可预览。readiness 一次列出全部缺失项，与发布时的校验相同。商家无对应接口。
+         * @description 需要 catalog.read，仅后台主机与 admin 会话可用；草稿也可预览。readiness 一次列出全部缺失项，与发布时的校验相同。用户无对应接口。
          */
         get: operations["previewCatalogSkillVersion"];
         put?: never;
@@ -2294,13 +2294,13 @@ export interface paths {
         };
         /**
          * 分页查询当前用户的空间
-         * @description 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+         * @description 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
          */
         get: operations["listWorkspaces"];
         put?: never;
         /**
          * 幂等创建工作空间
-         * @description 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+         * @description 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
          */
         post: operations["createWorkspace"];
         delete?: never;
@@ -2320,7 +2320,7 @@ export interface paths {
         put?: never;
         /**
          * 幂等取得或初始化默认空间
-         * @description 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+         * @description 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
          */
         post: operations["ensureWorkspace"];
         delete?: never;
@@ -2338,7 +2338,7 @@ export interface paths {
         };
         /**
          * 验证并读取当前空间
-         * @description 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+         * @description 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
          */
         get: operations["getWorkspace"];
         put?: never;
@@ -2348,7 +2348,7 @@ export interface paths {
         head?: never;
         /**
          * 按修订号保存空间名称
-         * @description 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+         * @description 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
          */
         patch: operations["renameWorkspace"];
         trace?: never;
@@ -2362,7 +2362,7 @@ export interface paths {
         };
         /**
          * 分页搜索空间成员
-         * @description 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+         * @description 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
          */
         get: operations["listTeamMembers"];
         put?: never;
@@ -2385,14 +2385,14 @@ export interface paths {
         post?: never;
         /**
          * 移除成员并处理默认空间指针
-         * @description 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+         * @description 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
          */
         delete: operations["removeTeamMember"];
         options?: never;
         head?: never;
         /**
          * 按修订变更成员角色
-         * @description 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+         * @description 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
          */
         patch: operations["updateTeamMember"];
         trace?: never;
@@ -2430,13 +2430,13 @@ export interface paths {
         };
         /**
          * 管理者分页查看待接受邀请
-         * @description 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+         * @description 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
          */
         get: operations["listTeamInvitations"];
         put?: never;
         /**
          * 幂等邀请成员
-         * @description 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+         * @description 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
          */
         post: operations["issueTeamInvitation"];
         delete?: never;
@@ -2457,7 +2457,7 @@ export interface paths {
         post?: never;
         /**
          * 撤销未接受邀请
-         * @description 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+         * @description 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
          */
         delete: operations["revokeTeamInvitation"];
         options?: never;
@@ -2476,7 +2476,7 @@ export interface paths {
         put?: never;
         /**
          * 使用邮件凭证查看邀请范围
-         * @description 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+         * @description 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
          */
         post: operations["previewTeamInvitation"];
         delete?: never;
@@ -2496,7 +2496,7 @@ export interface paths {
         put?: never;
         /**
          * 使用匹配邮箱会话显式接受邀请
-         * @description 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+         * @description 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
          */
         post: operations["acceptTeamInvitation"];
         delete?: never;
@@ -2665,7 +2665,7 @@ export interface paths {
         get: operations["readTaskInputSupplement"];
         put?: never;
         /**
-         * 要求商家补资料
+         * 要求用户补资料
          * @description 需要 task_input.manage 权限。仅开放在首次报价确认前，事务内进入补资料等待。 响应 private, no-store。
          */
         post: operations["requestTaskInput"];
@@ -2685,10 +2685,402 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 审核当前商家补件
+         * 审核当前用户补件
          * @description 需要 task_input.manage 权限。审核通过后原任务恢复待首次报价确认，旧报价失效。 响应 private, no-store。
          */
         post: operations["reviewTaskInput"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/magic-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 请求魔法链接 */
+        post: operations["requestMagicLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/magic-link/consume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 消费魔法链接 */
+        get: operations["consumeMagicLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 验证邮箱 */
+        post: operations["verifyEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 请求密码重置 */
+        post: operations["requestPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password-reset/consume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 消费密码重置 token */
+        post: operations["consumePasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/oauth/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 开始 OAuth 登录 */
+        get: operations["startOAuth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/oauth/{provider}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 完成 OAuth 回调 */
+        get: operations["completeOAuth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取当前用户 */
+        get: operations["getCurrentUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取当前订阅 */
+        get: operations["listSubscriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 创建一次 checkout 订单 */
+        post: operations["createCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取 credits 余额 */
+        get: operations["getCredits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 创建 AI 运行 */
+        post: operations["createAIRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取 AI 供应商 */
+        get: operations["listAIProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询后台运营操作 */
+        get: operations["listAdminOperations"];
+        put?: never;
+        /** 创建后台运营操作 */
+        post: operations["createAdminOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/credits/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 调整 workspace credits */
+        post: operations["adjustAdminCredits"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/jobs/{job}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 重试失败任务 */
+        post: operations["retryAdminJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/subscriptions/{subscription}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 重新同步订阅状态 */
+        post: operations["reconcileSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 发布内容 */
+        post: operations["publishContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/site-design": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取当前公开站点设计配置 */
+        get: operations["getPublicSiteDesign"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/site-design": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 列出站点设计配置 */
+        get: operations["listAdminSiteDesign"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/site-design/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 执行站点设计草稿、校验、发布、撤销或回滚 */
+        post: operations["mutateAdminSiteDesign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/site-design/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 创建站点设计预览 */
+        post: operations["previewAdminSiteDesign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/callbacks/stripe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 接收 Stripe webhook */
+        post: operations["receiveStripeWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2699,6 +3091,52 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PasswordAuthRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+        };
+        TokenRequest: {
+            token: string;
+        };
+        EmailLocaleRequest: {
+            /** Format: email */
+            email: string;
+            /** @enum {string} */
+            locale: "zh-CN" | "en-US";
+        };
+        AdminOperationRequest: {
+            action: string;
+            resource: string;
+            reason: string;
+            idempotencyKey: string;
+        };
+        PublicSiteDesign: {
+            /** @enum {string} */
+            locale: "zh-CN" | "en-US";
+            /** @enum {string} */
+            theme_key: "saasforge-default" | "saasforge-midnight";
+            /** @enum {string} */
+            template_key: "default";
+            /** Format: int64 */
+            version: number;
+        };
+        SiteDesignInput: {
+            environment: string;
+            /** @enum {string} */
+            scope_type: "global" | "workspace";
+            scope_id: string;
+            /** @enum {string} */
+            locale: "zh-CN" | "en-US";
+            /** @enum {string} */
+            theme_key: "saasforge-default" | "saasforge-midnight";
+            /** @enum {string} */
+            template_key: "default";
+            /** Format: int64 */
+            version: number;
+            reason: string;
+            idempotency_key: string;
+        };
         RequestTaskInput: {
             actionId: components["schemas"]["ResourceId"];
             revision: number;
@@ -2764,10 +3202,10 @@ export interface components {
             items: components["schemas"]["TaskInputSupplement"][];
         };
         /**
-         * @description 固定权限清单，不支持通配符；空列表无业务权限。catalog.read 查看与预览目录，catalog.configure 新建与编辑草稿，skill.publish 发布技能；route.publish 与 price.publish 同时用于档位整组发布，price.publish 用于套餐折算价发布。operation.read 查看运营参数与历史；operation.configure 配置普通参数；finance.configure 配置毛利、重试系数和 Credit 参考价。content_review 独立授权精确作品版本的人工内容复核与商业质量决定，不能代替商家接受。 credits.read 用于受控额度请求及审计读取，credits.adjust 用于经重新验证的额度处置；payment.read/payment.reissue、refund.approve/refund.process 分别限制支付查询、到账补发、退款审批和渠道退款结果，具体入口按其任务接线验收。
+         * @description 固定权限清单，不支持通配符；空列表无业务权限。catalog.read 查看与预览目录，catalog.configure 新建与编辑草稿，skill.publish 发布技能；route.publish 与 price.publish 同时用于档位整组发布，price.publish 用于套餐折算价发布。operation.read 查看运营参数与历史；operation.configure 配置普通参数；finance.configure 配置毛利、重试系数和 Credit 参考价。content_review 独立授权精确作品版本的人工内容复核与商业质量决定，不能代替用户接受。 credits.read 用于受控额度请求及审计读取，credits.adjust 用于经重新验证的额度处置；payment.read/payment.reissue、refund.approve/refund.process 分别限制支付查询、到账补发、退款审批和渠道退款结果，具体入口按其任务接线验收。
          * @enum {string}
          */
-        AdminPermission: "catalog.read" | "catalog.configure" | "skill.publish" | "route.publish" | "price.publish" | "operation.read" | "operation.configure" | "finance.configure" | "content.read" | "content.configure" | "content_review" | "content.publish" | "refund.approve" | "payment.read" | "payment.reissue" | "refund.process" | "credits.read" | "credits.adjust" | "task_input.manage" | "ops_ticket.read" | "ops_ticket.manage" | "ops_ticket.attribute" | "video_task.read" | "ai_call.read" | "ai_payload.read" | "cost.read" | "task_monitor.export" | "admin.manage" | "merchant.read" | "merchant.manage" | "platform-config.read" | "platform-config.configure";
+        AdminPermission: "catalog.read" | "catalog.configure" | "skill.publish" | "route.publish" | "price.publish" | "operation.read" | "operation.configure" | "finance.configure" | "content.read" | "content.configure" | "content_review" | "content.publish" | "refund.approve" | "payment.read" | "payment.reissue" | "refund.process" | "credits.read" | "credits.adjust" | "task_input.manage" | "ops_ticket.read" | "ops_ticket.manage" | "ops_ticket.attribute" | "video_task.read" | "ai_call.read" | "ai_payload.read" | "cost.read" | "task_monitor.export" | "admin.manage" | "user.read" | "user.manage" | "platform-config.read" | "platform-config.configure";
         /**
          * @description pending 为后台发放后尚未激活，不能登录。
          * @enum {string}
@@ -2802,7 +3240,7 @@ export interface components {
             actorEmail: string | null;
             targetId: string | null;
             /** @enum {string} */
-            targetDomain: "admin" | "merchant";
+            targetDomain: "admin" | "user";
             reason: string;
             permissionsBefore: string[] | null;
             permissionsAfter: string[] | null;
@@ -2846,7 +3284,7 @@ export interface components {
             /** @description 由激活页密钥生成的六位 TOTP；该时间步此后不能再用于登录。 */
             code: string;
         };
-        MerchantUserSummary: {
+        UserSummary: {
             id: components["schemas"]["ResourceId"];
             /** @description 保留首字符与域名的脱敏邮箱，如 o***@example.com。 */
             maskedEmail: string;
@@ -2856,18 +3294,18 @@ export interface components {
             createdAt: components["schemas"]["Timestamp"];
             workspaceCount: number;
         };
-        MerchantUserPage: {
-            items: components["schemas"]["MerchantUserSummary"][];
+        UserPage: {
+            items: components["schemas"]["UserSummary"][];
             pageInfo: components["schemas"]["PageInfo"];
         };
-        MerchantMembership: {
+        UserMembership: {
             workspaceId: components["schemas"]["ResourceId"];
             workspaceName: string;
             role: components["schemas"]["WorkspaceRole"];
             joinedAt: components["schemas"]["Timestamp"];
             workspaceRestricted: boolean;
         };
-        MerchantInvitationRecord: {
+        UserInvitationRecord: {
             id: components["schemas"]["ResourceId"];
             /** @enum {string} */
             kind: "bootstrap" | "workspace";
@@ -2885,10 +3323,10 @@ export interface components {
             deliveredAt: string | null;
             deliveryFailed: boolean;
         };
-        MerchantUserDetail: {
-            user: components["schemas"]["MerchantUserSummary"];
-            memberships: components["schemas"]["MerchantMembership"][];
-            invitations: components["schemas"]["MerchantInvitationRecord"][];
+        UserDetail: {
+            user: components["schemas"]["UserSummary"];
+            memberships: components["schemas"]["UserMembership"][];
+            invitations: components["schemas"]["UserInvitationRecord"][];
             recentLogins: components["schemas"]["Timestamp"][];
         };
         WorkspaceRestriction: {
@@ -2936,7 +3374,7 @@ export interface components {
         };
         /** @description 正数十进制计量，整数和小数各至多 18 位；不接受浮点特殊值、分数或科学计数。 */
         BillingQuoteQuantity: string;
-        /** @description 按报价行累计计量向上取整的不可变价格明细；实际产物逐次完成只结算累计应收与已结算之差，零差额保留完成事实而不写零金额流水。供应商和模型不参与商家报价。该结构不表示制作接口已开放。 */
+        /** @description 按报价行累计计量向上取整的不可变价格明细；实际产物逐次完成只结算累计应收与已结算之差，零差额保留完成事实而不写零金额流水。供应商和模型不参与用户报价。该结构不表示制作接口已开放。 */
         BillingQuoteLine: {
             /** @description 同一总报价内唯一的计费单元键。 */
             key: string;
@@ -2966,7 +3404,7 @@ export interface components {
             estimateCredits: components["schemas"]["Credits"];
             maxCredits: components["schemas"]["Credits"];
         };
-        /** @description 商家可选择的档位及计量；价格、规格版本和金额由服务端取得，不能由调用方提供。 */
+        /** @description 用户可选择的档位及计量；价格、规格版本和金额由服务端取得，不能由调用方提供。 */
         BillingQuoteLineSelection: {
             key: components["schemas"]["key"];
             tierId: components["schemas"]["tierId"];
@@ -2975,7 +3413,7 @@ export interface components {
             maxQuantity?: components["schemas"]["BillingQuoteQuantity"];
             scope?: components["schemas"]["scope"];
         };
-        MerchantCreditUsage: {
+        UserCreditUsage: {
             /** Format: uuid */
             workspaceId: string;
             timeZone: string;
@@ -3014,7 +3452,7 @@ export interface components {
             /** Format: uuid */
             nextCursor?: string;
         };
-        /** @description billing 所有的只追加账务事实。生成预占与退款冻结使用不同桶；同一数据库事务中的空间事件共享事务组。此结构不表示已开放商家流水接口。 */
+        /** @description billing 所有的只追加账务事实。生成预占与退款冻结使用不同桶；同一数据库事务中的空间事件共享事务组。此结构不表示已开放用户流水接口。 */
         BillingLedgerEntry: {
             /** Format: uuid */
             id: string;
@@ -3508,7 +3946,7 @@ export interface components {
         };
         /** @enum {string} */
         SystemAssetKind: "music" | "sound_effect" | "image";
-        /** @description 商家可见的系统资料；权利证据、存储位置与下架记录只在平台侧维护。 */
+        /** @description 用户可见的系统资料；权利证据、存储位置与下架记录只在平台侧维护。 */
         SystemAsset: {
             id: components["schemas"]["ResourceId"];
             name: string;
@@ -4232,7 +4670,7 @@ export interface components {
             details: components["schemas"]["CatalogMissingItem"][];
             requestId: string;
         };
-        /** @description 商家可见的已发布技能版本；不含路由、渠道账号或价格。 */
+        /** @description 用户可见的已发布技能版本；不含路由、渠道账号或价格。 */
         PublishedSkill: {
             skillId: components["schemas"]["ResourceId"];
             code: components["schemas"]["SkillCode"];
@@ -4287,7 +4725,7 @@ export interface components {
          */
         Timestamp: string;
         /** @enum {string} */
-        IdentityDomain: "merchant" | "admin";
+        IdentityDomain: "user" | "admin";
         Session: {
             userId: components["schemas"]["ResourceId"];
             identityDomain: components["schemas"]["IdentityDomain"];
@@ -4463,7 +4901,7 @@ export interface components {
             /** Format: uuid */
             workspaceId: string;
             /** @constant */
-            identityDomain: "merchant";
+            identityDomain: "user";
             revision: components["schemas"]["ResourceRevision"];
             /** @enum {string} */
             mode: "guided" | "advanced";
@@ -5158,7 +5596,7 @@ export interface components {
             /** @enum {string} */
             status: "open" | "confirmed" | "expired";
         };
-        MerchantNotification: {
+        UserNotification: {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
@@ -5172,8 +5610,8 @@ export interface components {
             /** Format: date-time */
             readAt: string | null;
         };
-        MerchantNotificationPage: {
-            items: components["schemas"]["MerchantNotification"][];
+        UserNotificationPage: {
+            items: components["schemas"]["UserNotification"][];
             /**
              * Format: date-time
              * @description 服务端读取本页的时刻。
@@ -5181,7 +5619,7 @@ export interface components {
             readAt: string;
             nextCursor: string | null;
         };
-        MerchantNotificationRead: {
+        UserNotificationRead: {
             /** Format: date-time */
             readAt: string;
         };
@@ -6100,8 +6538,8 @@ export interface components {
         /** @description 目标 admin 账号 ID。 */
         AdminId: components["schemas"]["ResourceId"];
         /** @description 目标普通用户账号 ID。 */
-        MerchantUserId: components["schemas"]["ResourceId"];
-        /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+        UserId: components["schemas"]["ResourceId"];
+        /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
         AdminWorkspaceId: components["schemas"]["ResourceId"];
         /** @description 后台精确查找条件；游标绑定该条件。 */
         ConsoleSearch: string;
@@ -6143,7 +6581,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    listMerchantNotifications: {
+    listUserNotifications: {
         parameters: {
             query?: {
                 /** @description 同一空间和账号的上一页游标。 */
@@ -6165,7 +6603,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MerchantNotificationPage"];
+                    "application/json": components["schemas"]["UserNotificationPage"];
                 };
             };
             400: components["responses"]["InvalidInput"];
@@ -6176,7 +6614,7 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    markMerchantNotificationRead: {
+    markUserNotificationRead: {
         parameters: {
             query?: never;
             header: {
@@ -6198,7 +6636,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MerchantNotificationRead"];
+                    "application/json": components["schemas"]["UserNotificationRead"];
                 };
             };
             400: components["responses"]["InvalidInput"];
@@ -6209,7 +6647,7 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    readMerchantCreditUsage: {
+    readUserCreditUsage: {
         parameters: {
             query?: {
                 /** @description 起始自然日，包含当天。与 beforeDate 一起提供。 */
@@ -6235,7 +6673,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MerchantCreditUsage"];
+                    "application/json": components["schemas"]["UserCreditUsage"];
                 };
             };
             400: components["responses"]["InvalidInput"];
@@ -6269,7 +6707,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MerchantCreditUsage"];
+                    "application/json": components["schemas"]["UserCreditUsage"];
                 };
             };
             400: components["responses"]["InvalidInput"];
@@ -6593,7 +7031,7 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    merchantCsrf: {
+    userCsrf: {
         parameters: {
             query?: never;
             header?: never;
@@ -6619,7 +7057,7 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    registerInvitedMerchant: {
+    registerInvitedUser: {
         parameters: {
             query?: never;
             header: {
@@ -6654,7 +7092,7 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    merchantLogin: {
+    userLogin: {
         parameters: {
             query?: never;
             header: {
@@ -6687,7 +7125,7 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    merchantSession: {
+    userSession: {
         parameters: {
             query?: never;
             header?: never;
@@ -6713,7 +7151,7 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    merchantLogout: {
+    userLogout: {
         parameters: {
             query?: never;
             header: {
@@ -6740,7 +7178,7 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    merchantReauth: {
+    userReauth: {
         parameters: {
             query?: never;
             header: {
@@ -6771,7 +7209,7 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    merchantPassword: {
+    userPassword: {
         parameters: {
             query?: never;
             header: {
@@ -6802,7 +7240,7 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    merchantEmailRequest: {
+    userEmailRequest: {
         parameters: {
             query?: never;
             header: {
@@ -6833,7 +7271,7 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    merchantEmailConsume: {
+    userEmailConsume: {
         parameters: {
             query?: never;
             header: {
@@ -7407,7 +7845,7 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    listMerchantUsers: {
+    listUsers: {
         parameters: {
             query?: {
                 /** @description 服务端生成的不透明游标，绑定原筛选和报告快照，不能跨空间复用。 */
@@ -7429,7 +7867,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MerchantUserPage"];
+                    "application/json": components["schemas"]["UserPage"];
                 };
             };
             400: components["responses"]["InvalidInput"];
@@ -7440,13 +7878,13 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    getMerchantUser: {
+    getUser: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /** @description 目标普通用户账号 ID。 */
-                merchantUserId: components["parameters"]["MerchantUserId"];
+                userId: components["parameters"]["UserId"];
             };
             cookie?: never;
         };
@@ -7458,7 +7896,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MerchantUserDetail"];
+                    "application/json": components["schemas"]["UserDetail"];
                 };
             };
             400: components["responses"]["InvalidInput"];
@@ -7469,7 +7907,7 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    disableMerchantUser: {
+    disableUser: {
         parameters: {
             query?: never;
             header: {
@@ -7478,7 +7916,7 @@ export interface operations {
             };
             path: {
                 /** @description 目标普通用户账号 ID。 */
-                merchantUserId: components["parameters"]["MerchantUserId"];
+                userId: components["parameters"]["UserId"];
             };
             cookie?: never;
         };
@@ -7494,7 +7932,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MerchantUserSummary"];
+                    "application/json": components["schemas"]["UserSummary"];
                 };
             };
             400: components["responses"]["InvalidInput"];
@@ -7506,7 +7944,7 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    restoreMerchantUser: {
+    restoreUser: {
         parameters: {
             query?: never;
             header: {
@@ -7515,7 +7953,7 @@ export interface operations {
             };
             path: {
                 /** @description 目标普通用户账号 ID。 */
-                merchantUserId: components["parameters"]["MerchantUserId"];
+                userId: components["parameters"]["UserId"];
             };
             cookie?: never;
         };
@@ -7531,7 +7969,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MerchantUserSummary"];
+                    "application/json": components["schemas"]["UserSummary"];
                 };
             };
             400: components["responses"]["InvalidInput"];
@@ -7679,7 +8117,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
             };
             cookie?: never;
@@ -7725,7 +8163,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
             };
             cookie?: never;
@@ -7754,7 +8192,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
                 projectId: string;
                 taskId: string;
@@ -7796,7 +8234,7 @@ export interface operations {
                 "X-CSRF-Token": components["parameters"]["CSRFToken"];
             };
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
                 projectId: string;
                 taskId: string;
@@ -8376,7 +8814,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
                 workVersionId: string;
             };
@@ -8410,7 +8848,7 @@ export interface operations {
                 "X-CSRF-Token": components["parameters"]["CSRFToken"];
             };
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
                 workVersionId: string;
             };
@@ -8445,7 +8883,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
                 workVersionId: string;
             };
@@ -8480,7 +8918,7 @@ export interface operations {
                 "X-CSRF-Token": components["parameters"]["CSRFToken"];
             };
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
                 workVersionId: string;
             };
@@ -8519,7 +8957,7 @@ export interface operations {
                 "X-CSRF-Token": components["parameters"]["CSRFToken"];
             };
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
                 workVersionId: string;
             };
@@ -8554,7 +8992,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
                 workVersionId: string;
                 authorizationId: string;
@@ -8588,7 +9026,7 @@ export interface operations {
                 "X-CSRF-Token": components["parameters"]["CSRFToken"];
             };
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
             };
             cookie?: never;
@@ -8625,7 +9063,7 @@ export interface operations {
                 "X-CSRF-Token": components["parameters"]["CSRFToken"];
             };
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
             };
             cookie?: never;
@@ -10983,7 +11421,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
                 projectId: string;
                 videoTaskId: string;
@@ -11018,7 +11456,7 @@ export interface operations {
                 "X-CSRF-Token": components["parameters"]["CSRFToken"];
             };
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
                 projectId: string;
                 videoTaskId: string;
@@ -11057,7 +11495,7 @@ export interface operations {
                 "X-CSRF-Token": components["parameters"]["CSRFToken"];
             };
             path: {
-                /** @description 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。 */
+                /** @description 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。 */
                 workspaceId: components["parameters"]["AdminWorkspaceId"];
                 projectId: string;
                 videoTaskId: string;
@@ -11086,6 +11524,789 @@ export interface operations {
             409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["Unavailable"];
+        };
+    };
+    requestMagicLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    /** @enum {string} */
+                    locale: "zh-CN" | "en-US";
+                };
+            };
+        };
+        responses: {
+            /** @description 请求已进入邮件队列 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 请求无效 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    consumeMagicLink: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 登录成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 链接无效或已过期 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    verifyEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenRequest"];
+            };
+        };
+        responses: {
+            /** @description 邮箱已验证 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description token 无效或已过期 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requestPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailLocaleRequest"];
+            };
+        };
+        responses: {
+            /** @description 请求已进入邮件队列 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 请求无效 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    consumePasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 密码已更新 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description token 无效或已过期 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    startOAuth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "google" | "github";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 返回 OAuth 授权地址 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 重定向到 OAuth provider */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description provider 不支持 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    completeOAuth: {
+        parameters: {
+            query: {
+                code: string;
+                state: string;
+            };
+            header?: never;
+            path: {
+                provider: "google" | "github";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 登录成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 回调校验失败 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCurrentUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 当前用户 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listSubscriptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 当前空间订阅 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    workspace_id: string;
+                    /** Format: uuid */
+                    plan_id?: string;
+                    provider: string;
+                    idempotency_key: string;
+                    /** Format: int64 */
+                    amount_minor: number;
+                    currency: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 订单已创建 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 请求无效 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 支付不可用 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCredits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description credits 余额 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createAIRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AI 任务已排队 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 请求无效 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description credits 不足 */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAIProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AI 供应商 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 权限不足 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAdminOperations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 操作及审计摘要 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 权限不足 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createAdminOperation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminOperationRequest"];
+            };
+        };
+        responses: {
+            /** @description 操作已记录 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 缺少原因或幂等键 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 权限不足 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adjustAdminCredits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminOperationRequest"] & {
+                    /** Format: uuid */
+                    workspaceId: string;
+                    /** Format: int64 */
+                    amount: number;
+                };
+            };
+        };
+        responses: {
+            /** @description credits 调整已记录 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 请求无效 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 权限不足 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    retryAdminJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminOperationRequest"];
+            };
+        };
+        responses: {
+            /** @description 任务已重新排队 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 请求无效 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 权限不足 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reconcileSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscription: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 对账任务已排队 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 权限不足 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    publishContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    locale: "zh-CN" | "en-US";
+                    slug: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 内容已发布 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 请求无效 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 权限不足 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPublicSiteDesign: {
+        parameters: {
+            query?: {
+                locale?: "zh-CN" | "en-US";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已发布站点设计最小字段 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSiteDesign"];
+                };
+            };
+            /** @description scope 或 locale 无效 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAdminSiteDesign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 配置列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mutateAdminSiteDesign: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                action: "draft" | "validate" | "publish" | "revoke" | "rollback";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteDesignInput"];
+            };
+        };
+        responses: {
+            /** @description 操作成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 请求或校验失败 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 权限不足 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    previewAdminSiteDesign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteDesignInput"];
+            };
+        };
+        responses: {
+            /** @description 预览令牌和 noindex 上下文 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 请求或校验失败 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 权限不足 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    receiveStripeWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 事件已接收 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 签名无效 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
 }

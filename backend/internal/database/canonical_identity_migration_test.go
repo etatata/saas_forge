@@ -103,7 +103,7 @@ VALUES (repeat('c',64),'00000000-0000-0000-0000-000000000011','reset_password',4
 	var status, locale, nickname, avatar string
 	var securityVersion, revision int64
 	var defaultWorkspace string
-	if err := db.QueryRow(`SELECT status,security_version,nickname,locale,profile_revision,default_workspace_id::text,avatar_version::text FROM users WHERE id='00000000-0000-0000-0000-000000000011'`).Scan(&status, &securityVersion, &nickname, &locale, &revision, &defaultWorkspace, &avatar); err != nil {
+	if err := db.QueryRow(`SELECT status,security_version,nickname,ui_locale,profile_revision,default_workspace_id::text,avatar_version::text FROM users WHERE id='00000000-0000-0000-0000-000000000011'`).Scan(&status, &securityVersion, &nickname, &locale, &revision, &defaultWorkspace, &avatar); err != nil {
 		t.Fatal(err)
 	}
 	if status != "disabled" || securityVersion != 4 || nickname != "Legacy" || locale != "en" || revision != 7 || defaultWorkspace != "00000000-0000-0000-0000-000000000001" || avatar != "00000000-0000-0000-0000-000000000012" {

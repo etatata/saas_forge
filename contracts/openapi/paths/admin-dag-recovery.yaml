@@ -13,7 +13,7 @@
     operationId: getAdminDAGRecoveryOffer
     tags: [PlatformAdmin]
     summary: 查看原任务局部恢复的当前代次和截止时间
-    description: 需要当前 merchant.manage 和 video_task.read。没有有效恢复窗口时返回空 offer。提交时重新核对全部恢复条件。响应 no-store。
+    description: 需要当前 user.manage 和 video_task.read。没有有效恢复窗口时返回空 offer。提交时重新核对全部恢复条件。响应 no-store。
     security: [{ AdminSession: [] }]
     responses:
       '200':
@@ -47,7 +47,7 @@
     operationId: submitAdminDAGRecovery
     tags: [PlatformAdmin]
     summary: 恢复原任务中符合条件的失败范围
-    description: 需要当前 merchant.manage 和 video_task.read。重验原期限、授权、执行范围和成功产物。相同管理员重放同一动作返回同一回执。响应 no-store。
+    description: 需要当前 user.manage 和 video_task.read。重验原期限、授权、执行范围和成功产物。相同管理员重放同一动作返回同一回执。响应 no-store。
     security: [{ AdminSession: [] }]
     parameters:
       - $ref: ../components/shared.yaml#/parameters/CSRFToken

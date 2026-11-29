@@ -95,7 +95,7 @@
   get:
     operationId: getStoryboardDocument
     summary: 读取项目共享分镜明确修订
-    description: 当前商家成员事务；旧修订冲突返回 409，历史版本只读；本操作不预占或外发。响应 no-store。
+    description: 当前用户成员事务；旧修订冲突返回 409，历史版本只读；本操作不预占或外发。响应 no-store。
     tags: [CreativeInputs]
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
@@ -119,7 +119,7 @@
   put:
     operationId: saveStoryboardDocument
     summary: 保存或确认项目共享分镜明确修订
-    description: 当前商家成员事务；旧修订冲突返回 409，历史版本只读；本操作不预占或外发。响应 no-store。
+    description: 当前用户成员事务；旧修订冲突返回 409，历史版本只读；本操作不预占或外发。响应 no-store。
     tags: [CreativeInputs]
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
@@ -150,7 +150,7 @@
   post:
     operationId: confirmStoryboardDocument
     summary: 保存或确认项目共享分镜明确修订
-    description: 当前商家成员事务；旧修订冲突返回 409，历史版本只读；本操作不预占或外发。响应 no-store。
+    description: 当前用户成员事务；旧修订冲突返回 409，历史版本只读；本操作不预占或外发。响应 no-store。
     tags: [CreativeInputs]
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
@@ -181,7 +181,7 @@
   get:
     operationId: getStoryboardDocumentVersion
     summary: 读取项目共享分镜明确修订
-    description: 当前商家成员事务；旧修订冲突返回 409，历史版本只读；本操作不预占或外发。响应 no-store。
+    description: 当前用户成员事务；旧修订冲突返回 409，历史版本只读；本操作不预占或外发。响应 no-store。
     tags: [CreativeInputs]
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
@@ -234,7 +234,7 @@
   get:
     operationId: listStoryboardBudgets
     summary: 读取营销总预算
-    description: 当前商家授权事务；总预算复用原预占，超出时只增加未覆盖额度。阶段入队不表示执行器或外部制作已启用。
+    description: 当前用户授权事务；总预算复用原预占，超出时只增加未覆盖额度。阶段入队不表示执行器或外部制作已启用。
     tags: [CreativeInputs]
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
@@ -264,7 +264,7 @@
   post:
     operationId: prepareStoryboardBudgetQuote
     summary: 核对增量报价
-    description: 当前商家授权事务。已发布营销计划须先完成原任务预览，未就绪返回 MARKETING_PREVIEW_NOT_READY。总预算复用原预占，超出时只增加未覆盖额度。
+    description: 当前用户授权事务。已发布营销计划须先完成原任务预览，未就绪返回 MARKETING_PREVIEW_NOT_READY。总预算复用原预占，超出时只增加未覆盖额度。
     tags: [CreativeInputs]
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
@@ -297,7 +297,7 @@
   post:
     operationId: releaseStoryboardProduction
     summary: 在确认额度内放行分镜制作
-    description: 当前商家授权事务。新制作核对原任务实际预览与已确认分镜，未就绪返回 MARKETING_PREVIEW_NOT_READY。原动作重放恢复同一回执。总预算复用原预占，超出时只增加未覆盖额度。
+    description: 当前用户授权事务。新制作核对原任务实际预览与已确认分镜，未就绪返回 MARKETING_PREVIEW_NOT_READY。原动作重放恢复同一回执。总预算复用原预占，超出时只增加未覆盖额度。
     tags: [CreativeInputs]
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId

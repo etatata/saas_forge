@@ -7,7 +7,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - in: query
         name: q
@@ -81,7 +81,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 当前空间的精确资源或不可变历史版本。
@@ -118,7 +118,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 当前空间的精确资源或不可变历史版本。
@@ -160,7 +160,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 当前空间的精确资源或不可变历史版本。
@@ -192,7 +192,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - in: query
         name: q
@@ -234,7 +234,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
     requestBody:
@@ -282,7 +282,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 当前空间的精确资源或不可变历史版本。
@@ -314,7 +314,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - in: query
         name: cursor
@@ -357,7 +357,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - in: query
         name: profileId
@@ -395,7 +395,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - in: query
         name: kind
@@ -446,7 +446,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
     requestBody:
@@ -501,7 +501,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - in: query
         name: cursor
@@ -536,7 +536,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
     requestBody:
@@ -571,7 +571,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
     requestBody:
@@ -611,7 +611,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 资料快照。
@@ -634,7 +634,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - in: query
         name: subjectType
@@ -676,7 +676,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - $ref: ../components/shared.yaml#/parameters/OptionalIdempotencyKey
     requestBody:
@@ -718,7 +718,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '204':
         description: 已撤销。
@@ -742,7 +742,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     requestBody:
       required: true
       content:
@@ -790,7 +790,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - in: query
         name: q
@@ -830,7 +830,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - $ref: ../components/shared.yaml#/parameters/OptionalIdempotencyKey
     requestBody:
@@ -870,7 +870,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 角色。
@@ -900,7 +900,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - $ref: ../components/shared.yaml#/parameters/OptionalIdempotencyKey
     requestBody:
@@ -948,7 +948,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 原始字节，Cache-Control no-store。
@@ -987,7 +987,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 项目许可状态。
@@ -1017,7 +1017,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     requestBody:
       required: true
       content:
@@ -1055,7 +1055,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     requestBody:
       required: true
       content:
@@ -1092,7 +1092,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     requestBody:
       required: true
       content:
@@ -1135,7 +1135,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     requestBody:
       required: true
       content:
@@ -1165,11 +1165,11 @@
   get:
     operationId: listSystemAssets
     summary: 列出平台系统资料中 active 且可浏览的项；平台开关关闭时 open=false 且不返回资料。
-    description: 系统资料由平台受控命令维护，不属于任何工作空间；商家只能浏览、试听/预览和选入，没有创建、下架或共享链接接口。
+    description: 系统资料由平台受控命令维护，不属于任何工作空间；用户只能浏览、试听/预览和选入，没有创建、下架或共享链接接口。
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - in: query
         name: kind
@@ -1225,7 +1225,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 原始字节，Cache-Control no-store。
@@ -1269,7 +1269,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     requestBody:
       required: true
       content:
@@ -1315,7 +1315,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 项目系统资料引用。
@@ -1340,7 +1340,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 当前空间目录集合。
@@ -1362,7 +1362,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
     requestBody:
@@ -1412,7 +1412,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     requestBody:
       required: true
       content:
@@ -1452,7 +1452,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     requestBody:
       required: true
       content:
@@ -1500,7 +1500,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - in: query
         name: versionId
@@ -1551,7 +1551,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 重新进入待验证状态。
@@ -1665,7 +1665,7 @@
     summary: 只读核对精确候选的媒体用途及当前营销许可，不采纳或生成。
     tags: [CreativeInputs]
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - in: query
         name: kind

@@ -30,7 +30,7 @@
   get:
     operationId: getReadiness
     summary: 检查当前 API 的数据库与身份基础就绪
-    description: 商家与 Admin 服务分别探测；不执行迁移、不检查模型或支付渠道。仅通过显式迁移与配置检查后用于接流，不表示所有业务已开放。
+    description: 用户与 Admin 服务分别探测；不执行迁移、不检查模型或支付渠道。仅通过显式迁移与配置检查后用于接流，不表示所有业务已开放。
     tags:
       - Operations
     security: []
