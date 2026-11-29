@@ -103,6 +103,9 @@ func TestUserRouterAuthenticatesEmailAndOAuthCallbacks(t *testing.T) {
 	router := NewRouter("user-api")
 	register := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", bytes.NewBufferString(`{"email":"user@example.com","password":"password"}`))
 	register.Header.Set("Content-Type", "application/json")
+	register.Header.Set("Idempotency-Key", "runtime-register-key")
+	register.AddCookie(&http.Cookie{Name: "saasforge_csrf", Value: "csrf-token"})
+	register.Header.Set("X-CSRF-Token", "csrf-token")
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, register)
 	if recorder.Code != http.StatusCreated {

@@ -14,10 +14,11 @@ import (
 )
 
 var (
-	ErrInvalidCredentials = errors.New("invalid credentials")
-	ErrTokenExpired       = errors.New("token expired")
-	ErrTokenConsumed      = errors.New("token consumed")
-	ErrConflict           = errors.New("conflict")
+	ErrInvalidCredentials        = errors.New("invalid credentials")
+	ErrEmailVerificationRequired = errors.New("email verification required")
+	ErrTokenExpired              = errors.New("token expired")
+	ErrTokenConsumed             = errors.New("token consumed")
+	ErrConflict                  = errors.New("conflict")
 )
 
 type User struct {
@@ -38,22 +39,61 @@ type Session struct {
 type OAuthIdentity struct{ Provider, Subject, UserID string }
 
 type AuthService struct {
-	mu         sync.Mutex
-	users      map[string]User
-	tokens     map[string]Token
-	sessions   map[string]Session
-	oauth      map[string]OAuthState
-	identities map[string]OAuthIdentity
+	mu            sync.Mutex
+	users         map[string]User
+	tokens        map[string]Token
+	sessions      map[string]Session
+	oauth         map[string]OAuthState
+	identities    map[string]OAuthIdentity
+	registrations map[string]registrationReceipt
+	workspaces    map[string]Workspace
+}
+
+type registrationReceipt struct {
+	Email string
+	User  User
+}
+
+// Workspace is the minimal onboarding record kept by the in-memory identity
+// service. Persistent implementations use the canonical workspace tables.
+type Workspace struct {
+	ID, UserID, Role string
 }
 
 func NewAuthService() *AuthService {
-	return &AuthService{users: map[string]User{}, tokens: map[string]Token{}, sessions: map[string]Session{}, oauth: map[string]OAuthState{}, identities: map[string]OAuthIdentity{}}
+	return &AuthService{users: map[string]User{}, tokens: map[string]Token{}, sessions: map[string]Session{}, oauth: map[string]OAuthState{}, identities: map[string]OAuthIdentity{}, registrations: map[string]registrationReceipt{}, workspaces: map[string]Workspace{}}
 }
 
 func (s *AuthService) Register(email, password string) (User, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.registerLocked(email, password)
+}
+
+func (s *AuthService) RegisterWithKey(email, password, key, _ string) (User, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	key = strings.TrimSpace(key)
+	if email == "" || password == "" || key == "" {
+		return User{}, ErrInvalidCredentials
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if receipt, exists := s.registrations[key]; exists {
+		if receipt.Email != email || bcrypt.CompareHashAndPassword([]byte(receipt.User.PasswordHash), []byte(password)) != nil {
+			return User{}, ErrConflict
+		}
+		return receipt.User, nil
+	}
+	user, err := s.registerLocked(email, password)
+	if err != nil {
+		return User{}, err
+	}
+	s.registrations[key] = registrationReceipt{Email: email, User: user}
+	return user, nil
+}
+
+func (s *AuthService) registerLocked(email, password string) (User, error) {
 	if _, exists := s.users[email]; exists {
 		return User{}, errors.New("email already registered")
 	}
@@ -70,7 +110,13 @@ func (s *AuthService) Login(email, password string, now time.Time) (Session, err
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	user, ok := s.users[strings.ToLower(strings.TrimSpace(email))]
-	if !ok || bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) != nil {
+	if !ok || !user.Verified {
+		if ok && !user.Verified {
+			return Session{}, ErrEmailVerificationRequired
+		}
+		return Session{}, ErrInvalidCredentials
+	}
+	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) != nil {
 		return Session{}, ErrInvalidCredentials
 	}
 	session := Session{ID: randomID(), UserID: user.ID, ExpiresAt: now.Add(30 * 24 * time.Hour)}
@@ -188,9 +234,19 @@ func (s *AuthService) VerifyEmail(raw string, now time.Time) error {
 	}
 	user.Verified = true
 	s.users[token.Email] = user
+	if _, exists := s.workspaces[user.ID]; !exists {
+		s.workspaces[user.ID] = Workspace{ID: randomID(), UserID: user.ID, Role: "owner"}
+	}
 	token.Consumed = true
 	s.tokens[token.Hash] = token
 	return nil
+}
+
+func (s *AuthService) WorkspaceForUser(userID string) (Workspace, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	workspace, ok := s.workspaces[userID]
+	return workspace, ok
 }
 
 func (s *AuthService) RequestPasswordReset(email string, now time.Time) (string, error) {
@@ -251,6 +307,9 @@ func (s *AuthService) ConsumeMagicLink(raw string, now time.Time) (Session, erro
 	if !ok {
 		return Session{}, ErrInvalidCredentials
 	}
+	if !user.Verified {
+		return Session{}, ErrEmailVerificationRequired
+	}
 	token.Consumed = true
 	s.tokens[token.Hash] = token
 	session := Session{ID: randomID(), UserID: user.ID, ExpiresAt: now.Add(30 * 24 * time.Hour)}
@@ -284,8 +343,12 @@ func (s *AuthService) AuthenticateSession(_ context.Context, id string) (Authent
 	}
 	var email string
 	for candidate := range s.users {
-		if s.users[candidate].ID == session.UserID {
-			email = s.users[candidate].Email
+		user := s.users[candidate]
+		if user.ID == session.UserID {
+			if !user.Verified {
+				return AuthenticatedSession{}, ErrEmailVerificationRequired
+			}
+			email = user.Email
 			break
 		}
 	}

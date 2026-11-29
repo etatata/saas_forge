@@ -27,6 +27,7 @@ type Dependencies struct {
 	SessionAuth         identityusecase.SessionAuthenticator
 	Security            identityusecase.SecurityPort
 	Email               identityusecase.EmailPort
+	RegistrationPolicy  string
 	Workspace           WorkspaceSurface
 	OAuthState          identityusecase.OAuthStatePort
 	OAuthCompletion     identityusecase.OAuthCompletionPort
@@ -86,16 +87,35 @@ func Register(router *gin.Engine, deps Dependencies) {
 			c.JSON(http.StatusCreated, result)
 			return
 		}
+		key := c.GetHeader("Idempotency-Key")
+		if key == "" {
+			writeAPIError(c, http.StatusBadRequest, "INVALID_REQUEST", "request.invalid")
+			return
+		}
+		if !requireCSRF(c) {
+			return
+		}
+		if deps.registrationPolicy() == "invite" {
+			writeAPIError(c, http.StatusBadRequest, "REGISTRATION_INVITE_REQUIRED", "registration.inviteRequired")
+			return
+		}
 		registration := deps.registrationPort()
 		if registration == nil {
 			writeAPIError(c, http.StatusServiceUnavailable, "IDENTITY_UNAVAILABLE", "identity.unavailable")
 			return
 		}
-		user, err := registration.Register(input.Email, input.Password)
+		var user identityusecase.User
+		var err error
+		if keyed, ok := registration.(identityusecase.RegistrationWithKeyPort); ok {
+			user, err = keyed.RegisterWithKey(input.Email, input.Password, key, c.ClientIP())
+		} else {
+			user, err = registration.Register(input.Email, input.Password)
+		}
 		if err != nil {
 			writeAuthError(c, err)
 			return
 		}
+		noStore(c)
 		c.JSON(http.StatusCreated, gin.H{"id": user.ID, "email": user.Email, "status": "created"})
 	})
 	router.POST("/api/v1/auth/login", func(c *gin.Context) {
@@ -339,6 +359,13 @@ func (d Dependencies) registrationPort() identityusecase.RegistrationPort {
 	return d.Identity
 }
 
+func (d Dependencies) registrationPolicy() string {
+	if d.RegistrationPolicy == "invite" {
+		return "invite"
+	}
+	return "open"
+}
+
 func (d Dependencies) invitedRegistrationPort() identityusecase.InvitedRegistrationPort {
 	if d.InvitedRegistration != nil {
 		return d.InvitedRegistration
@@ -436,6 +463,8 @@ func writeAuthError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, identityusecase.ErrConflict):
 		status, code, messageKey = http.StatusConflict, "CONFLICT", "request.conflict"
+	case errors.Is(err, identityusecase.ErrEmailVerificationRequired):
+		status, code, messageKey = http.StatusForbidden, "EMAIL_VERIFICATION_REQUIRED", "auth.emailVerificationRequired"
 	case errors.Is(err, identityusecase.ErrInvalidCredentials), errors.Is(err, identityusecase.ErrTokenConsumed), errors.Is(err, identityusecase.ErrTokenExpired):
 		status, code, messageKey = http.StatusUnauthorized, "UNAUTHENTICATED", "auth.required"
 	}

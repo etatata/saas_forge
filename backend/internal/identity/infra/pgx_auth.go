@@ -56,6 +56,8 @@ func NewPgxAuthServiceWithConfig(db PgxDB, oauth OAuthConfig) (*PgxAuthService, 
 
 var _ identityusecase.AuthPort = (*PgxAuthService)(nil)
 var _ identityusecase.RegistrationPort = (*PgxAuthService)(nil)
+var _ identityusecase.RegistrationWithKeyPort = (*PgxAuthService)(nil)
+var _ identityusecase.InvitedRegistrationPort = (*PgxAuthService)(nil)
 var _ identityusecase.SessionPort = (*PgxAuthService)(nil)
 var _ identityusecase.SecurityPort = (*PgxAuthService)(nil)
 var _ identityusecase.EmailPort = (*PgxAuthService)(nil)
@@ -85,6 +87,118 @@ func (s *PgxAuthService) Register(email, password string) (identityusecase.User,
 	return user, nil
 }
 
+// RegisterWithKey creates a pending user and its verification notification in
+// one transaction. A retry with the same key returns the original user after
+// checking that the email and password payload match the first request.
+func (s *PgxAuthService) RegisterWithKey(email, password, key, _ string) (identityusecase.User, error) {
+	email = normalizeEmail(email)
+	key = strings.TrimSpace(key)
+	if email == "" || password == "" || key == "" {
+		return identityusecase.User{}, identityusecase.ErrInvalidCredentials
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return identityusecase.User{}, err
+	}
+	var user identityusecase.User
+	err = database.WithinPgxTx(context.Background(), s.db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(context.Background(), `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, key); err != nil {
+			return err
+		}
+		var receiptEmail, receiptHash, receiptUserID string
+		err := tx.QueryRow(context.Background(), `SELECT email, password_hash, user_id::text FROM registration_receipts WHERE idempotency_key = $1 FOR UPDATE`, key).Scan(&receiptEmail, &receiptHash, &receiptUserID)
+		if err == nil {
+			if receiptEmail != email || bcrypt.CompareHashAndPassword([]byte(receiptHash), []byte(password)) != nil {
+				return identityusecase.ErrConflict
+			}
+			var verified pgtype.Timestamptz
+			if err := tx.QueryRow(context.Background(), `SELECT id::text, email, password_hash, email_verified_at FROM users WHERE id = $1::uuid`, receiptUserID).Scan(&user.ID, &user.Email, &user.PasswordHash, &verified); err != nil {
+				return err
+			}
+			user.Verified = verified.Valid
+			return nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		var verified pgtype.Timestamptz
+		if err := tx.QueryRow(context.Background(), `INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id::text, email, password_hash, email_verified_at`, email, string(hash)).Scan(&user.ID, &user.Email, &user.PasswordHash, &verified); err != nil {
+			return err
+		}
+		user.Verified = verified.Valid
+		rawToken := randomID() + randomID()
+		if _, err := tx.Exec(context.Background(), `INSERT INTO auth_tokens (user_id, email, kind, token_hash, expires_at, metadata) VALUES ($1::uuid, $2, 'verify_email', $3, $4, $5)`, user.ID, email, hashToken(rawToken), time.Now().Add(24*time.Hour), []byte(`{"registration":true}`)); err != nil {
+			return err
+		}
+		payload, err := json.Marshal(map[string]string{"token": rawToken, "purpose": "verify_email"})
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(context.Background(), `INSERT INTO notification_outbox (kind, locale, recipient, payload) VALUES ('identity.email_verification', 'zh-CN', $1, $2)`, email, payload); err != nil {
+			return err
+		}
+		_, err = tx.Exec(context.Background(), `INSERT INTO registration_receipts (idempotency_key, email, user_id, password_hash) VALUES ($1, $2, $3::uuid, $4)`, key, email, user.ID, string(hash))
+		return err
+	})
+	return user, err
+}
+
+func (s *PgxAuthService) RegisterInvited(email, password, token, key, _ string) (identityusecase.RegistrationResult, error) {
+	email = normalizeEmail(email)
+	key = strings.TrimSpace(key)
+	if email == "" || password == "" || token == "" || key == "" {
+		return identityusecase.RegistrationResult{}, identityusecase.ErrInvalidCredentials
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return identityusecase.RegistrationResult{}, err
+	}
+	tokenHash := hashToken(token)
+	var result identityusecase.RegistrationResult
+	err = database.WithinPgxTx(context.Background(), s.db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(context.Background(), `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, key); err != nil {
+			return err
+		}
+		var receiptEmail, receiptHash, receiptToken, rawResult string
+		if err := tx.QueryRow(context.Background(), `SELECT email, password_hash, token_hash, result::text FROM registration_receipts WHERE idempotency_key = $1 FOR UPDATE`, key).Scan(&receiptEmail, &receiptHash, &receiptToken, &rawResult); err == nil {
+			if receiptEmail != email || receiptToken != tokenHash || bcrypt.CompareHashAndPassword([]byte(receiptHash), []byte(password)) != nil {
+				return identityusecase.ErrConflict
+			}
+			return json.Unmarshal([]byte(rawResult), &result)
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		var invitationID, workspaceID, role string
+		if err := tx.QueryRow(context.Background(), `SELECT id::text, workspace_id::text, role FROM workspace_invitations WHERE email = $1 AND token_hash = $2 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now() FOR UPDATE`, email, tokenHash).Scan(&invitationID, &workspaceID, &role); errors.Is(err, pgx.ErrNoRows) {
+			return identityusecase.ErrInvalidCredentials
+		} else if err != nil {
+			return err
+		}
+		var user identityusecase.User
+		var verified pgtype.Timestamptz
+		if err := tx.QueryRow(context.Background(), `INSERT INTO users (email, password_hash, email_verified_at) VALUES ($1, $2, now()) RETURNING id::text, email, password_hash, email_verified_at`, email, string(hash)).Scan(&user.ID, &user.Email, &user.PasswordHash, &verified); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(context.Background(), `INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1::uuid, $2::uuid, $3)`, workspaceID, user.ID, role); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(context.Background(), `UPDATE users SET default_workspace_id = $1::uuid WHERE id = $2::uuid`, workspaceID, user.ID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(context.Background(), `UPDATE workspace_invitations SET accepted_at = now() WHERE id = $1::uuid`, invitationID); err != nil {
+			return err
+		}
+		result = identityusecase.RegistrationResult{UserID: user.ID, WorkspaceID: workspaceID, InitialAllowance: "not_configured"}
+		raw, err := json.Marshal(result)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(context.Background(), `INSERT INTO registration_receipts (idempotency_key, email, user_id, password_hash, token_hash, result) VALUES ($1, $2, $3::uuid, $4, $5, $6)`, key, email, user.ID, string(hash), tokenHash, raw)
+		return err
+	})
+	return result, err
+}
+
 func (s *PgxAuthService) Login(email, password string, now time.Time) (identityusecase.Session, error) {
 	var session identityusecase.Session
 	err := database.WithinPgxTx(context.Background(), s.db, func(tx pgx.Tx) error {
@@ -93,6 +207,9 @@ func (s *PgxAuthService) Login(email, password string, now time.Time) (identityu
 		err := tx.QueryRow(context.Background(), `SELECT id::text, email, password_hash, email_verified_at IS NOT NULL, status FROM users WHERE email = $1`, normalizeEmail(email)).Scan(&user.ID, &user.Email, &user.PasswordHash, &user.Verified, &status)
 		if errors.Is(err, pgx.ErrNoRows) || err != nil {
 			return identityusecase.ErrInvalidCredentials
+		}
+		if status == "active" && !user.Verified && bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) == nil {
+			return identityusecase.ErrEmailVerificationRequired
 		}
 		if status != "active" || user.PasswordHash == "" || bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) != nil {
 			return identityusecase.ErrInvalidCredentials
@@ -116,7 +233,7 @@ func (s *PgxAuthService) AuthenticateSession(ctx context.Context, token string) 
 		FROM sessions s
 		JOIN users u ON u.id = s.user_id
 		WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()
-		  AND u.status = 'active' AND s.security_version = u.security_version`, hashToken(token)).Scan(&session.UserID, &session.Email, &session.ExpiresAt)
+		  AND u.status = 'active' AND u.email_verified_at IS NOT NULL AND s.security_version = u.security_version`, hashToken(token)).Scan(&session.UserID, &session.Email, &session.ExpiresAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return identityusecase.AuthenticatedSession{}, identityusecase.ErrInvalidCredentials
 	}
@@ -174,8 +291,12 @@ func (s *PgxAuthService) ConsumeMagicLink(raw string, now time.Time) (identityus
 			return identityusecase.ErrTokenConsumed
 		}
 		var userID string
-		if err := tx.QueryRow(context.Background(), `SELECT id::text FROM users WHERE email = $1`, normalizeEmail(email)).Scan(&userID); err != nil {
+		var verified bool
+		if err := tx.QueryRow(context.Background(), `SELECT id::text, email_verified_at IS NOT NULL FROM users WHERE email = $1`, normalizeEmail(email)).Scan(&userID, &verified); err != nil {
 			return identityusecase.ErrInvalidCredentials
+		}
+		if !verified {
+			return identityusecase.ErrEmailVerificationRequired
 		}
 		session, err = createSession(context.Background(), tx, userID, now)
 		if err != nil {
@@ -281,8 +402,10 @@ func (s *PgxAuthService) ConsumeEmail(token, purpose, newPassword string, now ti
 			return err
 		}
 		if purpose == "verify_email" {
-			_, err := tx.Exec(context.Background(), `UPDATE users SET email_verified_at = COALESCE(email_verified_at, $1), updated_at = now() WHERE id = $2::uuid`, now, userID)
-			return err
+			if _, err := tx.Exec(context.Background(), `UPDATE users SET email_verified_at = COALESCE(email_verified_at, $1), updated_at = now() WHERE id = $2::uuid`, now, userID); err != nil {
+				return err
+			}
+			return ensureDefaultWorkspace(context.Background(), tx, userID)
 		}
 		if _, err := tx.Exec(context.Background(), `UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2::uuid`, string(passwordHash), userID); err != nil {
 			return err
@@ -408,6 +531,24 @@ func appendLoginAudit(ctx context.Context, tx pgx.Tx, userID string) error {
 	_, err := tx.Exec(ctx, `
 		INSERT INTO audit_events (actor_user_id, action, resource_type, resource_id, metadata)
 		VALUES ($1::uuid, 'login', 'user', $1::uuid, '{}'::jsonb)`, userID)
+	return err
+}
+
+func ensureDefaultWorkspace(ctx context.Context, tx pgx.Tx, userID string) error {
+	var workspaceID string
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(default_workspace_id::text, '') FROM users WHERE id = $1::uuid FOR UPDATE`, userID).Scan(&workspaceID); err != nil {
+		return err
+	}
+	if workspaceID != "" {
+		return nil
+	}
+	if err := tx.QueryRow(ctx, `INSERT INTO workspaces (name, slug) VALUES ('我的空间', gen_random_uuid()::text) RETURNING id::text`).Scan(&workspaceID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1::uuid, $2::uuid, 'owner') ON CONFLICT (workspace_id, user_id) DO NOTHING`, workspaceID, userID); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `UPDATE users SET default_workspace_id = $1::uuid, updated_at = now() WHERE id = $2::uuid AND default_workspace_id IS NULL`, workspaceID, userID)
 	return err
 }
 

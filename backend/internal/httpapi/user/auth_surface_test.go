@@ -55,6 +55,48 @@ func TestAuthSurfaceUsesInvitedRegistrationPortWhenTokenIsPresent(t *testing.T) 
 	}
 }
 
+func TestAuthSurfaceProtectsPublicRegistrationWithCSRFAndIdempotency(t *testing.T) {
+	registration := &publicRegistrationStub{user: identityusecase.User{ID: "user-1", Email: "public@example.test"}}
+	router := NewRouter(Dependencies{Registration: registration})
+
+	missingHeaders := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", strings.NewReader(`{"email":"public@example.test","password":"a-test-password"}`))
+	router.ServeHTTP(missingHeaders, request)
+	if missingHeaders.Code != http.StatusBadRequest || registration.called != 0 {
+		t.Fatalf("missing registration protections status=%d calls=%d", missingHeaders.Code, registration.called)
+	}
+	csrfMissing := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", strings.NewReader(`{"email":"public@example.test","password":"a-test-password"}`))
+	csrfMissing.Header.Set("Idempotency-Key", "public-key")
+	csrfResponse := httptest.NewRecorder()
+	router.ServeHTTP(csrfResponse, csrfMissing)
+	if csrfResponse.Code != http.StatusForbidden || registration.called != 0 {
+		t.Fatalf("missing csrf protection status=%d calls=%d", csrfResponse.Code, registration.called)
+	}
+
+	protected := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", strings.NewReader(`{"email":"public@example.test","password":"a-test-password"}`))
+	protected.Header.Set("Idempotency-Key", "public-key")
+	protected.AddCookie(&http.Cookie{Name: "saasforge_csrf", Value: "csrf-token"})
+	protected.Header.Set("X-CSRF-Token", "csrf-token")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, protected)
+	if response.Code != http.StatusCreated || registration.key != "public-key" || registration.called != 1 {
+		t.Fatalf("protected registration status=%d key=%q calls=%d", response.Code, registration.key, registration.called)
+	}
+}
+
+func TestAuthSurfaceRequiresInvitationInInviteMode(t *testing.T) {
+	router := NewRouter(Dependencies{RegistrationPolicy: "invite", Registration: &publicRegistrationStub{}})
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", strings.NewReader(`{"email":"public@example.test","password":"a-test-password"}`))
+	request.Header.Set("Idempotency-Key", "invite-key")
+	request.AddCookie(&http.Cookie{Name: "saasforge_csrf", Value: "csrf-token"})
+	request.Header.Set("X-CSRF-Token", "csrf-token")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, request)
+	if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "REGISTRATION_INVITE_REQUIRED") {
+		t.Fatalf("invite mode accepted public registration: status=%d body=%s", response.Code, response.Body.String())
+	}
+}
+
 type authMutation struct {
 	request  *http.Request
 	recorder *httptest.ResponseRecorder
@@ -104,6 +146,27 @@ func (s *authEmailStub) ConsumeEmail(_ string, purpose, _ string, _ time.Time) e
 type invitedRegistrationStub struct {
 	key   string
 	token string
+}
+
+type publicRegistrationStub struct {
+	user   identityusecase.User
+	key    string
+	called int
+}
+
+func (s *publicRegistrationStub) Register(string, string) (identityusecase.User, error) {
+	s.called++
+	return s.user, nil
+}
+
+func (s *publicRegistrationStub) RegisterWithKey(_ string, _ string, key, _ string) (identityusecase.User, error) {
+	s.called++
+	s.key = key
+	return s.user, nil
+}
+
+func (s *publicRegistrationStub) RequestMagicLink(string, time.Time) (string, error) {
+	return "token", nil
 }
 
 func (s *invitedRegistrationStub) RegisterInvited(_ string, _ string, token, key, _ string) (identityusecase.RegistrationResult, error) {
