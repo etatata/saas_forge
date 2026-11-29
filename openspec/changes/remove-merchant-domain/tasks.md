@@ -27,7 +27,7 @@
 
 - [x] 5.1 补充注册页、用户控制台、Admin 入口和垂直页面退役状态的 page-plan 映射，并验证每个页面条目包含稳定标识、端、路由和适用范围。
 - [ ] 5.2 统一 `open` 与 `invite` 注册策略，接通公开注册页面、User API、api-client、邮箱验证、CSRF、幂等和 workspace 初始化，并验证公开注册、邀请注册、未验证登录和重复提交场景。
-- [ ] 5.3 从 active baseline 清理视频、营销、分镜、镜头、作品复核、系统媒体资产和视频任务的用户端与 Admin 页面、导航和重复 `/admin` 入口，并通过路由和页面聚焦测试。
+- [x] 5.3 从 active baseline 清理视频、营销、分镜、镜头、作品复核、系统媒体资产和视频任务的用户端与 Admin 页面、导航和重复 `/admin` 入口，并通过路由和页面聚焦测试。
 - [ ] 5.4 清理垂直 OpenAPI 路径、schema、生成类型、provider registry、运营参数和默认配置，改为 provider-neutral 能力目录并运行 `pnpm contracts:generate` 与 `pnpm contracts:check`。
 - [ ] 5.5 将品牌、定价、locale、SEO 和 provider 默认值接入站点或平台配置，保留 SaaSForge 默认配置并通过公开页面、sitemap、客户端和配置测试。
 - [ ] 5.6 扩展 active source 清零检查，覆盖 merchant、店映、video、marketing、storyboard、product-still 和 bailian，区分 historical-only 证据，并在修复后运行完整 `pnpm check` 和聚焦门禁。
