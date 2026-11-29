@@ -79,11 +79,8 @@ export function AICallsPage({ filters }: { filters: string }) {
                   <span key={unit} className="block whitespace-nowrap">{quantity} {usageUnits[unit]}</span>
                 ) : "未知"}</td>
                 <td className="space-y-1 px-4 py-3">{permissions.includes("cost.read") ? (item.costs ? <>
-                  {item.costs.originalExpenses.length ? item.costs.originalExpenses.map(total => <div key={total.currency}>
-                    {total.knownActual !== null ? `${total.knownActual} ${total.currency}` :
-                      total.estimated !== null ? `估算 ${total.estimated} ${total.currency}` : "实际未知"}
-                    {total.reconciled !== null ? " · 含已对账" : total.reported !== null ? " · 供应商报告" : ""}
-                    {total.knownActual !== null && total.unknownCount > 0 ? " · 含未知费用" : ""}
+                  {item.costs.originalExpenses.length ? item.costs.originalExpenses.map(entry => <div key={entry.id}>
+                    {entry.kind} · {entry.amount} Credits · 可用 {entry.availableDelta} · 预占 {entry.reservedDelta}
                   </div>) : <span>无费用记录</span>}
                   <span className="block break-all text-xs text-muted-foreground">账务单元 {item.costs.billingUnitId}</span>
                 </> : "选择用途后查看") : "未授权"}</td>

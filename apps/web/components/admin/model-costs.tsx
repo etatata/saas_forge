@@ -43,9 +43,7 @@ export function ModelCostsPage({ filters }: { filters: string }) {
       <dl className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-4">
         <Detail label="费用截止">{formatTime(data.asOf)}</Detail>
         {data.snapshotId && <Detail label="来源快照">{data.snapshotId}</Detail>}
-        <Detail label="关联 Credits 净消耗">{data.linkedCredits.ledgerCount > 0 ? data.linkedCredits.net : "无关联流水"}</Detail>
-        <Detail label="关联 Credits 结算">{data.linkedCredits.ledgerCount > 0 ? data.linkedCredits.settled : "—"}</Detail>
-        <Detail label="关联 Credits 退回">{data.linkedCredits.ledgerCount > 0 ? data.linkedCredits.returned : "—"}</Detail>
+        <Detail label="关联 Credits 流水">{data.originalExpenses.length}</Detail>
       </dl>
       <ExpenseTotals totals={data.originalExpenses} />
       {data.expenses.length === 0 ? <Empty>此范围暂无费用记录。</Empty> : <ul className="space-y-3">
@@ -53,9 +51,9 @@ export function ModelCostsPage({ filters }: { filters: string }) {
           const context = new URLSearchParams({ callWorkspaceId: workspaceId, costAsOf: data.asOf })
           if (data.snapshotId) {
             context.set("costSnapshotId", data.snapshotId)
-            context.set("costEventId", evidence.eventId)
+            context.set("costEventId", evidence.id)
           }
-          return <li key={evidence.eventId} id={`expense-${evidence.eventId}`} className="space-y-3 rounded-xl border p-4">
+          return <li key={evidence.id} id={`expense-${evidence.id}`} className="space-y-3 rounded-xl border p-4">
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <strong>{provider}{model && ` · ${model}`}</strong>
             {attemptId && permissions.includes("ai_call.read") && <Link className="text-primary underline" href={
