@@ -43,7 +43,7 @@ func (s *Service) audit(ctx context.Context, store UploadStore, actor kernel.Act
 }
 func (s *Service) Create(ctx context.Context, session kernel.Actor, wid string, input Input, key string) (Upload, error) {
 	input.Name = strings.TrimSpace(input.Name)
-	allowed := input.ContentType == "image/png" || input.ContentType == "image/jpeg" || input.ContentType == "audio/wav" || input.ContentType == "video/mp4"
+	allowed := input.ContentType == "image/png" || input.ContentType == "image/jpeg" || input.ContentType == "audio/wav"
 	if !utf8.ValidString(input.Name) || utf8.RuneCountInString(input.Name) < 1 || utf8.RuneCountInString(input.Name) > 255 || strings.ContainsFunc(input.Name, unicode.IsControl) || strings.ContainsAny(input.Name, "/\\") || !allowed || input.ByteSize < 1 || input.ByteSize > MaxBytes || !digestPattern.MatchString(input.SHA256) || strings.TrimSpace(key) == "" || len(key) > 128 || strings.ContainsFunc(key, unicode.IsControl) {
 		return Upload{}, kernel.ErrInvalid
 	}

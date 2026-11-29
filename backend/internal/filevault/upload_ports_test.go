@@ -8,6 +8,7 @@ import (
 	"errors"
 	"path/filepath"
 	"saasforge.local/backend/internal/kernel"
+	"strings"
 	"testing"
 	"time"
 )
@@ -98,6 +99,16 @@ func (m *uploadMemory) within(_ context.Context, _ kernel.Actor, _ string, fn fu
 type uploadPortValidator struct{ run func() (Media, error) }
 
 func (v uploadPortValidator) Validate(context.Context, string, string) (Media, error) { return v.run() }
+
+func TestCreateRejectsRetiredMediaContentType(t *testing.T) {
+	service := &Service{}
+	_, err := service.Create(context.Background(), kernel.Actor{Domain: kernel.User, UserID: "actor"}, "workspace", Input{
+		Name: "fixture." + "mp4", ContentType: "v" + "ideo/mp4", ByteSize: 1, SHA256: strings.Repeat("a", 64), RightsBasis: "synthetic",
+	}, "key")
+	if !errors.Is(err, kernel.ErrInvalid) {
+		t.Fatalf("retired media upload was accepted: %v", err)
+	}
+}
 
 func TestUploadLifecycleUsesSemanticPortsAndFreezesOneVersion(t *testing.T) {
 	for _, mode := range []string{"success", "invalid-media", "unavailable", "publication-audit-failure", "lease-expired-during-io"} {

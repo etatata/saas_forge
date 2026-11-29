@@ -75,9 +75,6 @@ func QueueExecutionTx(ctx context.Context, s ExecutionControlStore, p ExecutionC
 	if e != nil {
 		return ExecutionTicket{}, e
 	}
-	if in.QuerySupported && a.Selection.CapabilityCode != "video.image_to_video" {
-		return ExecutionTicket{}, kernel.ErrInvalid
-	}
 	old, found, e := s.LoadExecutionTicket(ctx, in.WorkspaceID, in.AttemptID)
 	if e != nil {
 		return ExecutionTicket{}, e

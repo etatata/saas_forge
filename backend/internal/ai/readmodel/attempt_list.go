@@ -40,7 +40,6 @@ func (s *callQueries) ListSubmittedAttempts(ctx context.Context, filter ai.Submi
 		a.account_ref,a.route_version_id::text,COALESCE(x.external_id,''),a.billing_unit_id::text,a.prepared_at,transport.started_at,response.at,
 		CASE WHEN a.state IN ('succeeded','failed','rejected') THEN a.observed_at END,
 		u.attempt_id IS NOT NULL,COALESCE(u.input_tokens,0),COALESCE(u.output_tokens,0),COALESCE(u.image_count,0),
-		COALESCE(u.video_seconds,0),COALESCE(u.video_count,0),COALESCE(u.resolution_tier,0),
 		COALESCE(failure.http_status,0),COALESCE(failure.provider_state,'')
 	FROM candidates a
 	LEFT JOIN ai_attempt_external_ids x ON x.workspace_id=a.workspace_id AND x.attempt_id=a.id
@@ -76,7 +75,7 @@ func (s *callQueries) ListSubmittedAttempts(ctx context.Context, filter ai.Submi
 		var hasUsage bool
 		if err := rows.Scan(&item.ID, &item.WorkspaceID, &item.RunID, &item.JobID, &item.Provider, &item.Model, &item.Capability, &item.Number, &item.Status,
 			&item.AccountRef, &item.RouteVersionID, &item.ExternalID, &item.BillingUnitID, &item.PreparedAt, &item.SubmittedAt, &item.FirstResponseAt, &item.FinishedAt,
-			&hasUsage, &usage.InputTokens, &usage.OutputTokens, &usage.ImageCount, &usage.VideoSeconds, &usage.VideoCount, &usage.ResolutionTier,
+			&hasUsage, &usage.InputTokens, &usage.OutputTokens, &usage.ImageCount,
 			&item.ErrorHTTPStatus, &item.ErrorProviderState); err != nil {
 			return nil, err
 		}

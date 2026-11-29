@@ -18,7 +18,7 @@ type AttemptSelection struct {
 	RouteID, RouteVersionID                           string
 	Provider, Model, AccountRef, Region               string
 }
-type AttemptMetadata struct{ TraceID, SpanID, InputDigest, CompilationRule, CompilationDigest, ExecutionVerificationID, ExecutionConstraintsDigest, ExecutionSourceDigest, ReferenceRule, ReferenceScopeDigest, ReferenceDigest, ReferenceBindings string }
+type AttemptMetadata struct{ TraceID, SpanID, InputDigest, CompilationRule, CompilationDigest, ExecutionVerificationID, ExecutionConstraintsDigest, ExecutionSourceDigest string }
 type AttemptInput struct {
 	WorkspaceID, RunID, JobID, UnitID string
 	Number                            int64
@@ -68,9 +68,6 @@ func validAttempt(in AttemptInput) bool {
 		}
 	}
 	m := in.Metadata
-	if _, _, e := ReferencePolicyFromMetadata(m); e != nil {
-		return false
-	}
 	if (m.ExecutionVerificationID == "") != (m.ExecutionConstraintsDigest == "") || (m.ExecutionVerificationID != "" && !attemptUUID.MatchString(m.ExecutionVerificationID)) || !validMetadataHex(m.ExecutionConstraintsDigest, 64) || !validMetadataHex(m.ExecutionSourceDigest, 64) || m.ExecutionSourceDigest != "" && m.ExecutionVerificationID == "" {
 		return false
 	}
@@ -83,16 +80,6 @@ func validAttempt(in AttemptInput) bool {
 // Local work must not invoke it. The number is an explicit call within a job;
 // retries/lease ownership changes reuse it, not a trace/span as a business key.
 func PrepareAttemptTx(ctx context.Context, store AttemptStore, in AttemptInput, at time.Time) (Attempt, error) {
-	if in.Metadata.ReferenceBindings != "" {
-		items, e := ParseReferenceBindings(in.Metadata.ReferenceBindings)
-		if e != nil {
-			return Attempt{}, kernel.ErrInvalid
-		}
-		in.Metadata.ReferenceBindings, e = CanonicalReferenceBindings(items)
-		if e != nil {
-			return Attempt{}, kernel.ErrInvalid
-		}
-	}
 	if store == nil || at.IsZero() || !validAttempt(in) {
 		return Attempt{}, kernel.ErrInvalid
 	}
