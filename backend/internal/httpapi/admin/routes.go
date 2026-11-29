@@ -116,7 +116,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 		if !authorized(c, write) {
 			return false
 		}
-		if deps.CheckPermission != nil && !deps.CheckPermission(c.Request.Context(), c.GetString("admin_actor_id"), permission) {
+		if deps.CheckPermission == nil || !deps.CheckPermission(c.Request.Context(), c.GetString("admin_actor_id"), permission) {
 			c.JSON(http.StatusForbidden, gin.H{"error": "platform_config_permission_required"})
 			return false
 		}
