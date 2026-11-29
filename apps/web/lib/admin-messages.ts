@@ -271,10 +271,11 @@ export function formatAdminMessage(template: string, params: Record<string, stri
 }
 
 function readMessage(messages: AdminMessages, key: string): string | undefined {
-  const [namespace, group, name] = key.split(".")
+  const [namespace, group, ...rest] = key.split(".")
+  const name = rest.join(".")
   if (namespace === "navigation" && group === "groups") return messages.navigation.groups[name as ConsoleGroupId]
   if (namespace === "navigation" && group === "sections") return messages.navigation.sections[name as ConsoleSectionId]
-  if (namespace === "permissions") return messages.permissions[name as AdminPermission]
+  if (namespace === "permissions") return messages.permissions[[group, ...rest].join(".") as AdminPermission]
   if (namespace === "errors") return messages.errors[name]
   if (namespace === "common") return messages.common[name as keyof AdminCommonMessages]
   return undefined

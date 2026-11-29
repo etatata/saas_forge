@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { adminErrorMessage, formatAdminMessage, getAdminMessages } from "../lib/admin-messages.ts"
+import { adminErrorMessage, formatAdminMessage, getAdminMessage, getAdminMessages } from "../lib/admin-messages.ts"
 
 test("admin message catalogs cover navigation, permissions and stable error codes in both locales", () => {
   const zh = getAdminMessages("zh-CN")
@@ -12,6 +12,7 @@ test("admin message catalogs cover navigation, permissions and stable error code
   assert.equal(en.permissions["user.read"], "User lookup")
   assert.equal(adminErrorMessage("zh-CN", "FORBIDDEN"), "当前账号没有此操作权限。")
   assert.equal(adminErrorMessage("en-US", "FORBIDDEN"), "This account is not allowed to perform this action.")
+  assert.equal(getAdminMessage("en-US", "permissions.user.read"), "User lookup")
 })
 
 test("admin message lookup falls back for unsupported locales, unknown codes and missing parameters", () => {
