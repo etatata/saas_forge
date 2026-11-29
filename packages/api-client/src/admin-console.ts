@@ -26,6 +26,24 @@ export type AdminPaymentReceipt = Schemas["AdminPaymentReceipt"]
 export type AdminRefund = Schemas["AdminRefund"]
 export type AdminRefundResult = Schemas["AdminRefundResultInput"]
 
+/**
+ * Permission identifiers are transport values. Their display names live in
+ * the Web message catalog so the API client does not choose a locale.
+ */
+export const adminPermissionDefinitions = [
+  "admin.manage", "user.read", "user.manage", "operation.read", "operation.configure", "finance.configure",
+  "catalog.read", "catalog.configure", "skill.publish", "route.publish", "price.publish",
+  "ai_call.read", "ai_payload.read", "cost.read", "content.read", "content.configure", "content.publish", "content_review",
+  "payment.read", "payment.reissue", "refund.approve", "refund.process", "credits.read", "credits.adjust",
+  "ops_ticket.read", "ops_ticket.manage", "ops_ticket.attribute", "platform-config.read", "platform-config.configure",
+] as const satisfies readonly AdminPermission[]
+
+export type AdminPermissionMessageKey = `permissions.${AdminPermission}`
+
+/**
+ * Kept for compatibility with existing console consumers while the UI is
+ * migrated to the locale-aware message catalog.
+ */
 export const permissionLabels: Record<AdminPermission, string> = {
   "admin.manage": "admin 账号管理", "user.read": "用户查询", "user.manage": "用户处置",
   "operation.read": "运营参数查看", "operation.configure": "运营参数配置", "finance.configure": "财务参数配置",
@@ -39,34 +57,40 @@ export const permissionLabels: Record<AdminPermission, string> = {
   "platform-config.read": "平台配置查看", "platform-config.configure": "平台配置配置",
 }
 export const consoleGroupDefinitions = [
-  { id: "content", label: "内容运营" },
-  { id: "accounts", label: "用户与账号" },
-  { id: "ai", label: "AI 配置" },
-  { id: "billing", label: "账务管理" },
-  { id: "monitoring", label: "运行监控" },
-  { id: "support", label: "运营支持" },
-  { id: "settings", label: "系统设置" },
+  { id: "content", labelKey: "navigation.groups.content", label: "内容运营" },
+  { id: "accounts", labelKey: "navigation.groups.accounts", label: "用户与账号" },
+  { id: "ai", labelKey: "navigation.groups.ai", label: "AI 配置" },
+  { id: "billing", labelKey: "navigation.groups.billing", label: "账务管理" },
+  { id: "monitoring", labelKey: "navigation.groups.monitoring", label: "运行监控" },
+  { id: "support", labelKey: "navigation.groups.support", label: "运营支持" },
+  { id: "settings", labelKey: "navigation.groups.settings", label: "系统设置" },
 ] as const
 export type ConsoleGroupId = (typeof consoleGroupDefinitions)[number]["id"]
-export type ConsoleSection = { href: string; label: string; permission: AdminPermission | null; group: ConsoleGroupId | null; available?: boolean }
+export type ConsoleGroupLabelKey = (typeof consoleGroupDefinitions)[number]["labelKey"]
+export const consoleSectionDefinitions = [
+  { id: "overview", href: "/admin", labelKey: "navigation.sections.overview", label: "概览", permission: null, group: null },
+  { id: "workspaces", href: "/admin/workspaces", labelKey: "navigation.sections.workspaces", label: "用户空间", permission: "user.read", group: "accounts" },
+  { id: "users", href: "/admin/users", labelKey: "navigation.sections.users", label: "用户账号", permission: "user.read", group: "accounts" },
+  { id: "admins", href: "/admin/admins", labelKey: "navigation.sections.admins", label: "管理员账号", permission: "admin.manage", group: "accounts" },
+  { id: "capabilities", href: "/admin/capabilities", labelKey: "navigation.sections.capabilities", label: "AI 能力", permission: "catalog.read", group: "ai" },
+  { id: "providers", href: "/admin/providers", labelKey: "navigation.sections.providers", label: "AI 供应商", permission: "catalog.read", group: "ai" },
+  { id: "operatingParameters", href: "/admin/operating-parameters", labelKey: "navigation.sections.operatingParameters", label: "运营参数", permission: "operation.read", group: "settings" },
+  { id: "platformConfig", href: "/admin/platform-config", labelKey: "navigation.sections.platformConfig", label: "平台配置", permission: "platform-config.read", group: "settings" },
+  { id: "templates", href: "/admin/templates", labelKey: "navigation.sections.templates", label: "模板管理", permission: "content.read", group: "content" },
+  { id: "design", href: "/admin/design", labelKey: "navigation.sections.design", label: "站点设计", permission: "content.configure", group: "content" },
+  { id: "exploreContent", href: "/admin/explore-content", labelKey: "navigation.sections.exploreContent", label: "探索内容", permission: "content.read", group: "content" },
+  { id: "creditAdjustments", href: "/admin/credit-adjustments", labelKey: "navigation.sections.creditAdjustments", label: "额度发放与调整", permission: "credits.read", group: "billing" },
+  { id: "orders", href: "/admin/orders", labelKey: "navigation.sections.orders", label: "支付订单", permission: "payment.read", group: "billing" },
+  { id: "refunds", href: "/admin/refunds", labelKey: "navigation.sections.refunds", label: "退款处理", permission: "payment.read", group: "billing" },
+  { id: "modelCosts", href: "/admin/model-costs", labelKey: "navigation.sections.modelCosts", label: "模型成本", permission: "cost.read", group: "billing" },
+  { id: "aiCalls", href: "/admin/ai-calls", labelKey: "navigation.sections.aiCalls", label: "AI 调用", permission: "ai_call.read", group: "monitoring" },
+  { id: "tickets", href: "/admin/tickets", labelKey: "navigation.sections.tickets", label: "工单", permission: "ops_ticket.read", group: "support" },
+] as const
+export type ConsoleSectionId = (typeof consoleSectionDefinitions)[number]["id"]
+export type ConsoleSectionLabelKey = (typeof consoleSectionDefinitions)[number]["labelKey"]
+export type ConsoleSection = (typeof consoleSectionDefinitions)[number] & { available?: boolean }
 const sections: readonly ConsoleSection[] = [
-  { href: "/admin", label: "概览", permission: null, group: null },
-  { href: "/admin/workspaces", label: "用户空间", permission: "user.read", group: "accounts" },
-  { href: "/admin/users", label: "用户账号", permission: "user.read", group: "accounts" },
-  { href: "/admin/admins", label: "管理员账号", permission: "admin.manage", group: "accounts" },
-  { href: "/admin/capabilities", label: "AI 能力", permission: "catalog.read", group: "ai" },
-  { href: "/admin/providers", label: "AI 供应商", permission: "catalog.read", group: "ai" },
-  { href: "/admin/operating-parameters", label: "运营参数", permission: "operation.read", group: "settings" },
-  { href: "/admin/platform-config", label: "平台配置", permission: "platform-config.read", group: "settings" },
-  { href: "/admin/templates", label: "模板管理", permission: "content.read", group: "content" },
-  { href: "/admin/design", label: "站点设计", permission: "content.configure", group: "content" },
-  { href: "/admin/explore-content", label: "探索内容", permission: "content.read", group: "content" },
-  { href: "/admin/credit-adjustments", label: "额度发放与调整", permission: "credits.read", group: "billing" },
-  { href: "/admin/orders", label: "支付订单", permission: "payment.read", group: "billing" },
-  { href: "/admin/refunds", label: "退款处理", permission: "payment.read", group: "billing" },
-  { href: "/admin/model-costs", label: "模型成本", permission: "cost.read", group: "billing" },
-  { href: "/admin/ai-calls", label: "AI 调用", permission: "ai_call.read", group: "monitoring" },
-  { href: "/admin/tickets", label: "工单", permission: "ops_ticket.read", group: "support" },
+  ...consoleSectionDefinitions,
 ]
 export function consoleSections(permissions: readonly string[]): ConsoleSection[] {
   return sections.filter(section => section.permission === null || permissions.includes(section.permission))
