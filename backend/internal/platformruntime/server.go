@@ -42,8 +42,18 @@ func CheckReady(ctx context.Context, addr string) error {
 }
 
 func ServeHTTP(ctx context.Context, addr string, handler http.Handler) error {
+	return serveHTTP(ctx, addr, handler, func() (net.Listener, error) {
+		return net.Listen("tcp", addr)
+	})
+}
+
+func serveHTTP(ctx context.Context, addr string, handler http.Handler, listen func() (net.Listener, error)) error {
+	listener, err := listen()
+	if err != nil {
+		return err
+	}
 	server := &http.Server{
-		Addr:              addr,
+		Addr:              listener.Addr().String(),
 		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
@@ -51,7 +61,7 @@ func ServeHTTP(ctx context.Context, addr string, handler http.Handler) error {
 		IdleTimeout:       60 * time.Second,
 	}
 	errCh := make(chan error, 1)
-	go func() { errCh <- server.ListenAndServe() }()
+	go func() { errCh <- server.Serve(listener) }()
 
 	select {
 	case err := <-errCh:

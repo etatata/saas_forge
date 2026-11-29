@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -19,7 +19,7 @@ func TestResendSenderPostsEmailWithBearerAuth(t *testing.T) {
 		Subject string   `json:"subject"`
 		Text    string   `json:"text"`
 	}
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		if r.Method != http.MethodPost || r.URL.Path != "/emails" {
 			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
 		}
@@ -27,13 +27,10 @@ func TestResendSenderPostsEmailWithBearerAuth(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&got); err != nil {
 			t.Fatal(err)
 		}
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"id":"re_123"}`))
-	}))
-	defer server.Close()
+		return resendResponse(r, http.StatusOK, `{"id":"re_123"}`), nil
+	})}
 
-	sender := &ResendSender{APIKey: "re_test_secret", From: "robot@example.test", Endpoint: server.URL + "/emails", Client: server.Client()}
+	sender := &ResendSender{APIKey: "re_test_secret", From: "robot@example.test", Endpoint: "http://resend.test/emails", Client: client}
 	err := sender.Send(context.Background(), Message{To: "owner@example.test", Subject: "验证邮箱", Text: "https://merchant.test/verify-email?token=only-recipient"})
 	if err != nil {
 		t.Fatal(err)
@@ -47,7 +44,7 @@ func TestResendSenderPostsEmailWithBearerAuth(t *testing.T) {
 }
 
 func TestResendSenderAcceptsDisplayNameFromAddress(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		var got struct {
 			From string `json:"from"`
 		}
@@ -57,25 +54,21 @@ func TestResendSenderAcceptsDisplayNameFromAddress(t *testing.T) {
 		if got.From != "店映 AI <robot@example.test>" {
 			t.Fatalf("unexpected from: %q", got.From)
 		}
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"id":"re_456"}`))
-	}))
-	defer server.Close()
+		return resendResponse(r, http.StatusOK, `{"id":"re_456"}`), nil
+	})}
 
-	sender := &ResendSender{APIKey: "re_test_secret", From: "店映 AI <robot@example.test>", Endpoint: server.URL, Client: server.Client()}
+	sender := &ResendSender{APIKey: "re_test_secret", From: "店映 AI <robot@example.test>", Endpoint: "http://resend.test", Client: client}
 	if err := sender.Send(context.Background(), Message{To: "owner@example.test", Subject: "subject", Text: "body"}); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestResendSenderRejectsNonSuccessWithoutLoggingPayload(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusUnauthorized)
-		_, _ = w.Write([]byte(`{"message":"invalid api key"}`))
-	}))
-	defer server.Close()
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		return resendResponse(r, http.StatusUnauthorized, `{"message":"invalid api key"}`), nil
+	})}
 
-	sender := &ResendSender{APIKey: "re_test_secret", From: "robot@example.test", Endpoint: server.URL + "/emails", Client: server.Client()}
+	sender := &ResendSender{APIKey: "re_test_secret", From: "robot@example.test", Endpoint: "http://resend.test/emails", Client: client}
 	err := sender.Send(context.Background(), Message{To: "owner@example.test", Subject: "subject", Text: "secret-body"})
 	if err == nil {
 		t.Fatal("non-success response accepted")
@@ -123,21 +116,18 @@ func TestConfigUsesResendWhenCompleteAndRejectsPartialConfig(t *testing.T) {
 }
 
 func TestResendRejectsRedirectInsteadOfReportingDelivery(t *testing.T) {
-	var redirected bool
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/emails" {
-			http.Redirect(w, r, "/other", http.StatusFound)
-			return
-		}
-		redirected = true
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-	sender := &ResendSender{APIKey: "re_fake", From: "robot@example.test", Endpoint: server.URL + "/emails", Client: server.Client()}
+	requests := 0
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		requests++
+		response := resendResponse(r, http.StatusFound, "")
+		response.Header.Set("Location", "/other")
+		return response, nil
+	})}
+	sender := &ResendSender{APIKey: "re_fake", From: "robot@example.test", Endpoint: "http://resend.test/emails", Client: client}
 	if err := sender.Send(context.Background(), Message{To: "owner@example.test", Subject: "test", Text: "private"}); err == nil {
 		t.Fatal("redirect reported as delivery")
 	}
-	if redirected {
+	if requests != 1 {
 		t.Fatal("credential-bearing request followed redirect")
 	}
 }
@@ -146,17 +136,14 @@ func TestResendOutboxRetriesProviderFailureAndClearsEnvelopeAfterAcceptance(t *t
 	s, now := fixture(t)
 	seedMerchant(t, s)
 	requests := 0
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		requests++
 		if requests == 1 {
-			w.WriteHeader(http.StatusServiceUnavailable)
-			return
+			return resendResponse(r, http.StatusServiceUnavailable, ""), nil
 		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"id":"accepted"}`))
-	}))
-	defer server.Close()
-	s.cfg.Sender = &ResendSender{APIKey: "re_fake", From: "robot@example.test", Endpoint: server.URL, Client: server.Client()}
+		return resendResponse(r, http.StatusOK, `{"id":"accepted"}`), nil
+	})}
+	s.cfg.Sender = &ResendSender{APIKey: "re_fake", From: "robot@example.test", Endpoint: "http://resend.test", Client: client}
 	ctx := context.Background()
 	if err := s.RequestEmail(ctx, Merchant, "owner@example.test", "reset_password"); err != nil {
 		t.Fatal(err)
@@ -181,5 +168,21 @@ func TestResendOutboxRetriesProviderFailureAndClearsEnvelopeAfterAcceptance(t *t
 	}
 	if state != "sent" || attempts != 2 || size != 0 || requests != 2 {
 		t.Fatalf("unexpected accepted state %s %d %d requests=%d", state, attempts, size, requests)
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) {
+	return f(request)
+}
+
+func resendResponse(request *http.Request, status int, body string) *http.Response {
+	return &http.Response{
+		StatusCode: status,
+		Status:     http.StatusText(status),
+		Header:     make(http.Header),
+		Body:       io.NopCloser(strings.NewReader(body)),
+		Request:    request,
 	}
 }

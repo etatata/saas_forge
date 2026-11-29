@@ -120,6 +120,38 @@ func (s *PgxAuthService) AuthenticateSession(ctx context.Context, token string) 
 	return session, nil
 }
 
+// CheckAdminPermission reads the current permission set for a signed admin
+// actor. The Admin API already verifies the signed session cookie before this
+// callback runs, while this query prevents a stale permission set from
+// authorizing platform configuration operations.
+func (s *PgxAuthService) CheckAdminPermission(ctx context.Context, actor, permission string) (bool, error) {
+	if s == nil || s.db == nil || strings.TrimSpace(actor) == "" || strings.TrimSpace(permission) == "" {
+		return false, errors.New("admin permission check requires actor and permission")
+	}
+	var raw []byte
+	var enabled bool
+	err := s.db.QueryRow(ctx, `SELECT permissions, enabled FROM admin_users WHERE id = $1::uuid`, actor).Scan(&raw, &enabled)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if !enabled {
+		return false, nil
+	}
+	var permissions []string
+	if err := json.Unmarshal(raw, &permissions); err != nil {
+		return false, err
+	}
+	for _, candidate := range permissions {
+		if candidate == permission {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func (s *PgxAuthService) RequestMagicLink(email string, now time.Time) (string, error) {
 	return s.issueToken(context.Background(), normalizeEmail(email), "magic_link", now.Add(15*time.Minute), nil)
 }
