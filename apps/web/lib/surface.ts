@@ -1,3 +1,5 @@
+import { isCanonicalAdminPath, isUnsupportedAdminLocalePath, legacyAdminRedirect } from "./admin-locale.ts"
+
 export type Surface = "user" | "admin"
 export type SurfaceHosts = { user: string; admin: string }
 export type RouteDecision = { kind: "allow"; surface: Surface } | { kind: "redirect"; location: string } | { kind: "reject" }
@@ -27,13 +29,19 @@ export function hostname(value: string) {
 const within = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`)
 const shared = (path: string) => path.startsWith("/_next/") || path === "/favicon.ico"
 
-export function routeRequest(requestHost: string | null, path: string, hosts: SurfaceHosts): RouteDecision {
+export function routeRequest(requestHost: string | null, path: string, hosts: SurfaceHosts, searchParams?: URLSearchParams): RouteDecision {
   const current = requestHost?.toLowerCase()
-  const admin = within(path, "/admin") || within(path, "/api/v1/admin")
+  const adminPage = within(path, "/admin")
+  const adminAPI = within(path, "/api/v1/admin")
+  const admin = adminPage || adminAPI
   if (current === hosts.user) return admin ? { kind: "reject" } : { kind: "allow", surface: "user" }
   if (current !== hosts.admin) return { kind: "reject" }
-  if (path === "/") return { kind: "redirect", location: "/admin" }
-  return admin || shared(path) ? { kind: "allow", surface: "admin" } : { kind: "reject" }
+  if (path === "/") return { kind: "redirect", location: "/admin/zh-CN" }
+  if (adminAPI || shared(path)) return { kind: "allow", surface: "admin" }
+  if (!adminPage) return { kind: "reject" }
+  if (isUnsupportedAdminLocalePath(path)) return { kind: "reject" }
+  if (!isCanonicalAdminPath(path)) return { kind: "redirect", location: legacyAdminRedirect(path, searchParams).location }
+  return { kind: "allow", surface: "admin" }
 }
 
 export function contentSecurityPolicy(surface: Surface, nonce: string, dev: boolean) {

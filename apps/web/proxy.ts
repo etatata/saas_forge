@@ -12,9 +12,9 @@ function configuredHosts() {
 
 export function proxy(request: NextRequest) {
   const current = configuredHosts()
-  const decision = current ? routeRequest(request.headers.get("host"), request.nextUrl.pathname, current) : { kind: "reject" as const }
+  const decision = current ? routeRequest(request.headers.get("host"), request.nextUrl.pathname, current, request.nextUrl.searchParams) : { kind: "reject" as const }
   if (decision.kind === "reject") return new NextResponse("Not Found", { status: 404, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" } })
-  if (decision.kind === "redirect") return NextResponse.redirect(new URL(decision.location, request.url))
+  if (decision.kind === "redirect") return NextResponse.redirect(new URL(decision.location, request.url), 308)
   if (request.nextUrl.pathname.startsWith("/api/") || request.nextUrl.pathname.startsWith("/_next/")) return NextResponse.next()
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64")
   const policy = contentSecurityPolicy(decision.surface, nonce, process.env.NODE_ENV === "development")
