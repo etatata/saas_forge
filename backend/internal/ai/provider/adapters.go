@@ -39,7 +39,6 @@ func (p configured) ClassifyError(err error) ErrorClass { return classifyError(e
 func OpenRouter() Adapter { return configured{key: "openrouter"} }
 func Replicate() Adapter  { return configured{key: "replicate"} }
 func FalAI() Adapter      { return configured{key: "fal.ai"} }
-func Bailian() Adapter    { return configured{key: "bailian"} }
 
 type HTTPAdapter struct {
 	ProviderKey string
@@ -56,10 +55,6 @@ func ReplicateHTTP(endpoint, apiKey string, client *http.Client) Adapter {
 }
 func FalAIHTTP(endpoint, apiKey string, client *http.Client) Adapter {
 	return HTTPAdapter{ProviderKey: "fal.ai", Endpoint: endpoint, APIKey: apiKey, Client: client}
-}
-
-func BailianHTTP(endpoint, apiKey string, client *http.Client) Adapter {
-	return HTTPAdapter{ProviderKey: "bailian", Endpoint: endpoint, APIKey: apiKey, Client: client}
 }
 
 func (a HTTPAdapter) Key() string { return a.ProviderKey }

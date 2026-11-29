@@ -423,7 +423,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 		if !authorized(c, false) {
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"providers": []string{"openrouter", "replicate", "fal.ai", "bailian"}})
+		c.JSON(http.StatusOK, gin.H{"providers": []string{"openrouter", "replicate", "fal.ai"}})
 	})
 	router.GET("/api/v1/admin/site-design", func(c *gin.Context) {
 		if !authorized(c, false) {

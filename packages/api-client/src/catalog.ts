@@ -94,10 +94,6 @@ export function describeMissing(item: CatalogMissingItem): string {
     case "capability_unpublished": return `能力 ${field} 未发布`
     case "route_missing": return `能力 ${field} 没有已发布的路由`
     case "tier_price_missing": return `能力 ${field} 的档位没有已发布价格`
-    case "marketing_plan_unavailable": return "总报价配置校验暂不可用"
-    case "marketing_plan_tier_unavailable": return `总报价的${({ script: "脚本", keyframe: "关键帧", video: "镜头", voice: "配音" } as Record<string, string>)[field] ?? field}档位缺少有效发布、路由或价格`
-    case "marketing_plan_capability": return "总报价档位与对应阶段或本技能声明的能力不匹配，请核对执行规则与档位"
-    case "marketing_plan_metering": return "总报价的规格或计量单位与所选档位不匹配"
     default: return field ? `${item.code}（${field}）` : item.code
   }
 }

@@ -40,7 +40,7 @@ func (m *budgetMemory) InsertExecutionReservation(_ context.Context, r Execution
 func TestExecutionBudgetStopsAtConservativeMoneyAndCallLimits(t *testing.T) {
 	ctx := context.Background()
 	m := &budgetMemory{holds: map[string]ExecutionReservation{}}
-	p := ExecutionBudgetPolicy{Reference: "m1-validation-20261114", LimitMicros: 50000000, InitialMicros: 400542, MaxCalls: 5, InitialCalls: 3, AccountSlots: 1, Provider: "bailian", AccountRef: "bailian-m1-cn-beijing", Region: "cn-beijing"}
+	p := ExecutionBudgetPolicy{Reference: "m1-validation-20261114", LimitMicros: 50000000, InitialMicros: 400542, MaxCalls: 5, InitialCalls: 3, AccountSlots: 1, Provider: "openrouter", AccountRef: "openrouter-default", Region: "cn-beijing"}
 	wid := kernel.NewID()
 	a := kernel.NewID()
 	if e := ReserveExecutionTx(ctx, m, p, ExecutionReservation{WorkspaceID: wid, AttemptID: a, Reference: p.Reference, Micros: 200000}); e != nil {
@@ -62,7 +62,7 @@ func TestExecutionBudgetStopsAtConservativeMoneyAndCallLimits(t *testing.T) {
 func TestExecutionBudgetDoesNotReleaseUnknownSlotOrChangeFrozenLimits(t *testing.T) {
 	ctx := context.Background()
 	m := &budgetMemory{holds: map[string]ExecutionReservation{}}
-	p := ExecutionBudgetPolicy{Reference: "m1-test", LimitMicros: 50000000, MaxCalls: 5, AccountSlots: 1, Provider: "bailian", AccountRef: "bailian-m1-cn-beijing", Region: "cn-beijing"}
+	p := ExecutionBudgetPolicy{Reference: "m1-test", LimitMicros: 50000000, MaxCalls: 5, AccountSlots: 1, Provider: "openrouter", AccountRef: "openrouter-default", Region: "cn-beijing"}
 	r := ExecutionReservation{WorkspaceID: kernel.NewID(), AttemptID: kernel.NewID(), Reference: p.Reference, Micros: 200000}
 	m.unknown = true
 	if e := ReserveExecutionTx(ctx, m, p, r); !errors.Is(e, ErrAccountOccupied) {

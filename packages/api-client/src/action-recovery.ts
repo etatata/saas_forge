@@ -13,7 +13,7 @@ export interface ActionRecovery {
   write(value: unknown): void
   clear(): void
 }
-const prefix = "saasforge-marketing-recovery-v1:"
+const prefix = "saasforge-action-recovery-v1:"
 const ownerKey = `${prefix}owner`
 const limit = 4096
 const blockedScopes = new Set<string>()
@@ -81,7 +81,7 @@ export function actionRecovery(storage: RecoveryStorage, scope: string, slot: re
 }
 
 // Clear locators only for the denied project in the current authorized scope.
-export function clearProjectActionRecovery(storage: RecoveryStorage, scope: string, projectId: string) {
+export function clearResourceActionRecovery(storage: RecoveryStorage, scope: string, resourceId: string) {
   try {
     const keys: string[] = []
     for (let n=0;n<storage.length;n++) {
@@ -91,11 +91,11 @@ export function clearProjectActionRecovery(storage: RecoveryStorage, scope: stri
       try { address=JSON.parse(key.slice(prefix.length)) } catch { continue }
       if(!Array.isArray(address)||address[0]!==scope||!Array.isArray(address[1]))continue
       const slot=address[1]
-      if((slot[0]==='quote'||slot[0]==='wait-recovery'||slot[0]==='storyboard-narration'||slot[0]==='storyboard-production'||slot[0]==='marketing-regeneration'||slot[0]==='work-review')&&slot[1]===projectId){keys.push(key);continue}
+      if(slot[0]!=='request'&&slot[1]===resourceId){keys.push(key);continue}
       if(slot[0]!=='request')continue
       let record: {data?:{projectId?:string}}|null
       try { record=JSON.parse(storage.getItem(key)??'null') } catch { continue }
-      if(record?.data?.projectId===projectId)keys.push(key)
+      if(record?.data?.projectId===resourceId)keys.push(key)
     }
     for(const key of keys)storage.removeItem(key)
   } catch(error) {

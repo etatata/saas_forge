@@ -70,7 +70,7 @@ type Modules struct {
 func NewModules() Modules {
 	return Modules{
 		Identity: identityusecase.NewAuthService(), Subscription: usecase.NewService(), Credits: credits.NewLedger(),
-		AIProviders: provider.NewRegistry(provider.OpenRouter(), provider.Replicate(), provider.FalAI(), provider.Bailian()), AICatalog: catalog.DefaultCatalog(),
+		AIProviders: provider.NewRegistry(provider.OpenRouter(), provider.Replicate(), provider.FalAI()), AICatalog: catalog.DefaultCatalog(),
 		Notifications: &notification.Outbox{}, Content: content.NewService(), AdminConfig: adminusecase.NewConfigService(),
 	}
 }

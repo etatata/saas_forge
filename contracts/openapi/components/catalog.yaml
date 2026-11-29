@@ -387,9 +387,8 @@ schemas:
     description: 技能稳定标识，创建后不可修改，全局唯一。
   CatalogWorkflowKey:
     type: string
-    enum:
-      - marketing_video
-    description: 代码注册的执行规则；不能上传或手写脚本。
+    pattern: ^[a-z][a-z0-9_-]{1,63}$
+    description: 代码注册的通用执行规则；不能上传或手写脚本。
   SkillDisplay:
     type: object
     additionalProperties: false
@@ -428,7 +427,6 @@ schemas:
         enum:
           - text
           - image
-          - video
           - audio
       required:
         type: boolean
@@ -446,44 +444,6 @@ schemas:
         pattern: ^[a-z][a-z0-9_]{0,31}$
       labels:
         $ref: ../components/catalog.yaml#/schemas/LocalizedText
-  MarketingPlan:
-    type: object
-    additionalProperties: false
-    description: 技能版本提供的首次总报价产出上限；不包含金额，单位与单价取已发布档位。零配音字数与空配音档位表示使用已上传音轨。
-    required: [aspectRatio, resolution, durationMs, maxShots, maxKeyframes, maxVoiceCharacters, scriptTierId, keyframeTierId, videoTierId, voiceTierId]
-    properties:
-      samplePolicy:
-        type: string
-        enum: [sample-first-v1]
-        description: 由技能版本声明的样片流程。首版窗口固定为 20000 毫秒，仅在请求明确选择该版本时冻结。
-      aspectRatio: { type: string, enum: ['9:16', '16:9', '1:1'] }
-      resolution: { type: string, enum: [720p, 1080p] }
-      durationMs: { type: string, pattern: '^[1-9][0-9]{0,5}$', description: 正整数毫秒，上限 600000。 }
-      maxShots: { type: integer, minimum: 1, maximum: 200 }
-      maxKeyframes: { type: integer, minimum: 1, maximum: 600 }
-      maxVoiceCharacters: { type: integer, minimum: 0, maximum: 800000 }
-      scriptTierId: { type: string, format: uuid, description: 脚本阶段的 script.generate 已发布档位。 }
-      keyframeTierId: { type: string, format: uuid, description: 关键帧阶段的 image.generate 已发布档位。 }
-      videoTierId: { type: string, format: uuid, description: 镜头阶段的 video.image_to_video 已发布档位。 }
-      voiceTierId: { type: [string, 'null'], format: uuid, description: AI 配音阶段的 speech.synthesize 已发布档位；上传音轨分支为 null。 }
-  ProductionProfileKey:
-    type: string
-    enum: [product-still]
-  ProductionProfile:
-    type: object
-    additionalProperties: false
-    description: 随精确技能版本保存的受控制作方向声明。首期仅等价静物基线；不授权执行或新画风，身份由技能版本与 key 组成。
-    required: [key, name, visual, motion, captions, audio, rhythm, quality]
-    properties:
-      key:
-        $ref: ../components/catalog.yaml#/schemas/ProductionProfileKey
-      name: { type: string, minLength: 1, maxLength: 60 }
-      visual: { type: string, enum: [product-still-v1] }
-      motion: { type: string, enum: [slow-push-v1] }
-      captions: { type: string, enum: [noto-cjk-v1] }
-      audio: { type: string, enum: [uploaded-narration-v1] }
-      rhythm: { type: string, enum: [marketing-steady-v1] }
-      quality: { type: string, enum: [marketing-facts-v1] }
   SkillDraft:
     type: object
     additionalProperties: false
@@ -495,16 +455,6 @@ schemas:
       - confirmations
     description: 一个技能版本的可编辑内容。草稿可不完整，发布时才要求齐全。
     properties:
-      productionProfiles:
-        type: array
-        minItems: 1
-        maxItems: 1
-        items:
-          $ref: "#/schemas/ProductionProfile"
-      marketingPlan:
-        oneOf:
-          - $ref: '#/schemas/MarketingPlan'
-          - type: 'null'
       workflow:
         oneOf:
           - $ref: ../components/catalog.yaml#/schemas/CatalogWorkflowKey
@@ -578,16 +528,6 @@ schemas:
       - publishedBy
       - publishedAt
     properties:
-      productionProfiles:
-        type: array
-        minItems: 1
-        maxItems: 1
-        items:
-          $ref: "#/schemas/ProductionProfile"
-      marketingPlan:
-        oneOf:
-          - $ref: '#/schemas/MarketingPlan'
-          - type: 'null'
       id:
         $ref: ../components/shared.yaml#/schemas/ResourceId
       skillId:
@@ -788,7 +728,6 @@ schemas:
               enum:
                 - text
                 - image
-                - video
                 - audio
             required:
               type: boolean
@@ -814,8 +753,7 @@ schemas:
       - code
     description: >-
       一项发布前缺失；code 为
-      code_invalid、workflow_missing、workflow_unregistered、inputs_missing、confirmations_missing、copy_missing、capabilities_missing、capability_unpublished、route_missing
-      或 tier_price_missing；营销配置另含 marketing_plan_unavailable、marketing_plan_tier_unavailable、marketing_plan_capability、marketing_plan_metering。field 指向语言字段路径、执行规则键、能力标识或产出阶段。
+      code_invalid、workflow_missing、workflow_unregistered、inputs_missing、confirmations_missing、copy_missing、capabilities_missing、capability_unpublished、route_missing 或 tier_price_missing。field 指向语言字段路径、执行规则键或能力标识。
     properties:
       code:
         type: string
@@ -862,14 +800,6 @@ schemas:
       - workflows
       - capabilities
     properties:
-      productionProfilePresets:
-        type: array
-        minItems: 1
-        maxItems: 1
-        readOnly: true
-        description: catalog 当前代码已注册的规范候选，供后台显式加入技能草稿；不是已发布技能、模型支持或生成授权。旧服务缺省时界面不可补造候选。
-        items:
-          $ref: '#/schemas/ProductionProfile'
       enabledLocales:
         type: array
         items:
@@ -971,10 +901,6 @@ schemas:
       - appliedSkillVersionId
       - generates
     properties:
-      productionProfileKey:
-        $ref: ../components/catalog.yaml#/schemas/ProductionProfileKey
-        readOnly: true
-        description: 模板绑定的精确技能版本内的规范键；缺省沿该版本默认规范，不返回或复制一份制作规则。
       templateId:
         $ref: ../components/shared.yaml#/schemas/ResourceId
       action:
@@ -1477,8 +1403,6 @@ schemas:
         $ref: ../components/shared.yaml#/schemas/ResourceId
       skillVersionId:
         $ref: ../components/shared.yaml#/schemas/ResourceId
-      productionProfileKey:
-        $ref: ../components/catalog.yaml#/schemas/ProductionProfileKey
       hotFrom:
         anyOf:
           - $ref: ../components/shared.yaml#/schemas/Timestamp

@@ -202,7 +202,7 @@
   get:
     operationId: getCatalogSkillOptions
     summary: 读取技能编辑可选项
-    description: 需要 catalog.read。返回平台启用语言、代码注册的执行规则（M1 仅 marketing_video）及能力列表；执行规则只能从该清单选择，不接受上传或手写脚本。
+    description: 需要 catalog.read。返回平台启用语言、代码注册的通用执行规则及能力列表；执行规则只能从该清单选择，不接受上传或手写脚本。
     tags:
       - PlatformCatalog
     security:

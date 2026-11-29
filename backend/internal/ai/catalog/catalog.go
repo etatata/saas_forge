@@ -8,7 +8,6 @@ const (
 	Text  MediaType = "text"
 	Image MediaType = "image"
 	Audio MediaType = "audio"
-	Video MediaType = "video"
 )
 
 type Provider struct {
@@ -82,7 +81,6 @@ func DefaultCatalog() Catalog {
 			{Key: "text-generation", MediaType: Text, Active: true},
 			{Key: "image-generation", MediaType: Image, Active: true},
 			{Key: "audio-generation", MediaType: Audio, Active: true},
-			{Key: "video-generation", MediaType: Video, Active: true},
 		},
 	}
 }

@@ -2,7 +2,7 @@ package catalog
 
 import "testing"
 
-func TestDefaultCatalogIncludesAllRequestedMediaAndProviders(t *testing.T) {
+func TestDefaultCatalogIncludesGenericMediaAndProviders(t *testing.T) {
 	catalog := DefaultCatalog()
 	providers := map[string]bool{}
 	for _, provider := range catalog.Providers {
@@ -17,7 +17,7 @@ func TestDefaultCatalogIncludesAllRequestedMediaAndProviders(t *testing.T) {
 	for _, capability := range catalog.Capabilities {
 		media[capability.MediaType] = capability.Active
 	}
-	for _, kind := range []MediaType{Text, Image, Audio, Video} {
+	for _, kind := range []MediaType{Text, Image, Audio} {
 		if !media[kind] {
 			t.Fatalf("media type %q is missing or inactive", kind)
 		}

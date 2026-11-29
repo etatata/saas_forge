@@ -2,9 +2,7 @@ package ai
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"strings"
 	"testing"
 	"time"
 
@@ -102,23 +100,5 @@ func TestEvidenceRejectsUnsafeMetadataAndUnpreparedLocalJobs(t *testing.T) {
 	valid.AttemptID = kernel.NewID()
 	if _, err := RecordEvidenceTx(ctx, store, valid); !errors.Is(err, kernel.ErrNotFound) || len(store.evidence) != 0 {
 		t.Fatal("local job was represented as AI call", err)
-	}
-}
-
-func TestBailianSnapshotUsesFinalParametersAndOmitsBodiesAndUnknownFields(t *testing.T) {
-	raw := []byte(`{"model":"synthetic-video-model","input":{"prompt":"SYNTHETIC_PRIVATE_PROMPT","media":[{"url":"https://example.test/?signature=SYNTHETIC_SIGNATURE"}]},"parameters":{"duration":3,"resolution":"720P","watermark":true,"api_key":"SYNTHETIC_PRIVATE_KEY"},"Authorization":"Bearer SYNTHETIC_CREDENTIAL"}`)
-	metadata, err := BailianRequestMetadata(raw)
-	if err != nil || metadata.Duration != 3 || !metadata.Watermark || metadata.MediaCount != 1 || !metadata.PromptPresent {
-		t.Fatal("final adapted parameters missing", metadata, err)
-	}
-	encoded, err := json.Marshal(metadata)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(string(encoded), "SYNTHETIC_") || strings.Contains(string(encoded), "https://") {
-		t.Fatal("private input entered safe evidence")
-	}
-	if _, err := BailianRequestMetadata([]byte(`{"model":"synthetic","parameters":{"duration":"SYNTHETIC_PRIVATE"}}`)); err == nil || strings.Contains(err.Error(), "SYNTHETIC_PRIVATE") {
-		t.Fatal("malformed request did not fail safely")
 	}
 }
