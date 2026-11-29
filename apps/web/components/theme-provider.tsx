@@ -3,6 +3,7 @@
 import * as React from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
 import { DEFAULT_THEME_KEY, resolveTheme, type ThemeKey } from "@/lib/design-system/theme-registry"
+import { matchesThemeHotkey } from "@/lib/theme-hotkey"
 
 function ThemeProvider({
   children,
@@ -45,15 +46,7 @@ function ThemeHotkey() {
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.repeat) {
-        return
-      }
-
-      if (event.metaKey || event.ctrlKey || event.altKey) {
-        return
-      }
-
-      if (event.key.toLowerCase() !== "d") {
+      if (!matchesThemeHotkey(event)) {
         return
       }
 
