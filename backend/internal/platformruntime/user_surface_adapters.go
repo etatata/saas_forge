@@ -19,6 +19,7 @@ import (
 	"saasforge.local/backend/internal/queue"
 	subscriptionstore "saasforge.local/backend/internal/subscription/store"
 	subscriptionusecase "saasforge.local/backend/internal/subscription/usecase"
+	"saasforge.local/backend/internal/workspace"
 )
 
 type userCreditUsageAdapter struct {
@@ -166,6 +167,15 @@ func (a *userAIRunAdapter) StartAIRun(ctx context.Context, _ string, request use
 		return userapi.AIRun{}, err
 	}
 	defer tx.Rollback(ctx)
+	var restricted bool
+	if err := tx.QueryRow(ctx, `SELECT restricted_at IS NOT NULL FROM workspaces WHERE id = $1::uuid FOR SHARE`, request.WorkspaceID).Scan(&restricted); errors.Is(err, pgx.ErrNoRows) {
+		return userapi.AIRun{}, userapi.ErrSurfaceNotFound
+	} else if err != nil {
+		return userapi.AIRun{}, err
+	}
+	if restricted {
+		return userapi.AIRun{}, workspace.ErrWorkspaceRestricted
+	}
 	reservationKey := "ai:" + request.IdempotencyKey
 	metadata, _ := json.Marshal(map[string]string{"capability": request.Capability})
 	if _, err := a.credits.Reserve(ctx, tx, request.WorkspaceID, request.Credits, reservationKey, metadata); err != nil {

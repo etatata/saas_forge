@@ -25,11 +25,7 @@ func migrationSubset(t *testing.T, names ...string) fstest.MapFS {
 func TestCanonicalIdentityMigrationCopiesLegacyIdentityFacts(t *testing.T) {
 	db := testDatabase(t)
 	ctx := context.Background()
-	prior := migrationFilesWithout(t,
-		"0010_legacy_to_canonical.sql",
-		"0014_legacy_conversion_audit.sql",
-		"0021_canonical_identity.sql",
-	)
+	prior := migrationFilesBefore(t, "0010_legacy_to_canonical.sql")
 	if err := Migrate(ctx, db, prior); err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +88,7 @@ VALUES (repeat('c',64),'00000000-0000-0000-0000-000000000011','reset_password',4
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := Migrate(ctx, db, migrationSubset(t,
+	if err := Migrate(ctx, db, migrationFilesIncluding(t,
 		"0010_legacy_to_canonical.sql",
 		"0014_legacy_conversion_audit.sql",
 		"0021_canonical_identity.sql",

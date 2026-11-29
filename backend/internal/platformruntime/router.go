@@ -118,6 +118,20 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 				return err == nil && allowed
 			}
 		}
+		if surface, ok := modules.Identity.(adminapi.UserAdminSurface); ok {
+			adminDeps.UserAdmin = surface
+		}
+		if surface, ok := modules.Identity.(adminapi.WorkspaceAdminSurface); ok {
+			adminDeps.WorkspaceAdmin = surface
+		}
+		if fresh, ok := modules.Identity.(interface {
+			AdminSessionFresh(context.Context, string, string) (bool, error)
+		}); ok {
+			adminDeps.FreshAdminSession = func(ctx context.Context, token, actor string) bool {
+				valid, err := fresh.AdminSessionFresh(ctx, token, actor)
+				return err == nil && valid
+			}
+		}
 		adminDeps.Provider = modules.ProviderManager
 		adminDeps.Credits = modules.PostgresCredits
 		adminDeps.Payment = modules.PaymentService
@@ -276,7 +290,7 @@ func adminAuthorized(c *gin.Context, write bool) bool {
 		c.JSON(http.StatusForbidden, gin.H{"error": "csrf_required"})
 		return false
 	}
-	csrfCookie, cookieErr := c.Request.Cookie("saasforge_admin_csrf")
+	csrfCookie, cookieErr := c.Request.Cookie("saasforge_csrf")
 	if write && (cookieErr != nil || subtle.ConstantTimeCompare([]byte(c.GetHeader("X-CSRF-Token")), []byte(csrfCookie.Value)) != 1) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "csrf_invalid"})
 		return false

@@ -411,6 +411,8 @@ func writeWorkspaceError(c *gin.Context, err error) {
 		status, code, messageKey = http.StatusUnauthorized, "AUTH_REQUIRED", "auth.required"
 	case errors.Is(err, workspace.ErrForbidden):
 		status, code, messageKey = http.StatusForbidden, "FORBIDDEN", "request.forbidden"
+	case errors.Is(err, workspace.ErrWorkspaceRestricted):
+		status, code, messageKey = http.StatusForbidden, "WORKSPACE_RESTRICTED", "workspace.restricted"
 	case errors.Is(err, workspace.ErrNotFound):
 		status, code, messageKey = http.StatusNotFound, "NOT_FOUND", "resource.notFound"
 	case errors.Is(err, workspace.ErrConflict), errors.Is(err, workspace.ErrLastOwner):
