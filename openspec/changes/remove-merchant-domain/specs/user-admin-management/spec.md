@@ -23,3 +23,8 @@ Admin 用户管理 SHALL 使用 `user.read` 和 `user.manage` 权限以及 `/adm
 ### Requirement: Workspace administration
 
 Admin workspace 查询、限制和解除限制 SHALL 保持原有权限校验、事务锁和审计行为，并使用 user 语义描述。
+
+#### Scenario: Restrict workspace
+
+- **WHEN** 具有 `user.manage` 的 Admin 完成 MFA 重新验证并限制 workspace
+- **THEN** 系统在同一事务写入限制状态和 user 审计记录，并阻止新的付费或生成动作
