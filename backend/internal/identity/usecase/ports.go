@@ -12,6 +12,13 @@ type RegistrationPort interface {
 	RequestMagicLink(string, time.Time) (string, error)
 }
 
+// RegistrationWithKeyPort extends registration with a caller-owned retry key.
+// The key is scoped to the registration endpoint and must return the same user
+// when a request is replayed with the same payload.
+type RegistrationWithKeyPort interface {
+	RegisterWithKey(string, string, string, string) (User, error)
+}
+
 // InvitedRegistrationPort completes a previously delivered workspace
 // invitation. The caller supplies an idempotency key so retries return the
 // original registration receipt.
@@ -90,6 +97,7 @@ type OAuthCompletionPort interface {
 
 var _ AuthPort = (*AuthService)(nil)
 var _ RegistrationPort = (*AuthService)(nil)
+var _ RegistrationWithKeyPort = (*AuthService)(nil)
 var _ SessionPort = (*AuthService)(nil)
 var _ SecurityPort = (*AuthService)(nil)
 var _ EmailPort = (*AuthService)(nil)

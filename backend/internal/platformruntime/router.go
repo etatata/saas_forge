@@ -62,8 +62,10 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 		}
 		userDeps := userapi.Dependencies{
 			Identity: modules.Identity, Registration: modules.Identity, Sessions: modules.Identity,
-			OAuthState: modules.Identity,
-			OAuth:      modules.OAuth, Payment: modules.PaymentService, CookieSecure: secureCookies,
+			InvitedRegistration: invitedRegistrationPort(modules.Identity),
+			RegistrationPolicy:  runtimeRegistrationPolicy(runtime),
+			OAuthState:          modules.Identity,
+			OAuth:               modules.OAuth, Payment: modules.PaymentService, CookieSecure: secureCookies,
 		}
 		if auth, ok := modules.Identity.(identityusecase.SessionAuthenticator); ok {
 			userDeps.SessionAuth = auth
@@ -148,6 +150,20 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 	}
 	callbackapi.Register(r, callbackDeps)
 	return r
+}
+
+func invitedRegistrationPort(identity identityusecase.AuthPort) identityusecase.InvitedRegistrationPort {
+	if registration, ok := identity.(identityusecase.InvitedRegistrationPort); ok {
+		return registration
+	}
+	return nil
+}
+
+func runtimeRegistrationPolicy(runtime *Runtime) string {
+	if runtime == nil {
+		return "open"
+	}
+	return runtime.Config.RegistrationPolicy
 }
 
 func registerLegacyUserRoutes(r *gin.Engine, modules *Modules) {

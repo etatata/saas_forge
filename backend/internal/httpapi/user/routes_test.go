@@ -28,6 +28,9 @@ func TestUserRoutesAcceptSplitIdentityPorts(t *testing.T) {
 	router := NewRouter(Dependencies{Registration: registration, Sessions: sessions})
 	registerResponse := httptest.NewRecorder()
 	registerRequest := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", strings.NewReader(`{"email":"owner@example.test","password":"password"}`))
+	registerRequest.Header.Set("Idempotency-Key", "split-register-key")
+	registerRequest.AddCookie(&http.Cookie{Name: "saasforge_csrf", Value: "csrf-token"})
+	registerRequest.Header.Set("X-CSRF-Token", "csrf-token")
 	router.ServeHTTP(registerResponse, registerRequest)
 	if registerResponse.Code != http.StatusCreated || registration.called != 1 {
 		t.Fatalf("split registration port was not used: status=%d calls=%d", registerResponse.Code, registration.called)

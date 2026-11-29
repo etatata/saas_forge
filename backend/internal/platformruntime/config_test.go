@@ -50,3 +50,23 @@ func TestDevelopmentDependenciesCanUseStubs(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestLoadConfigDefaultsToOpenRegistrationAndAcceptsInviteMode(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://localhost/saasforge")
+	t.Setenv("REGISTRATION_POLICY", "invite")
+	config, err := LoadConfig("user-api")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if config.RegistrationPolicy != "invite" {
+		t.Fatalf("registration policy = %q", config.RegistrationPolicy)
+	}
+	t.Setenv("REGISTRATION_POLICY", "")
+	config, err = LoadConfig("user-api")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if config.RegistrationPolicy != "open" {
+		t.Fatalf("default registration policy = %q", config.RegistrationPolicy)
+	}
+}
