@@ -70,3 +70,16 @@ func TestLoadConfigDefaultsToOpenRegistrationAndAcceptsInviteMode(t *testing.T) 
 		t.Fatalf("default registration policy = %q", config.RegistrationPolicy)
 	}
 }
+
+func TestLocalCookiesAreNotSecureByDefault(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://localhost/saasforge")
+	t.Setenv("APP_ENV", "local")
+	t.Setenv("COOKIE_SECURE", "")
+	config, err := LoadConfig("user-api")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if config.EffectiveCookieSecure() {
+		t.Fatal("local HTTP cookies should not be Secure by default")
+	}
+}

@@ -57,6 +57,7 @@ func LoadConfig(service string) (Config, error) {
 	if service == "" {
 		return Config{}, errors.New("service name is required")
 	}
+	environment := envOr("APP_ENV", "development")
 	c := Config{
 		ServiceName:        service,
 		Addr:               envOr("API_ADDR", ":8080"),
@@ -64,8 +65,8 @@ func LoadConfig(service string) (Config, error) {
 		DatabaseURL:        os.Getenv("DATABASE_URL"),
 		R2Endpoint:         os.Getenv("R2_ENDPOINT"),
 		R2Bucket:           os.Getenv("R2_BUCKET"),
-		Environment:        envOr("APP_ENV", "development"),
-		CookieSecure:       true,
+		Environment:        environment,
+		CookieSecure:       strings.EqualFold(environment, "production"),
 		RegistrationPolicy: envOr("REGISTRATION_POLICY", "open"),
 	}
 	if c.RegistrationPolicy != "open" && c.RegistrationPolicy != "invite" {
