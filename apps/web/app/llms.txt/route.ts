@@ -1,14 +1,12 @@
-import { resolveLandingTemplate } from "@/lib/landing/templates"
-import { resolvePublishedSiteDesign } from "@/lib/site-design"
+import { resolveSiteConfig } from "@/lib/site-config"
 
 export function GET() {
-  const config = resolvePublishedSiteDesign("en-US")
-  const template = resolveLandingTemplate(config.templateKey, config.locale)
-  if (!template.seo.indexable) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } })
+  const config = resolveSiteConfig()
+  if (!config.seo.indexable) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } })
   const body = [
-    "# SaaSForge",
+    `# ${config.brandName}`,
     "",
-    "> A reusable SaaS foundation with authentication, billing, credits, AI providers, email, CMS, and operations.",
+    `> ${config.seo.description["en-US"]}`,
     "",
     "- [中文首页](/zh-CN)",
     "- [English home](/en-US)",

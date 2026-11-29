@@ -1,12 +1,16 @@
+import { resolveSiteConfig } from "./site-config.ts"
+
+const productName = resolveSiteConfig().brandName
+
 export const messages = {
   "zh-CN": {
-    productName: "SaaSForge",
+    productName,
     signIn: "登录",
     pricing: "定价",
     blog: "博客",
   },
   "en-US": {
-    productName: "SaaSForge",
+    productName,
     signIn: "Sign in",
     pricing: "Pricing",
     blog: "Blog",

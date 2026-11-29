@@ -2,8 +2,9 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { supportedLocales, type Locale } from "@/lib/i18n"
+import { resolveSiteConfig } from "@/lib/site-config"
 
-const locales = supportedLocales
+const locales = resolveSiteConfig().locales
 
 function requireLocale(value: string): Locale {
   if (!supportedLocales.includes(value as Locale)) notFound()
@@ -17,12 +18,12 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const requestedLocale = (await params).locale
   const locale = requireLocale(requestedLocale)
-  const language = locale === "en-US" ? "en-US" : "zh-CN"
+  const config = resolveSiteConfig()
   return {
-    title: "SaaSForge",
-    description: language === "en-US" ? "A reusable SaaS foundation." : "通用的 SaaS 开发基础模板。",
+    title: config.brandName,
+    description: config.seo.description[locale],
     alternates: {
-      canonical: `/${language}`,
+      canonical: `/${locale}`,
       languages: { "zh-CN": "/zh-CN", "en-US": "/en-US" },
     },
   }
@@ -34,12 +35,13 @@ export default async function LocaleLayout({
 }: Readonly<{ children: React.ReactNode; params: Promise<{ locale: string }> }>) {
   const requestedLocale = (await params).locale
   const locale = requireLocale(requestedLocale)
+  const config = resolveSiteConfig()
   const isEnglish = locale === "en-US"
   return (
     <div className="min-h-svh bg-background text-foreground">
       <header className="border-b">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <Link href={`/${locale}`} className="font-semibold tracking-tight">SaaSForge</Link>
+          <Link href={`/${locale}`} className="font-semibold tracking-tight">{config.brandName}</Link>
           <nav className="flex items-center gap-4 text-sm text-muted-foreground">
             <Link href={`/${locale}/pricing`}>{isEnglish ? "Pricing" : "定价"}</Link>
             <Link href={`/${locale}/blog`}>{isEnglish ? "Blog" : "博客"}</Link>
