@@ -4,13 +4,14 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { completeAdminActivation, startAdminActivation, type AdminActivationEnrollment } from "../../../../packages/api-client/src/admin-console"
 import { errorMessage } from "./console-kit"
+import { adminLocalePath } from "@/lib/admin-locale"
 
 const bytes = (value: string) => new TextEncoder().encode(value).length
 
 const noSubscription = () => () => {}
 const linkToken = () => new URLSearchParams(window.location.search).get("token") ?? ""
 
-export function AdminActivation() {
+export function AdminActivation({ locale = "zh-CN" }: { locale?: string }) {
   const token = useSyncExternalStore(noSubscription, linkToken, () => null)
   const [enrollment, setEnrollment] = useState<AdminActivationEnrollment | null>(null)
   const [pending, setPending] = useState(false)
@@ -39,13 +40,13 @@ export function AdminActivation() {
   if (done) return (
     <div className="space-y-4">
       <p role="status" className="rounded-lg bg-muted p-3 text-sm">账号已激活。请使用邮箱、新密码和验证器中的新验证码登录。</p>
-      <a href="/admin/login" className="block text-sm font-medium text-primary underline">前往后台登录</a>
+      <a href={adminLocalePath(locale, "login")} className="block text-sm font-medium text-primary underline">前往后台登录</a>
     </div>
   )
   if (!token) return (
     <div className="space-y-4">
       <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">激活链接不完整，请从激活邮件中重新打开，或联系账号管理员重发。</p>
-      <a href="/admin/login" className="block text-sm underline">返回登录</a>
+      <a href={adminLocalePath(locale, "login")} className="block text-sm underline">返回登录</a>
     </div>
   )
   return (

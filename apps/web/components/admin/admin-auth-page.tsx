@@ -1,8 +1,9 @@
 import type { ReactNode } from "react"
 import { ShieldCheck } from "lucide-react"
+import { AdminLocaleProvider } from "./admin-locale-provider"
 
-export function AdminAuthPage({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
-  return (
+export function AdminAuthPage({ title, description, locale = "zh-CN", children }: { title: string; description?: string; locale?: string; children: ReactNode }) {
+  return <AdminLocaleProvider locale={locale}>
     <div className="flex min-h-svh flex-col bg-muted/40 text-foreground">
       <header className="flex items-center gap-2 px-6 py-4">
         <span className="font-semibold">SaaSForge</span>
@@ -19,5 +20,5 @@ export function AdminAuthPage({ title, description, children }: { title: string;
         </section>
       </main>
     </div>
-  )
+  </AdminLocaleProvider>
 }

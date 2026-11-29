@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { createOAuthVerifier, oauthStorageKey } from "@/lib/oauth"
 import { localeAuthPath, localeOAuthCallbackPath } from "@/lib/locale-auth"
+import { adminLocalePath } from "@/lib/admin-locale"
 
 type Mode = "login" | "verify_email" | "reset_password"
 type Domain = "user" | "admin"
@@ -16,8 +17,8 @@ const consoles: Record<Domain, { login: string; home: { href: string; label: str
 function message(error: unknown) { return error instanceof AuthError ? error.message : "网络连接失败，请保留输入并重试。" }
 
 export function AuthPanel({ domain, mode = "login", locale }: { domain: Domain; mode?: Mode; locale?: string }) {
-  const login = domain === "user" && locale ? localeAuthPath(locale, "login") : consoles[domain].login
-  const home = domain === "user" && locale ? { href: `/${locale}/app`, label: "进入控制台" } : consoles[domain].home
+  const login = domain === "user" && locale ? localeAuthPath(locale, "login") : domain === "admin" && locale ? adminLocalePath(locale, "login") : consoles[domain].login
+  const home = domain === "user" && locale ? { href: `/${locale}/app`, label: "进入控制台" } : domain === "admin" && locale ? { href: adminLocalePath(locale), label: "进入运营后台" } : consoles[domain].home
   const [session, setSession] = useState<AuthSession | null>(null)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState("")

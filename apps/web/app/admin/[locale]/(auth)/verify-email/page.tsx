@@ -4,6 +4,7 @@ import { AuthPanel } from "@/components/auth/auth-panel"
 
 export const metadata: Metadata = { title: "验证邮箱" }
 
-export default function AdminVerifyEmailPage() {
-  return <AdminAuthPage title="验证邮箱"><AuthPanel domain="admin" mode="verify_email" /></AdminAuthPage>
+export default async function AdminVerifyEmailPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params
+  return <AdminAuthPage locale={locale} title="验证邮箱"><AuthPanel domain="admin" locale={locale} mode="verify_email" /></AdminAuthPage>
 }
