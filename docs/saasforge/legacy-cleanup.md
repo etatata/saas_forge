@@ -1,5 +1,7 @@
 # 历史模块清理记录
 
+> historical-only
+
 ## 已删除
 
 - 资产、创作、媒体、监控、工作流和旧 application 编排包
