@@ -4,7 +4,7 @@
     summary: 分页查询当前用户的空间
     tags:
       - Workspaces
-    description: 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+    description: 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
     parameters:
       - $ref: ../components/shared.yaml#/parameters/PageCursor
       - $ref: ../components/shared.yaml#/parameters/PageLimit
@@ -34,7 +34,7 @@
     summary: 幂等创建工作空间
     tags:
       - Workspaces
-    description: 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+    description: 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
     parameters:
       - $ref: ../components/shared.yaml#/parameters/CSRFToken
       - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
@@ -71,7 +71,7 @@
     summary: 幂等取得或初始化默认空间
     tags:
       - Workspaces
-    description: 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+    description: 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
     parameters:
       - $ref: ../components/shared.yaml#/parameters/CSRFToken
     responses:
@@ -101,7 +101,7 @@
     summary: 验证并读取当前空间
     tags:
       - Workspaces
-    description: 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+    description: 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
     responses:
@@ -130,7 +130,7 @@
     summary: 按修订号保存空间名称
     tags:
       - Workspaces
-    description: 校验当前商家会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+    description: 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
       - $ref: ../components/shared.yaml#/parameters/CSRFToken
@@ -167,7 +167,7 @@
     summary: 分页搜索空间成员
     tags:
       - Workspaces
-    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
       - $ref: ../components/shared.yaml#/parameters/PageCursor
@@ -200,7 +200,7 @@
     summary: 按修订变更成员角色
     tags:
       - Workspaces
-    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
       - $ref: ../components/workspace.yaml#/parameters/MemberUserId
@@ -237,7 +237,7 @@
     summary: 移除成员并处理默认空间指针
     tags:
       - Workspaces
-    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
       - $ref: ../components/workspace.yaml#/parameters/MemberUserId
@@ -271,7 +271,7 @@
     summary: 管理者分页查看待接受邀请
     tags:
       - Workspaces
-    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
       - $ref: ../components/shared.yaml#/parameters/PageCursor
@@ -302,7 +302,7 @@
     summary: 幂等邀请成员
     tags:
       - Workspaces
-    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
       - $ref: ../components/shared.yaml#/parameters/CSRFToken
@@ -340,7 +340,7 @@
     summary: 撤销未接受邀请
     tags:
       - Workspaces
-    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
       - $ref: ../components/workspace.yaml#/parameters/InvitationId
@@ -368,7 +368,7 @@
     summary: 使用邮件凭证查看邀请范围
     tags:
       - Workspaces
-    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
     security: []
     parameters:
       - $ref: ../components/shared.yaml#/parameters/CSRFToken
@@ -455,7 +455,7 @@
     summary: 使用匹配邮箱会话显式接受邀请
     tags:
       - Workspaces
-    description: 校验当前商家身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
+    description: 校验当前用户身份、来源及具体空间权限，响应 no-store。管理写操作须五分钟内重新验证；接受邀请须匹配已验证邮箱，重验邀请人当前授权。过期、撤销或不可授予角色均拒绝；最后所有者不可移除或降级。
     parameters:
       - $ref: ../components/shared.yaml#/parameters/CSRFToken
       - $ref: ../components/shared.yaml#/parameters/IdempotencyKey

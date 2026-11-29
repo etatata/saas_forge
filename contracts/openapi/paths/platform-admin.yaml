@@ -265,13 +265,13 @@
         $ref: ../components/shared.yaml#/responses/InternalError
       '503':
         $ref: ../components/shared.yaml#/responses/Unavailable
-/admin/merchant-users:
+/admin/users:
   get:
-    operationId: listMerchantUsers
+    operationId: listUsers
     summary: 分页查询普通用户账号
     tags:
       - PlatformAdmin
-    description: 需要 merchant.read；按创建时间倒序，可用完整邮箱或账号 ID 精确查找，邮箱默认脱敏（保留首字符与域名），不提供明文。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
+    description: 需要 user.read；按创建时间倒序，可用完整邮箱或账号 ID 精确查找，邮箱默认脱敏（保留首字符与域名），不提供明文。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
     security:
       - AdminSession: []
     parameters:
@@ -284,7 +284,7 @@
         content:
           application/json:
             schema:
-              $ref: ../components/platform-admin.yaml#/schemas/MerchantUserPage
+              $ref: ../components/platform-admin.yaml#/schemas/UserPage
       '400':
         $ref: ../components/shared.yaml#/responses/InvalidInput
       '401':
@@ -297,15 +297,15 @@
         $ref: ../components/shared.yaml#/responses/InternalError
       '503':
         $ref: ../components/shared.yaml#/responses/Unavailable
-/admin/merchant-users/{merchantUserId}:
+/admin/users/{userId}:
   parameters:
-    - $ref: ../components/platform-admin.yaml#/parameters/MerchantUserId
+    - $ref: ../components/platform-admin.yaml#/parameters/UserId
   get:
-    operationId: getMerchantUser
+    operationId: getUser
     summary: 查看普通用户账号详情
     tags:
       - PlatformAdmin
-    description: 需要 merchant.read；含所属空间与角色、受邀记录（不含凭证）及最近 20 次登录时间，邮箱脱敏。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
+    description: 需要 user.read；含所属空间与角色、受邀记录（不含凭证）及最近 20 次登录时间，邮箱脱敏。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
     security:
       - AdminSession: []
     responses:
@@ -314,7 +314,7 @@
         content:
           application/json:
             schema:
-              $ref: ../components/platform-admin.yaml#/schemas/MerchantUserDetail
+              $ref: ../components/platform-admin.yaml#/schemas/UserDetail
       '400':
         $ref: ../components/shared.yaml#/responses/InvalidInput
       '401':
@@ -327,16 +327,16 @@
         $ref: ../components/shared.yaml#/responses/InternalError
       '503':
         $ref: ../components/shared.yaml#/responses/Unavailable
-/admin/merchant-users/{merchantUserId}/disable:
+/admin/users/{userId}/disable:
   parameters:
-    - $ref: ../components/platform-admin.yaml#/parameters/MerchantUserId
+    - $ref: ../components/platform-admin.yaml#/parameters/UserId
   post:
-    operationId: disableMerchantUser
+    operationId: disableUser
     summary: 停用普通用户账号
     tags:
       - PlatformAdmin
     description: >-
-      需要 merchant.manage；提升账号安全版本，下一次请求即被拒绝；空间、资产与账务保留，不转移所有权。高风险操作：须五分钟内 MFA 重新验证（否则 403
+      需要 user.manage；提升账号安全版本，下一次请求即被拒绝；空间、资产与账务保留，不转移所有权。高风险操作：须五分钟内 MFA 重新验证（否则 403
       REAUTHENTICATION_REQUIRED），在同一事务写入审计。
     security:
       - AdminSession: []
@@ -354,7 +354,7 @@
         content:
           application/json:
             schema:
-              $ref: ../components/platform-admin.yaml#/schemas/MerchantUserSummary
+              $ref: ../components/platform-admin.yaml#/schemas/UserSummary
       '400':
         $ref: ../components/shared.yaml#/responses/InvalidInput
       '401':
@@ -369,15 +369,15 @@
         $ref: ../components/shared.yaml#/responses/InternalError
       '503':
         $ref: ../components/shared.yaml#/responses/Unavailable
-/admin/merchant-users/{merchantUserId}/restore:
+/admin/users/{userId}/restore:
   parameters:
-    - $ref: ../components/platform-admin.yaml#/parameters/MerchantUserId
+    - $ref: ../components/platform-admin.yaml#/parameters/UserId
   post:
-    operationId: restoreMerchantUser
+    operationId: restoreUser
     summary: 恢复普通用户账号
     tags:
       - PlatformAdmin
-    description: 需要 merchant.manage；恢复后须重新登录，旧会话不恢复。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
+    description: 需要 user.manage；恢复后须重新登录，旧会话不恢复。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
     security:
       - AdminSession: []
     parameters:
@@ -394,7 +394,7 @@
         content:
           application/json:
             schema:
-              $ref: ../components/platform-admin.yaml#/schemas/MerchantUserSummary
+              $ref: ../components/platform-admin.yaml#/schemas/UserSummary
       '400':
         $ref: ../components/shared.yaml#/responses/InvalidInput
       '401':
@@ -412,10 +412,10 @@
 /admin/workspaces:
   get:
     operationId: listAdminWorkspaces
-    summary: 分页查询商家空间
+    summary: 分页查询用户空间
     tags:
       - PlatformAdmin
-    description: 需要 merchant.read；按创建时间倒序，q 为空间 ID 时精确匹配，否则按名称包含匹配。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
+    description: 需要 user.read；按创建时间倒序，q 为空间 ID 时精确匹配，否则按名称包含匹配。后台主机来源与 admin 会话；每次请求按当前账号权限判定，响应 no-store。
     security:
       - AdminSession: []
     parameters:
@@ -446,11 +446,11 @@
     - $ref: ../components/platform-admin.yaml#/parameters/AdminWorkspaceId
   get:
     operationId: getAdminWorkspace
-    summary: 查看商家空间详情
+    summary: 查看用户空间详情
     tags:
       - PlatformAdmin
     description: >-
-      需要 merchant.read；含成员（脱敏邮箱、角色、账号状态）、钱包可用与预占余额、近 30 天账本按类型汇总及限制状态。关联任务通过独立 video-tasks 接口按 video_task.read 查询。订单与工单区块由后续任务补入。后台主机来源与 admin
+      需要 user.read；含成员（脱敏邮箱、角色、账号状态）、钱包可用与预占余额、近 30 天账本按类型汇总及限制状态。关联任务通过独立 video-tasks 接口按 video_task.read 查询。订单与工单区块由后续任务补入。后台主机来源与 admin
       会话；每次请求按当前账号权限判定，响应 no-store。
     security:
       - AdminSession: []
@@ -482,7 +482,7 @@
     tags:
       - PlatformAdmin
     description: >-
-      独立需要当前 video_task.read，merchant.read 不授予任务访问权。后台主机来源与 admin 会话；每页在授权事务内重新验证权限，响应 no-store。
+      独立需要当前 video_task.read，user.read 不授予任务访问权。后台主机来源与 admin 会话；每页在授权事务内重新验证权限，响应 no-store。
       默认每页 20，最大 100，按创建时间和任务 ID 倒序。游标绑定当前 admin、空间和筛选。批量父级仅为汇总，不计视频任务。
       当地日期条件需同时提供开始、结束和 IANA 时区，区间最多 366 个当地日。
       仅返回结构化关联和当前任务状态，不返回正文、参数、邮箱、对象引用或费用。空空间返回 items 空数组，未知空间 404。
@@ -616,11 +616,11 @@
     - $ref: ../components/platform-admin.yaml#/parameters/AdminWorkspaceId
   post:
     operationId: restrictWorkspace
-    summary: 限制商家空间
+    summary: 限制用户空间
     tags:
       - PlatformAdmin
     description: >-
-      需要 merchant.manage；限制后该空间新的付费或生成动作返回 403 WORKSPACE_RESTRICTED，已有内容仍可查看与导出；已限制返回 409。高风险操作：须五分钟内 MFA 重新验证（否则 403
+      需要 user.manage；限制后该空间新的付费或生成动作返回 403 WORKSPACE_RESTRICTED，已有内容仍可查看与导出；已限制返回 409。高风险操作：须五分钟内 MFA 重新验证（否则 403
       REAUTHENTICATION_REQUIRED），在同一事务写入审计。
     security:
       - AdminSession: []
@@ -658,10 +658,10 @@
     - $ref: ../components/platform-admin.yaml#/parameters/AdminWorkspaceId
   post:
     operationId: unrestrictWorkspace
-    summary: 解除商家空间限制
+    summary: 解除用户空间限制
     tags:
       - PlatformAdmin
-    description: 需要 merchant.manage；未限制返回 409。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
+    description: 需要 user.manage；未限制返回 409。高风险操作：须五分钟内 MFA 重新验证（否则 403 REAUTHENTICATION_REQUIRED），在同一事务写入审计。
     security:
       - AdminSession: []
     parameters:

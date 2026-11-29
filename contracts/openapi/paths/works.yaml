@@ -232,7 +232,7 @@
 /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/acceptance:
   post:
     operationId: acceptWorkVersion
-    summary: 记录商家对指定成片版本的明确接受
+    summary: 记录用户对指定成片版本的明确接受
     tags: [CreativeInputs]
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
@@ -310,7 +310,7 @@
 /workspaces/{workspaceId}/projects/{projectId}/works/{workVersionId}/file:
   get:
     operationId: readWorkFile
-    summary: 通过本机商家代理读取精确作品文件
+    summary: 通过本机用户代理读取精确作品文件
     description: >
       每次请求核验当前会话、精确版本、来源许可、作品审核及账务条件。
       复核播放内联响应，下载及导出使用附件响应。分段请求使用相同用途门禁。

@@ -75,7 +75,7 @@
       '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
   post:
     operationId: requestTaskInput
-    summary: 要求商家补资料
+    summary: 要求用户补资料
     description: 需要 task_input.manage 权限。仅开放在首次报价确认前，事务内进入补资料等待。 响应 private, no-store。
     tags: [PlatformAdmin]
     security: [{ AdminSession: [] }]
@@ -105,7 +105,7 @@
 /admin/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/input-supplement/review:
   post:
     operationId: reviewTaskInput
-    summary: 审核当前商家补件
+    summary: 审核当前用户补件
     description: 需要 task_input.manage 权限。审核通过后原任务恢复待首次报价确认，旧报价失效。 响应 private, no-store。
     tags: [PlatformAdmin]
     security: [{ AdminSession: [] }]

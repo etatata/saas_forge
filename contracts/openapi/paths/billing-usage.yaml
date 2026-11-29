@@ -1,6 +1,6 @@
 /workspaces/{workspaceId}/billing/usage:
   get:
-    operationId: readMerchantCreditUsage
+    operationId: readUserCreditUsage
     summary: 读取当前空间钱包及 Credits 用量
     description: 按空间经营时区和自然日期读取入账流水。省略两个日期时使用本月。净消耗为本期间生成结算减已结算消耗退回。任务数仅计入期间发生结算的关联视频任务，每个任务一次。每次读取都检查当前会话和空间权限。
     tags: [Workspaces]
@@ -26,7 +26,7 @@
         description: 同一次读取的钱包、期间总计和流水页。流水按入账时间及 ID 倒序返回。
         content:
           application/json:
-            schema: { $ref: ../components/billing.yaml#/schemas/MerchantCreditUsage }
+            schema: { $ref: ../components/billing.yaml#/schemas/UserCreditUsage }
       '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
       '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
       '403': { $ref: ../components/shared.yaml#/responses/Forbidden }

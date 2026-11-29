@@ -6,8 +6,8 @@ parameters:
     description: 目标 admin 账号 ID。
     schema:
       $ref: ../components/shared.yaml#/schemas/ResourceId
-  MerchantUserId:
-    name: merchantUserId
+  UserId:
+    name: userId
     in: path
     required: true
     description: 目标普通用户账号 ID。
@@ -17,7 +17,7 @@ parameters:
     name: workspaceId
     in: path
     required: true
-    description: 后台查询的商家空间 ID；权限按具体接口校验，不授予商家会话访问。
+    description: 后台查询的用户空间 ID；权限按具体接口校验，不授予用户会话访问。
     schema:
       $ref: ../components/shared.yaml#/schemas/ResourceId
   ConsoleSearch:
@@ -59,14 +59,14 @@ schemas:
       - cost.read
       - task_monitor.export
       - admin.manage
-      - merchant.read
-      - merchant.manage
+      - user.read
+      - user.manage
       - platform-config.read
       - platform-config.configure
     description: >-
       固定权限清单，不支持通配符；空列表无业务权限。catalog.read 查看与预览目录，catalog.configure 新建与编辑草稿，skill.publish 发布技能；route.publish 与
       price.publish 同时用于档位整组发布，price.publish 用于套餐折算价发布。operation.read 查看运营参数与历史；operation.configure
-      配置普通参数；finance.configure 配置毛利、重试系数和 Credit 参考价。content_review 独立授权精确作品版本的人工内容复核与商业质量决定，不能代替商家接受。
+      配置普通参数；finance.configure 配置毛利、重试系数和 Credit 参考价。content_review 独立授权精确作品版本的人工内容复核与商业质量决定，不能代替用户接受。
       credits.read 用于受控额度请求及审计读取，credits.adjust 用于经重新验证的额度处置；payment.read/payment.reissue、refund.approve/refund.process 分别限制支付查询、到账补发、退款审批和渠道退款结果，具体入口按其任务接线验收。
   AdminAccountStatus:
     type: string
@@ -162,7 +162,7 @@ schemas:
         type: string
         enum:
           - admin
-          - merchant
+          - user
       reason:
         type: string
       permissionsBefore:
@@ -295,7 +295,7 @@ schemas:
         type: string
         writeOnly: true
         description: 由激活页密钥生成的六位 TOTP；该时间步此后不能再用于登录。
-  MerchantUserSummary:
+  UserSummary:
     type: object
     additionalProperties: false
     required:
@@ -323,7 +323,7 @@ schemas:
       workspaceCount:
         type: integer
         minimum: 0
-  MerchantUserPage:
+  UserPage:
     type: object
     additionalProperties: false
     required:
@@ -334,10 +334,10 @@ schemas:
         type: array
         maxItems: 100
         items:
-          $ref: ../components/platform-admin.yaml#/schemas/MerchantUserSummary
+          $ref: ../components/platform-admin.yaml#/schemas/UserSummary
       pageInfo:
         $ref: ../components/shared.yaml#/schemas/PageInfo
-  MerchantMembership:
+  UserMembership:
     type: object
     additionalProperties: false
     required:
@@ -357,7 +357,7 @@ schemas:
         $ref: ../components/shared.yaml#/schemas/Timestamp
       workspaceRestricted:
         type: boolean
-  MerchantInvitationRecord:
+  UserInvitationRecord:
     type: object
     additionalProperties: false
     required:
@@ -414,7 +414,7 @@ schemas:
         format: date-time
       deliveryFailed:
         type: boolean
-  MerchantUserDetail:
+  UserDetail:
     type: object
     additionalProperties: false
     required:
@@ -424,17 +424,17 @@ schemas:
       - recentLogins
     properties:
       user:
-        $ref: ../components/platform-admin.yaml#/schemas/MerchantUserSummary
+        $ref: ../components/platform-admin.yaml#/schemas/UserSummary
       memberships:
         type: array
         maxItems: 100
         items:
-          $ref: ../components/platform-admin.yaml#/schemas/MerchantMembership
+          $ref: ../components/platform-admin.yaml#/schemas/UserMembership
       invitations:
         type: array
         maxItems: 20
         items:
-          $ref: ../components/platform-admin.yaml#/schemas/MerchantInvitationRecord
+          $ref: ../components/platform-admin.yaml#/schemas/UserInvitationRecord
       recentLogins:
         type: array
         maxItems: 20

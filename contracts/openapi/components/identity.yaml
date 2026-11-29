@@ -1,14 +1,14 @@
 securitySchemes:
-  MerchantSession:
+  UserSession:
     type: apiKey
     in: cookie
-    name: __Host-merchant-session
-    description: 商家 host-only、Secure、HttpOnly、Path=/、SameSite=Lax 会话；与后台独立用户及会话表。
+    name: __Host-user-session
+    description: 用户 host-only、Secure、HttpOnly、Path=/、SameSite=Lax 会话；与后台独立用户及会话表。
   AdminSession:
     type: apiKey
     in: cookie
     name: __Host-admin-session
-    description: 后台 host-only、Secure、HttpOnly、Path=/、SameSite=Lax 会话；商家会话不能替代。
+    description: 后台 host-only、Secure、HttpOnly、Path=/、SameSite=Lax 会话；用户会话不能替代。
 schemas:
   PersonalProfile:
     type: object
@@ -192,7 +192,7 @@ schemas:
   IdentityDomain:
     type: string
     enum:
-      - merchant
+      - user
       - admin
   Session:
     type: object

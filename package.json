@@ -4,13 +4,10 @@
   "packageManager": "pnpm@10.33.0",
   "scripts": {
     "contracts:lint": "redocly lint contracts/openapi/root.yaml",
-    "contracts:lint:saasforge": "redocly lint contracts/openapi/saasforge-root.yaml",
-    "contracts:bundle:saasforge": "redocly bundle contracts/openapi/saasforge-root.yaml --output contracts/openapi/saasforge-openapi.yaml",
     "contracts:generate": "pnpm contracts:bundle && openapi-typescript contracts/openapi/openapi.yaml -o packages/api-client/src/schema.d.ts",
     "contracts:check": "pnpm contracts:lint && pnpm contracts:bundle:check && openapi-typescript contracts/openapi/openapi.yaml -o packages/api-client/src/schema.d.ts --check && pnpm --filter @saasforge/api-client typecheck",
     "test:client": "pnpm --filter @saasforge/api-client test",
     "check": "bash scripts/check.sh",
-    "check:saasforge": "bash scripts/check-saasforge.sh",
     "contracts:bundle": "node scripts/bundle-openapi.mjs",
     "contracts:bundle:check": "node scripts/bundle-openapi.mjs --check",
     "test:contracts": "node --test scripts/contracts.test.mjs",

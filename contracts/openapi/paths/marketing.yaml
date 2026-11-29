@@ -3,7 +3,7 @@
     operationId: submitMarketingRequest
     summary: 显式发送本人营销草稿并建立请求与视频任务
     description: >-
-      当前商家会话与空间事务内校验项目、本人草稿明确修订、候选引用、已发布营销工作流和空间限制。
+      当前用户会话与空间事务内校验项目、本人草稿明确修订、候选引用、已发布营销工作流和空间限制。
       冻结私有输入并建立一次受理事实；不返回正文、不创建报价或预占、不入队或外发。
       同账号空间内同键同载荷恢复原任务，草稿后续修改不覆盖原输入，同键异载荷返回 409。响应 no-store。
     tags: [CreativeInputs]
@@ -199,7 +199,7 @@
   get:
     operationId: getMarketingQuoteSummary
     summary: 读取后台配置的营销产出上限
-    description: 当前商家授权事务，配置与原请求技能版本绑定；摘要与报价不收费，确认复用账务和执行原子事务。原键恢复既有结果；不代表实际供应商已开始执行。响应 no-store。
+    description: 当前用户授权事务，配置与原请求技能版本绑定；摘要与报价不收费，确认复用账务和执行原子事务。原键恢复既有结果；不代表实际供应商已开始执行。响应 no-store。
     tags: [CreativeInputs]
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
@@ -222,7 +222,7 @@
   post:
     operationId: createMarketingTotalQuote
     summary: 核对摘要后创建首次总报价
-    description: 当前商家授权事务，配置与原请求技能版本绑定；摘要与报价不收费，确认复用账务和执行原子事务。原键恢复既有结果；不代表实际供应商已开始执行。响应 no-store。
+    description: 当前用户授权事务，配置与原请求技能版本绑定；摘要与报价不收费，确认复用账务和执行原子事务。原键恢复既有结果；不代表实际供应商已开始执行。响应 no-store。
     tags: [CreativeInputs]
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId
@@ -252,7 +252,7 @@
   post:
     operationId: confirmMarketingTotalQuote
     summary: 确认首次总报价并一次预占
-    description: 当前商家授权事务，配置与原请求技能版本绑定；摘要与报价不收费，确认复用账务和执行原子事务。原键恢复既有结果；不代表实际供应商已开始执行。响应 no-store。
+    description: 当前用户授权事务，配置与原请求技能版本绑定；摘要与报价不收费，确认复用账务和执行原子事务。原键恢复既有结果；不代表实际供应商已开始执行。响应 no-store。
     tags: [CreativeInputs]
     parameters:
       - $ref: ../components/workspace.yaml#/parameters/WorkspaceId

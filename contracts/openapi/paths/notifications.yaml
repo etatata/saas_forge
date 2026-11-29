@@ -1,6 +1,6 @@
 /workspaces/{workspaceId}/notifications:
   get:
-    operationId: listMerchantNotifications
+    operationId: listUserNotifications
     summary: 读取当前空间的本人站内通知
     tags: [Workspaces]
     parameters:
@@ -17,7 +17,7 @@
         description: 按通知登记时间及标识倒序读取当前页。
         content:
           application/json:
-            schema: { $ref: ../components/notifications.yaml#/schemas/MerchantNotificationPage }
+            schema: { $ref: ../components/notifications.yaml#/schemas/UserNotificationPage }
       '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
       '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
       '403': { $ref: ../components/shared.yaml#/responses/Forbidden }
@@ -26,7 +26,7 @@
       '503': { $ref: ../components/shared.yaml#/responses/Unavailable }
 /workspaces/{workspaceId}/notifications/{notificationId}/read:
   post:
-    operationId: markMerchantNotificationRead
+    operationId: markUserNotificationRead
     summary: 标记本人的一条通知已读
     tags: [Workspaces]
     parameters:
@@ -41,7 +41,7 @@
         description: 当前通知的首次已读时间。重复提交返回同一时间。
         content:
           application/json:
-            schema: { $ref: ../components/notifications.yaml#/schemas/MerchantNotificationRead }
+            schema: { $ref: ../components/notifications.yaml#/schemas/UserNotificationRead }
       '400': { $ref: ../components/shared.yaml#/responses/InvalidInput }
       '401': { $ref: ../components/shared.yaml#/responses/Unauthenticated }
       '403': { $ref: ../components/shared.yaml#/responses/Forbidden }

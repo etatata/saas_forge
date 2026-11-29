@@ -376,7 +376,7 @@
   get:
     operationId: previewCatalogSkillVersion
     summary: 后台预览任一版本及发布前校验
-    description: 需要 catalog.read，仅后台主机与 admin 会话可用；草稿也可预览。readiness 一次列出全部缺失项，与发布时的校验相同。商家无对应接口。
+    description: 需要 catalog.read，仅后台主机与 admin 会话可用；草稿也可预览。readiness 一次列出全部缺失项，与发布时的校验相同。用户无对应接口。
     tags:
       - PlatformCatalog
     security:
@@ -580,7 +580,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - in: query
         name: category
@@ -622,7 +622,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 收藏列表。
@@ -648,7 +648,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - $ref: ../components/shared.yaml#/parameters/CSRFToken
     responses:
@@ -673,7 +673,7 @@
     tags:
       - DevelopmentAssets
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - $ref: ../components/shared.yaml#/parameters/CSRFToken
     requestBody:
@@ -715,7 +715,7 @@
     tags:
       - PlatformCatalog
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 当前发布版本。
@@ -741,7 +741,7 @@
     tags:
       - PlatformCatalog
     security:
-      - MerchantSession: []
+      - UserSession: []
     parameters:
       - $ref: ../components/shared.yaml#/parameters/PageCursor
       - $ref: ../components/shared.yaml#/parameters/PageLimit
@@ -777,7 +777,7 @@
     tags:
       - PlatformCatalog
     security:
-      - MerchantSession: []
+      - UserSession: []
     responses:
       '200':
         description: 已发布版本。
