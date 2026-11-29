@@ -2,7 +2,7 @@
 
 ## 1. Planning and contract baseline
 
-- [ ] 1.1 建立 user identity、user surface 和 user admin 规范，并记录 active source 清零边界。
+- [x] 1.1 建立 user identity、user surface 和 user admin 规范，并记录 active source 清零边界。
 - [ ] 1.2 将主 OpenAPI 契约迁移到 user 语义，合并重复 SaaSForge 契约入口并更新生成链。
 
 ## 2. Canonical data and backend identity
