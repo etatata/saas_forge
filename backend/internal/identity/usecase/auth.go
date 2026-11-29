@@ -110,14 +110,14 @@ func (s *AuthService) Login(email, password string, now time.Time) (Session, err
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	user, ok := s.users[strings.ToLower(strings.TrimSpace(email))]
-	if !ok || !user.Verified {
-		if ok && !user.Verified {
-			return Session{}, ErrEmailVerificationRequired
-		}
+	if !ok {
 		return Session{}, ErrInvalidCredentials
 	}
 	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) != nil {
 		return Session{}, ErrInvalidCredentials
+	}
+	if !user.Verified {
+		return Session{}, ErrEmailVerificationRequired
 	}
 	session := Session{ID: randomID(), UserID: user.ID, ExpiresAt: now.Add(30 * 24 * time.Hour)}
 	s.sessions[session.ID] = session

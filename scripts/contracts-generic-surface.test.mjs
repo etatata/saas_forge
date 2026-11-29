@@ -1,8 +1,9 @@
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
+import { fileURLToPath } from "node:url"
 import test from "node:test"
 
-const root = "/Users/ll/work/saas_forge"
+const root = fileURLToPath(new URL("..", import.meta.url))
 
 test("OpenAPI and provider defaults expose only generic SaaS capabilities", async () => {
   const [openapi, catalog, bootstrap, adminRoutes] = await Promise.all([

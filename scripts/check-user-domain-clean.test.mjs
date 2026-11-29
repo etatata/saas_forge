@@ -40,6 +40,15 @@ test("active source scan rejects every retired vertical identifier", async t => 
   assert.match(result.stderr, /active user-domain source contains retired identifiers/)
 })
 
+test("active source scan includes Python tooling", async t => {
+  const directory = await sandbox(t, {
+    "scripts/active.py": "legacy = 'video'\n",
+  })
+  const result = await run(directory)
+  assert.notEqual(result.code, 0)
+  assert.match(result.stderr, /active user-domain source contains retired identifiers/)
+})
+
 test("active source scan excludes historical-only evidence", async t => {
   const directory = await sandbox(t, {
     "docs/development/evidence/legacy.md": "merchant 店映 video marketing storyboard product-still bailian\n",

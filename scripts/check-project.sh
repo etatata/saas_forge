@@ -10,6 +10,7 @@ node scripts/check-user-domain-clean.mjs
 
 echo "Checking OpenAPI"
 node_modules/.bin/redocly lint contracts/openapi/root.yaml
+node --test scripts/contracts-generic-surface.test.mjs
 
 echo "Checking generated schema"
 node_modules/.bin/openapi-typescript contracts/openapi/root.yaml \
@@ -31,6 +32,6 @@ echo "Checking SaaSForge backend"
 echo "Checking SaaSForge web"
 (cd packages/api-client && ../../node_modules/.bin/tsc --noEmit --incremental false --pretty false -p tsconfig.json)
 (cd apps/web && ./node_modules/.bin/tsc --noEmit --incremental false --pretty false)
-(cd apps/web && node --experimental-strip-types --test test/i18n.test.ts test/messages.test.ts test/format.test.ts)
+(cd apps/web && node --experimental-strip-types --test test/*.test.ts)
 
 echo "Checks passed"

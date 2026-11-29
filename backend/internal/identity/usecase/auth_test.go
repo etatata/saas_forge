@@ -74,6 +74,16 @@ func TestUnverifiedUserCannotLoginUntilEmailIsConsumed(t *testing.T) {
 	}
 }
 
+func TestUnverifiedUserWithWrongPasswordGetsInvalidCredentials(t *testing.T) {
+	service := NewAuthService()
+	if _, err := service.Register("pending@example.com", "password"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Login("pending@example.com", "wrong-password", time.Now()); err != ErrInvalidCredentials {
+		t.Fatalf("expected invalid credentials for wrong password, got %v", err)
+	}
+}
+
 func TestRegisterWithKeyIsIdempotent(t *testing.T) {
 	service := NewAuthService()
 	first, err := service.RegisterWithKey("retry@example.com", "password", "same-key", "127.0.0.1")

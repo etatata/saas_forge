@@ -4,7 +4,7 @@ import { join, relative } from "node:path"
 const root = process.cwd()
 const forbiddenTerms = ["merchant", "店映", "video", "marketing", "storyboard", "product-still", "bailian"]
 const roots = ["apps/web", "backend/cmd", "backend/internal", "contracts/openapi", "deploy", "packages/api-client", "scripts"]
-const extensions = new Set([".go", ".js", ".mjs", ".ts", ".tsx", ".yaml", ".yml", ".json", ".sql", ".sh", ".md"])
+const extensions = new Set([".go", ".js", ".mjs", ".py", ".ts", ".tsx", ".yaml", ".yml", ".json", ".sql", ".sh", ".md"])
 
 function historical(path) {
   const normalized = path.replaceAll("\\", "/")
