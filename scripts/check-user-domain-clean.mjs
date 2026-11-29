@@ -2,8 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
 
 const root = process.cwd()
-const forbidden = ["mer", "chant"].join("")
-const forbiddenBrand = ["店", "映"].join("")
+const forbiddenTerms = ["merchant", "店映", "video", "marketing", "storyboard", "product-still", "bailian"]
 const roots = ["apps/web", "backend/cmd", "backend/internal", "contracts/openapi", "deploy", "packages/api-client", "scripts"]
 const extensions = new Set([".go", ".js", ".mjs", ".ts", ".tsx", ".yaml", ".yml", ".json", ".sql", ".sh", ".md"])
 
@@ -14,6 +13,18 @@ function historical(path) {
     normalized.endsWith("0014_legacy_conversion_audit.sql") || normalized.endsWith("0021_canonical_identity.sql") ||
     normalized.endsWith("canonical_identity_migration_test.go") || normalized.endsWith("canonical_identity_cutover_test.go") ||
     normalized.endsWith("legacy_conversion_test.go")
+}
+
+// These files are verification fixtures. They must mention retired identifiers
+// to assert their absence or to exercise historical module-boundary cases.
+function intentionalIdentifierFixture(path) {
+  const normalized = path.replaceAll("\\", "/")
+  return normalized === "scripts/check-user-domain-clean.mjs" ||
+    normalized === "scripts/check-user-domain-clean.test.mjs" ||
+    normalized === "scripts/contracts-generic-surface.test.mjs" ||
+    normalized === "scripts/test-domain-imports.sh" ||
+    normalized === "apps/web/test/user-domain-removal.test.ts" ||
+    normalized.startsWith("backend/cmd/check-domain-imports/")
 }
 
 function files(path) {
@@ -32,9 +43,9 @@ const violations = []
 for (const rootPath of roots) {
   for (const path of files(join(root, rootPath))) {
     const relativePath = relative(root, path)
-    if (historical(relativePath)) continue
+    if (historical(relativePath) || intentionalIdentifierFixture(relativePath)) continue
     const source = readFileSync(path, "utf8")
-    if (source.toLowerCase().includes(forbidden) || source.includes(forbiddenBrand)) violations.push(relativePath)
+    if (forbiddenTerms.some(term => source.toLowerCase().includes(term.toLowerCase()))) violations.push(relativePath)
   }
 }
 if (violations.length) {
