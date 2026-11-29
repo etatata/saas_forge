@@ -42,7 +42,7 @@ func (s *Service) NewWorkspaceService(session Session) *workspace.Service {
 }
 func (s *Service) EnqueueWorkspaceInvite(ctx context.Context, tx Store, email, name, role string, now, expires time.Time, id, token string) error {
 	label := map[string]string{"owner": "所有者", "admin": "管理员", "member": "成员"}[role]
-	message := Message{To: email, Subject: "SaaSForge 空间邀请", Text: "你受邀以" + label + "身份加入工作空间「" + name + "」。邀请七天有效；已有账号请登录后接受，首次使用请受邀注册。\n" + s.Origin(User) + "/join?token=" + url.QueryEscape(token)}
+	message := Message{To: email, Subject: "SaaSForge 空间邀请", Text: "你受邀以" + label + "身份加入工作空间「" + name + "」。邀请七天有效；已有账号请登录后接受，首次使用请受邀注册。\n" + s.Origin(User) + "/zh-CN/join?token=" + url.QueryEscape(token)}
 	data, err := json.Marshal(message)
 	if err != nil {
 		return err

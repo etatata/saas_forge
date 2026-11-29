@@ -40,7 +40,7 @@ export function InvitedRegistration({ locale }: { locale?: string } = {}) {
     <div className="space-y-4">
       <p role="status" className="rounded-lg bg-muted p-4 text-sm leading-6">邮箱验证与注册已完成。登录后即可进入你的工作空间。</p>
       <p className="text-sm leading-6 text-muted-foreground">当前未配置试用赠送规则，未发放试用额度。如需了解额度开放安排，请联系邀请人。</p>
-      <a href={locale ? localeAuthPath(locale, "login") : "/login"} className="block text-sm font-medium text-primary underline">前往登录</a>
+      <a href={localeAuthPath(locale ?? "zh-CN", "login")} className="block text-sm font-medium text-primary underline">前往登录</a>
     </div>
   ) : (
     <form method="post" className="space-y-4" onSubmit={submit}>
@@ -51,7 +51,7 @@ export function InvitedRegistration({ locale }: { locale?: string } = {}) {
       <label className="grid gap-2 text-sm">确认密码<Input type="password" name="confirmPassword" autoComplete="new-password" required maxLength={72} disabled={pending} /></label>
       <Button type="submit" className="w-full" disabled={pending}>{pending ? "正在完成注册…" : "验证邮箱并注册"}</Button>
       <p className="text-xs leading-5 text-muted-foreground">没有有效邀请不能注册。链接过期、撤销或投递失败时，请联系邀请人重新签发。</p>
-      <a href={locale ? localeAuthPath(locale, "login") : "/login"} className="block text-sm underline">已有账号，返回登录</a>
+      <a href={localeAuthPath(locale ?? "zh-CN", "login")} className="block text-sm underline">已有账号，返回登录</a>
     </form>
   )
 }

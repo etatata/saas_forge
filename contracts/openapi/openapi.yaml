@@ -530,12 +530,12 @@ paths:
           $ref: '#/components/responses/Unavailable'
   /auth/register:
     post:
-      operationId: registerInvitedUser
-      summary: 显式确认邮件邀请并完成用户注册
+      operationId: registerUser
+      summary: 创建用户或显式确认邮件邀请完成注册
       tags:
         - Authentication
       security: []
-      description: 仅接受已成功投递、未撤销且未过期的邮箱绑定邀请；显式 POST 完成邮箱验证和注册，不自动登录。原合法载荷重试返回同一账号、空间及资格回执，不能通过重放修改密码。当前赠送规则未配置，响应不表示 Credits 到账。
+      description: 不带 token 时创建普通用户，带 token 时仅接受已成功投递、未撤销且未过期的邮箱绑定邀请。邀请注册显式完成邮箱验证和注册，不自动登录；原合法载荷重试返回同一账号、空间及资格回执，不能通过重放修改密码。当前赠送规则未配置，响应不表示 Credits 到账。
       parameters:
         - $ref: '#/components/parameters/CSRFToken'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -544,14 +544,18 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/InvitedRegistrationInput'
+              oneOf:
+                - $ref: '#/components/schemas/PublicRegistrationInput'
+                - $ref: '#/components/schemas/InvitedRegistrationInput'
       responses:
         '201':
           description: 注册已完成，或同一合法请求的原回执；仍需显式登录。
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RegistrationResult'
+                oneOf:
+                  - $ref: '#/components/schemas/PublicRegistrationResult'
+                  - $ref: '#/components/schemas/RegistrationResult'
         '400':
           $ref: '#/components/responses/InvalidInput'
         '403':
@@ -9222,6 +9226,39 @@ components:
           maxLength: 128
           writeOnly: true
           description: 七天内有效的邮件邀请凭证，不可用作会话或后台身份。
+    PublicRegistrationInput:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          writeOnly: true
+          description: UTF-8 编码 8–128 字节。
+          minLength: 8
+          maxLength: 128
+    PublicRegistrationResult:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - email
+        - status
+      properties:
+        id:
+          $ref: '#/components/schemas/ResourceId'
+        email:
+          type: string
+          format: email
+        status:
+          type: string
+          const: created
     RegistrationResult:
       type: object
       additionalProperties: false

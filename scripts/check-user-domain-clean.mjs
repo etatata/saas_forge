@@ -12,7 +12,8 @@ function historical(path) {
   return normalized.startsWith("docs/") || normalized.startsWith("openspec/") ||
     normalized.includes("legacy_conversion") || normalized.endsWith("0010_legacy_to_canonical.sql") ||
     normalized.endsWith("0014_legacy_conversion_audit.sql") || normalized.endsWith("0021_canonical_identity.sql") ||
-    normalized.endsWith("canonical_identity_migration_test.go") || normalized.endsWith("legacy_conversion_test.go")
+    normalized.endsWith("canonical_identity_migration_test.go") || normalized.endsWith("canonical_identity_cutover_test.go") ||
+    normalized.endsWith("legacy_conversion_test.go")
 }
 
 function files(path) {

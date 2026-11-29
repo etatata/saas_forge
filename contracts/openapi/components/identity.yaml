@@ -10,6 +10,39 @@ securitySchemes:
     name: saasforge_admin_session
     description: 后台 Secure、HttpOnly、Path=/、SameSite=Lax 会话；用户会话不能替代。
 schemas:
+  PublicRegistrationInput:
+    type: object
+    additionalProperties: false
+    required:
+      - email
+      - password
+    properties:
+      email:
+        type: string
+        format: email
+        maxLength: 254
+      password:
+        type: string
+        writeOnly: true
+        description: UTF-8 编码 8–128 字节。
+        minLength: 8
+        maxLength: 128
+  PublicRegistrationResult:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - email
+      - status
+    properties:
+      id:
+        $ref: ../components/shared.yaml#/schemas/ResourceId
+      email:
+        type: string
+        format: email
+      status:
+        type: string
+        const: created
   PersonalProfile:
     type: object
     additionalProperties: false

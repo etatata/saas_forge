@@ -85,6 +85,8 @@ func (s *Service) queueEmailTx(ctx context.Context, tx Store, domain Domain, uid
 	}
 	if domain == Admin {
 		route = "/admin" + route
+	} else {
+		route = "/zh-CN" + route
 	}
 	message := Message{To: u.Email, Subject: subject, Text: intro + s.Origin(domain) + route + "?token=" + url.QueryEscape(token)}
 	data, err := json.Marshal(message)

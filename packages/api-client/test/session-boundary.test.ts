@@ -5,8 +5,8 @@ import {cacheScope,SessionBoundary,type BoundaryAPI} from "../src/session-bounda
 const session=(id="one"):AuthSession=>({userId:id,email:`${id}@example.test`,identityDomain:"user",permissions:[],expiresAt:"2026-11-08T00:00:00Z",reauthenticatedAt:null})
 function fixture(){const data={user:"one",member:true};const api:BoundaryAPI={async session(){return session(data.user)},async workspace(id){if(!data.member)throw new AuthError("NOT_FOUND");return {id,name:"test",role:"member",revision:"0",memberCount:2,canConfirmFees:false,restricted:false}}};return {api,data}}
 test("removed member cannot resume old workspace content",async()=>{
- const {api,data}=fixture();const guard=new SessionBoundary(api);await guard.check("/w/space/settings");assert.equal(guard.snapshot().status,"allowed")
- data.member=false;const checking=guard.check("/w/space/settings");assert.equal(guard.snapshot().status,"checking");await checking;assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().scope,"")
+ const {api,data}=fixture();const guard=new SessionBoundary(api);await guard.check("/zh-CN/app/workspaces/space/settings");assert.equal(guard.snapshot().status,"allowed")
+ data.member=false;const checking=guard.check("/zh-CN/app/workspaces/space/settings");assert.equal(guard.snapshot().status,"checking");await checking;assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().scope,"")
 })
 test("locale workspace paths are revalidated with a locale return destination",async()=>{
  const {api}=fixture();let requested="";api.workspace=async(id)=>{requested=id;return {id,name:"test",role:"member",revision:"0",memberCount:2,canConfirmFees:false,restricted:false}}
@@ -21,15 +21,15 @@ test("user boundary rejects admin audience and preserves the locale login return
  assert.equal(guard.snapshot().scope,"")
 })
 test("account switch clears identity and workspace cache scope before navigation",async()=>{
- const {api,data}=fixture();const guard=new SessionBoundary(api);await guard.check("/w/space/settings");assert.equal(guard.snapshot().scope,cacheScope("user","one","space"));data.user="two";await guard.check("/w/space/settings");assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().scope,"");assert.equal(guard.snapshot().destination,"/spaces")
+ const {api,data}=fixture();const guard=new SessionBoundary(api);await guard.check("/zh-CN/app/workspaces/space/settings");assert.equal(guard.snapshot().scope,cacheScope("user","one","space"));data.user="two";await guard.check("/zh-CN/app/workspaces/space/settings");assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().scope,"");assert.equal(guard.snapshot().destination,"/zh-CN/app")
  assert.notEqual(cacheScope("user","one","space"),cacheScope("user","two","space"));assert.notEqual(cacheScope("user","one","space"),cacheScope("admin","one","space"));assert.notEqual(cacheScope("user","one","space"),cacheScope("user","one","other"))
 })
 test("logout and late validation responses cannot restore cleared content",async()=>{
  const {api}=fixture();const guard=new SessionBoundary(api);await guard.check("/account")
- let release:(s:AuthSession)=>void=()=>{};api.session=()=>new Promise(resolve=>{release=resolve});const old=guard.check("/account");api.session=async()=>{throw new AuthError("UNAUTHENTICATED")};await guard.check("/account");release(session());await old;assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().destination,"/login");assert.equal(guard.snapshot().scope,"")
+ let release:(s:AuthSession)=>void=()=>{};api.session=()=>new Promise(resolve=>{release=resolve});const old=guard.check("/account");api.session=async()=>{throw new AuthError("UNAUTHENTICATED")};await guard.check("/account");release(session());await old;assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().destination,"/zh-CN/login?returnTo=%2Faccount");assert.equal(guard.snapshot().scope,"")
 })
 test("identity change during workspace validation never exposes mixed account data",async()=>{
- const {api}=fixture();let reads=0;api.session=async()=>session(++reads===1?"one":"two");const guard=new SessionBoundary(api);await guard.check("/w/space/settings");assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().scope,"")
+ const {api}=fixture();let reads=0;api.session=async()=>session(++reads===1?"one":"two");const guard=new SessionBoundary(api);await guard.check("/zh-CN/app/workspaces/space/settings");assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().scope,"")
 })
 test("protected child scope is absent until the current initial identity check wins",async()=>{
  const {api}=fixture();let release:(s:AuthSession)=>void=()=>{};api.session=()=>new Promise(resolve=>{release=resolve});const guard=new SessionBoundary(api)
@@ -42,16 +42,16 @@ test("protected child scope is absent until the current initial identity check w
 test("confirmed access loss clears durable action context while temporary validation failures preserve it",async()=>{
  const {api,data}=fixture();let cleared=0
  const guard=new SessionBoundary(api,()=>{cleared++})
- await guard.check('/w/space/settings')
+ await guard.check('/zh-CN/app/workspaces/space/settings')
  const current=api.session;api.session=async()=>{throw new TypeError('temporary network failure')}
- await guard.check('/w/space/settings');assert.equal(cleared,0)
- api.session=current;await guard.check('/w/space/settings');data.member=false
- await guard.check('/w/space/settings');assert.equal(cleared,1)
+ await guard.check('/zh-CN/app/workspaces/space/settings');assert.equal(cleared,0)
+ api.session=current;await guard.check('/zh-CN/app/workspaces/space/settings');data.member=false
+ await guard.check('/zh-CN/app/workspaces/space/settings');assert.equal(cleared,1)
 })
 
 test("an explicit session transition discards the old subtree even when the account matches",async()=>{
  const {api}=fixture();let cleared=0;const guard=new SessionBoundary(api,()=>{cleared++})
- await guard.check('/w/space/settings');guard.invalidate(true)
+ await guard.check('/zh-CN/app/workspaces/space/settings');guard.invalidate(true)
  assert.equal(guard.snapshot().treeScope,"");assert.equal(cleared,1)
- await guard.check('/w/space/settings');assert.equal(guard.snapshot().status,'allowed')
+ await guard.check('/zh-CN/app/workspaces/space/settings');assert.equal(guard.snapshot().status,'allowed')
 })
