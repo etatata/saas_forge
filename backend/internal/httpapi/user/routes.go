@@ -104,13 +104,12 @@ func Register(router *gin.Engine, deps Dependencies) {
 			writeAPIError(c, http.StatusServiceUnavailable, "IDENTITY_UNAVAILABLE", "identity.unavailable")
 			return
 		}
-		var user identityusecase.User
-		var err error
-		if keyed, ok := registration.(identityusecase.RegistrationWithKeyPort); ok {
-			user, err = keyed.RegisterWithKey(input.Email, input.Password, key, c.ClientIP())
-		} else {
-			user, err = registration.Register(input.Email, input.Password)
+		keyed, ok := registration.(identityusecase.RegistrationWithKeyPort)
+		if !ok {
+			writeAPIError(c, http.StatusServiceUnavailable, "IDENTITY_UNAVAILABLE", "identity.unavailable")
+			return
 		}
+		user, err := keyed.RegisterWithKey(input.Email, input.Password, key, c.ClientIP())
 		if err != nil {
 			writeAuthError(c, err)
 			return
