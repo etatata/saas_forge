@@ -84,7 +84,7 @@ func (s *Service) queueEmailTx(ctx context.Context, tx Store, domain Domain, uid
 		intro = "你已被添加为 SaaSForge 运营后台账号。请在 24 小时内打开此链接，设置密码并绑定 MFA 验证器；链接只能使用一次，如非预期请忽略。\n"
 	}
 	if domain == Admin {
-		route = "/admin" + route
+		route = "/admin/zh-CN" + route
 	} else {
 		route = "/zh-CN" + route
 	}
