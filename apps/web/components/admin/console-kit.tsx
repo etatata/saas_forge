@@ -90,6 +90,8 @@ export function Badge({ tone = "default", children }: { tone?: "default" | "warn
 }
 
 export function SearchBar({ placeholder, initial, onSearch, hint }: { placeholder: string; initial: string; onSearch: (query: string) => void; hint: string }) {
+  const { locale } = useAdminCopy()
+  const english = locale === "en-US"
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     onSearch(String(new FormData(event.currentTarget).get("q") ?? "").trim())
@@ -98,8 +100,8 @@ export function SearchBar({ placeholder, initial, onSearch, hint }: { placeholde
     <form role="search" onSubmit={submit} className="space-y-1">
       <div className="flex max-w-xl gap-2">
         <Input name="q" defaultValue={initial} placeholder={placeholder} aria-label={placeholder} maxLength={254} />
-        <Button type="submit" variant="outline" className="h-10">查询</Button>
-        {initial && <Button type="button" variant="ghost" className="h-10" onClick={() => onSearch("")}>清除</Button>}
+        <Button type="submit" variant="outline" className="h-10">{english ? "Search" : "查询"}</Button>
+        {initial && <Button type="button" variant="ghost" className="h-10" onClick={() => onSearch("")}>{english ? "Clear" : "清除"}</Button>}
       </div>
       <p className="text-xs text-muted-foreground">{hint}</p>
     </form>
@@ -107,6 +109,8 @@ export function SearchBar({ placeholder, initial, onSearch, hint }: { placeholde
 }
 
 function StepUpDialog({ onDone }: { onDone: (ok: boolean) => void }) {
+  const { locale } = useAdminCopy()
+  const english = locale === "en-US"
   const dialog = useRef<HTMLDialogElement>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
@@ -119,19 +123,19 @@ function StepUpDialog({ onDone }: { onDone: (ok: boolean) => void }) {
     try {
       await authRequest("admin", "reauth", { password: String(data.get("password") ?? ""), code: String(data.get("code") ?? "") })
       onDone(true)
-    } catch (reason) { setError(errorMessage(reason)); setPending(false) }
+    } catch (reason) { setError(errorMessage(reason, locale)); setPending(false) }
   }
   return (
     <dialog ref={dialog} aria-labelledby="step-up-title" onCancel={event => { event.preventDefault(); if (!pending) onDone(false) }} className="m-auto w-full max-w-sm rounded-xl border bg-card p-6 text-card-foreground shadow-lg backdrop:bg-black/40">
       <form onSubmit={submit} className="space-y-4">
-        <h2 id="step-up-title" className="text-lg font-semibold">请重新验证身份</h2>
-        <p className="text-sm leading-6 text-muted-foreground">高风险操作需要在 5 分钟内重新验证。请输入当前密码和新的 MFA 验证码，验证后将自动继续刚才的操作。</p>
+        <h2 id="step-up-title" className="text-lg font-semibold">{english ? "Reauthenticate" : "请重新验证身份"}</h2>
+        <p className="text-sm leading-6 text-muted-foreground">{english ? "High-risk actions require reauthentication within 5 minutes. Enter the current password and a new MFA code to continue." : "高风险操作需要在 5 分钟内重新验证。请输入当前密码和新的 MFA 验证码，验证后将自动继续刚才的操作。"}</p>
         {error && <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">{error}</p>}
-        <label className="grid gap-2 text-sm">当前密码<Input name="password" type="password" autoComplete="current-password" required maxLength={72} disabled={pending} /></label>
-        <label className="grid gap-2 text-sm">新的 MFA 验证码<Input name="code" autoComplete="one-time-code" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} disabled={pending} /></label>
+        <label className="grid gap-2 text-sm">{english ? "Current password" : "当前密码"}<Input name="password" type="password" autoComplete="current-password" required maxLength={72} disabled={pending} /></label>
+        <label className="grid gap-2 text-sm">{english ? "New MFA code" : "新的 MFA 验证码"}<Input name="code" autoComplete="one-time-code" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} disabled={pending} /></label>
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" disabled={pending} onClick={() => onDone(false)}>取消</Button>
-          <Button type="submit" disabled={pending}>{pending ? "验证中…" : "验证并继续"}</Button>
+          <Button type="button" variant="ghost" disabled={pending} onClick={() => onDone(false)}>{english ? "Cancel" : "取消"}</Button>
+          <Button type="submit" disabled={pending}>{pending ? (english ? "Verifying…" : "验证中…") : (english ? "Verify and continue" : "验证并继续")}</Button>
         </div>
       </form>
     </dialog>
@@ -159,6 +163,8 @@ export function ReasonAction({ label, confirmLabel, description, destructive, op
   label: string; confirmLabel: string; description: string; destructive?: boolean; optionalReason?: boolean
   run: <T>(action: () => Promise<T>) => Promise<T>; onSubmit: (reason: string) => Promise<void>
 }) {
+  const { locale } = useAdminCopy()
+  const english = locale === "en-US"
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
@@ -168,21 +174,21 @@ export function ReasonAction({ label, confirmLabel, description, destructive, op
     const reason = String(new FormData(event.currentTarget).get("reason") ?? "").trim()
     setPending(true); setError("")
     try { await run(() => onSubmit(reason)); setOpen(false) } catch (reason) {
-      if (!(reason instanceof AuthError && reason.code === "REAUTHENTICATION_REQUIRED")) setError(errorMessage(reason))
-      else setError("未完成重新验证，操作已取消。")
+      if (!(reason instanceof AuthError && reason.code === "REAUTHENTICATION_REQUIRED")) setError(errorMessage(reason, locale))
+      else setError(english ? "Reauthentication was not completed. The action was cancelled." : "未完成重新验证，操作已取消。")
     } finally { setPending(false) }
   }
   if (!open) return <Button variant={destructive ? "destructive" : "outline"} onClick={() => { setOpen(true); setError("") }}>{label}</Button>
   return (
     <form onSubmit={submit} className="w-full max-w-md space-y-3 rounded-lg border p-4">
       <p className="text-sm leading-6">{description}</p>
-      <label className="grid gap-2 text-sm">{optionalReason ? "备注（可选）" : "操作原因（必填，将写入审计）"}
-        <Input name="reason" required={!optionalReason} maxLength={200} disabled={pending} placeholder={optionalReason ? "例如：成员未收到邮件" : "例如：核实违规内容后处置"} />
+      <label className="grid gap-2 text-sm">{optionalReason ? (english ? "Note (optional)" : "备注（可选）") : (english ? "Reason (required and recorded in the audit)" : "操作原因（必填，将写入审计）")}
+        <Input name="reason" required={!optionalReason} maxLength={200} disabled={pending} placeholder={optionalReason ? (english ? "For example: member did not receive the email" : "例如：成员未收到邮件") : (english ? "For example: action after policy review" : "例如：核实违规内容后处置")} />
       </label>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex gap-2">
-        <Button type="submit" variant={destructive ? "destructive" : "default"} disabled={pending}>{pending ? "处理中…" : confirmLabel}</Button>
-        <Button type="button" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>取消</Button>
+        <Button type="submit" variant={destructive ? "destructive" : "default"} disabled={pending}>{pending ? (english ? "Processing…" : "处理中…") : confirmLabel}</Button>
+        <Button type="button" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>{english ? "Cancel" : "取消"}</Button>
       </div>
     </form>
   )
