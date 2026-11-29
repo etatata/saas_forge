@@ -24,9 +24,10 @@ import (
 	"saasforge.local/backend/internal/notification"
 	notificationstore "saasforge.local/backend/internal/notification/store"
 	paymentusecase "saasforge.local/backend/internal/payment/usecase"
+	"saasforge.local/backend/internal/platformconfig"
 	subscriptionstore "saasforge.local/backend/internal/subscription/store"
 	"saasforge.local/backend/internal/subscription/usecase"
-	workspacestore "saasforge.local/backend/internal/workspace/store"
+	workspacestore "saasforge.local/backend/internal/workspace/repository"
 )
 
 type Modules struct {
@@ -46,6 +47,7 @@ type Modules struct {
 	PostgresContent       *contentstore.Store
 	PostgresAdmin         *adminstore.Store
 	PostgresPayment       paymentusecase.Repository
+	PlatformConfig        platformconfig.Manager
 	PaymentService        *paymentusecase.DurableService
 	SubscriptionService   *usecase.DurableService
 	SubscriptionProvider  usecase.SubscriptionProvider
@@ -120,6 +122,7 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	modules.PostgresContent = components.Content
 	modules.PostgresAdmin = components.Admin
 	modules.PostgresPayment = components.Payment
+	modules.PlatformConfig = platformconfig.NewPostgresManager(pool, platformconfig.NewRegistry())
 	modules.PaymentService = components.PaymentService
 	modules.SubscriptionService = components.Subscription
 	modules.SubscriptionProvider = components.SubscriptionProvider

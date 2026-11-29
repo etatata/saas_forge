@@ -1,0 +1,376 @@
+package platformconfig
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+type postgresManagerDB interface {
+	Begin(context.Context) (pgx.Tx, error)
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
+// PostgresManager persists the configuration lifecycle in the canonical
+// platform_config_* tables. The registry remains the validation and redaction
+// boundary for every value crossing this adapter.
+type PostgresManager struct {
+	db       postgresManagerDB
+	registry *Registry
+}
+
+var _ Manager = (*PostgresManager)(nil)
+
+// NewPostgresManager constructs the durable platform configuration manager.
+// The database value must expose the pgx pool methods Begin, Query and
+// QueryRow. A nil registry uses the default namespace registry.
+func NewPostgresManager(db postgresManagerDB, registry *Registry) *PostgresManager {
+	if registry == nil {
+		registry = NewRegistry()
+	}
+	return &PostgresManager{db: db, registry: registry}
+}
+
+func (m *PostgresManager) Current(ctx context.Context, namespace string) (Version, bool, error) {
+	if err := m.requireDatabase(); err != nil {
+		return Version{}, false, err
+	}
+	if err := m.validateNamespace(namespace); err != nil {
+		return Version{}, false, err
+	}
+	version, err := scanPostgresVersion(m.db.QueryRow(ctx, `
+		SELECT v.namespace, v.revision, v.schema_version, v.state, v.payload,
+		       COALESCE(v.actor_id::text, ''), v.reason, v.idempotency_key,
+		       v.created_at, v.published_at
+		FROM platform_config_current c
+		JOIN platform_config_versions v ON v.id = c.version_id
+		WHERE c.namespace = $1`, namespace))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Version{}, false, nil
+	}
+	if err != nil {
+		return Version{}, false, err
+	}
+	version, err = m.publicVersion(version)
+	return version, err == nil, err
+}
+
+func (m *PostgresManager) History(ctx context.Context, namespace string) ([]Version, error) {
+	if err := m.requireDatabase(); err != nil {
+		return nil, err
+	}
+	if err := m.validateNamespace(namespace); err != nil {
+		return nil, err
+	}
+	rows, err := m.db.Query(ctx, `
+		SELECT namespace, revision, schema_version, state, payload,
+		       COALESCE(actor_id::text, ''), reason, idempotency_key,
+		       created_at, published_at
+		FROM platform_config_versions
+		WHERE namespace = $1
+		ORDER BY revision DESC`, namespace)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := make([]Version, 0)
+	for rows.Next() {
+		version, err := scanPostgresVersion(rows)
+		if err != nil {
+			return nil, err
+		}
+		version, err = m.publicVersion(version)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, version)
+	}
+	return result, rows.Err()
+}
+
+func (m *PostgresManager) SaveDraft(ctx context.Context, namespace string, payload map[string]any, actorID, reason, idempotencyKey string) (Version, error) {
+	if err := m.validatePayload(namespace, payload); err != nil {
+		return Version{}, err
+	}
+	if strings.TrimSpace(idempotencyKey) == "" {
+		return Version{}, ErrIdempotency
+	}
+	tx, err := m.begin(ctx)
+	if err != nil {
+		return Version{}, err
+	}
+	defer tx.Rollback(ctx)
+	if err := lockNamespace(ctx, tx, namespace); err != nil {
+		return Version{}, err
+	}
+	version, err := scanPostgresVersion(tx.QueryRow(ctx, `
+		SELECT namespace, revision, schema_version, state, payload,
+		       COALESCE(actor_id::text, ''), reason, idempotency_key,
+		       created_at, published_at
+		FROM platform_config_versions
+		WHERE namespace = $1 AND state = 'draft' AND idempotency_key = $2`, namespace, idempotencyKey))
+	if err == nil {
+		if err := tx.Commit(ctx); err != nil {
+			return Version{}, err
+		}
+		return m.publicVersion(version)
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return Version{}, err
+	}
+	var revision int64
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(MAX(revision), 0) + 1 FROM platform_config_versions WHERE namespace = $1`, namespace).Scan(&revision); err != nil {
+		return Version{}, err
+	}
+	rawPayload, err := json.Marshal(payload)
+	if err != nil {
+		return Version{}, err
+	}
+	version, err = scanPostgresVersion(tx.QueryRow(ctx, `
+		INSERT INTO platform_config_versions
+			(namespace, revision, schema_version, state, payload, actor_id, reason, idempotency_key)
+		VALUES ($1, $2, $3, 'draft', $4::jsonb, NULLIF($5, '')::uuid, $6, $7)
+		RETURNING namespace, revision, schema_version, state, payload,
+		          COALESCE(actor_id::text, ''), reason, idempotency_key,
+		          created_at, published_at`, namespace, revision, m.registryVersion(namespace), rawPayload, actorID, reason, idempotencyKey))
+	if err != nil {
+		return Version{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Version{}, err
+	}
+	return m.publicVersion(version)
+}
+
+func (m *PostgresManager) Publish(ctx context.Context, namespace string, draftRevision, expectedRevision int64, actorID, reason, idempotencyKey string) (Version, error) {
+	if err := m.validateNamespace(namespace); err != nil {
+		return Version{}, err
+	}
+	if strings.TrimSpace(idempotencyKey) == "" {
+		return Version{}, ErrIdempotency
+	}
+	tx, err := m.begin(ctx)
+	if err != nil {
+		return Version{}, err
+	}
+	defer tx.Rollback(ctx)
+	if err := lockNamespace(ctx, tx, namespace); err != nil {
+		return Version{}, err
+	}
+	version, err := scanPostgresVersion(tx.QueryRow(ctx, `
+		SELECT namespace, revision, schema_version, state, payload,
+		       COALESCE(actor_id::text, ''), reason, idempotency_key,
+		       created_at, published_at
+		FROM platform_config_versions
+		WHERE namespace = $1 AND state = 'published' AND idempotency_key = $2`, namespace, idempotencyKey))
+	if err == nil {
+		if err := tx.Commit(ctx); err != nil {
+			return Version{}, err
+		}
+		return m.publicVersion(version)
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return Version{}, err
+	}
+	var currentRevision int64
+	if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT revision FROM platform_config_current WHERE namespace = $1), 0)`, namespace).Scan(&currentRevision); err != nil {
+		return Version{}, err
+	}
+	if currentRevision != expectedRevision {
+		return Version{}, fmt.Errorf("%w: expected %d current %d", ErrRevisionConflict, expectedRevision, currentRevision)
+	}
+	version, err = scanPostgresVersion(tx.QueryRow(ctx, `
+		UPDATE platform_config_versions
+		SET state = 'published', actor_id = NULLIF($3, '')::uuid, reason = $4, published_at = now()
+		WHERE namespace = $1 AND revision = $2 AND state = 'draft'
+		RETURNING namespace, revision, schema_version, state, payload,
+		          COALESCE(actor_id::text, ''), reason, idempotency_key,
+		          created_at, published_at`, namespace, draftRevision, actorID, reason))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Version{}, ErrVersionNotFound
+	}
+	if err != nil {
+		return Version{}, err
+	}
+	if err := setCurrentAndAudit(ctx, tx, version, actorID, "publish", reason, idempotencyKey); err != nil {
+		return Version{}, err
+	}
+	if err := notifyRevision(ctx, tx, namespace, version.Revision); err != nil {
+		return Version{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Version{}, err
+	}
+	return m.publicVersion(version)
+}
+
+func (m *PostgresManager) Rollback(ctx context.Context, namespace string, targetRevision, expectedRevision int64, actorID, reason, idempotencyKey string) (Version, error) {
+	if err := m.validateNamespace(namespace); err != nil {
+		return Version{}, err
+	}
+	if strings.TrimSpace(idempotencyKey) == "" {
+		return Version{}, ErrIdempotency
+	}
+	tx, err := m.begin(ctx)
+	if err != nil {
+		return Version{}, err
+	}
+	defer tx.Rollback(ctx)
+	if err := lockNamespace(ctx, tx, namespace); err != nil {
+		return Version{}, err
+	}
+	version, err := scanPostgresVersion(tx.QueryRow(ctx, `
+		SELECT namespace, revision, schema_version, state, payload,
+		       COALESCE(actor_id::text, ''), reason, idempotency_key,
+		       created_at, published_at
+		FROM platform_config_versions
+		WHERE namespace = $1 AND state = 'published' AND idempotency_key = $2`, namespace, idempotencyKey))
+	if err == nil {
+		if err := tx.Commit(ctx); err != nil {
+			return Version{}, err
+		}
+		return m.publicVersion(version)
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return Version{}, err
+	}
+	var currentRevision int64
+	if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT revision FROM platform_config_current WHERE namespace = $1), 0)`, namespace).Scan(&currentRevision); err != nil {
+		return Version{}, err
+	}
+	if currentRevision != expectedRevision {
+		return Version{}, fmt.Errorf("%w: expected %d current %d", ErrRevisionConflict, expectedRevision, currentRevision)
+	}
+	var targetPayload []byte
+	var targetSchema int
+	if err := tx.QueryRow(ctx, `
+		SELECT payload, schema_version
+		FROM platform_config_versions
+		WHERE namespace = $1 AND revision = $2 AND state IN ('published', 'rolled_back')`, namespace, targetRevision).Scan(&targetPayload, &targetSchema); errors.Is(err, pgx.ErrNoRows) {
+		return Version{}, ErrVersionNotFound
+	} else if err != nil {
+		return Version{}, err
+	}
+	var revision int64
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(MAX(revision), 0) + 1 FROM platform_config_versions WHERE namespace = $1`, namespace).Scan(&revision); err != nil {
+		return Version{}, err
+	}
+	version, err = scanPostgresVersion(tx.QueryRow(ctx, `
+		INSERT INTO platform_config_versions
+			(namespace, revision, schema_version, state, payload, actor_id, reason, idempotency_key, published_at)
+		VALUES ($1, $2, $3, 'published', $4::jsonb, NULLIF($5, '')::uuid, $6, $7, now())
+		RETURNING namespace, revision, schema_version, state, payload,
+		          COALESCE(actor_id::text, ''), reason, idempotency_key,
+		          created_at, published_at`, namespace, revision, targetSchema, targetPayload, actorID, reason, idempotencyKey))
+	if err != nil {
+		return Version{}, err
+	}
+	if err := setCurrentAndAudit(ctx, tx, version, actorID, "rollback", reason, idempotencyKey); err != nil {
+		return Version{}, err
+	}
+	if err := notifyRevision(ctx, tx, namespace, version.Revision); err != nil {
+		return Version{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Version{}, err
+	}
+	return m.publicVersion(version)
+}
+
+func (m *PostgresManager) Test(_ context.Context, namespace string, payload map[string]any) error {
+	return m.validatePayload(namespace, payload)
+}
+
+func (m *PostgresManager) begin(ctx context.Context) (pgx.Tx, error) {
+	if err := m.requireDatabase(); err != nil {
+		return nil, err
+	}
+	return m.db.Begin(ctx)
+}
+
+func (m *PostgresManager) requireDatabase() error {
+	if m == nil || m.db == nil {
+		return errors.New("platform configuration database is required")
+	}
+	return nil
+}
+
+func (m *PostgresManager) validateNamespace(namespace string) error {
+	if m == nil || m.registry == nil {
+		return ErrUnknownNamespace
+	}
+	_, err := m.registry.SchemaVersion(namespace)
+	return err
+}
+
+func (m *PostgresManager) validatePayload(namespace string, payload map[string]any) error {
+	if err := m.validateNamespace(namespace); err != nil {
+		return err
+	}
+	return m.registry.Validate(namespace, payload)
+}
+
+func (m *PostgresManager) registryVersion(namespace string) int {
+	version, _ := m.registry.SchemaVersion(namespace)
+	return version
+}
+
+func (m *PostgresManager) publicVersion(version Version) (Version, error) {
+	redacted, err := m.registry.Redact(version.Namespace, version.Payload)
+	if err != nil {
+		return Version{}, err
+	}
+	version.Payload = redacted
+	return version, nil
+}
+
+type postgresVersionScanner interface {
+	Scan(...any) error
+}
+
+func scanPostgresVersion(scanner postgresVersionScanner) (Version, error) {
+	var version Version
+	var rawPayload []byte
+	var publishedAt pgtype.Timestamptz
+	if err := scanner.Scan(&version.Namespace, &version.Revision, &version.SchemaVersion, &version.State, &rawPayload, &version.ActorID, &version.Reason, &version.IdempotencyKey, &version.CreatedAt, &publishedAt); err != nil {
+		return Version{}, err
+	}
+	if err := json.Unmarshal(rawPayload, &version.Payload); err != nil {
+		return Version{}, err
+	}
+	if publishedAt.Valid {
+		published := publishedAt.Time.UTC()
+		version.PublishedAt = &published
+	}
+	return version, nil
+}
+
+func lockNamespace(ctx context.Context, tx pgx.Tx, namespace string) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, namespace)
+	return err
+}
+
+func setCurrentAndAudit(ctx context.Context, tx pgx.Tx, version Version, actorID, action, reason, idempotencyKey string) error {
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO platform_config_current (namespace, revision, version_id, updated_at)
+		VALUES ($1, $2, (SELECT id FROM platform_config_versions WHERE namespace = $1 AND revision = $2), now())
+		ON CONFLICT (namespace) DO UPDATE SET revision = EXCLUDED.revision, version_id = EXCLUDED.version_id, updated_at = EXCLUDED.updated_at`, version.Namespace, version.Revision); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `
+		INSERT INTO platform_config_audit_events (namespace, revision, actor_id, action, reason, result, metadata, idempotency_key)
+		VALUES ($1, $2, NULLIF($3, '')::uuid, $4, $5, 'published', '{}'::jsonb, $6)
+		ON CONFLICT (namespace, action, idempotency_key) DO NOTHING`, version.Namespace, version.Revision, actorID, action, reason, idempotencyKey)
+	return err
+}
+
+func notifyRevision(ctx context.Context, tx pgx.Tx, namespace string, revision int64) error {
+	_, err := tx.Exec(ctx, `SELECT pg_notify('platform_config_revision', json_build_object('namespace', $1, 'revision', $2)::text)`, namespace, revision)
+	return err
+}

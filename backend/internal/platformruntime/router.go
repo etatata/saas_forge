@@ -109,6 +109,15 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 			adminDeps.Auditor = modules.PostgresAdmin
 			adminDeps.Operations = modules.PostgresAdmin
 		}
+		adminDeps.PlatformConfig = modules.PlatformConfig
+		if checker, ok := modules.Identity.(interface {
+			CheckAdminPermission(context.Context, string, string) (bool, error)
+		}); ok {
+			adminDeps.CheckPermission = func(ctx context.Context, actor, permission string) bool {
+				allowed, err := checker.CheckAdminPermission(ctx, actor, permission)
+				return err == nil && allowed
+			}
+		}
 		adminDeps.Provider = modules.ProviderManager
 		adminDeps.Credits = modules.PostgresCredits
 		adminDeps.Payment = modules.PaymentService

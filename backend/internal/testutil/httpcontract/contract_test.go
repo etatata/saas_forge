@@ -86,7 +86,7 @@ func TestResponseContractEnforcesExactNumbersNullOmissionAndUTC(t *testing.T) {
 
 func TestResponseContractResolvesSourceReferencesAndKeepsDiagnosticsPrivate(t *testing.T) {
 	c := sourceContract(t)
-	if _, e := c.Operation("GET", "/api/v1/workspaces/:wid/projects/:project/marketing-requests/:task/quote-summary"); e != nil {
+	if _, e := c.Operation("GET", "/api/v1/workspaces/:workspaceId/notifications"); e != nil {
 		t.Fatal(e)
 	}
 	if _, e := c.Operation("GET", "/api/v1/not-contracted"); e == nil {

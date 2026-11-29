@@ -14,7 +14,7 @@ func TestDomainHasNoSQLInfrastructure(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() && (d.Name() == "store" || d.Name() == "readmodel") {
+		if d.IsDir() && (d.Name() == "store" || d.Name() == "repository" || d.Name() == "readmodel") {
 			return filepath.SkipDir
 		}
 		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
