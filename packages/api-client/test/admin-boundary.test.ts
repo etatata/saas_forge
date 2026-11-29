@@ -13,6 +13,19 @@ test("user session or signed-out state is sent to the admin login",async()=>{
  const signedOut=new AdminSessionBoundary({async session(){throw new AuthError("UNAUTHENTICATED")}});await signedOut.check()
  assert.equal(signedOut.snapshot().destination,"/admin/login");assert.equal(signedOut.snapshot().email,"")
 })
+test("localized admin boundary preserves a safe locale return path", async () => {
+ const guard=new AdminSessionBoundary({async session(){throw new AuthError("UNAUTHENTICATED")}}, {locale:"en-US", pathname:"/admin/en-US/users?status=active"})
+ await guard.check()
+ assert.equal(guard.snapshot().destination,"/admin/en-US/login?returnTo=%2Fadmin%2Fen-US%2Fusers%3Fstatus%3Dactive")
+})
+test("localized admin boundary drops unsafe return paths and preserves admin audience", async () => {
+ const user=new AdminSessionBoundary({async session(){return session("one","user")}}, {locale:"en-US", pathname:"https://evil.example"})
+ await user.check()
+ assert.equal(user.snapshot().destination,"/admin/en-US/login")
+ const admin=new AdminSessionBoundary({async session(){return session("one","admin")}}, {locale:"en-US", pathname:"/admin/en-US/users?token=a%2Bb"})
+ await admin.check()
+ assert.equal(admin.snapshot().status,"allowed")
+})
 test("admin account switch reloads instead of showing the previous account's console",async()=>{
  let user="one";const guard=new AdminSessionBoundary({async session(){return session(user)}});await guard.check()
  user="two";await guard.check();assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().destination,"reload");assert.equal(guard.snapshot().email,"")
