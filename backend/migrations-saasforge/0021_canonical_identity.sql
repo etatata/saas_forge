@@ -109,7 +109,7 @@ BEGIN
                 expires_at, revoked_at, reauthenticated_at
             )
             SELECT source.user_id, source.token_digest, source.security_version,
-                   source.created_at, source.expires_at, source.revoked_at,
+                   source.created_at, source.expires_at, now(),
                    source.reauthenticated_at
             FROM merchant_sessions AS source
             JOIN users AS target ON target.id = source.user_id
@@ -132,7 +132,7 @@ BEGIN
             )
             SELECT source.user_id, target.email, source.purpose,
                    source.token_digest, source.security_version, source.expires_at,
-                   source.consumed_at, source.created_at, source.delivered_at,
+                   now(), source.created_at, source.delivered_at,
                    source.delivery_failed
             FROM merchant_challenges AS source
             JOIN users AS target ON target.id = source.user_id
