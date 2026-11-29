@@ -41,3 +41,27 @@
 
 - **WHEN** 执行 active source 清零检查
 - **THEN** 当前源码、配置、契约和文案不包含 merchant 或店映品牌文本
+
+### Requirement: Generic SaaS active surface
+
+用户端和公开站点 SHALL 只暴露通用身份、workspace、订阅支付、credits、AI、通知、内容和平台配置能力。视频、营销、分镜、镜头、作品和系统媒体资产页面 MUST 通过独立扩展接入，不能成为默认模板入口。
+
+#### Scenario: Generic user navigation
+
+- **WHEN** 已登录用户从 locale 控制台打开用户导航和通知、计费、AI 页面
+- **THEN** 页面使用通用 SaaS 术语和配置驱动的能力入口，不显示视频制作或营销流程专属入口
+
+#### Scenario: Vertical route unavailable
+
+- **WHEN** 用户访问已从 active baseline 移除的视频、营销、分镜、镜头或作品路径
+- **THEN** 系统返回约定的 404 或退役响应，页面不执行垂直业务逻辑
+
+#### Scenario: Config-driven public pages
+
+- **WHEN** 站点配置提供品牌、价格、locale、SEO 和 provider 默认值
+- **THEN** 公开布局、定价、落地页、文档、博客和注册页面读取配置，并保留默认 SaaSForge 配置的可验证结果
+
+#### Scenario: Active SaaS source scan
+
+- **WHEN** 执行 active source 清零检查
+- **THEN** 当前用户端、公开页面、配置和契约不包含 merchant、店映或 video、marketing、storyboard、product-still 等垂直产品词，历史证据目录按排除清单处理
