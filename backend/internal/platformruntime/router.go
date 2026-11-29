@@ -64,6 +64,7 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 			Identity: modules.Identity, Registration: modules.Identity, Sessions: modules.Identity,
 			InvitedRegistration: invitedRegistrationPort(modules.Identity),
 			RegistrationPolicy:  runtimeRegistrationPolicy(runtime),
+			TrustedOrigin:       strings.TrimRight(strings.TrimSpace(os.Getenv("USER_ORIGIN")), "/"),
 			OAuthState:          modules.Identity,
 			OAuth:               modules.OAuth, Payment: modules.PaymentService, CookieSecure: secureCookies,
 		}

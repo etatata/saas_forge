@@ -84,6 +84,22 @@ func TestAuthSurfaceProtectsPublicRegistrationWithCSRFAndIdempotency(t *testing.
 	}
 }
 
+func TestAuthSurfaceAcceptsConfiguredOriginThroughBackendProxy(t *testing.T) {
+	registration := &publicRegistrationStub{user: identityusecase.User{ID: "user-1", Email: "public@example.test"}}
+	router := NewRouter(Dependencies{Registration: registration, TrustedOrigin: "http://localhost:3000"})
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", strings.NewReader(`{"email":"public@example.test","password":"a-test-password"}`))
+	request.Host = "127.0.0.1:8080"
+	request.Header.Set("Origin", "http://localhost:3000")
+	request.Header.Set("Idempotency-Key", "proxy-key")
+	request.AddCookie(&http.Cookie{Name: "saasforge_csrf", Value: "csrf-token"})
+	request.Header.Set("X-CSRF-Token", "csrf-token")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, request)
+	if response.Code != http.StatusCreated || registration.called != 1 {
+		t.Fatalf("proxied registration status=%d calls=%d body=%s", response.Code, registration.called, response.Body.String())
+	}
+}
+
 func TestAuthSurfaceRequiresInvitationInInviteMode(t *testing.T) {
 	router := NewRouter(Dependencies{RegistrationPolicy: "invite", Registration: &publicRegistrationStub{}})
 	request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", strings.NewReader(`{"email":"public@example.test","password":"a-test-password"}`))
