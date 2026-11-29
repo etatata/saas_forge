@@ -88,11 +88,12 @@ func (s *PgxAuthService) Login(email, password string, now time.Time) (identityu
 	var session identityusecase.Session
 	err := database.WithinPgxTx(context.Background(), s.db, func(tx pgx.Tx) error {
 		var user identityusecase.User
-		err := tx.QueryRow(context.Background(), `SELECT id::text, email, password_hash, email_verified_at IS NOT NULL FROM users WHERE email = $1`, normalizeEmail(email)).Scan(&user.ID, &user.Email, &user.PasswordHash, &user.Verified)
+		var status string
+		err := tx.QueryRow(context.Background(), `SELECT id::text, email, password_hash, email_verified_at IS NOT NULL, status FROM users WHERE email = $1`, normalizeEmail(email)).Scan(&user.ID, &user.Email, &user.PasswordHash, &user.Verified, &status)
 		if errors.Is(err, pgx.ErrNoRows) || err != nil {
 			return identityusecase.ErrInvalidCredentials
 		}
-		if user.PasswordHash == "" || bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) != nil {
+		if status != "active" || user.PasswordHash == "" || bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) != nil {
 			return identityusecase.ErrInvalidCredentials
 		}
 		session, err = createSession(context.Background(), tx, user.ID, now)
@@ -110,7 +111,8 @@ func (s *PgxAuthService) AuthenticateSession(ctx context.Context, token string) 
 		SELECT s.user_id::text, u.email, s.expires_at
 		FROM sessions s
 		JOIN users u ON u.id = s.user_id
-		WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()`, hashToken(token)).Scan(&session.UserID, &session.Email, &session.ExpiresAt)
+		WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()
+		  AND u.status = 'active' AND s.security_version = u.security_version`, hashToken(token)).Scan(&session.UserID, &session.Email, &session.ExpiresAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return identityusecase.AuthenticatedSession{}, identityusecase.ErrInvalidCredentials
 	}
@@ -187,7 +189,8 @@ func (s *PgxAuthService) Reauthenticate(token, password string, _ time.Time) err
 	err := s.db.QueryRow(context.Background(), `
 		SELECT u.password_hash
 		FROM sessions s JOIN users u ON u.id = s.user_id
-		WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()`, hashToken(token)).Scan(&hash)
+		WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()
+		  AND u.status = 'active' AND s.security_version = u.security_version`, hashToken(token)).Scan(&hash)
 	if errors.Is(err, pgx.ErrNoRows) || err != nil || hash == "" || bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil {
 		return identityusecase.ErrInvalidCredentials
 	}
@@ -208,6 +211,7 @@ func (s *PgxAuthService) ChangePassword(token, currentPassword, newPassword stri
 			SELECT s.user_id::text, u.password_hash
 			FROM sessions s JOIN users u ON u.id = s.user_id
 			WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > $2
+			  AND u.status = 'active' AND s.security_version = u.security_version
 			FOR UPDATE`, hashToken(token), now).Scan(&userID, &currentHash); errors.Is(err, pgx.ErrNoRows) {
 			return identityusecase.ErrInvalidCredentials
 		} else if err != nil {
@@ -379,9 +383,13 @@ func (s *PgxAuthService) issueToken(ctx context.Context, email, kind string, exp
 func createSession(ctx context.Context, tx pgx.Tx, userID string, now time.Time) (identityusecase.Session, error) {
 	raw := randomID()
 	expires := now.Add(30 * 24 * time.Hour)
-	_, err := tx.Exec(ctx, `INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1::uuid, $2, $3)`, userID, hashToken(raw), expires)
+	tag, err := tx.Exec(ctx, `INSERT INTO sessions (user_id, token_hash, security_version, expires_at)
+		SELECT id, $2, security_version, $3 FROM users WHERE id = $1::uuid AND status = 'active'`, userID, hashToken(raw), expires)
 	if err != nil {
 		return identityusecase.Session{}, fmt.Errorf("create session: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return identityusecase.Session{}, identityusecase.ErrInvalidCredentials
 	}
 	return identityusecase.Session{ID: raw, UserID: userID, ExpiresAt: expires}, nil
 }
