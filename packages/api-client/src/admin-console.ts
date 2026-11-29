@@ -48,12 +48,11 @@ export const permissionLabels: Record<AdminPermission, string> = {
   "platform-config.read": "平台配置查看", "platform-config.configure": "平台配置配置",
 }
 export const consoleGroupDefinitions = [
-  { id: "skills", label: "技能管理" },
   { id: "content", label: "内容运营" },
   { id: "accounts", label: "用户与账号" },
   { id: "ai", label: "AI 配置" },
   { id: "billing", label: "账务管理" },
-  { id: "monitoring", label: "任务监控" },
+  { id: "monitoring", label: "运行监控" },
   { id: "support", label: "运营支持" },
   { id: "settings", label: "系统设置" },
 ] as const
@@ -68,16 +67,13 @@ const sections: readonly ConsoleSection[] = [
   { href: "/admin/providers", label: "AI 供应商", permission: "catalog.read", group: "ai" },
   { href: "/admin/operating-parameters", label: "运营参数", permission: "operation.read", group: "settings" },
   { href: "/admin/platform-config", label: "平台配置", permission: "platform-config.read", group: "settings" },
-  { href: "/admin/skills", label: "技能列表", permission: "catalog.read", group: "skills" },
   { href: "/admin/templates", label: "模板管理", permission: "content.read", group: "content" },
   { href: "/admin/design", label: "站点设计", permission: "content.configure", group: "content" },
   { href: "/admin/explore-content", label: "探索内容", permission: "content.read", group: "content" },
-  { href: "/admin/system-assets", label: "系统资料", permission: "content.read", group: "content" },
   { href: "/admin/credit-adjustments", label: "额度发放与调整", permission: "credits.read", group: "billing" },
   { href: "/admin/orders", label: "支付订单", permission: "payment.read", group: "billing" },
   { href: "/admin/refunds", label: "退款处理", permission: "payment.read", group: "billing" },
   { href: "/admin/model-costs", label: "模型成本", permission: "cost.read", group: "billing" },
-  { href: "/admin/video-tasks", label: "视频任务", permission: "video_task.read", group: "monitoring" },
   { href: "/admin/ai-calls", label: "AI 调用", permission: "ai_call.read", group: "monitoring" },
   { href: "/admin/tickets", label: "工单", permission: "ops_ticket.read", group: "support" },
 ]

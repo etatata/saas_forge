@@ -1,1 +1,0 @@
-export default function AdminProvidersPage() { return <main className="mx-auto max-w-6xl px-6 py-16"><h1 className="text-3xl font-semibold">AI 供应商</h1><p className="mt-3 text-muted-foreground">OpenRouter、Replicate 和 fal.ai 的路由与状态。</p></main> }

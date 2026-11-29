@@ -31,6 +31,6 @@ echo "Checking SaaSForge backend"
 echo "Checking SaaSForge web"
 (cd packages/api-client && ../../node_modules/.bin/tsc --noEmit --incremental false --pretty false -p tsconfig.json)
 (cd apps/web && ./node_modules/.bin/tsc --noEmit --incremental false --pretty false)
-(cd apps/web && node --experimental-strip-types --test test/i18n.test.ts test/messages.test.ts test/format.test.ts test/admin-nav.test.ts)
+(cd apps/web && node --experimental-strip-types --test test/i18n.test.ts test/messages.test.ts test/format.test.ts)
 
 echo "Checks passed"

@@ -19,8 +19,8 @@ const captureLabels = { capture_failed: "采集失败", complete: "完整", too_
 const payloadLabels = { no_body: "未留存" }
 const permission = "ai_call.read"
 
-export function AICallDetailPage({ attemptId, workspaceId, taskFilters, callListFilters, costContext }: {
-  attemptId: string; workspaceId: string; taskFilters: string; callListFilters: string; costContext: string
+export function AICallDetailPage({ attemptId, workspaceId, callListFilters, costContext }: {
+  attemptId: string; workspaceId: string; callListFilters: string; costContext: string
 }) {
   const { permissions } = useAdminSession()
   const allowed = permissions.includes(permission)
@@ -33,10 +33,7 @@ export function AICallDetailPage({ attemptId, workspaceId, taskFilters, callList
   return <div className="space-y-5">
     {callListFilters && <Link className="text-sm text-primary underline" href={`/admin/ai-calls?${callListFilters}`}>返回 AI 调用列表</Link>}
     <h1 className="text-2xl font-semibold">AI 调用详情</h1>
-    <LoadState state={detail.state} permission={permission} onRetry={detail.reload}>{({ attempt, evidence, taskId }) => <>
-      {taskId && permissions.includes("video_task.read") && <Link className="text-sm text-primary underline" href={
-        `/admin/video-tasks/${encodeURIComponent(taskId)}${taskFilters ? `?${taskFilters}` : ""}`
-      }>返回任务时间线</Link>}
+    <LoadState state={detail.state} permission={permission} onRetry={detail.reload}>{({ attempt, evidence }) => <>
       <dl className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-3">
         <Detail label="尝试 ID">{attempt.id}</Detail>
         <Detail label="空间 ID">{attempt.workspaceId}</Detail>

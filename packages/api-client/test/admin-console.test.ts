@@ -108,6 +108,11 @@ test("navigation shows only sections the current admin holds", () => {
   assert.deepEqual(consoleSections(["user.manage"]).map(section => section.href), ["/admin"])
 })
 
+test("generic admin navigation excludes retired vertical product entries", () => {
+  const paths = consoleSections(["content.read", "video_task.read", "ai_call.read"]).map(section => section.href)
+  assert.equal(paths.some(path => ["/admin/system-assets", "/admin/video-tasks", "/admin/skills"].includes(path)), false)
+})
+
 test("admin session boundary exposes the current permissions", async () => {
   const session: AuthSession = { userId: "a1", email: "a1@example.test", identityDomain: "admin", permissions: ["user.read"], expiresAt: "2026-11-08T00:00:00Z", reauthenticatedAt: null }
   const guard = new AdminSessionBoundary({ async session() { return session } })
@@ -123,7 +128,6 @@ test("navigation classifies catalog and account entries without changing their p
     ["/admin/capabilities", "ai"],
     ["/admin/providers", "ai"],
     ["/admin/operating-parameters", "settings"],
-    ["/admin/skills", "skills"],
   ])
 })
 
@@ -134,6 +138,6 @@ test("grouped navigation hides empty and unauthorized groups and retains the ove
   assert.deepEqual(groups.map(group => group.id), ["accounts", "settings"])
   assert.deepEqual(groups.flatMap(group => group.items.map(item => item.href)), ["/admin/workspaces", "/admin/users", "/admin/operating-parameters"])
   const catalog = consoleNavigationGroups(["catalog.read"])
-  assert.deepEqual(catalog.map(group => group.id), ["skills", "ai"])
+  assert.deepEqual(catalog.map(group => group.id), ["ai"])
   assert.notEqual(catalog[0].items[0].available, false)
 })

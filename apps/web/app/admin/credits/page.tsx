@@ -1,1 +1,0 @@
-export default function AdminCreditsPage() { return <main className="mx-auto max-w-6xl px-6 py-16"><h1 className="text-3xl font-semibold">Credits 调整</h1><p className="mt-3 text-muted-foreground">所有人工调整都需要原因并写入审计。</p></main> }

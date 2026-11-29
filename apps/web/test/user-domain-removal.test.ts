@@ -26,6 +26,25 @@ test("legacy identity route group and compatibility files are removed", () => {
   assert.equal(existsSync(join(repoRoot, "apps/web/components/user-sidebar.tsx")), true)
 })
 
+test("generic admin surface does not ship retired vertical or duplicate route entries", () => {
+  for (const path of [
+    "apps/web/app/admin/page.tsx",
+    "apps/web/app/admin/ai/capabilities/page.tsx",
+    "apps/web/app/admin/ai/providers/page.tsx",
+    "apps/web/app/admin/billing/page.tsx",
+    "apps/web/app/admin/content/page.tsx",
+    "apps/web/app/admin/credits/page.tsx",
+    "apps/web/app/admin/audit/page.tsx",
+    "apps/web/app/admin/(console)/skills/page.tsx",
+    "apps/web/app/admin/(console)/skills/[id]/page.tsx",
+    "apps/web/app/admin/(console)/skills/[id]/edit/page.tsx",
+    "apps/web/app/admin/(console)/skills/new/page.tsx",
+    "apps/web/app/admin/(console)/video-tasks/page.tsx",
+    "apps/web/app/admin/(console)/video-tasks/[id]/page.tsx",
+    "apps/web/app/admin/(console)/system-assets/page.tsx",
+  ]) assert.equal(existsSync(join(repoRoot, path)), false, path)
+})
+
 test("primary OpenAPI source publishes user contract without retired identifiers", () => {
   const source = readFileSync(join(repoRoot, "contracts/openapi/root.yaml"), "utf8")
   const generated = readFileSync(join(repoRoot, "contracts/openapi/openapi.yaml"), "utf8")

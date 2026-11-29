@@ -76,8 +76,6 @@ export function TicketsConsole({ workspaceId, taskId, failureRevision }: { works
     router.push(query.size ? `/admin/tickets?${query}` : "/admin/tickets")
   }
   return <div className="space-y-5">
-    {taskId && permissions.includes("video_task.read") &&
-      <Link href={`/admin/video-tasks/${encodeURIComponent(taskId)}`} className="text-sm text-primary underline">返回视频任务</Link>}
     <h1 className="text-2xl font-semibold">工单</h1>
     <form onSubmit={filter} className="flex flex-wrap items-end gap-3 rounded-xl border p-4">
       <label className="grid gap-1 text-sm">空间 ID<Input name="workspaceId" defaultValue={workspaceId} /></label>

@@ -1,13 +1,12 @@
 "use client"
 
-import { Bell, Clapperboard, Coins, Compass, Settings, UserRound, Users } from "lucide-react"
+import { Bell, Boxes, Coins, Compass, Settings, UserRound, Users } from "lucide-react"
 import { userAppPath, userWorkspacePath } from "@/lib/user-surface"
 
-type Section = "creative" | "projects" | "works" | "assets" | "settings" | "team" | "account" | "billing" | "notifications" | "ai" | "credits"
-export function UserSidebar({ workspaceId, section, assetPage, beforeNavigate, locale }: {
+type Section = "settings" | "team" | "account" | "billing" | "notifications" | "ai" | "credits"
+export function UserSidebar({ workspaceId, section, beforeNavigate, locale }: {
   workspaceId?: string
   section: Section
-  assetPage?: string
   beforeNavigate?: () => boolean
   locale?: string
 }) {
@@ -18,11 +17,11 @@ export function UserSidebar({ workspaceId, section, assetPage, beforeNavigate, l
   return <aside className="flex flex-col gap-8 border-b p-5 md:min-h-svh md:border-r md:border-b-0" onClickCapture={event => {
     if (event.target instanceof Element && event.target.closest("a[href]") && beforeNavigate && !beforeNavigate()) event.preventDefault()
   }}>
-    <a href={home} className="flex items-center gap-2 text-xl font-semibold"><Clapperboard className="size-6 text-primary" />SaaSForge</a>
+    <a href={home} className="flex items-center gap-2 text-xl font-semibold">SaaSForge</a>
     <nav aria-label="主导航" className="grid gap-2">
       {locale ? <>
         <a href={home} aria-current={!base ? "page" : undefined} className={linkClass(!base)}><Compass className="size-4" />控制台</a>
-        <a href={base ? `${base}/ai` : `${home}/ai`} aria-current={section === "ai" ? "page" : undefined} className={linkClass(section === "ai")}><Clapperboard className="size-4" />AI 目录与运行</a>
+        <a href={base ? `${base}/ai` : `${home}/ai`} aria-current={section === "ai" ? "page" : undefined} className={linkClass(section === "ai")}><Boxes className="size-4" />AI 目录与运行</a>
         <a href={base ? `${base}/credits` : `${home}/credits`} aria-current={section === "credits" ? "page" : undefined} className={linkClass(section === "credits")}><Coins className="size-4" />Credits</a>
         {base && <a href={`${base}/notifications`} aria-current={section === "notifications" ? "page" : undefined} className={linkClass(section === "notifications")}><Bell className="size-4" aria-hidden="true" />通知</a>}
       </> : <>

@@ -1,1 +1,0 @@
-export default function AdminBillingPage() { return <main className="mx-auto max-w-6xl px-6 py-16"><h1 className="text-3xl font-semibold">支付与退款</h1><p className="mt-3 text-muted-foreground">查看订单、订阅、webhook 和退款记录。</p></main> }
