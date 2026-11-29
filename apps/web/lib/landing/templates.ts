@@ -1,5 +1,6 @@
 import { createElement } from "react"
 import type { ReactNode } from "react"
+import { defaultSiteConfig, resolveSiteConfig, type SiteConfig } from "../site-config.ts"
 
 export type SupportedLocale = "zh-CN" | "en-US"
 export type LandingTemplateKey = "default"
@@ -7,6 +8,7 @@ export type LandingTemplateKey = "default"
 export type LandingTemplateContext = {
   locale: SupportedLocale
   preview?: boolean
+  config?: SiteConfig
 }
 
 export type LandingTemplateManifest = {
@@ -17,14 +19,15 @@ export type LandingTemplateManifest = {
   render: (context: LandingTemplateContext) => ReactNode
 }
 
-function DefaultLandingTemplate({ locale }: LandingTemplateContext) {
+function DefaultLandingTemplate({ locale, config: providedConfig }: LandingTemplateContext) {
+  const config = providedConfig ?? resolveSiteConfig()
   const isEnglish = locale === "en-US"
   const items = isEnglish ? ["Identity", "Billing", "AI credits", "Operations"] : ["用户认证", "订阅支付", "AI credits", "运营后台"]
   return createElement("main", { className: "mx-auto flex max-w-6xl flex-col gap-16 px-6 py-20" },
     createElement("section", { className: "max-w-3xl space-y-6" },
-      createElement("p", { className: "text-sm font-medium text-primary" }, "SaaSForge"),
+      createElement("p", { className: "text-sm font-medium text-primary" }, config.brandName),
       createElement("h1", { className: "text-4xl font-semibold tracking-tight sm:text-6xl" }, isEnglish ? "Build your SaaS product on a reliable foundation." : "基于可靠基础，快速构建 SaaS 产品。"),
-      createElement("p", { className: "text-lg text-muted-foreground" }, isEnglish ? "Authentication, billing, credits, AI providers, email, content, and operations in one reusable template." : "认证、订阅支付、credits、AI 供应商、邮件、内容和运营后台，集中在一个可复用模板中。"),
+      createElement("p", { className: "text-lg text-muted-foreground" }, config.seo.description[locale]),
       createElement("div", { className: "flex flex-wrap gap-3" },
         createElement("a", { href: `/${locale}/register`, className: "rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" }, isEnglish ? "Start building" : "开始构建"),
         createElement("a", { href: `/${locale}/pricing`, className: "rounded-md border px-4 py-2 text-sm font-medium" }, isEnglish ? "View pricing" : "查看定价")),
@@ -37,9 +40,9 @@ export const landingTemplateRegistry: Readonly<Record<LandingTemplateKey, Landin
   default: {
     key: "default", version: 1, locales: ["zh-CN", "en-US"],
     seo: {
-      title: { "zh-CN": "SaaSForge 通用 SaaS 模板", "en-US": "SaaSForge SaaS Template" },
-      description: { "zh-CN": "认证、计费、credits、AI 和运营后台的通用 SaaS 基础。", "en-US": "A reusable SaaS foundation for identity, billing, credits, AI, and operations." },
-      indexable: true,
+      title: defaultSiteConfig.seo.title,
+      description: defaultSiteConfig.seo.description,
+      indexable: defaultSiteConfig.seo.indexable,
     },
     render: (context) => createElement(DefaultLandingTemplate, context),
   },
