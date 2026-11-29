@@ -24,7 +24,7 @@ GROUPS = {
     ),
     "reject": (
         "TestMarketingRepairRejectsUnauthorizedOrRevokedSourceWithoutEffects",
-        ("merchant", "stale-mfa", "disabled-creator", "removed-member",
+        ("user", "stale-mfa", "disabled-creator", "removed-member",
          "license-revoked", "subjective", "wrong-file"),
     ),
 }

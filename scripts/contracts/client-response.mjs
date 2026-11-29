@@ -29,38 +29,38 @@ function client(domain) {
   });
 }
 
-const merchant = client("merchant");
-const csrf = await merchant.GET("/auth/csrf");
+const user = client("user");
+const csrf = await user.GET("/auth/csrf");
 assert.equal(csrf.response.status, 200);
 const token = csrf.data.csrfToken;
-const login = await merchant.POST("/auth/login", {
+const login = await user.POST("/auth/login", {
   headers: { "X-CSRF-Token": token },
   body: { email: "owner@example.test", password: "a-local-test-passphrase" },
 });
 assert.equal(login.response.status, 200);
-assert.equal((await merchant.GET("/auth/session")).data.identityDomain, "merchant");
+assert.equal((await user.GET("/auth/session")).data.identityDomain, "user");
 
-const created = await merchant.POST("/workspaces", {
+const created = await user.POST("/workspaces", {
   headers: { "X-CSRF-Token": token, "Idempotency-Key": "synthetic:contract-workspace" },
   body: { name: "合成契约空间" },
 });
 assert.equal(created.response.status, 201);
-const first = await merchant.GET("/workspaces", { params: { query: { limit: 1 } } });
+const first = await user.GET("/workspaces", { params: { query: { limit: 1 } } });
 assert.equal(first.response.status, 200);
 assert.equal(first.data.items.length, 1);
 assert.equal(typeof first.data.pageInfo.nextCursor, "string");
-const second = await merchant.GET("/workspaces", { params: { query: { limit: 1, cursor: first.data.pageInfo.nextCursor } } });
+const second = await user.GET("/workspaces", { params: { query: { limit: 1, cursor: first.data.pageInfo.nextCursor } } });
 assert.equal(second.response.status, 200);
 assert.equal(second.data.pageInfo.nextCursor, null);
 assert.ok(Object.hasOwn(second.data.pageInfo, "nextCursor"));
 
 const current = first.data.items[0];
-const changed = await merchant.PATCH("/workspaces/{workspaceId}", {
+const changed = await user.PATCH("/workspaces/{workspaceId}", {
   params: { path: { workspaceId: current.id } }, headers: { "X-CSRF-Token": token },
   body: { name: "合成新名称", expectedRevision: current.revision },
 });
 assert.equal(changed.response.status, 200);
-const conflict = await merchant.PATCH("/workspaces/{workspaceId}", {
+const conflict = await user.PATCH("/workspaces/{workspaceId}", {
   params: { path: { workspaceId: current.id } }, headers: { "X-CSRF-Token": token },
   body: { name: "合成旧修订", expectedRevision: current.revision },
 });
@@ -97,7 +97,7 @@ const refused = await admin.POST("/admin/catalog/package-prices", { headers: { "
 assert.equal(refused.response.status, 403);
 assert.equal(refused.error.code, "CSRF_REJECTED");
 
-const anonymous = client("merchant");
+const anonymous = client("user");
 const missing = await anonymous.GET("/auth/session");
 assert.equal(missing.response.status, 401);
 assert.equal(missing.error.code, "UNAUTHENTICATED");

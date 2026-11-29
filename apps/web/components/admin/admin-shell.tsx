@@ -20,7 +20,7 @@ export function AdminShell({ email, permissions, children }: { email: string; pe
     <div className="flex min-h-svh bg-background text-foreground">
       <aside className="sticky top-0 flex h-svh w-64 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground">
         <div className="flex items-center gap-2 px-5 py-5">
-          <span className="font-semibold">店映 AI</span>
+          <span className="font-semibold">SaaSForge</span>
           <span className="rounded-md bg-sidebar-accent px-2 py-0.5 text-xs text-sidebar-accent-foreground">运营后台</span>
         </div>
         <nav aria-label="后台导航" className="flex-1 space-y-5 overflow-y-auto px-3 pb-5">

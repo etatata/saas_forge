@@ -1,6 +1,6 @@
 "use client"
 
-import { MerchantSidebar } from "@/components/merchant-sidebar"
+import { UserSidebar } from "@/components/user-sidebar"
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react"
 import { Building2, UserPlus, Search } from "lucide-react"
@@ -41,7 +41,7 @@ export function TeamSettings({workspaceId, locale}:{workspaceId:string; locale?:
  async function submitInvite(event:FormEvent<HTMLFormElement>){event.preventDefault();if(await store.invite(email,inviteRole)){setInviteOpen(false);setEmail("");setInviteRole("member");setTab("pending")}}
  async function confirmAction(){if(!action)return;const ok=action.role?await store.changeRole(action.member,action.role):await store.remove(action.member);if(ok)setAction(null)}
  return <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]">
-  <MerchantSidebar locale={locale} workspaceId={workspace?.id} section="team" />
+  <UserSidebar locale={locale} workspaceId={workspace?.id} section="team" />
   <main className="min-w-0 space-y-7 p-6 lg:p-10">
    <header className="flex flex-wrap items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm"><Building2 className="size-4"/>{workspace?.name??"工作空间"}</span><a href={locale ? userAppPath(locale) : "/spaces"} className="text-sm underline">切换空间</a></header>
    <div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-3xl font-semibold tracking-tight">团队与访问</h1><p className="mt-2 text-muted-foreground">{workspace?`管理「${workspace.name}」的成员。`:"读取当前空间成员与权限。"}</p></div>{manager&&<Button disabled={state.pending} onClick={()=>setInviteOpen(true)}><UserPlus/>邀请成员</Button>}</div>

@@ -30,10 +30,10 @@ export function clearActionRecovery(storage: RecoveryStorage) {
   for (const key of keys) storage.removeItem(key)
 }
 
-function parseScope(scope: string): ["merchant", string, string | null] {
+function parseScope(scope: string): ["user", string, string | null] {
   const owner: unknown = JSON.parse(scope)
-  if (!Array.isArray(owner) || owner.length !== 3 || owner[0] !== "merchant" || typeof owner[1] !== "string" || !owner[1] || (owner[2] !== null && (typeof owner[2] !== "string" || !owner[2])) || scope.length > 1024) throw new Error(recoveryError)
-  return owner as ["merchant", string, string | null]
+  if (!Array.isArray(owner) || owner.length !== 3 || owner[0] !== "user" || typeof owner[1] !== "string" || !owner[1] || (owner[2] !== null && (typeof owner[2] !== "string" || !owner[2])) || scope.length > 1024) throw new Error(recoveryError)
+  return owner as ["user", string, string | null]
 }
 
 export function alignActionRecovery(storage: RecoveryStorage, scope: string) {

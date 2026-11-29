@@ -5,7 +5,7 @@ import { AuthError } from "../../../../packages/api-client/src/auth"
 import { listUserAIRuns, listUserCatalogSkills, readUserCredits, getUserSubscription, type UserAIRunPage, type UserCatalogSkillPage, type UserCreditUsage, type UserSubscription } from "../../../../packages/api-client/src/user-console"
 import { workspaceAPI, type WorkspacePage } from "../../../../packages/api-client/src/workspaces"
 import { useUserSessionScope } from "@/components/auth/user-session-context"
-import { MerchantSidebar } from "@/components/merchant-sidebar"
+import { UserSidebar } from "@/components/user-sidebar"
 import { Button } from "@/components/ui/button"
 import { userWorkspacePath } from "@/lib/user-surface"
 
@@ -35,7 +35,7 @@ export function WorkspaceConsoleEntry({ locale, section, title, description, tar
     return () => controller.abort()
   }, [scope])
   return <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]">
-    <MerchantSidebar locale={locale} section={section} />
+    <UserSidebar locale={locale} section={section} />
     <main className="min-w-0 space-y-6 p-6 lg:p-10">
       <div><h1 className="text-3xl font-semibold tracking-tight">{title}</h1><p className="mt-2 text-sm text-muted-foreground">{description}</p></div>
       {state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取工作空间…</p>}
@@ -94,6 +94,6 @@ export function WorkspaceAIRunsConsole({ locale, workspaceId }: { locale: string
   return <ConsoleShell locale={locale} workspaceId={workspaceId} section="ai" title="AI 运行"><div>{state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取运行记录…</p>}{state.kind === "error" && <Retry message={state.message} onRetry={() => setCursor("")} />}{state.kind === "empty" && <p className="rounded-xl border p-5 text-sm text-muted-foreground">暂无 AI 运行记录。</p>}{state.kind === "loaded" && <><div className="overflow-x-auto rounded-xl border bg-card"><table className="w-full text-left text-sm"><thead className="bg-muted"><tr><th className="px-4 py-3">运行</th><th className="px-4 py-3">状态</th><th className="px-4 py-3">供应商</th><th className="px-4 py-3">Credits</th></tr></thead><tbody>{state.value.items.map(run => <tr className="border-t" key={run.id}><td className="px-4 py-3 font-mono text-xs">{run.id}</td><td className="px-4 py-3">{run.status}</td><td className="px-4 py-3">{run.provider || "—"}</td><td className="px-4 py-3">{run.credits || "—"}</td></tr>)}</tbody></table></div>{state.value.nextCursor && <Button className="mt-4" variant="outline" onClick={() => setCursor(state.value.nextCursor ?? "")}>下一页</Button>}</>}</div></ConsoleShell>
 }
 
-function ConsoleShell({ locale, workspaceId, section, title, children }: { locale: string; workspaceId: string; section: Section; title: string; children: React.ReactNode }) { return <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]"><MerchantSidebar locale={locale} workspaceId={workspaceId} section={section} /><main className="min-w-0 space-y-6 p-6 lg:p-10"><h1 className="text-3xl font-semibold tracking-tight">{title}</h1>{children}</main></div> }
+function ConsoleShell({ locale, workspaceId, section, title, children }: { locale: string; workspaceId: string; section: Section; title: string; children: React.ReactNode }) { return <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]"><UserSidebar locale={locale} workspaceId={workspaceId} section={section} /><main className="min-w-0 space-y-6 p-6 lg:p-10"><h1 className="text-3xl font-semibold tracking-tight">{title}</h1>{children}</main></div> }
 function Retry({ message, onRetry }: { message: string; onRetry: () => void }) { return <div role="alert" className="space-y-3 text-sm text-destructive"><p>{message}</p><Button variant="outline" onClick={onRetry}>重试</Button></div> }
 function Metric({ label, value }: { label: string; value: string }) { return <div className="rounded-xl border bg-card p-4"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd></div> }

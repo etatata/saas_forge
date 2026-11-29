@@ -1,8 +1,8 @@
-export type Surface = "merchant" | "admin"
-export type SurfaceHosts = { merchant: string; admin: string }
+export type Surface = "user" | "admin"
+export type SurfaceHosts = { user: string; admin: string }
 export type RouteDecision = { kind: "allow"; surface: Surface } | { kind: "redirect"; location: string } | { kind: "reject" }
 
-const localOrigins = { merchant: "http://localhost:3000", admin: "http://admin.localhost:3000" }
+const localOrigins = { user: "http://localhost:3000", admin: "http://admin.localhost:3000" }
 
 function host(origin: string) {
   const url = new URL(origin)
@@ -14,10 +14,10 @@ function host(origin: string) {
 
 // Rewrites can only match on hostname, so the two consoles must differ by hostname, not just port.
 export function surfaceHosts(env: Record<string, string | undefined>): SurfaceHosts {
-  const merchant = host(env.MERCHANT_ORIGIN || localOrigins.merchant)
+  const user = host(env.USER_ORIGIN || localOrigins.user)
   const admin = host(env.ADMIN_ORIGIN || localOrigins.admin)
-  if (merchant.split(":")[0] === admin.split(":")[0]) throw new Error("MERCHANT_ORIGIN and ADMIN_ORIGIN must use different hostnames")
-  return { merchant, admin }
+  if (user.split(":")[0] === admin.split(":")[0]) throw new Error("USER_ORIGIN and ADMIN_ORIGIN must use different hostnames")
+  return { user, admin }
 }
 
 export function hostname(value: string) {
@@ -30,7 +30,7 @@ const shared = (path: string) => path.startsWith("/_next/") || path === "/favico
 export function routeRequest(requestHost: string | null, path: string, hosts: SurfaceHosts): RouteDecision {
   const current = requestHost?.toLowerCase()
   const admin = within(path, "/admin") || within(path, "/api/v1/admin")
-  if (current === hosts.merchant) return admin ? { kind: "reject" } : { kind: "allow", surface: "merchant" }
+  if (current === hosts.user) return admin ? { kind: "reject" } : { kind: "allow", surface: "user" }
   if (current !== hosts.admin) return { kind: "reject" }
   if (path === "/") return { kind: "redirect", location: "/admin" }
   return admin || shared(path) ? { kind: "allow", surface: "admin" } : { kind: "reject" }

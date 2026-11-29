@@ -1,11 +1,11 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useMerchantSessionScope } from "@/components/auth/merchant-session-context"
-import { readMerchantCreditUsage } from "../../../../packages/api-client/src/billing-usage"
+import { useUserSessionScope } from "@/components/auth/user-session-context"
+import { readUserCreditUsage } from "../../../../packages/api-client/src/billing-usage"
 
 export function WorkspaceCreditBalance({ workspaceId }: { workspaceId: string }) {
-  const scope = useMerchantSessionScope()
+  const scope = useUserSessionScope()
   return <CreditBalance key={JSON.stringify([scope, workspaceId])} workspaceId={workspaceId} scope={scope} />
 }
 
@@ -15,7 +15,7 @@ function CreditBalance({ workspaceId, scope }: { workspaceId: string; scope: str
   useEffect(() => {
     if (!scope) return
     const controller = new AbortController()
-    void readMerchantCreditUsage(workspaceId, new URLSearchParams({ limit: "1" }), controller.signal).then(report => {
+    void readUserCreditUsage(workspaceId, new URLSearchParams({ limit: "1" }), controller.signal).then(report => {
       if (!controller.signal.aborted) setBalance(report.wallet.available)
     }).catch(() => {})
     return () => controller.abort()

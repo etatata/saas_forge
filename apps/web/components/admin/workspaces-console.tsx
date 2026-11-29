@@ -22,13 +22,13 @@ const kinds: Record<string, string> = {
 
 export function WorkspacesConsole() {
   const { permissions } = useAdminSession()
-  const canRead = permissions.includes("merchant.read")
-  const canManage = permissions.includes("merchant.manage")
+  const canRead = permissions.includes("user.read")
+  const canManage = permissions.includes("user.manage")
   const [query, setQuery] = useState("")
   const [selected, setSelected] = useState<string | null>(null)
   const list = useConsoleLoad<AdminWorkspacePage>(canRead ? signal => adminConsoleAPI.workspaces(query, null, signal) : null, `${canRead}:${query}`)
   const [more, setMore] = useState<{ items: AdminWorkspacePage["items"]; cursor: string | null; error: string }>({ items: [], cursor: null, error: "" })
-  if (!canRead) return <Forbidden permission="merchant.read" />
+  if (!canRead) return <Forbidden permission="user.read" />
   const page = list.state.status === "ready" ? list.state.data : null
   const cursor = more.items.length ? more.cursor : page?.pageInfo.nextCursor ?? null
   async function loadMore() {
@@ -42,15 +42,15 @@ export function WorkspacesConsole() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">商家空间</h1>
-        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">查询商家工作空间的成员、余额和近 30 天用量。限制空间会阻止新建上传等付费或生成入口，已有内容仍可查看和导出；后台不能修改商家素材或确认报价。</p>
+        <h1 className="text-2xl font-semibold tracking-tight">用户空间</h1>
+        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">查询用户工作空间的成员、余额和近 30 天用量。限制空间会阻止新建上传等付费或生成入口，已有内容仍可查看和导出；后台不能修改用户素材或确认报价。</p>
       </header>
       <SearchBar placeholder="空间名称或完整空间 ID" initial={query} onSearch={search} hint="名称支持包含匹配；输入完整 ID 时精确查询。" />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <section aria-label="空间列表" className="space-y-3">
-          <LoadState state={list.state} permission="merchant.read" onRetry={list.reload}>{data => {
+          <LoadState state={list.state} permission="user.read" onRetry={list.reload}>{data => {
             const items = [...data.items, ...more.items]
-            if (!items.length) return <Empty>{query ? "没有符合条件的空间。" : "暂无商家空间。"}</Empty>
+            if (!items.length) return <Empty>{query ? "没有符合条件的空间。" : "暂无用户空间。"}</Empty>
             return <>
               <ul className="divide-y rounded-xl border">
                 {items.map(item => (
@@ -86,7 +86,7 @@ function WorkspaceDetail({ id, canManage, onChanged }: { id: string; canManage: 
   return (
     <div className="space-y-5 rounded-xl border p-5">
       {dialog}
-      <LoadState state={detail.state} permission="merchant.read" onRetry={detail.reload}>{workspace => <>
+      <LoadState state={detail.state} permission="user.read" onRetry={detail.reload}>{workspace => <>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">{workspace.name}</h2>
@@ -109,7 +109,7 @@ function WorkspaceDetail({ id, canManage, onChanged }: { id: string; canManage: 
           </div>
         )}
         {canManage && (workspace.restriction
-          ? <ReasonAction label="解除限制" confirmLabel="确认解除" description="解除后商家可恢复新建上传等操作。" run={run} onSubmit={async reason => { detail.replace(await adminConsoleAPI.restrictWorkspace(id, false, reason)); onChanged() }} />
+          ? <ReasonAction label="解除限制" confirmLabel="确认解除" description="解除后用户可恢复新建上传等操作。" run={run} onSubmit={async reason => { detail.replace(await adminConsoleAPI.restrictWorkspace(id, false, reason)); onChanged() }} />
           : <ReasonAction destructive label="限制空间" confirmLabel="确认限制" description="限制后该空间不能新建上传等付费或生成操作，已有内容、成员和余额保持不变。" run={run} onSubmit={async reason => { detail.replace(await adminConsoleAPI.restrictWorkspace(id, true, reason)); onChanged() }} />)}
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">成员</h3>

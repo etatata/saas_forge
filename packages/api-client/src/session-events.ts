@@ -1,5 +1,5 @@
 import { clearBrowserActionRecovery } from "./action-recovery.ts"
-export type SessionDomain = "merchant" | "admin"
+export type SessionDomain = "user" | "admin"
 const channelName = (domain: SessionDomain) => `saasforge-session-${domain}`
 type SessionBus = { listeners: Set<() => void>; channel: BroadcastChannel | null; close(): void }
 const buses = new Map<SessionDomain, SessionBus>()
@@ -9,7 +9,7 @@ function channelFor(domain: SessionDomain) {
   catch { return null }
 }
 function notify(domain: SessionDomain, bus?: SessionBus) {
-  if (domain === "merchant") clearBrowserActionRecovery()
+  if (domain === "user") clearBrowserActionRecovery()
   bus?.listeners.forEach(listener => listener())
 }
 

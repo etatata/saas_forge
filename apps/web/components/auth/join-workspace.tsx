@@ -22,7 +22,7 @@ export function JoinWorkspace({ locale }: { locale?: string } = {}) {
     try {
       const [invitation, account] = await Promise.all([
         token.current ? previewInvitation(token.current) : Promise.reject(new AuthError("INVALID_INPUT")),
-        getAuthSession("merchant").catch(reason => {
+        getAuthSession("user").catch(reason => {
           if (reason instanceof AuthError && reason.code === "UNAUTHENTICATED") return null
           throw reason
         }),

@@ -13,7 +13,7 @@ const unknownDomain: components["schemas"]["Session"]["identityDomain"] = "owner
 type SessionResponse = paths["/auth/session"]["get"]["responses"][200]["content"]["application/json"]
 const session: SessionResponse = {
   userId: "91b5e785-bf44-4cd6-8a7b-4291fbc99000",
-  identityDomain: "merchant",
+  identityDomain: "user",
   permissions: [],
   email: "owner@example.test",
   expiresAt: "2026-11-08T00:00:00Z",

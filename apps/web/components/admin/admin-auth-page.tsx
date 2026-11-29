@@ -5,7 +5,7 @@ export function AdminAuthPage({ title, description, children }: { title: string;
   return (
     <div className="flex min-h-svh flex-col bg-muted/40 text-foreground">
       <header className="flex items-center gap-2 px-6 py-4">
-        <span className="font-semibold">店映 AI</span>
+        <span className="font-semibold">SaaSForge</span>
         <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">运营后台</span>
       </header>
       <main className="flex flex-1 items-start justify-center px-6 pt-12 pb-16">

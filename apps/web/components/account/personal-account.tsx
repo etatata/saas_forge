@@ -1,6 +1,6 @@
 "use client"
 
-import { MerchantSidebar } from "@/components/merchant-sidebar"
+import { UserSidebar } from "@/components/user-sidebar"
 import {useEffect,useRef,useState,type FormEvent} from "react"
 import Image from "next/image"
 import {UserRound,ShieldCheck,ImagePlus} from "lucide-react"
@@ -49,7 +49,7 @@ export function PersonalAccount({ locale }: { locale?: string } = {}){
  }
  function save(event:FormEvent<HTMLFormElement>){event.preventDefault();void perform("save")}
  return <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]">
-   <MerchantSidebar locale={locale} section="account" />
+   <UserSidebar locale={locale} section="account" />
   <main className="min-w-0 space-y-7 p-6 lg:p-10">
    <header className="flex flex-wrap items-center justify-between gap-3"><span className="text-sm text-muted-foreground">{profile?.email??"个人账号"}</span><a href={locale ? userAppPath(locale) : "/spaces"} className="text-sm underline">返回工作空间</a></header>
    <div><h1 className="text-3xl font-semibold tracking-tight">个人账号</h1><p className="mt-2 text-muted-foreground">管理个人资料与登录偏好。</p></div>
@@ -64,7 +64,7 @@ export function PersonalAccount({ locale }: { locale?: string } = {}){
      </div>
      <form onSubmit={save} className="space-y-4"><label className="grid gap-2 text-sm">昵称<Input name="nickname" value={nickname} onValueChange={setNickname} maxLength={160} disabled={pending} autoComplete="nickname"/></label><p className="text-xs text-muted-foreground">去除首尾空白后最多 80 字，可留空；当前 {Array.from(nickname.trim()).length} 字。</p><div className="flex flex-wrap gap-3"><Button type="submit" disabled={pending||nickname===profile.nickname||Array.from(nickname.trim()).length>80}>保存资料</Button><Button type="button" variant="outline" disabled={pending} onClick={()=>void perform("refresh")}>刷新资料并保留输入</Button></div></form>
     </div></section>
-    <section className="space-y-6 rounded-xl border p-6"><h2 className="flex items-center gap-2 text-xl font-semibold"><ShieldCheck className="size-5"/>安全与语言</h2><div className="space-y-4 border-b pb-6"><h3 className="text-sm font-medium">登录密码</h3><p className="text-sm text-muted-foreground">修改时验证当前密码，成功后退出全部用户会话。</p><details><summary className="cursor-pointer text-sm underline">账号安全与修改密码</summary><div className="mt-5 max-w-md"><AuthPanel domain="merchant" locale={locale}/></div></details></div><div className="flex flex-wrap items-center justify-between gap-4"><span className="text-sm font-medium">界面语言</span><div className="flex gap-2"><Button variant="secondary" disabled aria-pressed>✓ 简体中文</Button><Button variant="outline" disabled title="英文界面尚未开放">English · 未开放</Button></div></div></section>
+    <section className="space-y-6 rounded-xl border p-6"><h2 className="flex items-center gap-2 text-xl font-semibold"><ShieldCheck className="size-5"/>安全与语言</h2><div className="space-y-4 border-b pb-6"><h3 className="text-sm font-medium">登录密码</h3><p className="text-sm text-muted-foreground">修改时验证当前密码，成功后退出全部用户会话。</p><details><summary className="cursor-pointer text-sm underline">账号安全与修改密码</summary><div className="mt-5 max-w-md"><AuthPanel domain="user" locale={locale}/></div></details></div><div className="flex flex-wrap items-center justify-between gap-4"><span className="text-sm font-medium">界面语言</span><div className="flex gap-2"><Button variant="secondary" disabled aria-pressed>✓ 简体中文</Button><Button variant="outline" disabled title="英文界面尚未开放">English · 未开放</Button></div></div></section>
    </>}
   </main>
  </div>

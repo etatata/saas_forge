@@ -69,7 +69,7 @@ echo 'metering policy remains pure and narrowly exposed; obsolete asset dependen
 mkdir -p "$fixture_root/backend/internal/apiserver"
 printf 'package apiserver\nimport "saasforge.local/backend/internal/billing/store"\n' > "$fixture_root/backend/internal/apiserver/dependencies.go"
 bash "$fixture_root/scripts/check-domain-imports.sh"
-for source in 'import "saasforge.local/backend/internal/billing/store"' 'import money "saasforge.local/backend/internal/billing"; var factory = money.New' 'func route(s Service) { s.WithConfig(config) }' 'func route() { BuildMerchantDependencies(input) }'; do
+for source in 'import "saasforge.local/backend/internal/billing/store"' 'import money "saasforge.local/backend/internal/billing"; var factory = money.New' 'func route(s Service) { s.WithConfig(config) }' 'func route() { BuildUserDependencies(input) }'; do
  printf 'package apiserver\n%s\n' "$source" > "$fixture_root/backend/internal/apiserver/router.go"
  if bash "$fixture_root/scripts/check-domain-imports.sh" >/dev/null 2>&1; then
   echo 'router accepted implicit service construction' >&2; exit 1
@@ -78,7 +78,7 @@ done
 rm "$fixture_root/backend/internal/apiserver/router.go" "$fixture_root/backend/internal/apiserver/dependencies.go"
 echo 'dependency builders may construct services; route adapters may only consume them'
 
-for pair in application:billing_units application:billing_settlement_grant_postings identity:workspaces identity:workspace_memberships workspace:merchant_users workspace:credits_wallets assets:file_versions assets:system_asset_files filevault:asset_licenses filevault:merchant_sessions filevault:system_assets assets:projects assets:creative_drafts assets:merchant_explore_actions creation:asset_project_snapshots catalog:projects monitoring:creation_video_tasks; do
+for pair in application:billing_units application:billing_settlement_grant_postings identity:workspaces identity:workspace_memberships workspace:users workspace:credits_wallets assets:file_versions assets:system_asset_files filevault:asset_licenses filevault:sessions filevault:system_assets assets:projects assets:creative_drafts assets:explore_actions creation:asset_project_snapshots catalog:projects monitoring:creation_video_tasks; do
  subject=${pair%%:*};table=${pair##*:}
  printf 'package %s\nconst query = "UPDATE %s SET id=id"\n' "$subject" "$table" > "$fixture_root/backend/internal/$subject/ownership.go"
  if bash "$fixture_root/scripts/check-domain-imports.sh" > /dev/null 2>&1; then
@@ -199,8 +199,8 @@ fi
 rm "$fixture_root/backend/internal/assets/ownership.go"
 echo 'project read guard requires the injected domain interface'
 
-mkdir -p "$fixture_root/backend/internal/httpapi/"{merchant,admin,callbacks,protocol,auth}
-for pair in merchant:httpapi/admin merchant:monitoring admin:httpapi/merchant callbacks:httpapi/auth protocol:assets root:catalog; do
+mkdir -p "$fixture_root/backend/internal/httpapi/"{user,admin,callbacks,protocol,auth}
+for pair in user:httpapi/admin user:monitoring admin:httpapi/user callbacks:httpapi/auth protocol:assets root:catalog; do
   area=${pair%%:*};dependency=${pair##*:}
   directory="$fixture_root/backend/internal/httpapi/$area"
   if [[ "$area" == root ]]; then directory="$fixture_root/backend/internal/httpapi"; fi
@@ -219,12 +219,12 @@ if bash "$fixture_root/scripts/check-domain-imports.sh" > /dev/null 2>&1; then
   echo 'guard accepted business helper in protocol adapter' >&2;exit 1
 fi
 rm "$fixture_root/backend/internal/httpapi/protocol/boundary.go"
-printf 'package callbacks\nimport "saasforge.local/backend/internal/httpapi/protocol"\nfunc register() { protocol.IdentitySite(nil, "merchant") }\n' > "$fixture_root/backend/internal/httpapi/callbacks/boundary.go"
+printf 'package callbacks\nimport "saasforge.local/backend/internal/httpapi/protocol"\nfunc register() { protocol.IdentitySite(nil, "user") }\n' > "$fixture_root/backend/internal/httpapi/callbacks/boundary.go"
 if bash "$fixture_root/scripts/check-domain-imports.sh" > /dev/null 2>&1; then
   echo 'guard accepted browser authentication in callback adapter' >&2;exit 1
 fi
 rm "$fixture_root/backend/internal/httpapi/callbacks/boundary.go"
-printf 'package merchant\nimport "saasforge.local/backend/internal/httpapi/protocol"\n' > "$fixture_root/backend/internal/httpapi/merchant/boundary.go"
+printf 'package user\nimport "saasforge.local/backend/internal/httpapi/protocol"\n' > "$fixture_root/backend/internal/httpapi/user/boundary.go"
 bash "$fixture_root/scripts/check-domain-imports.sh"
 echo 'HTTP guard rejects cross-service dependencies, SQL, business helpers and browser callback auth'
 

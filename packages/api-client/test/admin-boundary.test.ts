@@ -2,14 +2,14 @@ import assert from "node:assert/strict"
 import {test} from "node:test"
 import {AuthError,type AuthSession} from "../src/auth.ts"
 import {AdminSessionBoundary} from "../src/admin-boundary.ts"
-const session=(id="one",identityDomain:"merchant"|"admin"="admin"):AuthSession=>({userId:id,email:`${id}@example.test`,identityDomain,permissions:[],expiresAt:"2026-11-08T00:00:00Z",reauthenticatedAt:null})
+const session=(id="one",identityDomain:"user"|"admin"="admin"):AuthSession=>({userId:id,email:`${id}@example.test`,identityDomain,permissions:[],expiresAt:"2026-11-08T00:00:00Z",reauthenticatedAt:null})
 test("admin console opens only for an admin session",async()=>{
  const guard=new AdminSessionBoundary({async session(){return session()}});assert.equal(guard.snapshot().status,"checking")
  await guard.check();assert.equal(guard.snapshot().status,"allowed");assert.equal(guard.snapshot().email,"one@example.test")
 })
-test("merchant session or signed-out state is sent to the admin login",async()=>{
- const merchant=new AdminSessionBoundary({async session(){return session("one","merchant")}});await merchant.check()
- assert.equal(merchant.snapshot().status,"blocked");assert.equal(merchant.snapshot().destination,"/admin/login")
+test("user session or signed-out state is sent to the admin login",async()=>{
+ const user=new AdminSessionBoundary({async session(){return session("one","user")}});await user.check()
+ assert.equal(user.snapshot().status,"blocked");assert.equal(user.snapshot().destination,"/admin/login")
  const signedOut=new AdminSessionBoundary({async session(){throw new AuthError("UNAUTHENTICATED")}});await signedOut.check()
  assert.equal(signedOut.snapshot().destination,"/admin/login");assert.equal(signedOut.snapshot().email,"")
 })

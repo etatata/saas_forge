@@ -4,7 +4,7 @@ import { Bell, Clapperboard, Coins, Compass, Settings, UserRound, Users } from "
 import { userAppPath, userWorkspacePath } from "@/lib/user-surface"
 
 type Section = "creative" | "projects" | "works" | "assets" | "settings" | "team" | "account" | "billing" | "notifications" | "ai" | "credits"
-export function MerchantSidebar({ workspaceId, section, assetPage, beforeNavigate, locale }: {
+export function UserSidebar({ workspaceId, section, assetPage, beforeNavigate, locale }: {
   workspaceId?: string
   section: Section
   assetPage?: string

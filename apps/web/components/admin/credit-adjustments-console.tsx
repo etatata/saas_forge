@@ -22,10 +22,10 @@ export function CreditAdjustmentsConsole() {
   return <div className="space-y-6">
     <header className="space-y-2"><h1 className="text-2xl font-semibold tracking-tight">额度发放与调整</h1><p className="max-w-3xl text-sm leading-6 text-muted-foreground">发放受控试用、补偿或人工调整。扣减必须指定原非购买批次，只能使用其当前可用额度。</p></header>
     <form onSubmit={query} className="flex max-w-3xl items-end gap-3">
-      <label className="grid flex-1 gap-2 text-sm">目标空间 ID<Input name="workspace" required pattern="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}" disabled={locked} placeholder="完整空间 ID，可从商家空间详情复制" /></label>
+      <label className="grid flex-1 gap-2 text-sm">目标空间 ID<Input name="workspace" required pattern="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}" disabled={locked} placeholder="完整空间 ID，可从用户空间详情复制" /></label>
       <Button type="submit" variant="outline" disabled={locked}>查询空间操作</Button>
     </form>
-    <a href={permissions.includes("merchant.read") ? "/admin/workspaces" : "/admin"} className="inline-block text-sm underline">{permissions.includes("merchant.read") ? "返回商家空间" : "返回后台概览"}</a>
+    <a href={permissions.includes("user.read") ? "/admin/workspaces" : "/admin"} className="inline-block text-sm underline">{permissions.includes("user.read") ? "返回用户空间" : "返回后台概览"}</a>
     {workspace ? <CreditWorkspace key={workspace} workspaceId={workspace} canAdjust={permissions.includes("credits.adjust")} onLock={setLocked} /> : <Empty>输入目标空间 ID 后，查询原业务记录及可用来源。</Empty>}
   </div>
 }

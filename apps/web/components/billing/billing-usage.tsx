@@ -3,15 +3,15 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { Coins, Layers, SquareCheck } from "lucide-react"
 import { useUserSessionScope } from "@/components/auth/user-session-context"
-import { MerchantSidebar } from "@/components/merchant-sidebar"
+import { UserSidebar } from "@/components/user-sidebar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { readMerchantCreditUsage, type MerchantCreditUsage } from "../../../../packages/api-client/src/billing-usage"
+import { readUserCreditUsage, type UserCreditUsage } from "../../../../packages/api-client/src/billing-usage"
 import { userAccessLost, notifyUserSessionLoss } from "../../../../packages/api-client/src/user-errors"
 import { userAppPath } from "@/lib/user-surface"
 import { SubscriptionSummary } from "@/components/user-console/user-console"
 
-const kindLabels: Record<MerchantCreditUsage["items"][number]["kind"], string> = {
+const kindLabels: Record<UserCreditUsage["items"][number]["kind"], string> = {
   grant: "额度到账",
   adjustment_debit: "额度调减",
   generation_reserve: "生成预占",
@@ -28,7 +28,7 @@ function credits(value: string) {
 }
 
 type Query = { fromDate: string; beforeDate: string; cursor: string; revision: number }
-type State = { kind: "loading" } | { kind: "denied" } | { kind: "failed" } | { kind: "loaded"; report: MerchantCreditUsage }
+type State = { kind: "loading" } | { kind: "denied" } | { kind: "failed" } | { kind: "loaded"; report: UserCreditUsage }
 const month: Query = { fromDate: "", beforeDate: "", cursor: "", revision: 0 }
 
 export function BillingUsagePage({ workspaceId, locale }: { workspaceId: string; locale: string }) {
@@ -48,7 +48,7 @@ function BillingUsageContent({ scope, workspaceId, locale }: { scope: string; wo
     if (query.fromDate) params.set("fromDate", query.fromDate)
     if (query.beforeDate) params.set("beforeDate", query.beforeDate)
     if (query.cursor) params.set("cursor", query.cursor)
-    void readMerchantCreditUsage(workspaceId, params, controller.signal).then(report => {
+    void readUserCreditUsage(workspaceId, params, controller.signal).then(report => {
       if (!controller.signal.aborted) setState({ kind: "loaded", report })
     }).catch(error => {
       if (controller.signal.aborted) return
@@ -70,7 +70,7 @@ function BillingUsageContent({ scope, workspaceId, locale }: { scope: string; wo
 
   return (
     <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]">
-      <MerchantSidebar locale={locale} workspaceId={workspaceId} section="billing" />
+      <UserSidebar locale={locale} workspaceId={workspaceId} section="billing" />
       <main className="min-w-0 space-y-6 p-6 lg:p-10">
         <h1 className="text-3xl font-semibold tracking-tight">用量与计费</h1>
         <SubscriptionSummary workspaceId={workspaceId} />
@@ -96,7 +96,7 @@ function BillingUsageContent({ scope, workspaceId, locale }: { scope: string; wo
   )
 }
 
-function UsageReport({ report, query, load }: { report: MerchantCreditUsage; query: Query; load: (next: Omit<Query, "revision">) => void }) {
+function UsageReport({ report, query, load }: { report: UserCreditUsage; query: Query; load: (next: Omit<Query, "revision">) => void }) {
   const dateTime = new Intl.DateTimeFormat("zh-CN", { timeZone: report.timeZone, dateStyle: "medium", timeStyle: "short" })
   const totals = [
     { label: "可用余额", value: `${credits(report.wallet.available)} Credits`, icon: Coins },
