@@ -37,3 +37,8 @@
 ### Requirement: User contract names
 
 公开用户契约 SHALL 使用 UserSession、User* 类型和 user operation ID，不发布 merchant 身份名称。
+
+#### Scenario: Generated contract
+
+- **WHEN** 运行契约 bundle 和 TypeScript client 生成
+- **THEN** 生成物只包含 user 身份名称和 user Admin 路径
