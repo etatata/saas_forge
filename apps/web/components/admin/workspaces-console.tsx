@@ -3,7 +3,6 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { adminConsoleAPI, type AdminWorkspaceDetail, type AdminWorkspacePage } from "../../../../packages/api-client/src/admin-console"
 import { useAdminSession } from "./admin-boundary"
-import { WorkspaceTasks } from "./workspace-tasks"
 import { WorkspaceTicketList } from "./tickets-console"
 import { Badge, Detail, Empty, errorMessage, Forbidden, formatTime, LoadState, ReasonAction, SearchBar, useConsoleLoad, useStepUp } from "./console-kit"
 
@@ -131,9 +130,6 @@ function WorkspaceDetail({ id, canManage, onChanged }: { id: string; canManage: 
           ) : <Empty>近 30 天没有点数流水。</Empty>}
         </div>
         {permissions.includes("payment.read") && <div className="space-y-2"><h3 className="text-sm font-semibold">关联支付订单</h3><LoadState state={orders.state} permission="payment.read" onRetry={orders.reload}>{data => data.items.length ? <ul className="grid gap-2 sm:grid-cols-2">{data.items.map(order => <li key={order.id} className="rounded-lg bg-muted/50 px-3 py-2 text-sm"><a className="font-medium text-primary underline" href={`/admin/orders?orderId=${encodeURIComponent(order.id)}`}>{order.id}</a><span className="ml-2">{order.status} · {order.price.amountMinor} {order.price.currency}</span></li>)}</ul> : <Empty>该空间暂无支付订单。</Empty>}</LoadState></div>}
-        {permissions.includes("video_task.read")
-          ? <WorkspaceTasks key={id} workspaceId={id} canManageInput={permissions.includes("task_input.manage")} canRecover={canManage} />
-          : <div className="space-y-2"><h3 className="text-sm font-semibold">关联任务</h3><p className="text-sm text-muted-foreground">未授权查看任务，需要“视频任务查看”权限。</p></div>}
         {permissions.includes("ops_ticket.read") && <WorkspaceTicketList workspaceId={id} />}
       </>}</LoadState>
     </div>

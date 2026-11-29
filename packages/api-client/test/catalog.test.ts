@@ -70,7 +70,7 @@ test("other failures stay plain errors with their codes", async () => {
 })
 
 test("console entries follow catalog permissions", () => {
-  assert.deepEqual(consoleSections(["catalog.read"]).map(section => section.href), ["/admin", "/admin/capabilities", "/admin/providers", "/admin/skills"])
+  assert.deepEqual(consoleSections(["catalog.read"]).map(section => section.href), ["/admin", "/admin/capabilities", "/admin/providers"])
   assert.deepEqual(consoleSections(["catalog.configure", "skill.publish"]).map(section => section.href), ["/admin"])
   assert.equal(permissionLabels["catalog.read"], "目录查看")
   assert.equal(permissionLabels["catalog.configure"], "目录配置")

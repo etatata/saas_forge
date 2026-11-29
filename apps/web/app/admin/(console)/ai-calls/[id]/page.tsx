@@ -1,16 +1,15 @@
 import { AICallDetailPage } from "@/components/admin/ai-call-detail"
 import { callListQuery } from "@/components/admin/ai-call-filters"
-import { videoTaskFilterQuery, type VideoTaskSearchParams } from "@/components/admin/video-task-filters"
+import type { CallSearchParams } from "@/components/admin/ai-call-filters"
 
 export const metadata = { title: "AI 调用详情" }
 
 export default async function Page({ params, searchParams }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<VideoTaskSearchParams>
+  searchParams: Promise<CallSearchParams>
 }) {
   const [{ id }, query] = await Promise.all([params, searchParams])
   const workspace = typeof query.callWorkspaceId === "string" ? query.callWorkspaceId : ""
-  const filters = videoTaskFilterQuery(query)
   const callListFilters = query.returnCallList === "1" ? callListQuery(query).toString() : ""
   const costs = new URLSearchParams()
   for (const [source, target] of [["costAsOf", "asOf"], ["costSnapshotId", "snapshotId"], ["costEventId", "eventId"]]) {
@@ -18,5 +17,5 @@ export default async function Page({ params, searchParams }: {
     if (typeof value === "string" && value) costs.set(target, value)
   }
   const costContext = costs.toString()
-  return <AICallDetailPage key={JSON.stringify([id, workspace, costContext])} attemptId={id} workspaceId={workspace} taskFilters={filters} callListFilters={callListFilters} costContext={costContext} />
+  return <AICallDetailPage key={JSON.stringify([id, workspace, costContext])} attemptId={id} workspaceId={workspace} callListFilters={callListFilters} costContext={costContext} />
 }
