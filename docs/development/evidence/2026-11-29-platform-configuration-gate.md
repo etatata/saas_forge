@@ -3,7 +3,7 @@
 ## 基线
 
 - 变更：`platform-configuration-center`
-- 实现提交：`d925053 feat: wire durable platform configuration`
+- 实现提交：`d925053 feat: wire durable platform configuration`、`e66afd8 fix(platformconfig): preserve publish idempotency`
 - 任务状态提交：`25ed76b chore(openspec): complete revision refresh task`
 - 日期：2026-11-29
 
