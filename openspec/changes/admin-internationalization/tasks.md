@@ -13,7 +13,7 @@
 ## 3. 认证与会话边界
 
 - [x] 3.1 为 locale-aware AdminBoundary 登录跳转、safe `returnTo`、认证 token 保留、Admin audience、MFA 和 CSRF 不变编写失败优先测试，确认实现前按预期失败，并为本任务创建 Git commit
-- [ ] 3.2 迁移 Admin 登录、激活、验证邮箱和重置密码页面到 `/admin/[locale]`，让 `AdminAuthPage`、`AuthPanel`、`AdminActivation` 和 `AdminBoundary` 使用当前 locale，运行认证组件和 Admin boundary 测试确认通过，并为本任务创建 Git commit
+- [x] 3.2 迁移 Admin 登录、激活、验证邮箱和重置密码页面到 `/admin/[locale]`，让 `AdminAuthPage`、`AuthPanel`、`AdminActivation` 和 `AdminBoundary` 使用当前 locale，运行认证组件和 Admin boundary 测试确认通过，并为本任务创建 Git commit
 
 ## 4. 后台 Shell 与通用组件
 
