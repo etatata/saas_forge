@@ -2,7 +2,7 @@
 
 ## 1. Canonical 路由与旧入口
 
-- [ ] 1.1 为 `/admin/[locale]` 路由解析、locale 允许列表、旧 `/admin/**` 308、默认语言、token、safe `returnTo`、admin host 和 API 路径边界编写失败优先测试，确认实现前按预期失败，并为本任务创建 Git commit
+- [x] 1.1 为 `/admin/[locale]` 路由解析、locale 允许列表、旧 `/admin/**` 308、默认语言、token、safe `returnTo`、admin host 和 API 路径边界编写失败优先测试，确认实现前按预期失败，并为本任务创建 Git commit
 - [ ] 1.2 实现后台 locale route tree、locale helper、proxy 兼容重定向和 surface 路由校验，运行路由与 surface 测试确认通过，并为本任务创建 Git commit
 
 ## 2. 消息目录与稳定导航描述
