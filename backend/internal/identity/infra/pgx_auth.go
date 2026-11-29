@@ -23,6 +23,7 @@ import (
 type PgxDB interface {
 	database.PgxBeginner
 	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+	Query(context.Context, string, ...any) (pgx.Rows, error)
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
@@ -97,7 +98,10 @@ func (s *PgxAuthService) Login(email, password string, now time.Time) (identityu
 			return identityusecase.ErrInvalidCredentials
 		}
 		session, err = createSession(context.Background(), tx, user.ID, now)
-		return err
+		if err != nil {
+			return err
+		}
+		return appendLoginAudit(context.Background(), tx, user.ID)
 	})
 	return session, err
 }
@@ -174,7 +178,10 @@ func (s *PgxAuthService) ConsumeMagicLink(raw string, now time.Time) (identityus
 			return identityusecase.ErrInvalidCredentials
 		}
 		session, err = createSession(context.Background(), tx, userID, now)
-		return err
+		if err != nil {
+			return err
+		}
+		return appendLoginAudit(context.Background(), tx, userID)
 	})
 	return session, err
 }
@@ -356,7 +363,10 @@ func (s *PgxAuthService) CompleteOAuthIdentity(raw, provider, redirectURI, codeV
 			return err
 		}
 		session, err = createSession(context.Background(), tx, userID, now)
-		return err
+		if err != nil {
+			return err
+		}
+		return appendLoginAudit(context.Background(), tx, userID)
 	})
 	return session, err
 }
@@ -392,6 +402,13 @@ func createSession(ctx context.Context, tx pgx.Tx, userID string, now time.Time)
 		return identityusecase.Session{}, identityusecase.ErrInvalidCredentials
 	}
 	return identityusecase.Session{ID: raw, UserID: userID, ExpiresAt: expires}, nil
+}
+
+func appendLoginAudit(ctx context.Context, tx pgx.Tx, userID string) error {
+	_, err := tx.Exec(ctx, `
+		INSERT INTO audit_events (actor_user_id, action, resource_type, resource_id, metadata)
+		VALUES ($1::uuid, 'login', 'user', $1::uuid, '{}'::jsonb)`, userID)
+	return err
 }
 
 func normalizeEmail(email string) string { return strings.ToLower(strings.TrimSpace(email)) }

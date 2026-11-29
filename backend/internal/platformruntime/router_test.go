@@ -60,7 +60,7 @@ func TestAdminProviderSwitchRequiresSignedSessionAndCSRF(t *testing.T) {
 	}
 	request := httptest.NewRequest(http.MethodPost, "/api/v1/admin/providers/replicate/activate", nil)
 	request.AddCookie(&http.Cookie{Name: "saasforge_admin_session", Value: SignAdminSession("admin-1", "admin", "test-secret")})
-	request.AddCookie(&http.Cookie{Name: "saasforge_admin_csrf", Value: "csrf"})
+	request.AddCookie(&http.Cookie{Name: "saasforge_csrf", Value: "csrf"})
 	request.Header.Set("X-CSRF-Token", "csrf")
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, request)

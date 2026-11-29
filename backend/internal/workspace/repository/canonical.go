@@ -180,6 +180,21 @@ func (s *CanonicalStore) GetWorkspace(userID, workspaceID string) (workspace.Wor
 	return result, nil
 }
 
+// Restriction implements workspace.Access for canonical user operations. The
+// Admin restriction endpoint writes the same columns, making this check the
+// single runtime gate for paid and generated work.
+func (s *CanonicalStore) Restriction(ctx context.Context, workspaceID string, restricted *bool) error {
+	if restricted == nil || strings.TrimSpace(workspaceID) == "" {
+		return workspace.ErrNotFound
+	}
+	if err := s.db.QueryRow(ctx, `SELECT restricted_at IS NOT NULL FROM workspaces WHERE id = $1::uuid`, workspaceID).Scan(restricted); errors.Is(err, pgx.ErrNoRows) {
+		return workspace.ErrNotFound
+	} else if err != nil {
+		return err
+	}
+	return nil
+}
+
 func (s *CanonicalStore) RenameWorkspace(userID, workspaceID, name, expectedRevision string) (workspace.Workspace, error) {
 	name, err := canonicalWorkspaceName(name)
 	if err != nil || strings.TrimSpace(userID) == "" || strings.TrimSpace(workspaceID) == "" || !validRevision(expectedRevision) {
@@ -571,7 +586,7 @@ func (s *CanonicalStore) AcceptTeamInvitation(userID, token, key string) (worksp
 }
 
 const canonicalWorkspaceQuery = `SELECT w.id::text, w.name, wm.role, w.revision::text,
-		(wm.role IN ('owner', 'admin', 'member')), (SELECT count(*) FROM workspace_members cm WHERE cm.workspace_id = w.id)::int, false
+		(wm.role IN ('owner', 'admin', 'member')), (SELECT count(*) FROM workspace_members cm WHERE cm.workspace_id = w.id)::int, w.restricted_at IS NOT NULL
 	FROM workspaces w JOIN workspace_members wm ON wm.workspace_id = w.id`
 
 func workspaceScanArgs(item *workspace.Workspace) []any {

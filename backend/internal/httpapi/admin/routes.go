@@ -3,12 +3,17 @@ package admin
 import (
 	"context"
 	"crypto/subtle"
+	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	adminusecase "saasforge.local/backend/internal/admin/usecase"
+	identityfacts "saasforge.local/backend/internal/identity/facts"
+	"saasforge.local/backend/internal/kernel"
 	"saasforge.local/backend/internal/platformconfig"
 	subscriptionusecase "saasforge.local/backend/internal/subscription/usecase"
+	"saasforge.local/backend/internal/workspace"
 )
 
 type SessionVerifier func(string) bool
@@ -28,6 +33,29 @@ type ContentPublisher interface {
 
 type PlatformConfigPermissionChecker func(context.Context, string, string) bool
 
+// UserAdminSurface is the canonical user administration boundary. The actor
+// is passed separately so implementations can re-read current Admin
+// permissions inside the operation transaction.
+type UserAdminSurface interface {
+	ListUsers(context.Context, string, string, string, int) (identityfacts.UserPage, error)
+	GetUser(context.Context, string, string) (identityfacts.UserDetail, error)
+	SetUserStatus(context.Context, string, string, bool, string) (identityfacts.UserSummary, error)
+}
+
+// WorkspaceAdminSurface is the canonical workspace administration boundary.
+// Implementations own row locks and the audit write for restrictions.
+type WorkspaceAdminSurface interface {
+	ListAdminWorkspaces(context.Context, string, string, string, int) (workspace.AdminWorkspacePage, error)
+	GetAdminWorkspace(context.Context, string, string) (workspace.AdminWorkspaceDetail, error)
+	SetWorkspaceRestriction(context.Context, string, string, bool, string) (workspace.AdminWorkspaceDetail, error)
+}
+
+// FreshAdminSessionVerifier verifies the five-minute MFA reauthentication
+// window for a signed Admin session. It is deliberately separate from
+// StepUpVerifier so high-risk account and workspace writes cannot silently
+// fall back to a static deployment secret.
+type FreshAdminSessionVerifier func(context.Context, string, string) bool
+
 type Dependencies struct {
 	VerifySession         SessionVerifier
 	ResolveActor          ActorResolver
@@ -45,6 +73,9 @@ type Dependencies struct {
 	SiteDesignRevalidator SiteDesignRevalidator
 	PlatformConfig        platformconfig.Manager
 	CheckPermission       PlatformConfigPermissionChecker
+	UserAdmin             UserAdminSurface
+	WorkspaceAdmin        WorkspaceAdminSurface
+	FreshAdminSession     FreshAdminSessionVerifier
 }
 
 func NewRouter(deps Dependencies) *gin.Engine {
@@ -69,7 +100,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 			c.Set("admin_actor_id", actor)
 		}
 		if write {
-			csrf, csrfErr := c.Request.Cookie("saasforge_admin_csrf")
+			csrf, csrfErr := c.Request.Cookie("saasforge_csrf")
 			if csrfErr != nil || subtle.ConstantTimeCompare([]byte(c.GetHeader("X-CSRF-Token")), []byte(csrf.Value)) != 1 {
 				c.JSON(http.StatusForbidden, gin.H{"error": "csrf_invalid"})
 				return false
@@ -90,6 +121,168 @@ func Register(router *gin.Engine, deps Dependencies) {
 			return false
 		}
 		return true
+	}
+	permissionAuthorized := func(c *gin.Context, permission string, write bool) bool {
+		if !authorized(c, write) {
+			return false
+		}
+		if deps.CheckPermission != nil && !deps.CheckPermission(c.Request.Context(), c.GetString("admin_actor_id"), permission) {
+			c.JSON(http.StatusForbidden, gin.H{"error": "permission_required"})
+			return false
+		}
+		if write {
+			cookie, err := c.Request.Cookie("saasforge_admin_session")
+			if err != nil || deps.FreshAdminSession == nil || !deps.FreshAdminSession(c.Request.Context(), cookie.Value, c.GetString("admin_actor_id")) {
+				c.JSON(http.StatusForbidden, gin.H{"error": "reauthentication_required"})
+				return false
+			}
+		}
+		return true
+	}
+	parsePage := func(c *gin.Context) (int, bool) {
+		limit := 20
+		if value := c.Query("limit"); value != "" {
+			parsed, err := strconv.Atoi(value)
+			if err != nil || parsed < 1 || parsed > 100 {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_pagination"})
+				return 0, false
+			}
+			limit = parsed
+		}
+		return limit, true
+	}
+	adminError := func(c *gin.Context, err error, fallback string) {
+		switch {
+		case errors.Is(err, kernel.ErrNotFound):
+			c.JSON(http.StatusNotFound, gin.H{"error": "not_found"})
+		case errors.Is(err, kernel.ErrForbidden):
+			c.JSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+		case errors.Is(err, kernel.ErrConflict):
+			c.JSON(http.StatusConflict, gin.H{"error": "conflict"})
+		case errors.Is(err, kernel.ErrInvalid):
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": fallback})
+		}
+	}
+	noStore := func(c *gin.Context) {
+		c.Header("Cache-Control", "private, no-store")
+	}
+	if deps.UserAdmin != nil {
+		router.GET("/api/v1/admin/users", func(c *gin.Context) {
+			if !permissionAuthorized(c, "user.read", false) {
+				return
+			}
+			limit, ok := parsePage(c)
+			if !ok {
+				return
+			}
+			page, err := deps.UserAdmin.ListUsers(c.Request.Context(), c.GetString("admin_actor_id"), c.Query("q"), c.Query("cursor"), limit)
+			if err != nil {
+				adminError(c, err, "user_list_failed")
+				return
+			}
+			noStore(c)
+			c.JSON(http.StatusOK, page)
+		})
+		router.GET("/api/v1/admin/users/:userId", func(c *gin.Context) {
+			if !permissionAuthorized(c, "user.read", false) {
+				return
+			}
+			detail, err := deps.UserAdmin.GetUser(c.Request.Context(), c.GetString("admin_actor_id"), c.Param("userId"))
+			if err != nil {
+				adminError(c, err, "user_read_failed")
+				return
+			}
+			noStore(c)
+			c.JSON(http.StatusOK, detail)
+		})
+		for _, item := range []struct {
+			path     string
+			disabled bool
+		}{
+			{path: "disable", disabled: true},
+			{path: "restore", disabled: false},
+		} {
+			item := item
+			router.POST("/api/v1/admin/users/:userId/"+item.path, func(c *gin.Context) {
+				if !permissionAuthorized(c, "user.manage", true) {
+					return
+				}
+				var input struct {
+					Reason string `json:"reason"`
+				}
+				if err := c.ShouldBindJSON(&input); err != nil || input.Reason == "" {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "reason_required"})
+					return
+				}
+				result, err := deps.UserAdmin.SetUserStatus(c.Request.Context(), c.GetString("admin_actor_id"), c.Param("userId"), item.disabled, input.Reason)
+				if err != nil {
+					adminError(c, err, "user_status_update_failed")
+					return
+				}
+				noStore(c)
+				c.JSON(http.StatusOK, result)
+			})
+		}
+	}
+	if deps.WorkspaceAdmin != nil {
+		router.GET("/api/v1/admin/workspaces", func(c *gin.Context) {
+			if !permissionAuthorized(c, "user.read", false) {
+				return
+			}
+			limit, ok := parsePage(c)
+			if !ok {
+				return
+			}
+			page, err := deps.WorkspaceAdmin.ListAdminWorkspaces(c.Request.Context(), c.GetString("admin_actor_id"), c.Query("q"), c.Query("cursor"), limit)
+			if err != nil {
+				adminError(c, err, "workspace_list_failed")
+				return
+			}
+			noStore(c)
+			c.JSON(http.StatusOK, page)
+		})
+		router.GET("/api/v1/admin/workspaces/:workspaceId", func(c *gin.Context) {
+			if !permissionAuthorized(c, "user.read", false) {
+				return
+			}
+			detail, err := deps.WorkspaceAdmin.GetAdminWorkspace(c.Request.Context(), c.GetString("admin_actor_id"), c.Param("workspaceId"))
+			if err != nil {
+				adminError(c, err, "workspace_read_failed")
+				return
+			}
+			noStore(c)
+			c.JSON(http.StatusOK, detail)
+		})
+		for _, item := range []struct {
+			path     string
+			restrict bool
+		}{
+			{path: "restrict", restrict: true},
+			{path: "unrestrict", restrict: false},
+		} {
+			item := item
+			router.POST("/api/v1/admin/workspaces/:workspaceId/"+item.path, func(c *gin.Context) {
+				if !permissionAuthorized(c, "user.manage", true) {
+					return
+				}
+				var input struct {
+					Reason string `json:"reason"`
+				}
+				if err := c.ShouldBindJSON(&input); err != nil || input.Reason == "" {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "reason_required"})
+					return
+				}
+				result, err := deps.WorkspaceAdmin.SetWorkspaceRestriction(c.Request.Context(), c.GetString("admin_actor_id"), c.Param("workspaceId"), item.restrict, input.Reason)
+				if err != nil {
+					adminError(c, err, "workspace_restriction_update_failed")
+					return
+				}
+				noStore(c)
+				c.JSON(http.StatusOK, result)
+			})
+		}
 	}
 	if deps.PlatformConfig != nil {
 		router.GET("/api/v1/admin/platform-config/:namespace", func(c *gin.Context) {
