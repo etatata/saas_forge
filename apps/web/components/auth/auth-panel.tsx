@@ -10,7 +10,7 @@ import { localeAuthPath, localeOAuthCallbackPath } from "@/lib/locale-auth"
 type Mode = "login" | "verify_email" | "reset_password"
 type Domain = "user" | "admin"
 const consoles: Record<Domain, { login: string; home: { href: string; label: string } }> = {
-  user: { login: "/login", home: { href: "/spaces", label: "进入工作空间" } },
+  user: { login: "/zh-CN/login", home: { href: "/zh-CN/app", label: "进入工作空间" } },
   admin: { login: "/admin/login", home: { href: "/admin", label: "进入运营后台" } },
 }
 function message(error: unknown) { return error instanceof AuthError ? error.message : "网络连接失败，请保留输入并重试。" }

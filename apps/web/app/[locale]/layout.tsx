@@ -1,8 +1,14 @@
 import type { Metadata } from "next"
+import { notFound } from "next/navigation"
 import Link from "next/link"
-import { resolveLocale, supportedLocales } from "@/lib/i18n"
+import { supportedLocales, type Locale } from "@/lib/i18n"
 
 const locales = supportedLocales
+
+function requireLocale(value: string): Locale {
+  if (!supportedLocales.includes(value as Locale)) notFound()
+  return value as Locale
+}
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }))
@@ -10,7 +16,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const requestedLocale = (await params).locale
-  const locale = resolveLocale(requestedLocale)
+  const locale = requireLocale(requestedLocale)
   const language = locale === "en-US" ? "en-US" : "zh-CN"
   return {
     title: "SaaSForge",
@@ -27,7 +33,7 @@ export default async function LocaleLayout({
   params,
 }: Readonly<{ children: React.ReactNode; params: Promise<{ locale: string }> }>) {
   const requestedLocale = (await params).locale
-  const locale = resolveLocale(requestedLocale)
+  const locale = requireLocale(requestedLocale)
   const isEnglish = locale === "en-US"
   return (
     <div className="min-h-svh bg-background text-foreground">

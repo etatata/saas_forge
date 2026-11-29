@@ -201,7 +201,7 @@ func TestEmailLinksOpenTheirDomainPages(t *testing.T) {
 	if err := s.RequestEmail(ctx, User, "owner@example.test", "reset_password"); err != nil {
 		t.Fatal(err)
 	}
-	if got := link(); !strings.HasPrefix(got, "https://user.test/reset-password?token=") {
+	if got := link(); !strings.HasPrefix(got, "https://user.test/zh-CN/reset-password?token=") {
 		t.Fatalf("user recovery link = %q", got)
 	}
 	if _, err := s.ProvisionAdmin(ctx, "admin@example.test", fixturePassword, []string{}); err != nil {

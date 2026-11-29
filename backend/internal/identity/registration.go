@@ -64,7 +64,7 @@ func (s *Service) IssueRegistrationInvite(ctx context.Context, email string) (Re
 		if err := tx.InsertBootstrapInvitation(ctx, id, email, digest(token), s.cfg.OperatorRef, now, expires); err != nil {
 			return err
 		}
-		message := Message{To: email, Subject: "邀请加入 SaaSForge", Text: "你收到 SaaSForge 注册邀请。请在七天内打开链接，显式验证邮箱并设置密码；如非本人需要请忽略。\n" + s.Origin(User) + "/register?token=" + url.QueryEscape(token)}
+		message := Message{To: email, Subject: "邀请加入 SaaSForge", Text: "你收到 SaaSForge 注册邀请。请在七天内打开链接，显式验证邮箱并设置密码；如非本人需要请忽略。\n" + s.Origin(User) + "/zh-CN/register?token=" + url.QueryEscape(token)}
 		jobID := NewID()
 		data, err := json.Marshal(message)
 		if err != nil {

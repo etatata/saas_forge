@@ -44,14 +44,14 @@ export function PersonalAccount({ locale }: { locale?: string } = {}){
    if(current!==generation.current)return
    setProfile(p)
    if(action==="save"){setNickname(p.nickname);setNotice("个人资料已保存。")}else if(action==="avatar"){setFile(null);if(fileInput.current)fileInput.current.value="";setNotice("头像已验证并更新。")}else if(!profile){setNickname(p.nickname);setNotice("个人资料已读取。")}else setNotice("已读取最新修订，昵称输入与待上传文件保留，请核对后再保存。")
-  }catch(reason){if(current!==generation.current)return;setError(reason instanceof AuthError?reason.message:"连接失败，输入与所选文件已保留，请重试。");if(reason instanceof AuthError&&reason.code==="UNAUTHENTICATED")window.location.replace(locale ? localeAuthPath(locale,"login",window.location.pathname) : "/login")}
+  }catch(reason){if(current!==generation.current)return;setError(reason instanceof AuthError?reason.message:"连接失败，输入与所选文件已保留，请重试。");if(reason instanceof AuthError&&reason.code==="UNAUTHENTICATED")window.location.replace(localeAuthPath(locale ?? "zh-CN","login",window.location.pathname))}
   finally{if(current===generation.current)setPending(false)}
  }
  function save(event:FormEvent<HTMLFormElement>){event.preventDefault();void perform("save")}
  return <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]">
    <UserSidebar locale={locale} section="account" />
   <main className="min-w-0 space-y-7 p-6 lg:p-10">
-   <header className="flex flex-wrap items-center justify-between gap-3"><span className="text-sm text-muted-foreground">{profile?.email??"个人账号"}</span><a href={locale ? userAppPath(locale) : "/spaces"} className="text-sm underline">返回工作空间</a></header>
+   <header className="flex flex-wrap items-center justify-between gap-3"><span className="text-sm text-muted-foreground">{profile?.email??"个人账号"}</span><a href={userAppPath(locale ?? "zh-CN")} className="text-sm underline">返回工作空间</a></header>
    <div><h1 className="text-3xl font-semibold tracking-tight">个人账号</h1><p className="mt-2 text-muted-foreground">管理个人资料与登录偏好。</p></div>
    {error&&<p role="alert" className="rounded-lg border border-destructive p-4 text-sm text-destructive">{error}</p>}
    {notice&&<p role="status" className="rounded-lg bg-muted p-4 text-sm">{notice}</p>}

@@ -169,12 +169,12 @@
         $ref: ../components/shared.yaml#/responses/Unavailable
 /auth/register:
   post:
-    operationId: registerInvitedUser
-    summary: 显式确认邮件邀请并完成用户注册
+    operationId: registerUser
+    summary: 创建用户或显式确认邮件邀请完成注册
     tags:
       - Authentication
     security: []
-    description: 仅接受已成功投递、未撤销且未过期的邮箱绑定邀请；显式 POST 完成邮箱验证和注册，不自动登录。原合法载荷重试返回同一账号、空间及资格回执，不能通过重放修改密码。当前赠送规则未配置，响应不表示 Credits 到账。
+    description: 不带 token 时创建普通用户，带 token 时仅接受已成功投递、未撤销且未过期的邮箱绑定邀请。邀请注册显式完成邮箱验证和注册，不自动登录；原合法载荷重试返回同一账号、空间及资格回执，不能通过重放修改密码。当前赠送规则未配置，响应不表示 Credits 到账。
     parameters:
       - $ref: ../components/shared.yaml#/parameters/CSRFToken
       - $ref: ../components/shared.yaml#/parameters/IdempotencyKey
@@ -183,14 +183,18 @@
       content:
         application/json:
           schema:
-            $ref: ../components/identity.yaml#/schemas/InvitedRegistrationInput
+            oneOf:
+              - $ref: ../components/identity.yaml#/schemas/PublicRegistrationInput
+              - $ref: ../components/identity.yaml#/schemas/InvitedRegistrationInput
     responses:
       '201':
         description: 注册已完成，或同一合法请求的原回执；仍需显式登录。
         content:
           application/json:
             schema:
-              $ref: ../components/identity.yaml#/schemas/RegistrationResult
+              oneOf:
+                - $ref: ../components/identity.yaml#/schemas/PublicRegistrationResult
+                - $ref: ../components/identity.yaml#/schemas/RegistrationResult
       '400':
         $ref: ../components/shared.yaml#/responses/InvalidInput
       '403':

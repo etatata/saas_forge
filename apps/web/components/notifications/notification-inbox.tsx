@@ -90,7 +90,7 @@ function InboxContent({ workspaceId, scope, locale }: { workspaceId: string; sco
     <main className="w-full max-w-5xl space-y-6 p-6 lg:p-10">
       <h1 className="text-3xl font-semibold tracking-tight">站内通知</h1>
       {state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取通知…</p>}
-      {state.kind === "denied" && <p role="alert" className="text-sm text-destructive">当前会话无法读取此空间的通知。 <a href={locale ? userAppPath(locale) : "/spaces"} className="underline">返回工作空间</a></p>}
+      {state.kind === "denied" && <p role="alert" className="text-sm text-destructive">当前会话无法读取此空间的通知。 <a href={userAppPath(locale)} className="underline">返回工作空间</a></p>}
       {state.kind === "failed" && <div className="space-y-3"><p role="alert" className="text-sm text-destructive">暂时无法读取通知。</p><Button variant="outline" onClick={() => load(query.cursor)}>重试</Button></div>}
       {state.kind === "loaded" && <>
         {state.page.items.length === 0 ? <p className="rounded-xl border p-5 text-sm text-muted-foreground">暂无通知</p> :

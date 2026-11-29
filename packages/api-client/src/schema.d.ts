@@ -273,10 +273,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 显式确认邮件邀请并完成用户注册
-         * @description 仅接受已成功投递、未撤销且未过期的邮箱绑定邀请；显式 POST 完成邮箱验证和注册，不自动登录。原合法载荷重试返回同一账号、空间及资格回执，不能通过重放修改密码。当前赠送规则未配置，响应不表示 Credits 到账。
+         * 创建用户或显式确认邮件邀请完成注册
+         * @description 不带 token 时创建普通用户，带 token 时仅接受已成功投递、未撤销且未过期的邮箱绑定邀请。邀请注册显式完成邮箱验证和注册，不自动登录；原合法载荷重试返回同一账号、空间及资格回执，不能通过重放修改密码。当前赠送规则未配置，响应不表示 Credits 到账。
          */
-        post: operations["registerInvitedUser"];
+        post: operations["registerUser"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4111,6 +4111,19 @@ export interface components {
             /** @description 七天内有效的邮件邀请凭证，不可用作会话或后台身份。 */
             token: string;
         };
+        PublicRegistrationInput: {
+            /** Format: email */
+            email: string;
+            /** @description UTF-8 编码 8–128 字节。 */
+            password: string;
+        };
+        PublicRegistrationResult: {
+            id: components["schemas"]["ResourceId"];
+            /** Format: email */
+            email: string;
+            /** @constant */
+            status: "created";
+        };
         RegistrationResult: {
             userId: components["schemas"]["ResourceId"];
             workspaceId: components["schemas"]["ResourceId"];
@@ -7057,7 +7070,7 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    registerInvitedUser: {
+    registerUser: {
         parameters: {
             query?: never;
             header: {
@@ -7071,7 +7084,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["InvitedRegistrationInput"];
+                "application/json": components["schemas"]["PublicRegistrationInput"] | components["schemas"]["InvitedRegistrationInput"];
             };
         };
         responses: {
@@ -7081,7 +7094,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegistrationResult"];
+                    "application/json": components["schemas"]["PublicRegistrationResult"] | components["schemas"]["RegistrationResult"];
                 };
             };
             400: components["responses"]["InvalidInput"];
