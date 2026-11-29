@@ -22,7 +22,7 @@ func (m *amendmentMemory) InsertBudgetAmendment(_ context.Context, a ExecutionBu
 	return nil
 }
 func TestBudgetAmendmentUsesAbsoluteCallCapAndPreservesMoney(t *testing.T) {
-	p := ExecutionBudgetPolicy{ProfileDigest: strings.Repeat("a", 64), Reference: "m1-validation", LimitMicros: 50000000, InitialMicros: 1600542, InitialCalls: 4, MaxCalls: 8, AccountSlots: 1, Provider: "bailian", AccountRef: "bailian-m1-cn-beijing", Region: "cn-beijing"}
+	p := ExecutionBudgetPolicy{ProfileDigest: strings.Repeat("a", 64), Reference: "m1-validation", LimitMicros: 50000000, InitialMicros: 1600542, InitialCalls: 4, MaxCalls: 8, AccountSlots: 1, Provider: "openrouter", AccountRef: "openrouter-default", Region: "cn-beijing"}
 	m := &amendmentMemory{budgetMemory: budgetMemory{configured: true, policy: p, used: ExecutionBudgetUsage{Calls: 7, Micros: 5600542}}, amendments: map[string]ExecutionBudgetAmendment{}}
 	a := ExecutionBudgetAmendment{ID: kernel.NewID(), Reference: p.Reference, ExpectedCalls: 7, MaxCalls: 9, EvidenceDigest: strings.Repeat("b", 64), Reason: "product-facts-revalidation-v2"}
 	if e := AmendExecutionBudgetTx(context.Background(), m, p, a); e != nil {

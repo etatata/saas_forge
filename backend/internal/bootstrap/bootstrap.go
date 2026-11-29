@@ -102,7 +102,7 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 	if endpoint := strings.TrimSpace(os.Getenv("PAYMENT_STATUS_ENDPOINT")); endpoint != "" {
 		paymentProvider = httpPaymentProvider{endpoint: endpoint, token: os.Getenv("PAYMENT_STATUS_API_KEY")}
 	}
-	providers := provider.NewRegistry(configuredProvider("openrouter", provider.OpenRouterHTTP), configuredProvider("replicate", provider.ReplicateHTTP), configuredProvider("fal.ai", provider.FalAIHTTP), configuredProvider("bailian", provider.BailianHTTP))
+	providers := provider.NewRegistry(configuredProvider("openrouter", provider.OpenRouterHTTP), configuredProvider("replicate", provider.ReplicateHTTP), configuredProvider("fal.ai", provider.FalAIHTTP))
 	return Components{
 		Identity:             identity,
 		OAuth:                oauth,
@@ -242,8 +242,6 @@ func configuredProvider(key string, httpFactory func(string, string, *http.Clien
 		endpointEnv, keyEnv = "REPLICATE_ENDPOINT", "REPLICATE_API_KEY"
 	case "fal.ai":
 		endpointEnv, keyEnv = "FALAI_ENDPOINT", "FALAI_API_KEY"
-	case "bailian":
-		endpointEnv, keyEnv = "BAILIAN_ENDPOINT", "BAILIAN_API_KEY"
 	}
 	if endpoint := os.Getenv(endpointEnv); endpoint != "" {
 		return httpFactory(endpoint, os.Getenv(keyEnv), http.DefaultClient)
@@ -256,6 +254,6 @@ func configuredProvider(key string, httpFactory func(string, string, *http.Clien
 	case "fal.ai":
 		return provider.FalAI()
 	default:
-		return provider.Bailian()
+		return provider.OpenRouter()
 	}
 }

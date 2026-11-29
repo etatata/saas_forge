@@ -14,7 +14,7 @@ import (
 
 func captureInput(t *testing.T) EvidenceInput {
 	t.Helper()
-	m, err := BailianRequestMetadata([]byte(`{"model":"synthetic-model","input":{"prompt":"PRIVATE_PROMPT","media":[{"url":"https://example.test/?token=PRIVATE_TOKEN"}]},"parameters":{"duration":3,"resolution":"720P","watermark":true,"api_key":"PRIVATE_KEY"}}`))
+	m, err := ProviderRequestMetadata([]byte(`{"model":"synthetic-model","input":{"prompt":"PRIVATE_PROMPT","media":[{"url":"https://example.test/?token=PRIVATE_TOKEN"}]},"parameters":{"duration":3,"resolution":"720P","watermark":true,"api_key":"PRIVATE_KEY"}}`))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -63,24 +63,24 @@ test("checking a different workspace clears old actions even when the new page h
 })
 
 test('project denial removes only its own recovery locators',async()=>{
- const {actionRecovery,clearProjectActionRecovery}=await api();const disk=storage();const scope=cacheScope('user','one','w')
+ const {actionRecovery,clearResourceActionRecovery}=await api();const disk=storage();const scope=cacheScope('user','one','w')
  const request=actionRecovery(disk,scope,['request']);request.write({projectId:'denied'})
  const quote=actionRecovery(disk,scope,['quote','denied','task']);quote.write({key:'private-action'})
  const other=actionRecovery(disk,scope,['quote','allowed','task']);other.write({key:'keep-action'})
- clearProjectActionRecovery(disk,scope,'denied')
+ clearResourceActionRecovery(disk,scope,'denied')
  assert.equal(request.read(),null);assert.equal(quote.read(),null);assert.deepEqual(other.read(),{key:'keep-action'})
 })
 
 test('unrelated corrupt locators do not prevent clearing a denied project',async()=>{
- const {actionRecovery,clearProjectActionRecovery}=await api();const disk=storage();const scope=cacheScope('user','review-corrupt','w')
+ const {actionRecovery,clearResourceActionRecovery}=await api();const disk=storage();const scope=cacheScope('user','review-corrupt','w')
  const bad=actionRecovery(disk,scope,['quote','other','task']);bad.write({key:'other'})
  const key=[...disk.data.keys()].find(key=>key.includes('other'))!;disk.setItem(key,'{')
  const denied=actionRecovery(disk,scope,['quote','denied','task']);denied.write({key:'must-clear'})
- assert.doesNotThrow(()=>clearProjectActionRecovery(disk,scope,'denied'));assert.equal(denied.read(),null);assert.throws(()=>bad.read())
+ assert.doesNotThrow(()=>clearResourceActionRecovery(disk,scope,'denied'));assert.equal(denied.read(),null);assert.throws(()=>bad.read())
 })
 test('failed project cleanup blocks later reads and writes in the uncertain scope',async()=>{
- const {actionRecovery,clearProjectActionRecovery}=await api();const disk=storage();const scope=cacheScope('user','review-denied-storage','w')
+ const {actionRecovery,clearResourceActionRecovery}=await api();const disk=storage();const scope=cacheScope('user','review-denied-storage','w')
  const denied=actionRecovery(disk,scope,['quote','denied','task']);denied.write({key:'must-clear'})
  disk.removeItem=()=>{throw new DOMException('blocked','SecurityError')}
- assert.throws(()=>clearProjectActionRecovery(disk,scope,'denied'));assert.throws(()=>denied.read());assert.throws(()=>denied.write({key:'late'}))
+ assert.throws(()=>clearResourceActionRecovery(disk,scope,'denied'));assert.throws(()=>denied.read());assert.throws(()=>denied.write({key:'late'}))
 })

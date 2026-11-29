@@ -116,7 +116,7 @@ func TestResponseContractRejectsBodiesOnNoContent(t *testing.T) {
 
 func TestResponseContractKeepsInputAndOutputExtensionsSeparatelyClosed(t *testing.T) {
 	c := sourceContract(t)
-	input := map[string]any{"objectKind": "capability", "objectId": "00000000-0000-4000-8000-000000000001", "capabilityCode": "video.image_to_video", "provider": "bailian", "accountRef": "bailian-m1-cn-beijing", "region": "cn-beijing", "model": "synthetic-video", "requestId": "synthetic-request", "externalId": "synthetic-external", "inputSpec": map[string]any{}, "outputSpec": map[string]any{}, "recoverySpec": map[string]any{}, "usage": map[string]any{}, "cost": map[string]any{}, "state": "verified", "evidenceRef": "synthetic:contract"}
+	input := map[string]any{"objectKind": "capability", "objectId": "00000000-0000-4000-8000-000000000001", "capabilityCode": "text-generation", "provider": "openrouter", "accountRef": "openrouter-default", "region": "global", "model": "synthetic-text", "requestId": "synthetic-request", "externalId": "synthetic-external", "inputSpec": map[string]any{}, "outputSpec": map[string]any{}, "recoverySpec": map[string]any{}, "usage": map[string]any{}, "cost": map[string]any{}, "state": "verified", "evidenceRef": "synthetic:contract"}
 	if e := c.CheckSchema("CatalogVerificationInput", input); e != nil {
 		t.Fatal(e)
 	}

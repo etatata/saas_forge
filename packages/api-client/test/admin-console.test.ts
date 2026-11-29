@@ -108,11 +108,6 @@ test("navigation shows only sections the current admin holds", () => {
   assert.deepEqual(consoleSections(["user.manage"]).map(section => section.href), ["/admin"])
 })
 
-test("generic admin navigation excludes retired vertical product entries", () => {
-  const paths = consoleSections(["content.read", "video_task.read", "ai_call.read"]).map(section => section.href)
-  assert.equal(paths.some(path => ["/admin/system-assets", "/admin/video-tasks", "/admin/skills"].includes(path)), false)
-})
-
 test("admin session boundary exposes the current permissions", async () => {
   const session: AuthSession = { userId: "a1", email: "a1@example.test", identityDomain: "admin", permissions: ["user.read"], expiresAt: "2026-11-08T00:00:00Z", reauthenticatedAt: null }
   const guard = new AdminSessionBoundary({ async session() { return session } })

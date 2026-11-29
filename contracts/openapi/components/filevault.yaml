@@ -20,7 +20,6 @@ schemas:
           - image/png
           - image/jpeg
           - audio/wav
-          - video/mp4
       byteSize:
         type: integer
         minimum: 1
@@ -110,16 +109,6 @@ schemas:
         type: boolean
         const: false
         description: 技术验证不开放生成、外发或通用文件下载。
-      tags:
-        type: array
-        items:
-          $ref: ../components/assets.yaml#/schemas/AssetTag
-      purposes:
-        type: array
-        items:
-          type: string
-          enum:
-            - marketing
   DevelopmentMedia:
     type: object
     additionalProperties: false
@@ -133,14 +122,12 @@ schemas:
         enum:
           - image
           - audio
-          - video
       contentType:
         type: string
         enum:
           - image/png
           - image/jpeg
           - audio/wav
-          - video/mp4
       width:
         type: integer
         minimum: 1

@@ -34,8 +34,6 @@ schemas:
               input_tokens: { type: integer, minimum: 1 }
               output_tokens: { type: integer, minimum: 1 }
               images: { type: integer, minimum: 1 }
-              video_seconds: { type: integer, minimum: 1 }
-              videos: { type: integer, minimum: 1 }
           costs:
             type: object
             additionalProperties: false
@@ -44,7 +42,7 @@ schemas:
               billingUnitId: { $ref: './shared.yaml#/schemas/ResourceId' }
               originalExpenses:
                 type: array
-                items: { $ref: './task-reports.yaml#/schemas/TaskReportCostTotal' }
+                items: { $ref: './billing.yaml#/schemas/BillingLedgerEntry' }
     unevaluatedProperties: false
   AdminAICallPage:
     type: object
@@ -121,10 +119,10 @@ schemas:
       expenses:
         type: array
         maxItems: 100
-        items: { $ref: './task-reports.yaml#/schemas/TaskReportCostEvidence' }
+        items: { $ref: './billing.yaml#/schemas/BillingLedgerEntry' }
       originalExpenses:
         type: array
-        items: { $ref: './task-reports.yaml#/schemas/TaskReportCostTotal' }
+        items: { $ref: './billing.yaml#/schemas/BillingLedgerEntry' }
   AdminCostPeriod:
     type: object
     additionalProperties: false
@@ -141,7 +139,7 @@ schemas:
           additionalProperties: false
           required: [evidence, provider, model, attemptId]
           properties:
-            evidence: { $ref: './task-reports.yaml#/schemas/TaskReportCostEvidence' }
+            evidence: { $ref: './billing.yaml#/schemas/BillingLedgerEntry' }
             provider: { type: string }
             model: { type: string }
             attemptId:
@@ -150,5 +148,7 @@ schemas:
                 - { type: 'null' }
       originalExpenses:
         type: array
-        items: { $ref: './task-reports.yaml#/schemas/TaskReportCostTotal' }
-      linkedCredits: { $ref: './task-reports.yaml#/schemas/TaskReportLinkedCredits' }
+        items: { $ref: './billing.yaml#/schemas/BillingLedgerEntry' }
+      linkedCredits:
+        type: object
+        additionalProperties: true

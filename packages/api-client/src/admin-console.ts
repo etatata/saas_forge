@@ -11,21 +11,12 @@ export type UserPage = Schemas["UserPage"]
 export type UserDetail = Schemas["UserDetail"]
 export type AdminWorkspacePage = Schemas["AdminWorkspacePage"]
 export type AdminWorkspaceDetail = Schemas["AdminWorkspaceDetail"]
-export type AdminWorkspaceTaskPage = Schemas["AdminWorkspaceTaskPage"]
-export type AdminVideoTaskOutcomeSummary = Schemas["AdminVideoTaskOutcomeSummary"]
-export type AdminVideoTaskTimeline = Schemas["AdminVideoTaskTimeline"]
 export type AdminAICallDetail = paths["/admin/ai-calls/{attemptId}"]["get"]["responses"][200]["content"]["application/json"]
 export type AdminAICallPage = paths["/admin/ai-calls"]["get"]["responses"][200]["content"]["application/json"]
 type AICallCostsOperation = paths["/admin/ai-calls/{attemptId}/costs"]["get"]
 export type AdminAICallCosts = AICallCostsOperation["responses"][200]["content"]["application/json"]
 export type AdminAICallCostPurpose = AICallCostsOperation["parameters"]["query"]["purpose"]
 export type AdminCostPeriod = paths["/admin/model-costs"]["get"]["responses"][200]["content"]["application/json"]
-export type AdminTaskReportRequest = paths["/admin/video-task-reports"]["post"]["requestBody"]["content"]["application/json"]
-export type AdminTaskReport = paths["/admin/video-task-reports"]["post"]["responses"][201]["content"]["application/json"]
-export type AdminTaskReportPage = paths["/admin/video-task-reports/{reportId}"]["get"]["responses"][200]["content"]["application/json"]
-type TaskExportOperation = paths["/admin/video-task-reports/{reportId}/exports"]["post"]
-export type AdminTaskExportRequest = TaskExportOperation["requestBody"]["content"]["application/json"]
-export type AdminTaskExport = TaskExportOperation["responses"][201]["content"]["application/json"]
 export type AdminTicket = Schemas["AdminTicket"]
 export type AdminTicketInput = Schemas["AdminTicketInput"]
 export type AdminTicketAttributionInput = Schemas["AdminTicketAttributionInput"]
@@ -40,10 +31,10 @@ export const permissionLabels: Record<AdminPermission, string> = {
   "operation.read": "运营参数查看", "operation.configure": "运营参数配置", "finance.configure": "财务参数配置",
   "catalog.read": "目录查看", "catalog.configure": "目录配置",
   "skill.publish": "技能发布", "route.publish": "路由发布", "price.publish": "价格发布",
-  "video_task.read": "视频任务查看", "ai_call.read": "AI 调用查看", "ai_payload.read": "AI 参数查看", "cost.read": "成本查看", "task_monitor.export": "任务监控导出",
+  "ai_call.read": "AI 调用查看", "ai_payload.read": "AI 参数查看", "cost.read": "成本查看",
   "content.read": "内容查看", "content.configure": "内容配置", "content.publish": "内容发布", "content_review": "作品内容与质量复核",
   "payment.read": "支付订单查看", "payment.reissue": "到账补发", "refund.approve": "退款审批", "refund.process": "渠道退款处理",
-  "credits.read": "额度处置查看", "credits.adjust": "额度发放与调整", "task_input.manage": "任务补件与审核",
+  "credits.read": "额度处置查看", "credits.adjust": "额度发放与调整",
   "ops_ticket.read": "工单查看", "ops_ticket.manage": "工单管理", "ops_ticket.attribute": "工单归因",
   "platform-config.read": "平台配置查看", "platform-config.configure": "平台配置配置",
 }
@@ -112,22 +103,6 @@ export const adminConsoleAPI = {
   setUserStatus: (userId: string, disabled: boolean, reason: string, signal?: AbortSignal) => post<UserSummary>(`${base}/users/${id(userId)}/${disabled ? "disable" : "restore"}`, { reason } satisfies Schemas["ConsoleReasonInput"], signal),
   workspaces: (query: string, cursor: string | null, signal?: AbortSignal) => get<AdminWorkspacePage>(page("workspaces", query, cursor), signal),
   workspace: (workspaceId: string, signal?: AbortSignal) => get<AdminWorkspaceDetail>(`${base}/workspaces/${id(workspaceId)}`, signal),
-  workspaceTasks: (workspaceId: string, cursor: string | null, signal?: AbortSignal) => get<AdminWorkspaceTaskPage>(page(`workspaces/${id(workspaceId)}/video-tasks`, "", cursor), signal),
-  videoTasks: (filters: URLSearchParams, cursor: string | null, signal?: AbortSignal) => {
-    const query = new URLSearchParams(filters)
-    if (cursor) query.set("cursor", cursor)
-    return get<AdminWorkspaceTaskPage>(`${base}/video-tasks?${query}`, signal)
-  },
-  videoTaskSummary: (filters: URLSearchParams, signal?: AbortSignal) => get<AdminVideoTaskOutcomeSummary>(`${base}/video-tasks/summary?${filters}`, signal),
-  videoTaskTimeline: (taskId: string, cursor: string | null, signal?: AbortSignal) => get<AdminVideoTaskTimeline>(page(`video-tasks/${id(taskId)}`, "", cursor), signal),
-  createVideoTaskReport: async (input: AdminTaskReportRequest, key: string) =>
-    await siteJSON("admin", `${base}/video-task-reports`, "POST", input, { "Idempotency-Key": key }) as AdminTaskReport,
-  videoTaskReport: (reportId: string, signal?: AbortSignal) =>
-    get<AdminTaskReportPage>(`${base}/video-task-reports/${id(reportId)}?limit=1`, signal),
-  prepareTaskExport: (reportId: string, input: AdminTaskExportRequest, signal?: AbortSignal) =>
-    post<AdminTaskExport>(`${base}/video-task-reports/${id(reportId)}/exports`, input, signal),
-  taskExportDownloadURL: (reportId: string, exportId: string) =>
-    `${base}/video-task-reports/${id(reportId)}/exports/${id(exportId)}`,
   aiCalls: (query: URLSearchParams, signal?: AbortSignal) => get<AdminAICallPage>(`${base}/ai-calls?${query}`, signal),
   aiCallDetail: (attemptId: string, workspaceId: string, after: string | null, signal?: AbortSignal) => {
     const query = new URLSearchParams()

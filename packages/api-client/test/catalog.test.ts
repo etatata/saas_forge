@@ -30,7 +30,7 @@ test("draft saves and publication send the expected revision with the admin CSRF
   const mock = mockFetch(url => url.endsWith("/csrf") ? Response.json({ csrfToken: "admin-csrf" }) : Response.json({ skill: { id: "s1" } }))
   const draft = emptySkillDraft(["zh-CN"])
   try {
-    await catalogAPI.create("marketing_video", draft)
+    await catalogAPI.create("text_assistant", draft)
     await catalogAPI.saveDraft("s1", "3", draft)
     await catalogAPI.publish("s1", "4", "v2")
   } finally { mock.restore() }
@@ -38,13 +38,13 @@ test("draft saves and publication send the expected revision with the admin CSRF
   assert.deepEqual(mock.calls.filter(call => call.url.endsWith("/csrf")).map(call => call.url), Array(3).fill("/api/v1/admin/auth/csrf"))
   assert.deepEqual(writes.map(call => call.url), ["/api/v1/admin/catalog/skills", "/api/v1/admin/catalog/skills/s1/versions", "/api/v1/admin/catalog/skills/s1/publish"])
   assert.equal((writes[2].init?.headers as Record<string, string>)["X-CSRF-Token"], "admin-csrf")
-  assert.deepEqual(JSON.parse(String(writes[0].init?.body)), { code: "marketing_video", draft })
+  assert.deepEqual(JSON.parse(String(writes[0].init?.body)), { code: "text_assistant", draft })
   assert.deepEqual(JSON.parse(String(writes[1].init?.body)), { expectedRevision: "3", draft })
   assert.deepEqual(JSON.parse(String(writes[2].init?.body)), { expectedRevision: "4", versionId: "v2" })
 })
 
 test("a blocked publication keeps every missing item with readable Chinese", async () => {
-  const details = [{ code: "route_missing", field: "video.image_to_video" }, { code: "copy_missing", field: "en.inputs.prompt" }, { code: "workflow_missing" }]
+  const details = [{ code: "route_missing", field: "text.generate" }, { code: "copy_missing", field: "en.inputs.prompt" }, { code: "workflow_missing" }]
   const mock = mockFetch(url => url.endsWith("/csrf") ? Response.json({ csrfToken: "admin-csrf" }) : Response.json({ code: "CATALOG_PUBLISH_BLOCKED", messageKey: "catalog.publishBlocked", params: {}, details, requestId: "r" }, { status: 422 }))
   try {
     await assert.rejects(catalogAPI.publish("s1", "1", "v1"), (error: unknown) => {
@@ -55,7 +55,7 @@ test("a blocked publication keeps every missing item with readable Chinese", asy
       return true
     })
   } finally { mock.restore() }
-  assert.match(describeMissing(details[0]), /video\.image_to_video.*路由/)
+  assert.match(describeMissing(details[0]), /text\.generate.*路由/)
   assert.match(describeMissing(details[1]), /English.*prompt/)
   assert.match(describeMissing(details[2]), /执行规则/)
   assert.match(describeMissing({ code: "something_new", field: "x" }), /something_new/)

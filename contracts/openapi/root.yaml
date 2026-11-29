@@ -119,24 +119,6 @@ paths:
     $ref: ./paths/credit-operations.yaml#/~1admin~1credit-adjustments~1available-sources
   /admin/workspaces/{workspaceId}:
     $ref: ./paths/platform-admin.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D
-  /admin/workspaces/{workspaceId}/video-tasks:
-    $ref: ./paths/platform-admin.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1video-tasks
-  /admin/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/dag-recovery:
-    $ref: ./paths/admin-dag-recovery.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1projects~1%7BprojectId%7D~1tasks~1%7BtaskId%7D~1dag-recovery
-  /admin/video-tasks:
-    $ref: ./paths/platform-admin.yaml#/~1admin~1video-tasks
-  /admin/video-tasks/summary:
-    $ref: ./paths/platform-admin.yaml#/~1admin~1video-tasks~1summary
-  /admin/video-tasks/{taskId}:
-    $ref: ./paths/task-reports.yaml#/~1admin~1video-tasks~1%7BtaskId%7D
-  /admin/video-task-reports:
-    $ref: ./paths/task-reports.yaml#/~1admin~1video-task-reports
-  /admin/video-task-reports/{reportId}:
-    $ref: ./paths/task-reports.yaml#/~1admin~1video-task-reports~1%7BreportId%7D
-  /admin/video-task-reports/{reportId}/exports:
-    $ref: ./paths/task-reports.yaml#/~1admin~1video-task-reports~1%7BreportId%7D~1exports
-  /admin/video-task-reports/{reportId}/exports/{exportId}:
-    $ref: ./paths/task-reports.yaml#/~1admin~1video-task-reports~1%7BreportId%7D~1exports~1%7BexportId%7D
   /admin/ai-calls:
     $ref: ./paths/ai-calls.yaml#/~1admin~1ai-calls
   /admin/ai-calls/{attemptId}:
@@ -149,16 +131,6 @@ paths:
     $ref: ./paths/tickets.yaml#/~1admin~1tickets
   /admin/tickets/{ticketId}/attributions:
     $ref: ./paths/tickets.yaml#/~1admin~1tickets~1%7BticketId%7D~1attributions
-  /admin/workspaces/{workspaceId}/works/{workVersionId}:
-    $ref: ./paths/works.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1works~1%7BworkVersionId%7D
-  /admin/workspaces/{workspaceId}/works/{workVersionId}/decisions:
-    $ref: ./paths/works.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1works~1%7BworkVersionId%7D~1decisions
-  /admin/workspaces/{workspaceId}/works/{workVersionId}/inspections:
-    $ref: ./paths/works.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1works~1%7BworkVersionId%7D~1inspections
-  /admin/workspaces/{workspaceId}/works/{workVersionId}/appeal-repairs:
-    $ref: ./paths/works.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1works~1%7BworkVersionId%7D~1appeal-repairs
-  /admin/workspaces/{workspaceId}/works/{workVersionId}/appeal-repairs/{authorizationId}:
-    $ref: ./paths/works.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1works~1%7BworkVersionId%7D~1appeal-repairs~1%7BauthorizationId%7D
   /admin/workspaces/{workspaceId}/restrict:
     $ref: ./paths/platform-admin.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1restrict
   /admin/workspaces/{workspaceId}/unrestrict:
@@ -278,16 +250,6 @@ paths:
     $ref: ./paths/catalog.yaml#/~1admin~1catalog~1templates~1%7Bid%7D~1versions
   /admin/catalog/templates/{id}/publish:
     $ref: ./paths/catalog.yaml#/~1admin~1catalog~1templates~1%7Bid%7D~1publish
-  /admin/system-assets:
-    $ref: ./paths/assets.yaml#/~1admin~1system-assets
-  /admin/system-assets/{id}/versions:
-    $ref: ./paths/assets.yaml#/~1admin~1system-assets~1%7Bid%7D~1versions
-  /admin/system-assets/{id}/versions/{version}/publish:
-    $ref: ./paths/assets.yaml#/~1admin~1system-assets~1%7Bid%7D~1versions~1%7Bversion%7D~1publish
-  /admin/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/input-supplement:
-    $ref: ./paths/task-input-supplements.yaml#/~1admin~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1input-supplement
-  /admin/workspaces/{workspaceId}/projects/{projectId}/marketing-requests/{videoTaskId}/input-supplement/review:
-    $ref: ./paths/task-input-supplements.yaml#/~1admin~1workspaces~1{workspaceId}~1projects~1{projectId}~1marketing-requests~1{videoTaskId}~1input-supplement~1review
   /auth/magic-link:
     post:
       summary: 请求魔法链接
@@ -607,12 +569,6 @@ components:
       $ref: ./components/shared.yaml#/responses/Forbidden
     Conflict:
       $ref: ./components/shared.yaml#/responses/Conflict
-    LicenseBlocked:
-      $ref: ./components/assets.yaml#/responses/LicenseBlocked
-    SystemAssetRejected:
-      $ref: ./components/assets.yaml#/responses/SystemAssetRejected
-    SystemAssetArchived:
-      $ref: ./components/assets.yaml#/responses/SystemAssetArchived
     CatalogPricingBlocked:
       $ref: ./components/catalog.yaml#/responses/CatalogPricingBlocked
     CatalogPublishBlocked:
@@ -664,18 +620,6 @@ components:
         version: { type: integer, format: int64, minimum: 1 }
         reason: { type: string, maxLength: 500 }
         idempotency_key: { type: string, minLength: 1, maxLength: 200 }
-    RequestTaskInput:
-      $ref: ./components/task-input-supplements.yaml#/schemas/RequestTaskInput
-    SubmitTaskInput:
-      $ref: ./components/task-input-supplements.yaml#/schemas/SubmitTaskInput
-    ReviewTaskInput:
-      $ref: ./components/task-input-supplements.yaml#/schemas/ReviewTaskInput
-    TaskInputAction:
-      $ref: ./components/task-input-supplements.yaml#/schemas/TaskInputAction
-    TaskInputSupplement:
-      $ref: ./components/task-input-supplements.yaml#/schemas/TaskInputSupplement
-    TaskInputSupplementList:
-      $ref: ./components/task-input-supplements.yaml#/schemas/TaskInputSupplementList
     AdminPermission:
       $ref: ./components/platform-admin.yaml#/schemas/AdminPermission
     AdminAccountStatus:
@@ -752,96 +696,10 @@ components:
       $ref: ./components/platform-admin.yaml#/schemas/UsageSummaryItem
     AdminWorkspaceDetail:
       $ref: ./components/platform-admin.yaml#/schemas/AdminWorkspaceDetail
-    AdminWorkspaceTask:
-      $ref: ./components/platform-admin.yaml#/schemas/AdminWorkspaceTask
-    AdminWorkspaceTaskPage:
-      $ref: ./components/platform-admin.yaml#/schemas/AdminWorkspaceTaskPage
-    AssetTag:
-      $ref: ./components/assets.yaml#/schemas/AssetTag
-    MaterialFolder:
-      $ref: ./components/assets.yaml#/schemas/MaterialFolder
-    AssetProfileFile:
-      $ref: ./components/assets.yaml#/schemas/AssetProfileFile
-    AssetProfileData:
-      $ref: ./components/assets.yaml#/schemas/AssetProfileData
-    AssetProfileVersionInput:
-      $ref: ./components/assets.yaml#/schemas/AssetProfileVersionInput
-    ReferenceSelectionCheck:
-      $ref: ./components/assets.yaml#/schemas/ReferenceSelectionCheck
-    AssetProfile:
-      $ref: ./components/assets.yaml#/schemas/AssetProfile
-    AssetProfilePage:
-      $ref: ./components/assets.yaml#/schemas/AssetProfilePage
-    AssetProfileVersion:
-      $ref: ./components/assets.yaml#/schemas/AssetProfileVersion
-    AssetProfileVersionPage:
-      $ref: ./components/assets.yaml#/schemas/AssetProfileVersionPage
-    AssetProfileSnapshotPage:
-      $ref: ./components/assets.yaml#/schemas/AssetProfileSnapshotPage
-    AssetProfileSnapshot:
-      $ref: ./components/assets.yaml#/schemas/AssetProfileSnapshot
-    ProfileProject:
-      $ref: ./components/assets.yaml#/schemas/ProfileProject
-    ProfileProjectPage:
-      $ref: ./components/assets.yaml#/schemas/ProfileProjectPage
-    ProfileAdoptionInput:
-      $ref: ./components/assets.yaml#/schemas/ProfileAdoptionInput
-    ProfileAdoptionPreview:
-      $ref: ./components/assets.yaml#/schemas/ProfileAdoptionPreview
-    LicenseSubjectType:
-      $ref: ./components/assets.yaml#/schemas/LicenseSubjectType
-    LicenseResult:
-      $ref: ./components/assets.yaml#/schemas/LicenseResult
-    AssetLicenseInput:
-      $ref: ./components/assets.yaml#/schemas/AssetLicenseInput
-    AssetLicense:
-      $ref: ./components/assets.yaml#/schemas/AssetLicense
-    LicenseSubject:
-      $ref: ./components/assets.yaml#/schemas/LicenseSubject
-    LicenseItem:
-      $ref: ./components/assets.yaml#/schemas/LicenseItem
-    LicenseBlockedError:
-      $ref: ./components/assets.yaml#/schemas/LicenseBlockedError
-    LicenseRequirement:
-      $ref: ./components/assets.yaml#/schemas/LicenseRequirement
-    ProjectRevisionInput:
-      $ref: ./components/assets.yaml#/schemas/ProjectRevisionInput
-    ProjectLicenseCheck:
-      $ref: ./components/assets.yaml#/schemas/ProjectLicenseCheck
-    ProjectLicenses:
-      $ref: ./components/assets.yaml#/schemas/ProjectLicenses
-    CharacterInput:
-      $ref: ./components/assets.yaml#/schemas/CharacterInput
-    CharacterVersion:
-      $ref: ./components/assets.yaml#/schemas/CharacterVersion
-    Character:
-      $ref: ./components/assets.yaml#/schemas/Character
-    CharacterPage:
-      $ref: ./components/assets.yaml#/schemas/CharacterPage
-    MaterialOrganizationInput:
-      $ref: ./components/assets.yaml#/schemas/MaterialOrganizationInput
-    MaterialAsset:
-      $ref: ./components/assets.yaml#/schemas/MaterialAsset
-    MaterialAssetPage:
-      $ref: ./components/assets.yaml#/schemas/MaterialAssetPage
     DevelopmentUploadInput:
       $ref: ./components/filevault.yaml#/schemas/DevelopmentUploadInput
     DevelopmentUpload:
       $ref: ./components/filevault.yaml#/schemas/DevelopmentUpload
-    SystemAssetKind:
-      $ref: ./components/assets.yaml#/schemas/SystemAssetKind
-    SystemAsset:
-      $ref: ./components/assets.yaml#/schemas/SystemAsset
-    SystemAssetPage:
-      $ref: ./components/assets.yaml#/schemas/SystemAssetPage
-    SystemAssetSelectionInput:
-      $ref: ./components/assets.yaml#/schemas/SystemAssetSelectionInput
-    SystemAssetReference:
-      $ref: ./components/assets.yaml#/schemas/SystemAssetReference
-    ProjectSystemAsset:
-      $ref: ./components/assets.yaml#/schemas/ProjectSystemAsset
-    ProjectSystemAssets:
-      $ref: ./components/assets.yaml#/schemas/ProjectSystemAssets
     DevelopmentMedia:
       $ref: ./components/filevault.yaml#/schemas/DevelopmentMedia
     PersonalProfile:
@@ -1052,151 +910,6 @@ components:
       $ref: ./components/shared.yaml#/schemas/APIError
     ErrorDetail:
       $ref: ./components/shared.yaml#/schemas/ErrorDetail
-    CreativeDraftId:
-      $ref: ./components/creation.yaml#/schemas/CreativeDraftId
-    CreativeInputAttachment:
-      $ref: ./components/creation.yaml#/schemas/CreativeInputAttachment
-    CreativeInputMention:
-      $ref: ./components/creation.yaml#/schemas/CreativeInputMention
-    CreativeInputContent:
-      $ref: ./components/creation.yaml#/schemas/CreativeInputContent
-    CreativeDraftWrite:
-      $ref: ./components/creation.yaml#/schemas/CreativeDraftWrite
-    CreativeDraftMetadata:
-      $ref: ./components/creation.yaml#/schemas/CreativeDraftMetadata
-    CreativeDraft:
-      $ref: ./components/creation.yaml#/schemas/CreativeDraft
-    CreativeDraftPage:
-      $ref: ./components/creation.yaml#/schemas/CreativeDraftPage
-    CreativeInputSkill:
-      $ref: ./components/creation.yaml#/schemas/CreativeInputSkill
-    CreativePreferenceCombination:
-      $ref: ./components/creation.yaml#/schemas/CreativePreferenceCombination
-    CreativePreferenceSupport:
-      $ref: ./components/creation.yaml#/schemas/CreativePreferenceSupport
-    CreativePreferenceReview:
-      $ref: ./components/creation.yaml#/schemas/CreativePreferenceReview
-    Storyboard:
-      $ref: ./components/creation.yaml#/schemas/Storyboard
-    StoryboardWrite:
-      $ref: ./components/creation.yaml#/schemas/StoryboardWrite
-    CreativeAttachmentCheck:
-      $ref: ./components/creation.yaml#/schemas/CreativeAttachmentCheck
-    CreativeMentionCheck:
-      $ref: ./components/creation.yaml#/schemas/CreativeMentionCheck
-    CreativeInputIssue:
-      $ref: ./components/creation.yaml#/schemas/CreativeInputIssue
-    CreativeInputSummary:
-      $ref: ./components/creation.yaml#/schemas/CreativeInputSummary
-    CreativeDraftInfo:
-      $ref: ./components/creation.yaml#/schemas/CreativeDraftInfo
-    CreativeMentionReference:
-      $ref: ./components/creation.yaml#/schemas/CreativeMentionReference
-
-    StoryboardDocument:
-      $ref: ./components/storyboard.yaml#/schemas/StoryboardDocument
-    StoryboardDocumentContent:
-      $ref: ./components/storyboard.yaml#/schemas/StoryboardDocumentContent
-    StoryboardDocumentShot:
-      $ref: ./components/storyboard.yaml#/schemas/StoryboardDocumentShot
-    StoryboardDocumentAudio:
-      $ref: ./components/storyboard.yaml#/schemas/StoryboardDocumentAudio
-    StoryboardCaptionCue:
-      $ref: ./components/storyboard.yaml#/schemas/StoryboardCaptionCue
-    StoryboardProfileReference:
-      $ref: ./components/storyboard.yaml#/schemas/StoryboardProfileReference
-    StoryboardCaptionAlignment:
-      $ref: ./components/storyboard.yaml#/schemas/StoryboardCaptionAlignment
-    NarrationSentence:
-      $ref: ./components/storyboard.yaml#/schemas/NarrationSentence
-    NarrationAlignmentInput:
-      $ref: ./components/storyboard.yaml#/schemas/NarrationAlignmentInput
-    NarrationAlignmentCandidate:
-      $ref: ./components/storyboard.yaml#/schemas/NarrationAlignmentCandidate
-    StoryboardCharacterReference:
-      $ref: ./components/storyboard.yaml#/schemas/StoryboardCharacterReference
-    StoryboardDocumentWrite:
-      $ref: ./components/storyboard.yaml#/schemas/StoryboardDocumentWrite
-    StoryboardDocumentConfirmation:
-      $ref: ./components/storyboard.yaml#/schemas/StoryboardDocumentConfirmation
-    MarketingBudget:
-      $ref: ./components/storyboard.yaml#/schemas/MarketingBudget
-    MarketingBudgetLine:
-      $ref: ./components/storyboard.yaml#/schemas/MarketingBudgetLine
-    StoryboardProductionInput:
-      $ref: ./components/storyboard.yaml#/schemas/StoryboardProductionInput
-    StoryboardBudgetQuote:
-      $ref: ./components/storyboard.yaml#/schemas/StoryboardBudgetQuote
-    StoryboardProductionReceipt:
-      $ref: ./components/storyboard.yaml#/schemas/StoryboardProductionReceipt
-    StoryboardProductionStatus:
-      $ref: ./components/storyboard.yaml#/schemas/StoryboardProductionStatus
-    WorkVersionHistory:
-      $ref: ./components/works.yaml#/schemas/WorkVersionHistory
-    WorkReviewList:
-      $ref: ./components/works.yaml#/schemas/WorkReviewList
-    WorkReviewEntry:
-      $ref: ./components/works.yaml#/schemas/WorkReviewEntry
-    WorkReviewVersion:
-      $ref: ./components/works.yaml#/schemas/WorkReviewVersion
-    WorkReviewFile:
-      $ref: ./components/works.yaml#/schemas/WorkReviewFile
-    AdminWorkReview:
-      $ref: ./components/works.yaml#/schemas/AdminWorkReview
-    AdminWorkDecisionInput:
-      $ref: ./components/works.yaml#/schemas/AdminWorkDecisionInput
-    AdminWorkDecisionReceipt:
-      $ref: ./components/works.yaml#/schemas/AdminWorkDecisionReceipt
-    WorkInspectionView:
-      $ref: ./components/works.yaml#/schemas/WorkInspectionView
-    WorkInspectionRecordInput:
-      $ref: ./components/works.yaml#/schemas/WorkInspectionRecordInput
-    WorkInspectionReport:
-      $ref: ./components/works.yaml#/schemas/WorkInspectionReport
-    SampleContinuationInput:
-      $ref: ./components/works.yaml#/schemas/SampleContinuationInput
-    SampleContinuationReceipt:
-      $ref: ./components/works.yaml#/schemas/SampleContinuationReceipt
-    AdminWorkAppealRepairRequest:
-      $ref: ./components/works.yaml#/schemas/AdminWorkAppealRepairRequest
-    AdminWorkAppealRepairReceipt:
-      $ref: ./components/works.yaml#/schemas/AdminWorkAppealRepairReceipt
-    WorkAcceptanceInput:
-      $ref: ./components/works.yaml#/schemas/WorkAcceptanceInput
-    WorkAcceptanceReceipt:
-      $ref: ./components/works.yaml#/schemas/WorkAcceptanceReceipt
-    WorkAppealReason:
-      $ref: ./components/works.yaml#/schemas/WorkAppealReason
-    WorkAppealInput:
-      $ref: ./components/works.yaml#/schemas/WorkAppealInput
-    WorkAppealReceipt:
-      $ref: ./components/works.yaml#/schemas/WorkAppealReceipt
-    MarketingRequestInput:
-      $ref: ./components/marketing.yaml#/schemas/MarketingRequestInput
-    MarketingRequestReceipt:
-      $ref: ./components/marketing.yaml#/schemas/MarketingRequestReceipt
-    MarketingPlan:
-      $ref: ./components/catalog.yaml#/schemas/MarketingPlan
-    MarketingQuoteSummary:
-      $ref: ./components/marketing.yaml#/schemas/MarketingQuoteSummary
-    MarketingTaskStatus:
-      $ref: ./components/marketing.yaml#/schemas/MarketingTaskStatus
-    MarketingStagePreview:
-      $ref: ./components/marketing.yaml#/schemas/MarketingStagePreview
-    MarketingTotalQuoteInput:
-      $ref: ./components/marketing.yaml#/schemas/MarketingTotalQuoteInput
-    MarketingTotalQuote:
-      $ref: ./components/marketing.yaml#/schemas/MarketingTotalQuote
-    MarketingQuoteConfirmationReceipt:
-      $ref: ./components/marketing.yaml#/schemas/MarketingQuoteConfirmationReceipt
-    MarketingWaitRecoveryOffer:
-      $ref: ./components/marketing.yaml#/schemas/MarketingWaitRecoveryOffer
-    MarketingWaitRecoveryPage:
-      $ref: ./components/marketing.yaml#/schemas/MarketingWaitRecoveryPage
-    MarketingWaitRecoveryQuoteInput:
-      $ref: ./components/marketing.yaml#/schemas/MarketingWaitRecoveryQuoteInput
-    MarketingWaitRecoveryQuote:
-      $ref: ./components/marketing.yaml#/schemas/MarketingWaitRecoveryQuote
     UserNotification:
       $ref: ./components/notifications.yaml#/schemas/UserNotification
     UserNotificationPage:

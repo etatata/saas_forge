@@ -188,7 +188,7 @@ func RecordEvidenceTx(ctx context.Context, store EvidenceStore, input EvidenceIn
 	return out, nil
 }
 
-func BailianRequestMetadata(body []byte) (EvidenceMetadata, error) {
+func ProviderRequestMetadata(body []byte) (EvidenceMetadata, error) {
 	var request struct {
 		Model string `json:"model"`
 		Input struct {

@@ -52,7 +52,7 @@ func (m *repairExecutionMemory) InsertRepairExecutionConsumption(_ context.Conte
 	return nil
 }
 func repairExecutionFixture() (ExecutionBudgetPolicy, RepairExecutionAuthority, *repairExecutionMemory) {
-	p := ExecutionBudgetPolicy{Reference: "m1-live-validation-20261114", ProfileDigest: strings.Repeat("a", 64), LimitMicros: 50000000, MaxCalls: 9, InitialCalls: 3, InitialMicros: 400542, AccountSlots: 1, Provider: "bailian", AccountRef: "bailian-m1-cn-beijing", Region: "cn-beijing"}
+	p := ExecutionBudgetPolicy{Reference: "m1-live-validation-20261114", ProfileDigest: strings.Repeat("a", 64), LimitMicros: 50000000, MaxCalls: 9, InitialCalls: 3, InitialMicros: 400542, AccountSlots: 1, Provider: "openrouter", AccountRef: "openrouter-default", Region: "cn-beijing"}
 	a := RepairExecutionAuthority{ID: kernel.NewID(), WorkspaceID: kernel.NewID(), TaskID: kernel.NewID(), RequestID: kernel.NewID(), RunID: kernel.NewID(), UnitID: kernel.NewID(), Reference: p.Reference, ProfileDigest: strings.Repeat("b", 64), SourceDigest: strings.Repeat("c", 64), CompilerRule: "shot-compiler-v1", ExpectedCalls: 9, ExpectedMicros: 9400542}
 	for n, capability := range []string{"image.generate", "video.image_to_video"} {
 		selection := AttemptSelection{CapabilityID: kernel.NewID(), CapabilityVersionID: kernel.NewID(), CapabilityCode: capability, TierID: kernel.NewID(), TierVersionID: kernel.NewID(), AssignmentID: kernel.NewID(), AssignmentVersionID: kernel.NewID(), RouteID: kernel.NewID(), RouteVersionID: kernel.NewID(), Provider: p.Provider, AccountRef: p.AccountRef, Region: p.Region, Model: []string{"qwen-image-2.0-2026-03-03", "wan2.7-i2v-2026-04-25"}[n]}

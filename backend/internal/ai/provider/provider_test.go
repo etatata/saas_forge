@@ -6,8 +6,8 @@ import (
 )
 
 func TestRegistryContainsConfiguredProviders(t *testing.T) {
-	registry := NewRegistry(OpenRouter(), Replicate(), FalAI(), Bailian())
-	for _, key := range []string{"openrouter", "replicate", "fal.ai", "bailian"} {
+	registry := NewRegistry(OpenRouter(), Replicate(), FalAI())
+	for _, key := range []string{"openrouter", "replicate", "fal.ai"} {
 		if _, ok := registry.Resolve(key); !ok {
 			t.Fatalf("provider %q was not registered", key)
 		}
@@ -23,9 +23,6 @@ func TestHTTPProviderConstructorsUseStableKeys(t *testing.T) {
 	}
 	if FalAIHTTP("", "", nil).Key() != "fal.ai" {
 		t.Fatal("fal.ai key changed")
-	}
-	if BailianHTTP("", "", nil).Key() != "bailian" {
-		t.Fatal("bailian key changed")
 	}
 }
 
