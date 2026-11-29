@@ -1,19 +1,34 @@
 "use client"
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { useCallback, useContext, useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { AuthError, authRequest } from "../../../../packages/api-client/src/auth"
-import { permissionLabels, runWithStepUp, type AdminPermission } from "../../../../packages/api-client/src/admin-console"
+import { runWithStepUp, type AdminPermission } from "../../../../packages/api-client/src/admin-console"
+import { AdminLocaleContext } from "./admin-locale-provider"
+import { adminErrorMessage, adminPermissionMessage, getAdminMessage } from "@/lib/admin-messages"
 
-export function errorMessage(error: unknown) { return error instanceof AuthError ? error.message : "网络连接失败，请稍后重试。" }
-export function formatTime(value: string | null | undefined) {
-  return value ? new Date(value).toLocaleString("zh-CN", { hour12: false }) : "—"
+export function errorMessage(error: unknown, locale = "zh-CN") {
+  return error instanceof AuthError ? adminErrorMessage(locale, error.code) : adminErrorMessage(locale, "SERVICE_UNAVAILABLE")
 }
-export const permissionLabel = (permission: string) => permissionLabels[permission as AdminPermission] ?? permission
+export function formatTime(value: string | null | undefined, locale = "zh-CN") {
+  return value ? new Date(value).toLocaleString(locale, { hour12: false }) : "—"
+}
+export function permissionLabel(permission: string, localeOrIndex: string | number = "zh-CN") {
+  const locale = typeof localeOrIndex === "string" ? localeOrIndex : "zh-CN"
+  return adminPermissionMessage(locale, permission)
+}
+
+export function useAdminCopy() {
+  const value = useContext(AdminLocaleContext)
+  const locale = value?.locale ?? "zh-CN"
+  const t = (key: string, params?: Record<string, string | number | boolean | null | undefined>) => value?.t(`business.${key}`, params) ?? getAdminMessage(locale, `business.${key}`, params)
+  return { locale, t, common: (key: string) => value?.t(`common.${key}`) ?? getAdminMessage(locale, `common.${key}`) }
+}
 
 type Load<T> = { status: "loading" } | { status: "ready"; data: T } | { status: "error"; message: string } | { status: "forbidden" }
 
 export function useConsoleLoad<T>(load: ((signal: AbortSignal) => Promise<T>) | null, key: string) {
+  const { locale } = useAdminCopy()
   const [round, setRound] = useState(0)
   const [result, setResult] = useState<{ token: string; value: Load<T> } | null>(null)
   const token = `${key}#${round}`
@@ -21,7 +36,7 @@ export function useConsoleLoad<T>(load: ((signal: AbortSignal) => Promise<T>) | 
   const start = useEffectEvent((token: string, signal: AbortSignal) => {
     load?.(signal).then(data => { if (!signal.aborted) setResult({ token, value: { status: "ready", data } }) }, error => {
       if (signal.aborted) return
-      setResult({ token, value: error instanceof AuthError && error.code === "FORBIDDEN" ? { status: "forbidden" } : { status: "error", message: errorMessage(error) } })
+      setResult({ token, value: error instanceof AuthError && error.code === "FORBIDDEN" ? { status: "forbidden" } : { status: "error", message: errorMessage(error, locale) } })
     })
   })
   useEffect(() => {
@@ -36,21 +51,26 @@ export function useConsoleLoad<T>(load: ((signal: AbortSignal) => Promise<T>) | 
   return { state, reload, replace }
 }
 
-export function Forbidden({ permission }: { permission: string }) {
+export function Forbidden({ permission, locale: requestedLocale }: { permission: string; locale?: string }) {
+  const context = useContext(AdminLocaleContext)
+  const locale = requestedLocale ?? context?.locale ?? "zh-CN"
+  const english = locale === "en-US"
   return (
     <div role="alert" className="max-w-xl space-y-2 rounded-xl border p-6">
-      <h2 className="font-semibold">当前账号无权访问此页面</h2>
-      <p className="text-sm leading-6 text-muted-foreground">需要“{permissionLabel(permission)}”（{permission}）权限。如需开通，请联系持有 admin 账号管理权限的同事。</p>
+      <h2 className="font-semibold">{english ? "This account cannot access this page." : "当前账号无权访问此页面"}</h2>
+      <p className="text-sm leading-6 text-muted-foreground">{english ? `Requires “${permissionLabel(permission, locale)}” (${permission}).` : `需要“${permissionLabel(permission, locale)}”（${permission}）权限。如需开通，请联系持有 admin 账号管理权限的同事。`}</p>
     </div>
   )
 }
 
-export function LoadState<T>({ state, permission, onRetry, children }: { state: Load<T>; permission: string; onRetry: () => void; children: (data: T) => ReactNode }) {
-  if (state.status === "loading") return <p role="status" className="text-sm text-muted-foreground">正在加载…</p>
-  if (state.status === "forbidden") return <Forbidden permission={permission} />
+export function LoadState<T>({ state, permission, locale: requestedLocale, onRetry, children }: { state: Load<T>; permission: string; locale?: string; onRetry: () => void; children: (data: T) => ReactNode }) {
+  const context = useContext(AdminLocaleContext)
+  const locale = requestedLocale ?? context?.locale ?? "zh-CN"
+  if (state.status === "loading") return <p role="status" className="text-sm text-muted-foreground">{locale === "en-US" ? "Loading…" : "正在加载…"}</p>
+  if (state.status === "forbidden") return <Forbidden permission={permission} locale={locale} />
   if (state.status === "error") return (
     <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive p-3 text-sm text-destructive">
-      {state.message}<Button variant="outline" size="sm" onClick={onRetry}>重试</Button>
+      {state.message}<Button variant="outline" size="sm" onClick={onRetry}>{locale === "en-US" ? "Retry" : "重试"}</Button>
     </div>
   )
   return <>{children(state.data)}</>

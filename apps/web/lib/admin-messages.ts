@@ -31,6 +31,7 @@ export type AdminMessageKey =
   | `navigation.sections.${ConsoleSectionId}`
   | `permissions.${AdminPermission}`
   | `errors.${AdminErrorCode}`
+  | `business.${string}`
   | `common.${keyof AdminCommonMessages}`
 
 export type AdminCommonMessages = {
@@ -42,6 +43,7 @@ export type AdminCommonMessages = {
   noPermission: string
   accountSecurity: string
   forbidden: string
+  loadMore: string
 }
 
 export type AdminMessages = {
@@ -53,6 +55,7 @@ export type AdminMessages = {
   permissions: Record<AdminPermission, string>
   errors: Record<string, string>
   common: AdminCommonMessages
+  business: Record<string, string>
 }
 
 const zhPermissions: Record<AdminPermission, string> = {
@@ -239,6 +242,7 @@ const common = {
     noPermission: "当前账号暂无业务模块权限，请联系管理员。",
     accountSecurity: "账号与安全",
     forbidden: "当前账号无权访问此页面。",
+    loadMore: "加载更多",
   },
   "en-US": {
     productName: "SaaSForge",
@@ -249,12 +253,158 @@ const common = {
     noPermission: "This account has no business-module permissions.",
     accountSecurity: "Account and security",
     forbidden: "This account cannot access this page.",
+    loadMore: "Load more",
+  },
+} as const
+
+const business = {
+  "zh-CN": {
+    "users.title": "用户账号",
+    "users.description": "查询用户的空间成员关系、邀请记录和最近登录。邮箱始终脱敏显示，停用后该用户下一次请求即失效，空间及其他成员不受影响，不提供所有权转移。",
+    "users.searchPlaceholder": "完整邮箱或用户 ID",
+    "users.searchHint": "仅支持完整邮箱或完整用户 ID 精确查询，不支持模糊匹配。",
+    "users.listLabel": "用户列表",
+    "users.detailLabel": "用户详情",
+    "users.empty": "暂无用户。",
+    "users.emptySearch": "没有找到该用户，请确认输入的是完整邮箱或用户 ID。",
+    "users.select": "选择左侧用户查看详情。",
+    "users.loadMore": "加载更多",
+    "users.normal": "正常",
+    "users.disabled": "已停用",
+    "users.verified": "邮箱已验证",
+    "users.unverified": "邮箱未验证",
+    "users.workspacesCount": "个空间",
+    "users.registeredAt": "注册于",
+    "users.details.registeredAt": "注册时间",
+    "users.details.email": "邮箱验证",
+    "users.details.workspaces": "所属空间",
+    "users.details.memberships": "空间成员关系",
+    "users.details.invitations": "邀请记录",
+    "users.details.logins": "最近登录（最多 20 次）",
+    "users.details.noMemberships": "没有空间成员关系。",
+    "users.details.noInvitations": "没有邀请记录。",
+    "users.details.noLogins": "暂无登录记录。",
+    "users.restore": "恢复账号",
+    "users.disable": "停用账号",
+    "workspaces.title": "用户空间",
+    "workspaces.description": "查询用户工作空间的成员、余额和近 30 天用量。限制空间会阻止新建上传等付费或生成入口，已有内容仍可查看和导出，后台不能修改用户素材或确认报价。",
+    "workspaces.searchPlaceholder": "空间名称或完整空间 ID",
+    "workspaces.searchHint": "名称支持包含匹配，输入完整 ID 时精确查询。",
+    "workspaces.listLabel": "空间列表",
+    "workspaces.detailLabel": "空间详情",
+    "workspaces.empty": "暂无用户空间。",
+    "workspaces.emptySearch": "没有符合条件的空间。",
+    "workspaces.select": "选择左侧空间查看详情。",
+    "workspaces.normal": "正常",
+    "workspaces.restricted": "已限制",
+    "workspaces.members": "成员",
+    "workspaces.noMembers": "该空间暂无成员。",
+    "workspaces.usage": "近 30 天点数流水（自 {date}）",
+    "workspaces.noUsage": "近 30 天没有点数流水。",
+    "workspaces.paymentOrders": "关联支付订单",
+    "workspaces.noPaymentOrders": "该空间暂无支付订单。",
+    "workspaces.restrict": "限制空间",
+    "workspaces.unrestrict": "解除限制",
+    "admins.title": "admin 账号",
+    "admins.description": "创建后台账号、调整权限和停用账号。新账号通过激活邮件自行设置密码并绑定 MFA，系统始终保留至少一个可用的 admin 账号管理员，任何人都不能修改或停用自己。",
+    "admins.create": "新建 admin 账号",
+    "admins.listLabel": "admin 账号列表",
+    "admins.detailLabel": "admin 账号详情",
+    "admins.empty": "暂无 admin 账号。",
+    "admins.select": "选择左侧账号查看详情和操作记录。",
+    "admins.current": "（当前账号）",
+    "admins.noPermission": "无权限",
+    "admins.active": "已启用",
+    "admins.pending": "待激活",
+    "admins.disabled": "已停用",
+    "admins.permissionLegend": "权限（只能授予或移除自己持有的权限）",
+    "admins.permissionUnavailable": "你未持有该权限，不能授予或移除",
+    "admins.audit": "最近操作记录（最多 20 条）",
+    "admins.noAudit": "暂无操作记录。",
+    "admins.newTitle": "新建 admin 账号",
+    "admins.newDescription": "账号创建后处于“待激活”状态，系统向该邮箱发送 24 小时内有效的激活链接，对方激活时自行设置密码并绑定 MFA，你不会看到任何密码或密钥。",
+    "admins.email": "邮箱",
+    "admins.reason": "操作原因（必填，将写入审计）",
+    "admins.createAndSend": "创建并发送激活邮件",
+    "admins.cancel": "取消",
+    "admins.self": "这是当前登录的账号。不能修改自己的权限或停用自己，请由其他 admin 账号管理员操作。",
+  },
+  "en-US": {
+    "users.title": "User accounts",
+    "users.description": "Review workspace memberships, invitations, and recent sign-ins. Email addresses remain masked. Disabling a user invalidates the next request without changing ownership.",
+    "users.searchPlaceholder": "Full email or user ID",
+    "users.searchHint": "Use a complete email address or user ID. Partial matches are not supported.",
+    "users.listLabel": "User list",
+    "users.detailLabel": "User details",
+    "users.empty": "No users.",
+    "users.emptySearch": "No user matched. Check the complete email address or user ID.",
+    "users.select": "Select a user to view details.",
+    "users.loadMore": "Load more",
+    "users.normal": "Normal",
+    "users.disabled": "Disabled",
+    "users.verified": "Email verified",
+    "users.unverified": "Email unverified",
+    "users.workspacesCount": "workspaces",
+    "users.registeredAt": "Registered",
+    "users.details.registeredAt": "Registered",
+    "users.details.email": "Email verification",
+    "users.details.workspaces": "Workspaces",
+    "users.details.memberships": "Workspace memberships",
+    "users.details.invitations": "Invitations",
+    "users.details.logins": "Recent sign-ins (up to 20)",
+    "users.details.noMemberships": "No workspace memberships.",
+    "users.details.noInvitations": "No invitations.",
+    "users.details.noLogins": "No recent sign-ins.",
+    "users.restore": "Restore account",
+    "users.disable": "Disable account",
+    "workspaces.title": "Workspaces",
+    "workspaces.description": "Review workspace members, balances, and the last 30 days of usage. Restricted workspaces cannot start paid or generated operations, while existing content remains available.",
+    "workspaces.searchPlaceholder": "Workspace name or full workspace ID",
+    "workspaces.searchHint": "Names support contains matching. Full IDs are matched exactly.",
+    "workspaces.listLabel": "Workspace list",
+    "workspaces.detailLabel": "Workspace details",
+    "workspaces.empty": "No workspaces.",
+    "workspaces.emptySearch": "No matching workspaces.",
+    "workspaces.select": "Select a workspace to view details.",
+    "workspaces.normal": "Normal",
+    "workspaces.restricted": "Restricted",
+    "workspaces.members": "Members",
+    "workspaces.noMembers": "This workspace has no members.",
+    "workspaces.usage": "Credit usage over the last 30 days (from {date})",
+    "workspaces.noUsage": "No credit usage in the last 30 days.",
+    "workspaces.paymentOrders": "Related payment orders",
+    "workspaces.noPaymentOrders": "No payment orders for this workspace.",
+    "workspaces.restrict": "Restrict workspace",
+    "workspaces.unrestrict": "Remove restriction",
+    "admins.title": "Admin accounts",
+    "admins.description": "Create admin accounts, change permissions, and disable accounts. New accounts set a password and bind MFA through an activation email. At least one admin manager always remains available, and nobody can change or disable their own account.",
+    "admins.create": "Create admin account",
+    "admins.listLabel": "Admin account list",
+    "admins.detailLabel": "Admin account details",
+    "admins.empty": "No admin accounts.",
+    "admins.select": "Select an account to view details and audit records.",
+    "admins.current": "(current account)",
+    "admins.noPermission": "No permissions",
+    "admins.active": "Active",
+    "admins.pending": "Pending activation",
+    "admins.disabled": "Disabled",
+    "admins.permissionLegend": "Permissions (you may grant or remove only permissions you hold)",
+    "admins.permissionUnavailable": "You do not hold this permission",
+    "admins.audit": "Recent audit records (up to 20)",
+    "admins.noAudit": "No audit records.",
+    "admins.newTitle": "Create admin account",
+    "admins.newDescription": "The account starts pending activation. The recipient receives a link valid for 24 hours and sets a password and MFA. Passwords and secrets are never shown to you.",
+    "admins.email": "Email",
+    "admins.reason": "Reason (required and recorded in the audit)",
+    "admins.createAndSend": "Create and send activation email",
+    "admins.cancel": "Cancel",
+    "admins.self": "This is the signed-in account. Another admin manager must change or disable it.",
   },
 } as const
 
 export const adminMessages = {
-  "zh-CN": { navigation: navigation["zh-CN"], permissions: zhPermissions, errors: errors["zh-CN"], common: common["zh-CN"] },
-  "en-US": { navigation: navigation["en-US"], permissions: enPermissions, errors: errors["en-US"], common: common["en-US"] },
+  "zh-CN": { navigation: navigation["zh-CN"], permissions: zhPermissions, errors: errors["zh-CN"], common: common["zh-CN"], business: business["zh-CN"] },
+  "en-US": { navigation: navigation["en-US"], permissions: enPermissions, errors: errors["en-US"], common: common["en-US"], business: business["en-US"] },
 } satisfies Record<Locale, AdminMessages>
 
 export const adminMessageCatalog = adminMessages
@@ -277,6 +427,7 @@ function readMessage(messages: AdminMessages, key: string): string | undefined {
   if (namespace === "navigation" && group === "sections") return messages.navigation.sections[name as ConsoleSectionId]
   if (namespace === "permissions") return messages.permissions[[group, ...rest].join(".") as AdminPermission]
   if (namespace === "errors") return messages.errors[name]
+  if (namespace === "business") return messages.business[[group, ...rest].join(".")]
   if (namespace === "common") return messages.common[name as keyof AdminCommonMessages]
   return undefined
 }
