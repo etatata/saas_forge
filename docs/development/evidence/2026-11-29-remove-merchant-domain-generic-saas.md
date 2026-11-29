@@ -2,7 +2,7 @@
 
 ## 最终基线
 
-- 任务实现提交包含 `010697e`、`0287c0a`、`4698b4c`、`01b0fca`、`73cbb7a`、`59ca233`、`4121216` 和 `5c982cc`。
+- 任务实现提交包含 `010697e`、`0287c0a`、`4698b4c`、`01b0fca`、`73cbb7a`、`59ca233`、`4121216`、`52834d3`、`6465032` 和 `5c982cc`。
 - OpenSpec 任务状态提交包含 `8dd9621`、`3ad915c`、`c05ad36`、`4500b27`，本次 5.6 状态与追溯记录随本文件提交。
 - 工作区保留既有的 `AGENTS.md`、`docs/superpowers/specs/test.tmp` 和 `openspec/changes/themeable-frontend-system/**`，这些文件不属于本变更。
 - 既有的 `docs/development/evidence/2026-11-29-remove-merchant-domain.md` 保留原始历史事实，本文件记录本次通用 SaaS 收敛结果。
