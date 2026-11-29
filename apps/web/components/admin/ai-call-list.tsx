@@ -13,7 +13,7 @@ const statuses: Record<Item["status"], string> = {
 }
 const permission = "ai_call.read"
 const usageUnits: Record<string, string> = {
-  input_tokens: "输入 token", output_tokens: "输出 token", images: "张图片", video_seconds: "秒视频", videos: "段视频",
+  input_tokens: "输入 token", output_tokens: "输出 token", images: "张图片", audio_seconds: "秒音频", audio: "段音频",
 }
 
 export function AICallsPage({ filters }: { filters: string }) {

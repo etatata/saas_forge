@@ -104,54 +104,54 @@ func validateProbe(p probeResult, mime string) (Media, error) {
 	if len(p.Streams) < 1 || len(p.Streams) > 2 {
 		return m, ErrMediaInvalid
 	}
-	video, audio := 0, 0
+	pictures, audio := 0, 0
 	for _, stream := range p.Streams {
 		if stream.Disposition.Attached != 0 {
 			return m, ErrMediaInvalid
 		}
-		switch stream.Type {
-		case "video":
-			video++
-			if stream.Width < 1 || stream.Height < 1 || stream.Width > 4096 || stream.Height > 4096 {
+		if mime == "audio/wav" {
+			if stream.Type != "audio" {
 				return m, ErrMediaInvalid
 			}
-			m.Width, m.Height = stream.Width, stream.Height
-			if (mime == "image/png" && stream.Codec != "png") || (mime == "image/jpeg" && stream.Codec != "mjpeg") || (mime == "video/mp4" && (stream.Codec != "h264" || rate(stream.Rate) <= 0 || rate(stream.Rate) > 60)) {
-				return m, ErrMediaInvalid
-			}
-		case "audio":
 			audio++
 			sample, e := strconv.Atoi(stream.SampleRate)
 			if e != nil || sample < 1 || sample > 48000 || stream.Channels < 1 || stream.Channels > 2 {
 				return m, ErrMediaInvalid
 			}
-			if (mime == "audio/wav" && stream.Codec != "pcm_s16le") || (mime == "video/mp4" && stream.Codec != "aac") {
+			if stream.Codec != "pcm_s16le" {
 				return m, ErrMediaInvalid
 			}
-		default:
+			continue
+		}
+		if stream.Type == "audio" {
 			return m, ErrMediaInvalid
+		}
+		{
+			pictures++
+			if stream.Width < 1 || stream.Height < 1 || stream.Width > 4096 || stream.Height > 4096 {
+				return m, ErrMediaInvalid
+			}
+			m.Width, m.Height = stream.Width, stream.Height
+			if (mime == "image/png" && stream.Codec != "png") || (mime == "image/jpeg" && stream.Codec != "mjpeg") {
+				return m, ErrMediaInvalid
+			}
 		}
 	}
 	switch mime {
 	case "image/png", "image/jpeg":
 		m.Kind = "image"
-		if video != 1 || audio != 0 {
+		if pictures != 1 || audio != 0 {
 			return m, ErrMediaInvalid
 		}
 	case "audio/wav":
 		m.Kind = "audio"
-		if video != 0 || audio != 1 || p.Format.Name != "wav" {
-			return m, ErrMediaInvalid
-		}
-	case "video/mp4":
-		m.Kind = "video"
-		if video != 1 || audio > 1 || !strings.Contains(p.Format.Name, "mp4") {
+		if pictures != 0 || audio != 1 || p.Format.Name != "wav" {
 			return m, ErrMediaInvalid
 		}
 	default:
 		return m, ErrMediaInvalid
 	}
-	if m.Kind != "image" {
+	if m.Kind == "audio" {
 		m.DurationSeconds = rate(p.Format.Duration)
 		if m.DurationSeconds <= 0 || m.DurationSeconds > 60 {
 			return m, ErrMediaInvalid
@@ -187,8 +187,6 @@ func (v DockerValidator) Validate(parent context.Context, path, mime string) (Me
 		magic = bytes.HasPrefix(header, []byte{255, 216, 255})
 	case "audio/wav":
 		magic = len(header) == 12 && string(header[:4]) == "RIFF" && string(header[8:]) == "WAVE"
-	case "video/mp4":
-		magic = len(header) == 12 && string(header[4:8]) == "ftyp" && strings.Contains("isom iso2 mp41 mp42 avc1", string(header[8:12]))
 	}
 	if !magic {
 		return Media{}, ErrMediaInvalid

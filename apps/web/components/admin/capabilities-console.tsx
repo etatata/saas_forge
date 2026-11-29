@@ -56,7 +56,7 @@ function TierDetail({ release, canConfigure, canPublish, canFinance, onChanged }
   </section>
 }
 function TierEditor({ initial, onClose, onSaved }: { initial?: TierRelease; onClose: () => void; onSaved: (r: TierRelease) => void }) {
-  const [draft, setDraft] = useState<TierDraft>(() => initial?.draft ?? { capabilityCode: "video.image_to_video", capabilityName: "图生视频", capabilitySpec: {}, tierCode: "", tierName: "", tierSpec: {}, creditsPerUnit: "", unit: "second", models: [{ provider: "bailian", model: "", accountRef: "bailian-m1-cn-beijing", region: "cn-beijing", priority: 0, verificationId: "" }] })
+  const [draft, setDraft] = useState<TierDraft>(() => initial?.draft ?? { capabilityCode: "text.generate", capabilityName: "文本生成", capabilitySpec: {}, tierCode: "", tierName: "", tierSpec: {}, creditsPerUnit: "", unit: "request", models: [{ provider: "openrouter", model: "", accountRef: "", region: "", priority: 0, verificationId: "" }] })
   const [pending, setPending] = useState(false), [error, setError] = useState("")
   const records = useConsoleLoad(signal => api.verifications(draft.capabilityCode, signal), draft.capabilityCode)
   const set = (key: keyof TierDraft, value: unknown) => setDraft(d => ({ ...d, [key]: value }))
@@ -81,7 +81,7 @@ function TierEditor({ initial, onClose, onSaved }: { initial?: TierRelease; onCl
       {index > 0 && <Button type="button" variant="outline" onClick={() => set("models", [m, ...draft.models.filter((_, i) => i !== index)].map((v, i) => ({ ...v, priority: i })))}>设为默认模型</Button>}
       {index > 0 && <Button type="button" variant="ghost" onClick={() => set("models", draft.models.filter((_, i) => i !== index).map((v, i) => ({ ...v, priority: i })))}>移除此候选</Button>}
     </fieldset>)}
-    <Button type="button" variant="outline" disabled={pending || draft.models.length >= 30} onClick={() => set("models", [...draft.models, { provider: "bailian", model: "", accountRef: "bailian-m1-cn-beijing", region: "cn-beijing", priority: draft.models.length, verificationId: "" }])}>添加可选模型</Button>
+    <Button type="button" variant="outline" disabled={pending || draft.models.length >= 30} onClick={() => set("models", [...draft.models, { provider: "openrouter", model: "", accountRef: "", region: "", priority: draft.models.length, verificationId: "" }])}>添加可选模型</Button>
     {records.state.status === "error" && <p role="alert" className="text-sm text-destructive">验证记录加载失败。<button type="button" className="underline" onClick={records.reload}>重试</button></p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <div className="flex gap-2"><Button type="submit" disabled={pending}>{pending ? "保存中…" : "保存草稿"}</Button><Button type="button" variant="ghost" disabled={pending} onClick={onClose}>取消</Button></div>

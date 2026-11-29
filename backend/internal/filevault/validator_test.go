@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 )
 
 func mediaImage(t *testing.T) string {
@@ -35,7 +34,7 @@ func TestIsolatedValidatorDecodesRealPNGAndRejectsDisguisedOrTruncatedMedia(t *t
 	if e != nil || got.Kind != "image" || got.Width != 32 || got.Height != 16 {
 		t.Fatal("isolated PNG validation failed", got, e)
 	}
-	if _, e = v.Validate(context.Background(), path, "video/mp4"); !errors.Is(e, ErrMediaInvalid) {
+	if _, e = v.Validate(context.Background(), path, "application/octet-stream"); !errors.Is(e, ErrMediaInvalid) {
 		t.Fatal("declared MIME mismatch reached ready", e)
 	}
 	if e = os.WriteFile(path, raw[:len(raw)/2], 0600); e != nil {
@@ -71,7 +70,7 @@ func TestIsolatedValidatorRejectsPNGTruncatedInsideImageData(t *testing.T) {
 		t.Fatal("PNG truncated inside image data was not rejected as invalid media", e)
 	}
 }
-func TestIsolatedValidatorDecodesRealPCMAndH264Files(t *testing.T) {
+func TestIsolatedValidatorDecodesRealPCMFile(t *testing.T) {
 	image := mediaImage(t)
 	v := DockerValidator{Image: image}
 	dir := t.TempDir()
@@ -99,21 +98,6 @@ func TestIsolatedValidatorDecodesRealPCMAndH264Files(t *testing.T) {
 	got, e := v.Validate(context.Background(), wav, "audio/wav")
 	if e != nil || got.Kind != "audio" || got.DurationSeconds < 0.99 || got.DurationSeconds > 1.01 {
 		t.Fatal("PCM WAV validation failed", got, e)
-	}
-	movie := filepath.Join(dir, "video.mp4")
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	data, e := v.run(ctx, wav, "ffmpeg", "-v", "error", "-filter_threads", "1", "-f", "lavfi", "-i", "color=c=blue:s=64x64:r=10", "-t", "1", "-an", "-c:v", "libx264", "-threads", "1", "-pix_fmt", "yuv420p", "-movflags", "frag_keyframe+empty_moov", "-f", "mp4", "-")
-	if e != nil {
-		t.Fatal("synthetic video fixture unavailable", e)
-	}
-	if e = os.WriteFile(movie, data, 0600); e != nil {
-		t.Fatal(e)
-	}
-
-	got, e = v.Validate(context.Background(), movie, "video/mp4")
-	if e != nil || got.Kind != "video" || got.Width != 64 || got.Height != 64 || got.DurationSeconds < 0.9 {
-		t.Fatal("H264 validation failed", got, e)
 	}
 }
 func TestValidatorUnavailableNeverFallsBackToHostDecoder(t *testing.T) {

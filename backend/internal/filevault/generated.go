@@ -32,15 +32,9 @@ type GeneratedStore interface {
 	InsertGenerated(context.Context, GeneratedRecord) error
 }
 
-// ValidateGenerated fixes bytes under a server-allocated immutable version key.
-// It is not an upload endpoint or authorization; the registered producer supplies
-// current source/lease/license gates, and RegisterGeneratedTx joins its result tx.
-func ValidateGenerated(ctx context.Context, objects *LocalStore, validator Validator, id GeneratedIdentity, content io.Reader) (GeneratedFile, error) {
-	return validateGenerated(ctx, objects, validator, id, content, "video/mp4")
-}
-
-// ValidateGeneratedImage uses the same immutable object and registration path,
-// with the image decoder contract instead of pretending a PNG is a video.
+// ValidateGeneratedImage fixes image bytes under a server-allocated immutable
+// version key. The registered producer supplies current source gates, and the
+// caller joins the result to its transaction.
 func ValidateGeneratedImage(ctx context.Context, objects *LocalStore, validator Validator, id GeneratedIdentity, content io.Reader) (GeneratedFile, error) {
 	return validateGenerated(ctx, objects, validator, id, content, "image/png")
 }
@@ -76,10 +70,7 @@ func validateGenerated(ctx context.Context, objects *LocalStore, validator Valid
 	if err != nil {
 		return GeneratedFile{}, err
 	}
-	valid := media.Kind == "video" && contentType == "video/mp4" && media.DurationSeconds > 0 && media.Streams >= 1 && media.Streams <= 2
-	if contentType == "image/png" {
-		valid = media.Kind == "image" && media.DurationSeconds == 0 && media.Streams == 1
-	}
+	valid := media.Kind == "image" && contentType == "image/png" && media.DurationSeconds == 0 && media.Streams == 1
 	if ctx.Err() != nil || !valid || media.ContentType != contentType || media.Width < 1 || media.Height < 1 {
 		return GeneratedFile{}, ErrMediaInvalid
 	}

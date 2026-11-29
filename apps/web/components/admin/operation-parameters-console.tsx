@@ -8,14 +8,13 @@ import { Badge, errorMessage, Forbidden, formatTime, LoadState, useConsoleLoad }
 
 const labels: Record<string, string> = {
   minimum_margin_ratio: "最低毛利率", retry_multiplier: "重试系数", credit_reference_price_cny: "Credit 参考价（元）",
-  marketing_regeneration: "营销报价包含的重新生成次数", member_fee_limit_single: "成员单次费用上限（Credits）", member_fee_limit_monthly: "成员每自然月费用上限（Credits）",
+  member_fee_limit_single: "成员单次费用上限（Credits）", member_fee_limit_monthly: "成员每自然月费用上限（Credits）",
   user_inactive_timeout_hours: "无操作期限（小时）", user_inactive_reminder_hours: "到期前提醒（小时）",
 }
-const regenLabels: Record<string, string> = { script: "脚本", storyboard: "分镜", storyboardImage: "每张分镜图", voicePreview: "每段配音预览", shotVideo: "镜头视频" }
 const finance = new Set(["minimum_margin_ratio", "retry_multiplier", "credit_reference_price_cny"])
 function valueText(p: OperationParameter) {
   if (typeof p.value === "number") return p.key === "minimum_margin_ratio" ? `${p.value * 100}%` : String(p.value)
-  return Object.entries(p.value).map(([k, v]) => `${regenLabels[k] ?? k} ${v} 次`).join("；")
+  return Object.entries(p.value).map(([k, v]) => `${k} ${v}`).join("；")
 }
 
 export function OperationParametersConsole() {
@@ -61,7 +60,7 @@ function ParameterDetail({ current, canConfigure, onPublished }: { current: Oper
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    const value = current.key === "marketing_regeneration" ? Object.fromEntries(Object.keys(regenLabels).map(k => [k, Number(data.get(k))])) : Number(data.get("value"))
+    const value = Number(data.get("value"))
     void act(() => api.save(current.key, { expectedVersion: current.version, value, reason: String(data.get("reason") ?? "") }), "草稿已保存，当前值未改变。")
   }
   return <section aria-label="参数配置与历史" className="space-y-5">
@@ -71,7 +70,7 @@ function ParameterDetail({ current, canConfigure, onPublished }: { current: Oper
     {notice && <p role="status" className="text-sm">{notice}</p>}
     {canConfigure && <form onSubmit={save} className="space-y-4 rounded-xl border p-4">
       <h3 className="text-sm font-medium">创建新草稿</h3>
-      {current.key === "marketing_regeneration" ? <div className="grid gap-3 sm:grid-cols-2">{Object.entries(regenLabels).map(([k, label]) => <label key={k} className="grid gap-2 text-sm">{label}（次）<Input name={k} type="number" min={0} max={1000000000} step={1} defaultValue={Number((current.value as Record<string, unknown>)[k])} required disabled={pending} /></label>)}</div> : <label className="grid gap-2 text-sm">新值{current.key === "minimum_margin_ratio" && "（小数，例如 0.30 表示 30%）"}<Input name="value" type="number" min={current.key === "user_inactive_timeout_hours" ? 1 : 0} max={current.key === "minimum_margin_ratio" ? 0.999999 : 1000000000} step={finance.has(current.key) ? "any" : 1} defaultValue={Number(current.value)} required disabled={pending} /></label>}
+      <label className="grid gap-2 text-sm">新值{current.key === "minimum_margin_ratio" && "（小数，例如 0.30 表示 30%）"}<Input name="value" type="number" min={current.key === "user_inactive_timeout_hours" ? 1 : 0} max={current.key === "minimum_margin_ratio" ? 0.999999 : 1000000000} step={finance.has(current.key) ? "any" : 1} defaultValue={Number(current.value)} required disabled={pending} /></label>
       <label className="grid gap-2 text-sm">修改原因<Input name="reason" required maxLength={500} disabled={pending} /></label>
       <Button type="submit" disabled={pending}>{pending ? "处理中…" : "保存草稿"}</Button>
     </form>}

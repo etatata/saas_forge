@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"math"
 
 	"saasforge.local/backend/internal/filevault"
 	"saasforge.local/backend/internal/kernel"
@@ -16,25 +15,6 @@ func NewVersionIdentityQueries(tx *sql.Tx) filevault.VersionIdentityQueries {
 	return &versionIdentityQueries{tx: tx}
 }
 
-// ReadyVideoDurationMS exposes the decoded container duration for one exact
-// ready version. It grants no object access and never looks up a newer version.
-func ReadyVideoDurationMS(ctx context.Context, tx *sql.Tx, file filevault.ReadyFileVersion) (int64, error) {
-	var seconds sql.NullFloat64
-	err := tx.QueryRowContext(ctx, `SELECT (media->>'durationSeconds')::double precision
- FROM file_versions WHERE workspace_id=$1 AND file_id=$2 AND id=$3 AND sha256=$4 AND byte_size=$5
- AND state='ready' AND media->>'kind'='video'`, file.WorkspaceID, file.FileID, file.VersionID, file.SHA256, file.ByteSize).Scan(&seconds)
-	if errors.Is(err, sql.ErrNoRows) {
-		return 0, kernel.ErrNotFound
-	}
-	if err != nil {
-		return 0, err
-	}
-	ms := math.Round(seconds.Float64 * 1000)
-	if !seconds.Valid || math.IsNaN(ms) || ms < 1 || ms > 600000 {
-		return 0, kernel.ErrConflict
-	}
-	return int64(ms), nil
-}
 func (s *versionIdentityQueries) ReadyFileVersion(ctx context.Context, wid, file, version string) (filevault.ReadyFileVersion, error) {
 	var out filevault.ReadyFileVersion
 	err := s.tx.QueryRowContext(ctx, `SELECT workspace_id::text,file_id::text,id::text,sha256,COALESCE(media->>'kind',''),byte_size FROM file_versions WHERE workspace_id=$1 AND file_id=$2 AND id=$3 AND state='ready'`, wid, file, version).Scan(&out.WorkspaceID, &out.FileID, &out.VersionID, &out.SHA256, &out.Kind, &out.ByteSize)

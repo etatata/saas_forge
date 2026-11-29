@@ -26,13 +26,11 @@ type ProviderAdapter interface {
 }
 
 type SubmitRequest struct {
-	InputMode            string
-	References           []MediaInput
-	UnresolvedReferences bool
-	Prompt               string
-	MediaURL             string
-	Duration             int
-	Resolution           string
+	InputMode  string
+	Prompt     string
+	MediaURL   string
+	Duration   int
+	Resolution string
 }
 
 type Submission struct {

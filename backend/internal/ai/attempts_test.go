@@ -44,7 +44,7 @@ func (m *attemptMemory) InsertExternal(_ context.Context, x ExternalIdentity) er
 }
 func validAttemptInput() AttemptInput {
 	return AttemptInput{WorkspaceID: kernel.NewID(), RunID: kernel.NewID(), JobID: kernel.NewID(), UnitID: kernel.NewID(), Number: 1,
-		Selection: AttemptSelection{CapabilityID: kernel.NewID(), CapabilityVersionID: kernel.NewID(), CapabilityCode: "video.image_to_video", TierID: kernel.NewID(), TierVersionID: kernel.NewID(), AssignmentID: kernel.NewID(), AssignmentVersionID: kernel.NewID(), RouteID: kernel.NewID(), RouteVersionID: kernel.NewID(), Provider: "openrouter", Model: "synthetic-video-model", AccountRef: "synthetic-beijing", Region: "cn-beijing"}}
+		Selection: AttemptSelection{CapabilityID: kernel.NewID(), CapabilityVersionID: kernel.NewID(), CapabilityCode: "image.generate", TierID: kernel.NewID(), TierVersionID: kernel.NewID(), AssignmentID: kernel.NewID(), AssignmentVersionID: kernel.NewID(), RouteID: kernel.NewID(), RouteVersionID: kernel.NewID(), Provider: "openrouter", Model: "synthetic-image-model", AccountRef: "synthetic-beijing", Region: "cn-beijing"}}
 }
 func TestPreparedAttemptIdentitySurvivesReplayAndRejectsRetargeting(t *testing.T) {
 	m := &attemptMemory{attempts: map[string]Attempt{}, external: map[string]ExternalIdentity{}}
