@@ -75,6 +75,11 @@ func (p *splitRegistration) Register(string, string) (identityusecase.User, erro
 	return p.user, nil
 }
 
+func (p *splitRegistration) RegisterWithKey(_ string, _ string, _ string, _ string) (identityusecase.User, error) {
+	p.called++
+	return p.user, nil
+}
+
 func (p *splitRegistration) RequestMagicLink(string, time.Time) (string, error) {
 	return "token", nil
 }
