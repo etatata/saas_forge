@@ -378,6 +378,15 @@ func requireTrustedOrigin(c *gin.Context) bool {
 		return true
 	}
 	parsed, err := url.Parse(origin)
+	configuredOrigin := strings.TrimSpace(c.GetString("user_trusted_origin"))
+	if configuredOrigin != "" {
+		configured, configuredErr := url.Parse(configuredOrigin)
+		if configuredErr != nil || configured.Scheme == "" || configured.Host == "" || parsed.Scheme != configured.Scheme || parsed.Host != configured.Host {
+			writeAPIError(c, http.StatusForbidden, "ORIGIN_REJECTED", "origin.rejected")
+			return false
+		}
+		return true
+	}
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" || parsed.Host != c.Request.Host {
 		writeAPIError(c, http.StatusForbidden, "ORIGIN_REJECTED", "origin.rejected")
 		return false

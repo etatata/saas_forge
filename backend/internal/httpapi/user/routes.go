@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -28,6 +29,7 @@ type Dependencies struct {
 	Security            identityusecase.SecurityPort
 	Email               identityusecase.EmailPort
 	RegistrationPolicy  string
+	TrustedOrigin       string
 	Workspace           WorkspaceSurface
 	OAuthState          identityusecase.OAuthStatePort
 	OAuthCompletion     identityusecase.OAuthCompletionPort
@@ -51,6 +53,12 @@ func NewRouter(deps Dependencies) *gin.Engine {
 }
 
 func Register(router *gin.Engine, deps Dependencies) {
+	if strings.TrimSpace(deps.TrustedOrigin) != "" {
+		router.Use(func(c *gin.Context) {
+			c.Set("user_trusted_origin", deps.TrustedOrigin)
+			c.Next()
+		})
+	}
 	registerWorkspaceRoutes(router, deps)
 	registerSurfaceRoutes(router, deps)
 	router.POST("/api/v1/auth/register", func(c *gin.Context) {
