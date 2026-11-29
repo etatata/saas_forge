@@ -27,7 +27,7 @@ export function OAuthCallbackHandler({ locale }: { locale: "zh-CN" | "en-US" }) 
         return
       }
       try {
-        await completeOAuth("merchant", selectedProvider, { code, state, redirectURI: stored.redirectURI, codeVerifier: stored.codeVerifier })
+        await completeOAuth("user", selectedProvider, { code, state, redirectURI: stored.redirectURI, codeVerifier: stored.codeVerifier })
         if (!active) return
         window.sessionStorage.removeItem(oauthStorageKey)
         const destination = safeOAuthReturnTo(url.searchParams.get("returnTo") ?? stored.returnTo ?? null, locale)

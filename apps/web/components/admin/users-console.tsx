@@ -1,7 +1,7 @@
 "use client"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { adminConsoleAPI, type MerchantUserDetail, type MerchantUserPage } from "../../../../packages/api-client/src/admin-console"
+import { adminConsoleAPI, type UserDetail, type UserPage } from "../../../../packages/api-client/src/admin-console"
 import { useAdminSession } from "./admin-boundary"
 import { Badge, Detail, Empty, errorMessage, Forbidden, formatTime, LoadState, ReasonAction, SearchBar, useConsoleLoad, useStepUp } from "./console-kit"
 
@@ -11,19 +11,19 @@ const invitationKinds: Record<string, string> = { bootstrap: "注册邀请", wor
 
 export function UsersConsole() {
   const { permissions } = useAdminSession()
-  const canRead = permissions.includes("merchant.read")
-  const canManage = permissions.includes("merchant.manage")
+  const canRead = permissions.includes("user.read")
+  const canManage = permissions.includes("user.manage")
   const [query, setQuery] = useState("")
   const [selected, setSelected] = useState<string | null>(null)
-  const list = useConsoleLoad<MerchantUserPage>(canRead ? signal => adminConsoleAPI.merchantUsers(query, null, signal) : null, `${canRead}:${query}`)
-  const [more, setMore] = useState<{ items: MerchantUserPage["items"]; cursor: string | null; error: string }>({ items: [], cursor: null, error: "" })
-  if (!canRead) return <Forbidden permission="merchant.read" />
+  const list = useConsoleLoad<UserPage>(canRead ? signal => adminConsoleAPI.users(query, null, signal) : null, `${canRead}:${query}`)
+  const [more, setMore] = useState<{ items: UserPage["items"]; cursor: string | null; error: string }>({ items: [], cursor: null, error: "" })
+  if (!canRead) return <Forbidden permission="user.read" />
   const page = list.state.status === "ready" ? list.state.data : null
   const cursor = more.items.length ? more.cursor : page?.pageInfo.nextCursor ?? null
   async function loadMore() {
     if (!cursor) return
     try {
-      const next = await adminConsoleAPI.merchantUsers(query, cursor)
+      const next = await adminConsoleAPI.users(query, cursor)
       setMore(current => ({ items: [...current.items, ...next.items], cursor: next.pageInfo.nextCursor, error: "" }))
     } catch (error) { setMore(current => ({ ...current, error: errorMessage(error) })) }
   }
@@ -32,14 +32,14 @@ export function UsersConsole() {
     <div className="space-y-6">
       <header className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">用户账号</h1>
-        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">查询商家用户的空间成员关系、邀请记录和最近登录。邮箱始终脱敏显示；停用后该用户下一次请求即失效，空间及其他成员不受影响，不提供所有权转移。</p>
+        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">查询用户的空间成员关系、邀请记录和最近登录。邮箱始终脱敏显示；停用后该用户下一次请求即失效，空间及其他成员不受影响，不提供所有权转移。</p>
       </header>
       <SearchBar placeholder="完整邮箱或用户 ID" initial={query} onSearch={search} hint="仅支持完整邮箱或完整用户 ID 精确查询，不支持模糊匹配。" />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <section aria-label="用户列表" className="space-y-3">
-          <LoadState state={list.state} permission="merchant.read" onRetry={list.reload}>{data => {
+          <LoadState state={list.state} permission="user.read" onRetry={list.reload}>{data => {
             const items = [...data.items, ...more.items]
-            if (!items.length) return <Empty>{query ? "没有找到该用户，请确认输入的是完整邮箱或用户 ID。" : "暂无商家用户。"}</Empty>
+            if (!items.length) return <Empty>{query ? "没有找到该用户，请确认输入的是完整邮箱或用户 ID。" : "暂无用户。"}</Empty>
             return <>
               <ul className="divide-y rounded-xl border">
                 {items.map(item => (
@@ -68,16 +68,16 @@ export function UsersConsole() {
 }
 
 function UserDetail({ id, canManage, onChanged }: { id: string; canManage: boolean; onChanged: () => void }) {
-  const detail = useConsoleLoad<MerchantUserDetail>(signal => adminConsoleAPI.merchantUser(id, signal), id)
+  const detail = useConsoleLoad<UserDetail>(signal => adminConsoleAPI.user(id, signal), id)
   const { run, dialog } = useStepUp()
   async function change(disabled: boolean, reason: string) {
-    await adminConsoleAPI.setMerchantUserStatus(id, disabled, reason)
+    await adminConsoleAPI.setUserStatus(id, disabled, reason)
     detail.reload(); onChanged()
   }
   return (
     <div className="space-y-5 rounded-xl border p-5">
       {dialog}
-      <LoadState state={detail.state} permission="merchant.read" onRetry={detail.reload}>{({ user, memberships, invitations, recentLogins }) => <>
+      <LoadState state={detail.state} permission="user.read" onRetry={detail.reload}>{({ user, memberships, invitations, recentLogins }) => <>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">{user.maskedEmail}</h2>

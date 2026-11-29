@@ -1,6 +1,6 @@
 "use client"
 
-import { MerchantSidebar } from "@/components/merchant-sidebar"
+import { UserSidebar } from "@/components/user-sidebar"
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react"
 import { Building2, Plus } from "lucide-react"
@@ -50,7 +50,7 @@ export function WorkspaceSettings({ workspaceId, locale }: { workspaceId?: strin
   const current = state.current
   return (
     <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]">
-      <MerchantSidebar locale={locale} workspaceId={current?.id} section="settings" />
+      <UserSidebar locale={locale} workspaceId={current?.id} section="settings" />
       <main className="min-w-0 space-y-8 p-6 lg:p-10">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <label className="flex items-center gap-2 text-sm"><Building2 className="size-4" /><span className="sr-only">切换工作空间</span><select aria-label="切换工作空间" value={current?.id ?? ""} disabled={state.pending || !current} onChange={event => void store.requestSwitch(event.target.value)} className="max-w-64 rounded-lg border bg-background px-3 py-2">

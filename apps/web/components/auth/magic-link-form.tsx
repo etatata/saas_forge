@@ -17,7 +17,7 @@ export function MagicLinkForm({ locale }: { locale: "zh-CN" | "en-US" }) {
     let active = true
     setPending(true)
     setError("")
-    void consumeMagicLink("merchant", token).then(() => {
+    void consumeMagicLink("user", token).then(() => {
       if (!active) return
       const login = localeAuthPath(locale, "login")
       window.history.replaceState(null, "", login)

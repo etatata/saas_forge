@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import {test} from "node:test"
 import {AuthError,type AuthSession} from "../src/auth.ts"
 import {cacheScope,SessionBoundary,type BoundaryAPI} from "../src/session-boundary.ts"
-const session=(id="one"):AuthSession=>({userId:id,email:`${id}@example.test`,identityDomain:"merchant",permissions:[],expiresAt:"2026-11-08T00:00:00Z",reauthenticatedAt:null})
+const session=(id="one"):AuthSession=>({userId:id,email:`${id}@example.test`,identityDomain:"user",permissions:[],expiresAt:"2026-11-08T00:00:00Z",reauthenticatedAt:null})
 function fixture(){const data={user:"one",member:true};const api:BoundaryAPI={async session(){return session(data.user)},async workspace(id){if(!data.member)throw new AuthError("NOT_FOUND");return {id,name:"test",role:"member",revision:"0",memberCount:2,canConfirmFees:false,restricted:false}}};return {api,data}}
 test("removed member cannot resume old workspace content",async()=>{
  const {api,data}=fixture();const guard=new SessionBoundary(api);await guard.check("/w/space/settings");assert.equal(guard.snapshot().status,"allowed")
@@ -13,7 +13,7 @@ test("locale workspace paths are revalidated with a locale return destination",a
  const guard=new SessionBoundary(api);await guard.check("/en-US/app/workspaces/space%2Fone/settings")
  assert.equal(requested,"space/one");assert.equal(guard.snapshot().status,"allowed")
 })
-test("merchant boundary rejects admin audience and preserves the locale login return path",async()=>{
+test("user boundary rejects admin audience and preserves the locale login return path",async()=>{
  const guard=new SessionBoundary({async session(){return {...session(),identityDomain:"admin"}},async workspace(){throw new Error("workspace must not be read")}})
  await guard.check("/en-US/app/workspaces/space/settings")
  assert.equal(guard.snapshot().status,"blocked")
@@ -21,8 +21,8 @@ test("merchant boundary rejects admin audience and preserves the locale login re
  assert.equal(guard.snapshot().scope,"")
 })
 test("account switch clears identity and workspace cache scope before navigation",async()=>{
- const {api,data}=fixture();const guard=new SessionBoundary(api);await guard.check("/w/space/settings");assert.equal(guard.snapshot().scope,cacheScope("merchant","one","space"));data.user="two";await guard.check("/w/space/settings");assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().scope,"");assert.equal(guard.snapshot().destination,"/spaces")
- assert.notEqual(cacheScope("merchant","one","space"),cacheScope("merchant","two","space"));assert.notEqual(cacheScope("merchant","one","space"),cacheScope("admin","one","space"));assert.notEqual(cacheScope("merchant","one","space"),cacheScope("merchant","one","other"))
+ const {api,data}=fixture();const guard=new SessionBoundary(api);await guard.check("/w/space/settings");assert.equal(guard.snapshot().scope,cacheScope("user","one","space"));data.user="two";await guard.check("/w/space/settings");assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().scope,"");assert.equal(guard.snapshot().destination,"/spaces")
+ assert.notEqual(cacheScope("user","one","space"),cacheScope("user","two","space"));assert.notEqual(cacheScope("user","one","space"),cacheScope("admin","one","space"));assert.notEqual(cacheScope("user","one","space"),cacheScope("user","one","other"))
 })
 test("logout and late validation responses cannot restore cleared content",async()=>{
  const {api}=fixture();const guard=new SessionBoundary(api);await guard.check("/account")
@@ -34,9 +34,9 @@ test("identity change during workspace validation never exposes mixed account da
 test("protected child scope is absent until the current initial identity check wins",async()=>{
  const {api}=fixture();let release:(s:AuthSession)=>void=()=>{};api.session=()=>new Promise(resolve=>{release=resolve});const guard=new SessionBoundary(api)
  assert.equal(guard.snapshot().treeScope,"");const old=guard.check("/account");assert.equal(guard.snapshot().treeScope,"")
- api.session=async()=>session("two");await guard.check("/account");assert.equal(guard.snapshot().treeScope,cacheScope("merchant","two"));assert.equal(guard.snapshot().validatedPath,"/account")
- release(session("one"));await old;assert.equal(guard.snapshot().treeScope,cacheScope("merchant","two"))
- guard.invalidate();assert.equal(guard.snapshot().status,"checking");assert.equal(guard.snapshot().treeScope,cacheScope("merchant","two"))
+ api.session=async()=>session("two");await guard.check("/account");assert.equal(guard.snapshot().treeScope,cacheScope("user","two"));assert.equal(guard.snapshot().validatedPath,"/account")
+ release(session("one"));await old;assert.equal(guard.snapshot().treeScope,cacheScope("user","two"))
+ guard.invalidate();assert.equal(guard.snapshot().status,"checking");assert.equal(guard.snapshot().treeScope,cacheScope("user","two"))
 })
 
 test("confirmed access loss clears durable action context while temporary validation failures preserve it",async()=>{

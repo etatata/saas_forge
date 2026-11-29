@@ -37,7 +37,7 @@ registerHooks({
 const { AuthPanel } = await import("../components/auth/auth-panel.tsx")
 const { InvitedRegistration } = await import("../components/auth/invited-registration.tsx")
 const { MagicLinkForm } = await import("../components/auth/magic-link-form.tsx")
-for (const domain of ["merchant", "admin"] as const) {
+for (const domain of ["user", "admin"] as const) {
   for (const mode of ["login", "verify_email", "reset_password"] as const) {
     test(`${domain} ${mode} never serializes native form fields into the URL before hydration`, () => {
       const html = renderToStaticMarkup(createElement(AuthPanel, { domain, mode }))

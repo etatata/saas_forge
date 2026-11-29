@@ -6,9 +6,9 @@ export type AdminAccount = Schemas["AdminAccount"]
 export type AdminAccountPage = Schemas["AdminAccountPage"]
 export type AdminAccountDetail = Schemas["AdminAccountDetail"]
 export type AdminActivationEnrollment = Schemas["AdminActivationEnrollment"]
-export type MerchantUserSummary = Schemas["MerchantUserSummary"]
-export type MerchantUserPage = Schemas["MerchantUserPage"]
-export type MerchantUserDetail = Schemas["MerchantUserDetail"]
+export type UserSummary = Schemas["UserSummary"]
+export type UserPage = Schemas["UserPage"]
+export type UserDetail = Schemas["UserDetail"]
 export type AdminWorkspacePage = Schemas["AdminWorkspacePage"]
 export type AdminWorkspaceDetail = Schemas["AdminWorkspaceDetail"]
 export type AdminWorkspaceTaskPage = Schemas["AdminWorkspaceTaskPage"]
@@ -36,7 +36,7 @@ export type AdminRefund = Schemas["AdminRefund"]
 export type AdminRefundResult = Schemas["AdminRefundResultInput"]
 
 export const permissionLabels: Record<AdminPermission, string> = {
-  "admin.manage": "admin 账号管理", "merchant.read": "商家查询", "merchant.manage": "商家处置",
+  "admin.manage": "admin 账号管理", "user.read": "用户查询", "user.manage": "用户处置",
   "operation.read": "运营参数查看", "operation.configure": "运营参数配置", "finance.configure": "财务参数配置",
   "catalog.read": "目录查看", "catalog.configure": "目录配置",
   "skill.publish": "技能发布", "route.publish": "路由发布", "price.publish": "价格发布",
@@ -50,7 +50,7 @@ export const permissionLabels: Record<AdminPermission, string> = {
 export const consoleGroupDefinitions = [
   { id: "skills", label: "技能管理" },
   { id: "content", label: "内容运营" },
-  { id: "accounts", label: "商家与账号" },
+  { id: "accounts", label: "用户与账号" },
   { id: "ai", label: "AI 配置" },
   { id: "billing", label: "账务管理" },
   { id: "monitoring", label: "任务监控" },
@@ -61,8 +61,8 @@ export type ConsoleGroupId = (typeof consoleGroupDefinitions)[number]["id"]
 export type ConsoleSection = { href: string; label: string; permission: AdminPermission | null; group: ConsoleGroupId | null; available?: boolean }
 const sections: readonly ConsoleSection[] = [
   { href: "/admin", label: "概览", permission: null, group: null },
-  { href: "/admin/workspaces", label: "商家空间", permission: "merchant.read", group: "accounts" },
-  { href: "/admin/users", label: "用户账号", permission: "merchant.read", group: "accounts" },
+  { href: "/admin/workspaces", label: "用户空间", permission: "user.read", group: "accounts" },
+  { href: "/admin/users", label: "用户账号", permission: "user.read", group: "accounts" },
   { href: "/admin/admins", label: "管理员账号", permission: "admin.manage", group: "accounts" },
   { href: "/admin/capabilities", label: "AI 能力", permission: "catalog.read", group: "ai" },
   { href: "/admin/providers", label: "AI 供应商", permission: "catalog.read", group: "ai" },
@@ -111,9 +111,9 @@ export const adminConsoleAPI = {
   setPermissions: (adminId: string, permissions: AdminPermission[], reason: string, signal?: AbortSignal) => post<AdminAccount>(`${base}/admins/${id(adminId)}/permissions`, { permissions, reason } satisfies Schemas["AdminPermissionsInput"], signal),
   setAdminStatus: (adminId: string, disabled: boolean, reason: string, signal?: AbortSignal) => post<AdminAccount>(`${base}/admins/${id(adminId)}/${disabled ? "disable" : "restore"}`, { reason } satisfies Schemas["ConsoleReasonInput"], signal),
   resendActivation: (adminId: string, signal?: AbortSignal) => post<AdminAccount>(`${base}/admins/${id(adminId)}/activation`, {} satisfies Schemas["ConsoleOptionalReasonInput"], signal),
-  merchantUsers: (query: string, cursor: string | null, signal?: AbortSignal) => get<MerchantUserPage>(page("merchant-users", query, cursor), signal),
-  merchantUser: (userId: string, signal?: AbortSignal) => get<MerchantUserDetail>(`${base}/merchant-users/${id(userId)}`, signal),
-  setMerchantUserStatus: (userId: string, disabled: boolean, reason: string, signal?: AbortSignal) => post<MerchantUserSummary>(`${base}/merchant-users/${id(userId)}/${disabled ? "disable" : "restore"}`, { reason } satisfies Schemas["ConsoleReasonInput"], signal),
+  users: (query: string, cursor: string | null, signal?: AbortSignal) => get<UserPage>(page("users", query, cursor), signal),
+  user: (userId: string, signal?: AbortSignal) => get<UserDetail>(`${base}/users/${id(userId)}`, signal),
+  setUserStatus: (userId: string, disabled: boolean, reason: string, signal?: AbortSignal) => post<UserSummary>(`${base}/users/${id(userId)}/${disabled ? "disable" : "restore"}`, { reason } satisfies Schemas["ConsoleReasonInput"], signal),
   workspaces: (query: string, cursor: string | null, signal?: AbortSignal) => get<AdminWorkspacePage>(page("workspaces", query, cursor), signal),
   workspace: (workspaceId: string, signal?: AbortSignal) => get<AdminWorkspaceDetail>(`${base}/workspaces/${id(workspaceId)}`, signal),
   workspaceTasks: (workspaceId: string, cursor: string | null, signal?: AbortSignal) => get<AdminWorkspaceTaskPage>(page(`workspaces/${id(workspaceId)}/video-tasks`, "", cursor), signal),

@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useUserSessionScope } from "@/components/auth/user-session-context"
-import { MerchantSidebar } from "@/components/merchant-sidebar"
+import { UserSidebar } from "@/components/user-sidebar"
 import { Button } from "@/components/ui/button"
 import { userAccessLost, notifyUserSessionLoss } from "../../../../packages/api-client/src/user-errors"
-import { listMerchantNotifications, markMerchantNotificationRead, type MerchantNotification, type MerchantNotificationPage } from "../../../../packages/api-client/src/notifications"
+import { listUserNotifications, markUserNotificationRead, type UserNotification, type UserNotificationPage } from "../../../../packages/api-client/src/notifications"
 import { userAppPath, userWorkspacePath } from "@/lib/user-surface"
 
-const notificationLabels: Record<MerchantNotification["kind"], string> = {
+const notificationLabels: Record<UserNotification["kind"], string> = {
   completed: "制作已完成",
   needs_input: "任务等待处理",
   failed: "制作失败",
@@ -20,7 +20,7 @@ const notificationLabels: Record<MerchantNotification["kind"], string> = {
 
 const eventTime = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" })
 
-type LoadState = { kind: "loading" | "failed" | "denied" } | { kind: "loaded"; page: MerchantNotificationPage }
+type LoadState = { kind: "loading" | "failed" | "denied" } | { kind: "loaded"; page: UserNotificationPage }
 
 export function NotificationInbox({ workspaceId, locale }: { workspaceId: string; locale: string }) {
   const scope = useUserSessionScope()
@@ -37,7 +37,7 @@ function InboxContent({ workspaceId, scope, locale }: { workspaceId: string; sco
   useEffect(() => {
     if (!scope) return
     const read = new AbortController()
-    void listMerchantNotifications(workspaceId, query.cursor, read.signal).then(page => {
+    void listUserNotifications(workspaceId, query.cursor, read.signal).then(page => {
       if (!read.signal.aborted) setState({ kind: "loaded", page })
     }).catch(error => {
       if (read.signal.aborted) return
@@ -64,7 +64,7 @@ function InboxContent({ workspaceId, scope, locale }: { workspaceId: string; sco
     setMarking(id)
     setMarkFailed("")
     try {
-      const { readAt } = await markMerchantNotificationRead(workspaceId, id, controller.signal)
+      const { readAt } = await markUserNotificationRead(workspaceId, id, controller.signal)
       if (controller.signal.aborted) return
       setState(current => current.kind === "loaded" ? {
         kind: "loaded",
@@ -86,7 +86,7 @@ function InboxContent({ workspaceId, scope, locale }: { workspaceId: string; sco
   const workspacePath = userWorkspacePath(locale, workspaceId)
   const taskPath = `${workspacePath}/ai/runs`
   return <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]">
-    <MerchantSidebar locale={locale} workspaceId={workspaceId} section="notifications" />
+    <UserSidebar locale={locale} workspaceId={workspaceId} section="notifications" />
     <main className="w-full max-w-5xl space-y-6 p-6 lg:p-10">
       <h1 className="text-3xl font-semibold tracking-tight">站内通知</h1>
       {state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取通知…</p>}

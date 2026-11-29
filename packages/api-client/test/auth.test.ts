@@ -20,6 +20,6 @@ test("write fetches current-domain CSRF, uses only cookies, and never retries cr
 
 test("failed CSRF never submits a password",async()=>{
  let n=0
- await assert.rejects(authRequest("merchant","login",{email:"x@example.test",password:"private-password"},async()=>{n++;return new Response(null,{status:503})}))
+ await assert.rejects(authRequest("user","login",{email:"x@example.test",password:"private-password"},async()=>{n++;return new Response(null,{status:503})}))
  assert.equal(n,1)
 })

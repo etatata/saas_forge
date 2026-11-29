@@ -11,7 +11,7 @@ const catalog = Object.keys(permissionLabels) as AdminPermission[]
 const states: Record<string, { label: string; tone: "default" | "warning" | "muted" }> = { active: { label: "已启用", tone: "muted" }, pending: { label: "待激活", tone: "default" }, disabled: { label: "已停用", tone: "warning" } }
 const actions: Record<string, string> = {
   admin_provision: "创建账号", admin_activate: "完成激活", admin_permissions_change: "调整权限", admin_disable: "停用账号", admin_restore: "恢复账号", admin_activation_resend: "重发激活邮件",
-  merchant_user_disable: "停用商家用户", merchant_user_restore: "恢复商家用户", workspace_restrict: "限制空间", workspace_unrestrict: "解除空间限制",
+  user_disable: "停用用户", user_restore: "恢复用户", workspace_restrict: "限制空间", workspace_unrestrict: "解除空间限制",
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -121,7 +121,7 @@ function ProvisionForm({ held, run, onClose, onCreated }: { held: readonly strin
       <p className="text-sm leading-6 text-muted-foreground">账号创建后处于“待激活”状态，系统向该邮箱发送 24 小时内有效的激活链接；对方激活时自行设置密码并绑定 MFA，你不会看到任何密码或密钥。</p>
       <label className="grid gap-2 text-sm">邮箱<Input name="email" type="email" required maxLength={254} autoComplete="off" disabled={pending} /></label>
       <PermissionPicker held={held} selected={permissions} onChange={setPermissions} disabled={pending} />
-      <label className="grid gap-2 text-sm">操作原因（必填，将写入审计）<Input name="reason" required maxLength={200} disabled={pending} placeholder="例如：新同事入职，负责商家支持" /></label>
+      <label className="grid gap-2 text-sm">操作原因（必填，将写入审计）<Input name="reason" required maxLength={200} disabled={pending} placeholder="例如：新同事入职，负责用户支持" /></label>
       {error && <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">{error}</p>}
       <div className="flex gap-2">
         <Button type="submit" disabled={pending}>{pending ? "创建中…" : "创建并发送激活邮件"}</Button>

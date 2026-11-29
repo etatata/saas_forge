@@ -12,7 +12,7 @@ export function WorkspaceTaskRecovery({ target, onClose }: { target: Target; onC
   const read = useConsoleLoad(signal => adminDAGRecovery.read(target, signal), target.taskId)
   return <section aria-label="恢复失败项" className="space-y-3 rounded-lg bg-muted/30 p-3">
     <h4 className="font-medium">恢复失败项</h4>
-    <LoadState state={read.state} permission="merchant.manage、video_task.read" onRetry={read.reload}>
+    <LoadState state={read.state} permission="user.manage、video_task.read" onRetry={read.reload}>
       {({ offer }) => offer
         ? <RecoveryConfirmation key={`${offer.graphId}:${offer.sourceCycle}`} target={target} offer={offer} onClose={onClose} />
         : <p role="status" className="text-sm text-muted-foreground">当前任务没有可提交的恢复窗口。</p>}

@@ -12,13 +12,13 @@ function mockFetch(handler: (url: string, init?: RequestInit) => Response) {
   return { calls, restore: () => { globalThis.fetch = original } }
 }
 
-test("merchant queries are read from the admin host with origin referrer and bound search", async () => {
+test("user queries are read from the admin host with origin referrer and bound search", async () => {
   const mock = mockFetch(() => Response.json({ items: [], pageInfo: { nextCursor: null } }))
   try {
-    await adminConsoleAPI.merchantUsers("owner@example.com", "next", new AbortController().signal)
+    await adminConsoleAPI.users("owner@example.com", "next", new AbortController().signal)
     await adminConsoleAPI.workspaces("", null, new AbortController().signal)
   } finally { mock.restore() }
-  assert.equal(mock.calls[0].url, "/api/v1/admin/merchant-users?limit=20&q=owner%40example.com&cursor=next")
+  assert.equal(mock.calls[0].url, "/api/v1/admin/users?limit=20&q=owner%40example.com&cursor=next")
   assert.equal(mock.calls[0].init?.method, "GET")
   assert.equal(mock.calls[0].init?.referrerPolicy, "origin")
   assert.equal(mock.calls[0].init?.credentials, "same-origin")
@@ -53,18 +53,18 @@ test("payment console keeps payment and refund actions on separate admin endpoin
 test("high-risk writes use the admin CSRF token and send the audit reason", async () => {
   const mock = mockFetch(url => url.endsWith("/csrf") ? Response.json({ csrfToken: "admin-csrf" }) : Response.json({ id: "u1", status: "disabled" }))
   try {
-    await adminConsoleAPI.setMerchantUserStatus("u1", true, "违规", new AbortController().signal)
+    await adminConsoleAPI.setUserStatus("u1", true, "违规", new AbortController().signal)
     await adminConsoleAPI.restrictWorkspace("w1", false, "核实", new AbortController().signal)
-    await adminConsoleAPI.setPermissions("a1", ["merchant.read"], "调整", new AbortController().signal)
-    await adminConsoleAPI.provision("new@example.com", ["merchant.read"], "入职", new AbortController().signal)
+    await adminConsoleAPI.setPermissions("a1", ["user.read"], "调整", new AbortController().signal)
+    await adminConsoleAPI.provision("new@example.com", ["user.read"], "入职", new AbortController().signal)
   } finally { mock.restore() }
   const writes = mock.calls.filter(call => !call.url.endsWith("/csrf"))
   assert.deepEqual(mock.calls.filter(call => call.url.endsWith("/csrf")).map(call => call.url), Array(4).fill("/api/v1/admin/auth/csrf"))
-  assert.deepEqual(writes.map(call => call.url), ["/api/v1/admin/merchant-users/u1/disable", "/api/v1/admin/workspaces/w1/unrestrict", "/api/v1/admin/admins/a1/permissions", "/api/v1/admin/admins"])
+  assert.deepEqual(writes.map(call => call.url), ["/api/v1/admin/users/u1/disable", "/api/v1/admin/workspaces/w1/unrestrict", "/api/v1/admin/admins/a1/permissions", "/api/v1/admin/admins"])
   assert.equal((writes[0].init?.headers as Record<string, string>)["X-CSRF-Token"], "admin-csrf")
   assert.deepEqual(JSON.parse(String(writes[0].init?.body)), { reason: "违规" })
-  assert.deepEqual(JSON.parse(String(writes[2].init?.body)), { permissions: ["merchant.read"], reason: "调整" })
-  assert.deepEqual(JSON.parse(String(writes[3].init?.body)), { email: "new@example.com", permissions: ["merchant.read"], reason: "入职" })
+  assert.deepEqual(JSON.parse(String(writes[2].init?.body)), { permissions: ["user.read"], reason: "调整" })
+  assert.deepEqual(JSON.parse(String(writes[3].init?.body)), { email: "new@example.com", permissions: ["user.read"], reason: "入职" })
 })
 
 test("activation exchanges the emailed token without a session", async () => {
@@ -100,23 +100,23 @@ test("step-up retries the action once after a successful reauthentication", asyn
 })
 
 test("navigation shows only sections the current admin holds", () => {
-  assert.deepEqual(consoleSections(["merchant.read"]).map(section => section.href), ["/admin", "/admin/workspaces", "/admin/users"])
+  assert.deepEqual(consoleSections(["user.read"]).map(section => section.href), ["/admin", "/admin/workspaces", "/admin/users"])
   assert.deepEqual(consoleSections(["admin.manage"]).map(section => section.href), ["/admin", "/admin/admins"])
   assert.deepEqual(consoleSections(["payment.read"]).map(section => section.href), ["/admin", "/admin/orders", "/admin/refunds"])
   assert.deepEqual(consoleSections(["refund.approve"]).map(section => section.href), ["/admin"])
   assert.deepEqual(consoleSections([]).map(section => section.href), ["/admin"])
-  assert.deepEqual(consoleSections(["merchant.manage"]).map(section => section.href), ["/admin"])
+  assert.deepEqual(consoleSections(["user.manage"]).map(section => section.href), ["/admin"])
 })
 
 test("admin session boundary exposes the current permissions", async () => {
-  const session: AuthSession = { userId: "a1", email: "a1@example.test", identityDomain: "admin", permissions: ["merchant.read"], expiresAt: "2026-11-08T00:00:00Z", reauthenticatedAt: null }
+  const session: AuthSession = { userId: "a1", email: "a1@example.test", identityDomain: "admin", permissions: ["user.read"], expiresAt: "2026-11-08T00:00:00Z", reauthenticatedAt: null }
   const guard = new AdminSessionBoundary({ async session() { return session } })
   await guard.check()
-  assert.deepEqual(guard.snapshot().permissions, ["merchant.read"])
+  assert.deepEqual(guard.snapshot().permissions, ["user.read"])
 })
 
 test("navigation classifies catalog and account entries without changing their permission gates", () => {
-  assert.deepEqual(consoleSections(["catalog.read", "merchant.read", "operation.read"]).map(section => [section.href, section.group]), [
+  assert.deepEqual(consoleSections(["catalog.read", "user.read", "operation.read"]).map(section => [section.href, section.group]), [
     ["/admin", null],
     ["/admin/workspaces", "accounts"],
     ["/admin/users", "accounts"],
@@ -129,8 +129,8 @@ test("navigation classifies catalog and account entries without changing their p
 
 test("grouped navigation hides empty and unauthorized groups and retains the overview separately", () => {
   assert.deepEqual(consoleNavigationGroups([]), [])
-  assert.deepEqual(consoleNavigationGroups(["merchant.manage"]), [])
-  const groups = consoleNavigationGroups(["operation.read", "merchant.read"])
+  assert.deepEqual(consoleNavigationGroups(["user.manage"]), [])
+  const groups = consoleNavigationGroups(["operation.read", "user.read"])
   assert.deepEqual(groups.map(group => group.id), ["accounts", "settings"])
   assert.deepEqual(groups.flatMap(group => group.items.map(item => item.href)), ["/admin/workspaces", "/admin/users", "/admin/operating-parameters"])
   const catalog = consoleNavigationGroups(["catalog.read"])

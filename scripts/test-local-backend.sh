@@ -19,7 +19,7 @@ export PATH="$fixture/bin:$PATH"
 [[ $(ADMIN_API_ADDR=127.0.0.1:19001 bash "$fixture/scripts/local-backend.sh" admin-api) == '127.0.0.1:19001 run ./cmd/admin-api' ]]
 # Invalid/retired commands must fail before even loading the trusted local config.
 printf 'exit 99\n' > "$fixture/deploy/.env.local"
-for command in merchant-api unknown; do
+for command in user-api unknown; do
  set +e
  bash "$fixture/scripts/local-backend.sh" "$command" >/dev/null 2>&1
  result=$?

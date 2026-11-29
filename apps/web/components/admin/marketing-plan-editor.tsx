@@ -12,7 +12,7 @@ export function MarketingPlanEditor({ value, capabilities, disabled, onChange }:
  const plan = value
  const change = (patch: Partial<Plan>) => { if (plan) onChange({ ...plan, ...patch }) }
  return <fieldset disabled={disabled} className="space-y-4 rounded-xl border p-5"><legend className="px-2 font-semibold">首次总报价的产出上限</legend>
-  <p className="text-sm text-muted-foreground">配置随技能版本发布，供商家核对后获取总报价。金额取已发布档位价格；已有请求和报价保留原版本。启用配置后需填写完整内容再保存。</p>
+  <p className="text-sm text-muted-foreground">配置随技能版本发布，供用户核对后获取总报价。金额取已发布档位价格；已有请求和报价保留原版本。启用配置后需填写完整内容再保存。</p>
   <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!plan} onChange={event => onChange(event.target.checked ? { aspectRatio: "9:16", resolution: "720p", durationMs: "", maxShots: 0, maxKeyframes: 0, maxVoiceCharacters: 0, scriptTierId: "", keyframeTierId: "", videoTierId: "", voiceTierId: null } : null)} />为此版本配置营销总报价</label>
   {plan && <>
    <div className="grid gap-4 sm:grid-cols-2"><label className="grid gap-2 text-sm">成片比例<select className="rounded-lg border bg-background p-2" value={plan.aspectRatio} onChange={event => change({ aspectRatio: event.target.value as Plan["aspectRatio"] })}>{["9:16", "16:9", "1:1"].map(v => <option key={v}>{v}</option>)}</select></label>

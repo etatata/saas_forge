@@ -11,9 +11,9 @@ export interface WorkspaceAPI {
   rename(id: string, name: string, revision: string, signal: AbortSignal): Promise<Workspace>
 }
 export const workspaceAPI: WorkspaceAPI = {
-  async ensure(signal) { return await siteJSON("merchant", "/api/v1/workspaces/ensure", "POST", undefined, {}, signal) as Workspace },
-  async list(cursor, signal) { return await siteJSON("merchant", `/api/v1/workspaces?limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, "GET", undefined, {}, signal) as WorkspacePage },
-  async get(id, signal) { return await siteJSON("merchant", `/api/v1/workspaces/${encodeURIComponent(id)}`, "GET", undefined, {}, signal) as Workspace },
-  async create(name, key, signal) { return await siteJSON("merchant", "/api/v1/workspaces", "POST", { name } satisfies components["schemas"]["WorkspaceNameInput"], { "Idempotency-Key": key }, signal) as WorkspaceCreation },
-  async rename(id, name, expectedRevision, signal) { return await siteJSON("merchant", `/api/v1/workspaces/${encodeURIComponent(id)}`, "PATCH", { name, expectedRevision } satisfies components["schemas"]["WorkspaceRenameInput"], {}, signal) as Workspace },
+  async ensure(signal) { return await siteJSON("user", "/api/v1/workspaces/ensure", "POST", undefined, {}, signal) as Workspace },
+  async list(cursor, signal) { return await siteJSON("user", `/api/v1/workspaces?limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, "GET", undefined, {}, signal) as WorkspacePage },
+  async get(id, signal) { return await siteJSON("user", `/api/v1/workspaces/${encodeURIComponent(id)}`, "GET", undefined, {}, signal) as Workspace },
+  async create(name, key, signal) { return await siteJSON("user", "/api/v1/workspaces", "POST", { name } satisfies components["schemas"]["WorkspaceNameInput"], { "Idempotency-Key": key }, signal) as WorkspaceCreation },
+  async rename(id, name, expectedRevision, signal) { return await siteJSON("user", `/api/v1/workspaces/${encodeURIComponent(id)}`, "PATCH", { name, expectedRevision } satisfies components["schemas"]["WorkspaceRenameInput"], {}, signal) as Workspace },
 }

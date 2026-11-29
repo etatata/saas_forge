@@ -8,7 +8,7 @@ function fixture(){
  const state:{role:TeamRole,members:TeamMember[],invitations:TeamInvitation[],verified:boolean}={role:"owner",members:[{userId:"self",email:"self@example.test",nickname:"",role:"owner",revision:"0",joinedAt:"2026-11-07T12:00:00Z"},{userId:"member",email:"member@example.test",nickname:"",role:"member",revision:"0",joinedAt:"2026-11-07T12:00:00Z"}],invitations:[{id:"inv-1",email:"private@example.test",role:"member",status:"pending",expiresAt:"2026-11-14T12:00:00Z"}],verified:false}
  const api:TeamAPI={
   async workspace(id){return {id,name:id,role:state.role,revision:"0",canConfirmFees:state.role==="owner",memberCount:state.members.length,restricted:false}},
-  async session(){return {userId:"self",email:"self@example.test",identityDomain:"merchant",permissions:[],expiresAt:"2026-11-08T00:00:00Z",reauthenticatedAt:null}},
+  async session(){return {userId:"self",email:"self@example.test",identityDomain:"user",permissions:[],expiresAt:"2026-11-08T00:00:00Z",reauthenticatedAt:null}},
   async members(){return {items:state.members.map(m=>({...m})),pageInfo:{nextCursor:null}}},
   async invitations(){if(state.role==="member")throw new AuthError("FORBIDDEN");return {items:state.invitations.map(x=>({...x})),pageInfo:{nextCursor:null}}},
   async invite(_id,email,role){if(!state.verified)throw new AuthError("REAUTHENTICATION_REQUIRED");state.invitations.push({id:"new",email,role,status:"pending",expiresAt:"2026-11-14T12:00:00Z"});return {id:"new",expiresAt:"2026-11-14T12:00:00Z"}},

@@ -33,7 +33,7 @@ export function UserBoundary({ children }: { children: ReactNode }) {
     const suspend = () => { if (protectedRoute) flushSync(() => guard.invalidate()) }
     const visibility = () => { if (document.visibilityState === "hidden") suspend(); else validate() }
     const restore = (event: PageTransitionEvent) => { if (event.persisted) validate() }
-    const off = onSessionChange("merchant", () => {
+    const off = onSessionChange("user", () => {
       if (protectedRoute) { flushSync(() => guard.invalidate(true)); validate() }
       else window.location.reload()
     })
@@ -63,7 +63,7 @@ export function UserBoundary({ children }: { children: ReactNode }) {
   const home = userAppPath(locale)
   return <>
     <div key={protectedRoute ? state.treeScope : "public"} hidden={!allowed} inert={!allowed}>
-      <UserSessionScope.Provider value={protectedRoute ? state.treeScope || (wid ? cacheScope("merchant", state.userId, wid) : "") : ""}>
+      <UserSessionScope.Provider value={protectedRoute ? state.treeScope || (wid ? cacheScope("user", state.userId, wid) : "") : ""}>
         {mounted ? children : null}
       </UserSessionScope.Provider>
     </div>

@@ -8,16 +8,16 @@ import { createOAuthVerifier, oauthStorageKey } from "@/lib/oauth"
 import { localeAuthPath, localeOAuthCallbackPath } from "@/lib/locale-auth"
 
 type Mode = "login" | "verify_email" | "reset_password"
-type Domain = "merchant" | "admin"
+type Domain = "user" | "admin"
 const consoles: Record<Domain, { login: string; home: { href: string; label: string } }> = {
-  merchant: { login: "/login", home: { href: "/spaces", label: "进入工作空间" } },
+  user: { login: "/login", home: { href: "/spaces", label: "进入工作空间" } },
   admin: { login: "/admin/login", home: { href: "/admin", label: "进入运营后台" } },
 }
 function message(error: unknown) { return error instanceof AuthError ? error.message : "网络连接失败，请保留输入并重试。" }
 
 export function AuthPanel({ domain, mode = "login", locale }: { domain: Domain; mode?: Mode; locale?: string }) {
-  const login = domain === "merchant" && locale ? localeAuthPath(locale, "login") : consoles[domain].login
-  const home = domain === "merchant" && locale ? { href: `/${locale}/app`, label: "进入控制台" } : consoles[domain].home
+  const login = domain === "user" && locale ? localeAuthPath(locale, "login") : consoles[domain].login
+  const home = domain === "user" && locale ? { href: `/${locale}/app`, label: "进入控制台" } : consoles[domain].home
   const [session, setSession] = useState<AuthSession | null>(null)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState("")
@@ -66,7 +66,7 @@ export function AuthPanel({ domain, mode = "login", locale }: { domain: Domain; 
     } finally { setPending(false) }
   }
   async function beginOAuth(provider: OAuthProvider) {
-    if (pending || domain !== "merchant" || !locale) return
+    if (pending || domain !== "user" || !locale) return
     setPending(true); setError(""); setNotice("")
     try {
       const codeVerifier = createOAuthVerifier()
@@ -123,7 +123,7 @@ export function AuthPanel({ domain, mode = "login", locale }: { domain: Domain; 
             <Button type="submit" disabled={pending}>申请邮件链接</Button>
           </form>
         </details>
-        {domain === "merchant" && locale && <div className="space-y-3 border-t pt-5">
+        {domain === "user" && locale && <div className="space-y-3 border-t pt-5">
           <p className="text-sm text-muted-foreground">或使用其他方式登录</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <Button type="button" variant="outline" disabled={pending} onClick={() => void beginOAuth("google")}>Google</Button>

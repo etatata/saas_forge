@@ -55,9 +55,9 @@ function SupplementActions({ view, onChanged }: { view: TaskInputSupplement; onC
   return <div className="space-y-3 text-sm">
     {request && <p className="whitespace-pre-wrap break-words"><strong>补件要求</strong><br />{request.text}</p>}
     {view.status === "awaiting_input" && view.expiresAt && <p className="text-muted-foreground">补件期限 {formatTime(view.expiresAt)}</p>}
-    {submission && <p className="whitespace-pre-wrap break-words"><strong>当前商家提交</strong> · {formatTime(submission.recordedAt)}<br />{submission.text}</p>}
+    {submission && <p className="whitespace-pre-wrap break-words"><strong>当前用户提交</strong> · {formatTime(submission.recordedAt)}<br />{submission.text}</p>}
     {review && <p role="status" className="whitespace-pre-wrap break-words">{review.decision === "approved" ? "当前补件已通过" : `已退回补充 · ${review.text}`}</p>}
-    {view.status === "awaiting_input" && !submission && <p role="status">等待商家补交</p>}
+    {view.status === "awaiting_input" && !submission && <p role="status">等待用户补交</p>}
     {view.canRequest && <form className="space-y-2" onSubmit={event => { event.preventDefault(); void submit() }}>
       <label className="grid gap-2">需要补充的资料<textarea className="min-h-20 rounded-lg border bg-background p-2" required maxLength={4000} disabled={busy} value={text} onChange={event => setText(event.target.value)} /></label>
       <Button type="submit" size="sm" disabled={busy || !text.trim()}>发起补件</Button>

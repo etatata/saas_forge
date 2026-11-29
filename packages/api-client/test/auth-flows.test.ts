@@ -30,7 +30,7 @@ test("magic-link request sends locale and email after obtaining CSRF", async () 
 
 test("magic-link consume uses the token query and announces the new session", async () => {
   const { calls, transport } = transportFor([Response.json({ status: "authenticated" })])
-  const result = await consumeMagicLink("merchant", "a token", transport)
+  const result = await consumeMagicLink("user", "a token", transport)
 
   assert.deepEqual(result, { status: "authenticated" })
   assert.equal(calls[0]?.url, "/api/v1/auth/magic-link/consume?token=a+token")
@@ -39,7 +39,7 @@ test("magic-link consume uses the token query and announces the new session", as
 
 test("OAuth start carries redirect and PKCE verifier", async () => {
   const { calls, transport } = transportFor([Response.json({ state: "state-1", authorizationUrl: "https://idp.example/auth" })])
-  const result = await startOAuth("merchant", "google", "https://app.example.test/zh-CN/oauth/callback", "verifier-1", transport)
+  const result = await startOAuth("user", "google", "https://app.example.test/zh-CN/oauth/callback", "verifier-1", transport)
 
   assert.deepEqual(result, { state: "state-1", authorizationUrl: "https://idp.example/auth" })
   assert.equal(calls[0]?.url, "/api/v1/auth/oauth/google/start?redirect_uri=https%3A%2F%2Fapp.example.test%2Fzh-CN%2Foauth%2Fcallback&code_verifier=verifier-1")
@@ -48,7 +48,7 @@ test("OAuth start carries redirect and PKCE verifier", async () => {
 
 test("OAuth callback sends state, code, redirect and verifier", async () => {
   const { calls, transport } = transportFor([Response.json({ status: "authenticated" })])
-  const result = await completeOAuth("merchant", "github", {
+  const result = await completeOAuth("user", "github", {
     code: "code-1",
     state: "state-1",
     redirectURI: "https://app.example.test/en-US/oauth/callback",

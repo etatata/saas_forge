@@ -16,11 +16,11 @@ function browser(channel: typeof BroadcastChannel | undefined) {
 
 test('the initiating tab observes logout synchronously when BroadcastChannel is unavailable', () => {
   const b = browser(undefined); let changed = 0
-  const off = onSessionChange('merchant', () => { changed++ })
+  const off = onSessionChange('user', () => { changed++ })
   try {
-    announceSessionChange('merchant')
+    announceSessionChange('user')
     assert.equal(changed, 1, 'storage events are not sent back to the originating tab')
-    assert.ok(b.values.has('saasforge-session-merchant'))
+    assert.ok(b.values.has('saasforge-session-user'))
   } finally { off(); b.restore() }
 })
 
@@ -28,8 +28,8 @@ test('a blocked channel constructor falls back to real storage notifications', (
   const Denied = class { constructor() { throw new DOMException('blocked', 'SecurityError') } } as unknown as typeof BroadcastChannel
   const b = browser(Denied); let changed = 0; let off = () => {}
   try {
-    assert.doesNotThrow(() => { off = onSessionChange('merchant', () => { changed++ }) })
-    const event = new Event('storage'); Object.defineProperty(event, 'key', { value: 'saasforge-session-merchant' }); b.events.dispatchEvent(event)
+    assert.doesNotThrow(() => { off = onSessionChange('user', () => { changed++ }) })
+    const event = new Event('storage'); Object.defineProperty(event, 'key', { value: 'saasforge-session-user' }); b.events.dispatchEvent(event)
     assert.equal(changed, 1)
   } finally { off(); b.restore() }
 })
@@ -57,18 +57,18 @@ test('available channels notify the initiating tab once and keep the legacy cred
 })
 
 test('blocked persistent storage cannot prevent same-tab session invalidation', () => {
-  const b = browser(undefined);let changed = 0;const off = onSessionChange('merchant', () => { changed++ })
+  const b = browser(undefined);let changed = 0;const off = onSessionChange('user', () => { changed++ })
   const old = localStorage.setItem;localStorage.setItem=()=>{throw new DOMException('denied','SecurityError')}
-  try { assert.doesNotThrow(()=>announceSessionChange('merchant'));assert.equal(changed,1) }
+  try { assert.doesNotThrow(()=>announceSessionChange('user'));assert.equal(changed,1) }
   finally { localStorage.setItem=old;off();b.restore() }
 })
 
 test('a working broadcaster also signals tabs whose channel constructor is denied', () => {
   const Working = class { onmessage = null; postMessage() {}; close() {} } as unknown as typeof BroadcastChannel
-  const b = browser(Working); const off = onSessionChange('merchant', () => {})
+  const b = browser(Working); const off = onSessionChange('user', () => {})
   try {
-    announceSessionChange('merchant')
-    assert.ok(b.values.has('saasforge-session-merchant'), 'a storage-only peer must receive the same credential-free invalidation')
+    announceSessionChange('user')
+    assert.ok(b.values.has('saasforge-session-user'), 'a storage-only peer must receive the same credential-free invalidation')
   } finally { off(); b.restore() }
 })
 

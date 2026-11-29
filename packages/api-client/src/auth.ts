@@ -69,7 +69,7 @@ export async function getAuthSession(domain: Domain): Promise<AuthSession> {
   return response.json()
 }
 export async function requestMagicLink(locale: "zh-CN" | "en-US", email: string, transport: typeof fetch = fetch): Promise<void> {
-  await authRequest("merchant", "magic-link", { email, locale }, transport)
+  await authRequest("user", "magic-link", { email, locale }, transport)
 }
 export async function consumeMagicLink(domain: Domain, token: string, transport: typeof fetch = fetch): Promise<OAuthResult> {
   const query = new URLSearchParams({ token })
