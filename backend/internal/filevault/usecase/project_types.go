@@ -67,7 +67,10 @@ func (s Session) FileKey() string    { return "workspaces/" + s.Workspace + "/fi
 type Repository interface {
 	Files(context.Context, string) ([]File, error)
 	File(context.Context, string, string) (File, error)
-	Tombstone(context.Context, string, string) error
+	DeleteReceipt(context.Context, string, string) (DeleteReceipt, error)
+	PendingDeletes(context.Context) ([]DeleteReceipt, error)
+	ConfirmSourceDelete(context.Context, string) error
+	ClearDelete(context.Context, string) error
 	Save(context.Context, Session) (Session, error)
 	ByRequest(context.Context, string, string, string) (Session, error)
 	Upload(context.Context, string, string, string) (Session, error)

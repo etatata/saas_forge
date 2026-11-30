@@ -12,6 +12,7 @@ import (
 )
 
 type projectUploadGate interface {
+	projectDeleteGate
 	port.ProjectGate
 	WithProjectUpload(context.Context, func(pgx.Tx, port.ProjectOperation) error) error
 }
@@ -22,9 +23,9 @@ func (m Modules) fileService() *files.ProjectService {
 		return nil
 	}
 	repo := &filevaultstore.ProjectFiles{DB: m.Pool, LockPool: m.fileLocks, LockWriter: workspacestore.LockFileWriter}
-	return &files.ProjectService{Repo: repo, Gate: gate, AdmitUpload: func(ctx context.Context, request files.Session) (files.Session, error) {
+	return configureProjectDeletes(&files.ProjectService{Repo: repo, Gate: gate, AdmitUpload: func(ctx context.Context, request files.Session) (files.Session, error) {
 		return admitFileUpload(ctx, gate, request)
-	}}
+	}}, gate)
 }
 
 func admitFileUpload(ctx context.Context, gate projectUploadGate, request files.Session) (files.Session, error) {

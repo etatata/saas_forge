@@ -80,10 +80,13 @@ func storageGateErr(err error) error {
 	return err
 }
 func (m *PostgresManager) ResumeProjectUpload(ctx context.Context, id string) (port.ProjectOperation, error) {
+	return m.resumeOperation(ctx, id, "upload")
+}
+func (m *PostgresManager) resumeOperation(ctx context.Context, id, kind string) (port.ProjectOperation, error) {
 	op := port.ProjectOperation{ID: id}
 	err := m.storageTx(ctx, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(ctx, `SELECT o.revision FROM project_storage_operations o JOIN platform_config_current c ON c.namespace='storage' AND c.revision=o.revision
-    WHERE o.id=$1 AND o.kind='upload' AND o.finished_at IS NULL`, id).Scan(&op.Revision); err != nil {
+    WHERE o.id=$1 AND o.kind=$2 AND o.finished_at IS NULL`, id, kind).Scan(&op.Revision); err != nil {
 			return storageGateErr(err)
 		}
 		cfg, _, err := m.storageConfig(ctx, tx, op.Revision)

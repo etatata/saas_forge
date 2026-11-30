@@ -115,24 +115,6 @@ func (s *ProjectService) Access(ctx context.Context, wid, id, intent string) (*G
 		return remote.SignGet(ctx, f.Key, grantLife)
 	})
 }
-func (s *ProjectService) Delete(ctx context.Context, wid, id string) error {
-	f, err := s.Repo.File(ctx, wid, id)
-	if err != nil {
-		return err
-	}
-	if f.Status != "ready" || !port.ValidLogicalKey(f.Key) {
-		return ErrIntegrity
-	}
-	op, err := s.begin(ctx, 0, "delete")
-	if err != nil {
-		return err
-	}
-	defer s.Gate.FinishProjectOperation(context.WithoutCancel(ctx), op.ID)
-	if err = op.Store.Delete(ctx, f.Key); err != nil && !errors.Is(err, port.ErrMissing) {
-		return err
-	}
-	return s.Repo.Tombstone(ctx, wid, id)
-}
 
 // RunPending resumes committed uploads and deterministically cleans up their staging objects.
 func (s *ProjectService) RunPending(ctx context.Context) error {
@@ -140,7 +122,7 @@ func (s *ProjectService) RunPending(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	var first error
+	first := s.retryDeletes(ctx)
 	for _, item := range work {
 		err = s.Repo.WithUpload(ctx, item.ID, func() error {
 			u, err := s.Repo.Upload(ctx, item.Workspace, item.User, item.ID)

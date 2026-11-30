@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 	"saasforge.local/backend/internal/filevault/port"
@@ -28,8 +29,9 @@ import (
 
 type localObjects struct {
 	port.ProjectStore
-	values map[string][]byte
-	grants []string
+	values     map[string][]byte
+	grants     []string
+	failDelete bool
 }
 
 func (m *localObjects) Open(_ context.Context, k string) (io.ReadCloser, error) {
@@ -47,7 +49,13 @@ func (m *localObjects) Create(_ context.Context, k string, r io.ReadSeeker, _ in
 	m.values[k] = b
 	return e
 }
-func (m *localObjects) Delete(_ context.Context, k string) error { delete(m.values, k); return nil }
+func (m *localObjects) Delete(_ context.Context, k string) error {
+	if m.failDelete {
+		return port.ErrUnavailable
+	}
+	delete(m.values, k)
+	return nil
+}
 func (m *localObjects) SignGet(_ context.Context, k string, ttl time.Duration) (port.SignedRequest, error) {
 	m.grants = append(m.grants, k)
 	return port.SignedRequest{URL: "https://files.example/" + k, ExpiresAt: time.Now().Add(ttl)}, nil
@@ -97,6 +105,14 @@ func projectFixture(t *testing.T) (files.ProjectService, *localObjects, string, 
 		req.Operation, req.Revision = op.ID, op.Revision
 		return repo.Save(ctx, req)
 	}}
+	svc.AdmitDelete = func(ctx context.Context, wid, id string) error {
+		op, err := gate.BeginProjectOperation(ctx, 0, "delete")
+		if err != nil {
+			return err
+		}
+		return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return store.ClaimDelete(ctx, tx, wid, id, op) })
+	}
+	svc.ResumeDelete = gate.ResumeProjectUpload
 	return svc, cloud, wid, uid, db
 }
 
@@ -276,4 +292,24 @@ func TestWorkerCannotPublishAfterMembershipRemoval(t *testing.T) {
 	rows, err := svc.List(ctx, wid)
 	require.NoError(t, err)
 	require.Empty(t, rows)
+}
+
+func TestPendingDeleteStaysHiddenAndResumesOnSource(t *testing.T) {
+	ctx := context.Background()
+	svc, remote, wid, _, db := projectFixture(t)
+	data := []byte("private")
+	sum := sha256.Sum256(data)
+	key := "workspaces/" + wid + "/files/" + kernel.NewID() + "/v1"
+	var id string
+	require.NoError(t, db.QueryRow("INSERT INTO storage_objects(workspace_id,purpose,object_key,logical_key,version,content_sha256,content_bytes) VALUES ($1,'attachment',$2,$2,'v1',$3,$4) RETURNING id", wid, key, hex.EncodeToString(sum[:]), len(data)).Scan(&id))
+	remote.values[key] = data
+	remote.failDelete = true
+	require.Error(t, svc.Delete(ctx, wid, id))
+	list, err := svc.List(ctx, wid)
+	require.NoError(t, err)
+	require.Empty(t, list, "stop serving the accepted delete before retrying remote I/O")
+	remote.failDelete = false
+	require.NoError(t, svc.RunPending(ctx))
+	require.NotContains(t, remote.values, key)
+	require.NoError(t, svc.Delete(ctx, wid, id))
 }

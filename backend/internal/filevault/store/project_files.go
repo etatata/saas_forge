@@ -40,13 +40,6 @@ func (p *ProjectFiles) Files(ctx context.Context, wid string) ([]files.File, err
 func (p *ProjectFiles) File(ctx context.Context, wid, id string) (files.File, error) {
 	return readFile(p.DB.QueryRow(ctx, "SELECT "+fileFields+" FROM storage_objects WHERE workspace_id=$1 AND id::text=$2 AND deleted_at IS NULL AND private", wid, id))
 }
-func (p *ProjectFiles) Tombstone(ctx context.Context, wid, id string) error {
-	res, err := p.DB.Exec(ctx, "UPDATE storage_objects SET deleted_at=now() WHERE workspace_id=$1 AND id::text=$2 AND logical_key IS NOT NULL AND content_sha256 IS NOT NULL AND deleted_at IS NULL", wid, id)
-	if err == nil && res.RowsAffected() != 1 {
-		return files.ErrNotFound
-	}
-	return err
-}
 
 const uploadFields = `id::text,file_id::text,workspace_id::text,user_id::text,request_key,name,content_type,expected_bytes,expected_sha256,
 mode,state,coalesce(gate_operation_id::text,''),storage_revision,provider_upload_id,parts,expires_at,staging_signed_until,staging_cleaned`

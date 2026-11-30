@@ -13,9 +13,11 @@ import (
 )
 
 type ProjectService struct {
-	AdmitUpload func(context.Context, Session) (Session, error)
-	Repo        Repository
-	Gate        port.ProjectGate
+	AdmitDelete  func(context.Context, string, string) error
+	ResumeDelete func(context.Context, string) (port.ProjectOperation, error)
+	AdmitUpload  func(context.Context, Session) (Session, error)
+	Repo         Repository
+	Gate         port.ProjectGate
 }
 
 const grantLife = 5 * time.Minute
