@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	fileusecase "saasforge.local/backend/internal/filevault/usecase"
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
 	paymentusecase "saasforge.local/backend/internal/payment/usecase"
 )
@@ -18,6 +19,7 @@ type PaymentCreator interface {
 }
 
 type Dependencies struct {
+	ProjectFiles *fileusecase.ProjectService
 	// Identity is kept as an aggregate compatibility capability. New callers
 	// should provide the narrow ports below so each route receives only the
 	// identity behavior it orchestrates.
@@ -62,6 +64,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 		})
 	}
 	registerWorkspaceRoutes(router, deps)
+	registerProjectFiles(router, deps)
 	registerProfileRoutes(router, deps)
 	registerSurfaceRoutes(router, deps)
 	router.POST("/api/v1/auth/register", func(c *gin.Context) {

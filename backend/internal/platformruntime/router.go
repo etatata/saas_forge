@@ -74,6 +74,7 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 			userDeps.SessionAuth = auth
 		}
 		userDeps.Workspace = modules.Workspace
+		userDeps.ProjectFiles = modules.fileService()
 		if surface, ok := modules.UserSubscription.(userapi.SubscriptionSurface); ok {
 			userDeps.Subscription = surface
 		}
