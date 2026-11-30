@@ -4,7 +4,7 @@ schemas:
     additionalProperties: false
     required: [namespace, revision, schemaVersion, state, payload, actorId, reason, createdAt]
     properties:
-      namespace: { type: string, enum: [storage, mail, oauth, platform] }
+      namespace: { type: string, enum: [storage, mail, oauth, platform, ai-openrouter, ai-replicate, ai-falai] }
       revision: { type: integer, format: int64, minimum: 1 }
       schemaVersion: { type: integer, minimum: 1 }
       state: { type: string, enum: [draft, published, rolled_back] }
@@ -20,6 +20,22 @@ schemas:
     properties:
       payload: { type: object, additionalProperties: true }
       reason: { type: string, minLength: 1, maxLength: 500 }
+  AIProviderOverview:
+    type: object
+    required: [providers, items]
+    properties:
+      providers: { type: array, items: { type: string } }
+      items:
+        type: array
+        items:
+          type: object
+          required: [provider, namespace, source, revision, probeStatus]
+          properties:
+            provider: { type: string, enum: [openrouter, replicate, fal.ai] }
+            namespace: { type: string, enum: [ai-openrouter, ai-replicate, ai-falai] }
+            source: { type: string, enum: [environment, database, unconfigured] }
+            revision: { type: integer, minimum: 0 }
+            probeStatus: { type: string, enum: [untested, failed, passed] }
   PlatformConfigTestInput:
     type: object
     additionalProperties: false

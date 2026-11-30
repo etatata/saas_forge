@@ -195,6 +195,16 @@ func (m *PostgresManager) Publish(ctx context.Context, namespace string, draftRe
 		FROM platform_config_versions
 		WHERE namespace = $1 AND state = 'published' AND idempotency_key = $2`, namespace, idempotencyKey))
 	if err == nil {
+		if platformconfig.AIProvider(namespace) != "" {
+			ok, err := aiReplay(ctx, tx, namespace, "publish", idempotencyKey, draftRevision, expectedRevision)
+			if err != nil {
+				return platformconfig.Version{}, err
+			}
+			if !ok {
+				return platformconfig.Version{}, platformconfig.ErrIdempotency
+			}
+		}
+
 		if namespace == "storage" {
 			if err := checkStorageReplay(ctx, tx, draftRevision, expectedRevision, "publish", idempotencyKey); err != nil {
 				return platformconfig.Version{}, err
@@ -247,6 +257,12 @@ func (m *PostgresManager) Publish(ctx context.Context, namespace string, draftRe
 	if err := setCurrentAndAudit(ctx, tx, version, actorID, "publish", reason, idempotencyKey); err != nil {
 		return platformconfig.Version{}, err
 	}
+	if platformconfig.AIProvider(namespace) != "" {
+		_, err := tx.Exec(ctx, `UPDATE platform_config_audit_events SET metadata=jsonb_build_object('target',$4::bigint,'expected',$5::bigint) WHERE namespace=$1 AND action=$2 AND idempotency_key=$3`, namespace, "publish", idempotencyKey, draftRevision, expectedRevision)
+		if err != nil {
+			return platformconfig.Version{}, err
+		}
+	}
 	if namespace == "storage" {
 		if err := recordStorageSwitch(ctx, tx, version.Revision, draftRevision, expectedRevision, "publish", idempotencyKey); err != nil {
 			return platformconfig.Version{}, err
@@ -269,7 +285,14 @@ func (m *PostgresManager) Rollback(ctx context.Context, namespace string, target
 		return platformconfig.Version{}, platformconfig.ErrIdempotency
 	}
 	if platformconfig.AIProvider(namespace) != "" {
-		if err := m.ProbeAI(ctx, namespace, targetRevision); err != nil {
+		replay, err := aiReplay(ctx, m.db, namespace, "rollback", idempotencyKey, targetRevision, expectedRevision)
+		if err != nil {
+			return platformconfig.Version{}, err
+		}
+		if !replay {
+			err = m.ProbeAI(ctx, namespace, targetRevision)
+		}
+		if err != nil {
 			return platformconfig.Version{}, err
 		}
 	}
@@ -288,6 +311,16 @@ func (m *PostgresManager) Rollback(ctx context.Context, namespace string, target
 		FROM platform_config_versions
 		WHERE namespace = $1 AND state = 'published' AND idempotency_key = $2`, namespace, idempotencyKey))
 	if err == nil {
+		if platformconfig.AIProvider(namespace) != "" {
+			ok, err := aiReplay(ctx, tx, namespace, "rollback", idempotencyKey, targetRevision, expectedRevision)
+			if err != nil {
+				return platformconfig.Version{}, err
+			}
+			if !ok {
+				return platformconfig.Version{}, platformconfig.ErrIdempotency
+			}
+		}
+
 		if namespace == "storage" {
 			if err := checkStorageReplay(ctx, tx, targetRevision, expectedRevision, "rollback", idempotencyKey); err != nil {
 				return platformconfig.Version{}, err
@@ -369,6 +402,12 @@ func (m *PostgresManager) Rollback(ctx context.Context, namespace string, target
 	}
 	if err := setCurrentAndAudit(ctx, tx, version, actorID, "rollback", reason, idempotencyKey); err != nil {
 		return platformconfig.Version{}, err
+	}
+	if platformconfig.AIProvider(namespace) != "" {
+		_, err := tx.Exec(ctx, `UPDATE platform_config_audit_events SET metadata=jsonb_build_object('target',$4::bigint,'expected',$5::bigint) WHERE namespace=$1 AND action=$2 AND idempotency_key=$3`, namespace, "rollback", idempotencyKey, targetRevision, expectedRevision)
+		if err != nil {
+			return platformconfig.Version{}, err
+		}
 	}
 	if namespace == "storage" {
 		if err := recordStorageSwitch(ctx, tx, version.Revision, targetRevision, expectedRevision, "rollback", idempotencyKey); err != nil {

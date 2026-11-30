@@ -413,7 +413,7 @@ paths:
       summary: 获取 AI 供应商
       operationId: listAIProviders
       security: [{ AdminSession: [] }]
-      responses: { '200': { description: AI 供应商 }, '401': { description: 未认证 }, '403': { description: 权限不足 } }
+      responses: { '200': { description: AI 供应商及已发布配置摘要, content: { application/json: { schema: { $ref: './components/platformconfig.yaml#/schemas/AIProviderOverview' } } } }, '401': { description: 未认证 }, '403': { description: 权限不足 } }
   /admin/operations:
     get:
       summary: 查询后台运营操作

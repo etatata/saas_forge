@@ -3,7 +3,7 @@
     - in: path
       name: namespace
       required: true
-      schema: { type: string, enum: [storage, mail, oauth, platform] }
+      schema: { type: string, enum: [storage, mail, oauth, platform, ai-openrouter, ai-replicate, ai-falai] }
   get:
     operationId: getPlatformConfig
     summary: 读取脱敏的平台配置当前版本
@@ -21,7 +21,7 @@
     - in: path
       name: namespace
       required: true
-      schema: { type: string, enum: [storage, mail, oauth, platform] }
+      schema: { type: string, enum: [storage, mail, oauth, platform, ai-openrouter, ai-replicate, ai-falai] }
   get:
     operationId: listPlatformConfigHistory
     summary: 读取平台配置历史版本
@@ -38,7 +38,7 @@
     - in: path
       name: namespace
       required: true
-      schema: { type: string, enum: [storage, mail, oauth, platform] }
+      schema: { type: string, enum: [storage, mail, oauth, platform, ai-openrouter, ai-replicate, ai-falai] }
   post:
     operationId: savePlatformConfigDraft
     summary: 保存平台配置草稿
@@ -56,10 +56,11 @@
     - in: path
       name: namespace
       required: true
-      schema: { type: string, enum: [storage, mail, oauth, platform] }
+      schema: { type: string, enum: [storage, mail, oauth, platform, ai-openrouter, ai-replicate, ai-falai] }
   post:
     operationId: testPlatformConfig
     summary: 探测平台配置草稿
+    description: AI 供应商请求必须提供 Idempotency-Key 和 payload.revision，指向已保存的凭据版本。
     tags: [PlatformConfig]
     security: [{ AdminSession: [] }]
     parameters: [{ $ref: ../components/shared.yaml#/parameters/CSRFToken }]
@@ -73,7 +74,7 @@
     - in: path
       name: namespace
       required: true
-      schema: { type: string, enum: [storage, mail, oauth, platform] }
+      schema: { type: string, enum: [storage, mail, oauth, platform, ai-openrouter, ai-replicate, ai-falai] }
   post:
     operationId: publishPlatformConfig
     summary: 发布平台配置版本
@@ -89,7 +90,7 @@
     - in: path
       name: namespace
       required: true
-      schema: { type: string, enum: [storage, mail, oauth, platform] }
+      schema: { type: string, enum: [storage, mail, oauth, platform, ai-openrouter, ai-replicate, ai-falai] }
   post:
     operationId: rollbackPlatformConfig
     summary: 回退平台配置

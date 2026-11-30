@@ -1202,7 +1202,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                namespace: "storage" | "mail" | "oauth" | "platform";
+                namespace: "storage" | "mail" | "oauth" | "platform" | "ai-openrouter" | "ai-replicate" | "ai-falai";
             };
             cookie?: never;
         };
@@ -1221,7 +1221,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                namespace: "storage" | "mail" | "oauth" | "platform";
+                namespace: "storage" | "mail" | "oauth" | "platform" | "ai-openrouter" | "ai-replicate" | "ai-falai";
             };
             cookie?: never;
         };
@@ -1240,7 +1240,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                namespace: "storage" | "mail" | "oauth" | "platform";
+                namespace: "storage" | "mail" | "oauth" | "platform" | "ai-openrouter" | "ai-replicate" | "ai-falai";
             };
             cookie?: never;
         };
@@ -1259,13 +1259,16 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                namespace: "storage" | "mail" | "oauth" | "platform";
+                namespace: "storage" | "mail" | "oauth" | "platform" | "ai-openrouter" | "ai-replicate" | "ai-falai";
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
-        /** 探测平台配置草稿 */
+        /**
+         * 探测平台配置草稿
+         * @description AI 供应商请求必须提供 Idempotency-Key 和 payload.revision，指向已保存的凭据版本。
+         */
         post: operations["testPlatformConfig"];
         delete?: never;
         options?: never;
@@ -1278,7 +1281,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                namespace: "storage" | "mail" | "oauth" | "platform";
+                namespace: "storage" | "mail" | "oauth" | "platform" | "ai-openrouter" | "ai-replicate" | "ai-falai";
             };
             cookie?: never;
         };
@@ -1297,7 +1300,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                namespace: "storage" | "mail" | "oauth" | "platform";
+                namespace: "storage" | "mail" | "oauth" | "platform" | "ai-openrouter" | "ai-replicate" | "ai-falai";
             };
             cookie?: never;
         };
@@ -4291,7 +4294,7 @@ export interface components {
         };
         PlatformConfigVersion: {
             /** @enum {string} */
-            namespace: "storage" | "mail" | "oauth" | "platform";
+            namespace: "storage" | "mail" | "oauth" | "platform" | "ai-openrouter" | "ai-replicate" | "ai-falai";
             /** Format: int64 */
             revision: number;
             schemaVersion: number;
@@ -4486,6 +4489,20 @@ export interface components {
             expectedRevision: components["schemas"]["ResourceRevision"];
             versionId: components["schemas"]["ResourceId"];
             reason: string;
+        };
+        AIProviderOverview: {
+            providers: string[];
+            items: {
+                /** @enum {string} */
+                provider: "openrouter" | "replicate" | "fal.ai";
+                /** @enum {string} */
+                namespace: "ai-openrouter" | "ai-replicate" | "ai-falai";
+                /** @enum {string} */
+                source: "environment" | "database" | "unconfigured";
+                revision: number;
+                /** @enum {string} */
+                probeStatus: "untested" | "failed" | "passed";
+            }[];
         };
         /** @description 同一总报价内唯一的计费单元键。 */
         key: string;
@@ -6699,7 +6716,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                namespace: "storage" | "mail" | "oauth" | "platform";
+                namespace: "storage" | "mail" | "oauth" | "platform" | "ai-openrouter" | "ai-replicate" | "ai-falai";
             };
             cookie?: never;
         };
@@ -6724,7 +6741,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                namespace: "storage" | "mail" | "oauth" | "platform";
+                namespace: "storage" | "mail" | "oauth" | "platform" | "ai-openrouter" | "ai-replicate" | "ai-falai";
             };
             cookie?: never;
         };
@@ -6755,7 +6772,7 @@ export interface operations {
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
             };
             path: {
-                namespace: "storage" | "mail" | "oauth" | "platform";
+                namespace: "storage" | "mail" | "oauth" | "platform" | "ai-openrouter" | "ai-replicate" | "ai-falai";
             };
             cookie?: never;
         };
@@ -6787,7 +6804,7 @@ export interface operations {
                 "X-CSRF-Token": components["parameters"]["CSRFToken"];
             };
             path: {
-                namespace: "storage" | "mail" | "oauth" | "platform";
+                namespace: "storage" | "mail" | "oauth" | "platform" | "ai-openrouter" | "ai-replicate" | "ai-falai";
             };
             cookie?: never;
         };
@@ -6823,7 +6840,7 @@ export interface operations {
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
             };
             path: {
-                namespace: "storage" | "mail" | "oauth" | "platform";
+                namespace: "storage" | "mail" | "oauth" | "platform" | "ai-openrouter" | "ai-replicate" | "ai-falai";
             };
             cookie?: never;
         };
@@ -6855,7 +6872,7 @@ export interface operations {
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
             };
             path: {
-                namespace: "storage" | "mail" | "oauth" | "platform";
+                namespace: "storage" | "mail" | "oauth" | "platform" | "ai-openrouter" | "ai-replicate" | "ai-falai";
             };
             cookie?: never;
         };
@@ -9438,12 +9455,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description AI 供应商 */
+            /** @description AI 供应商及已发布配置摘要 */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AIProviderOverview"];
+                };
             };
             /** @description 未认证 */
             401: {

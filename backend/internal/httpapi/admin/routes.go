@@ -366,11 +366,26 @@ func Register(router *gin.Engine, deps Dependencies) {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "platform_config_invalid_test"})
 				return
 			}
-			if err := deps.PlatformConfig.Test(c.Request.Context(), c.Param("namespace"), input.Payload); err != nil {
+			var probeError error
+			namespace := c.Param("namespace")
+			if platformconfig.AIProvider(namespace) != "" {
+				manager, ok := deps.PlatformConfig.(interface {
+					ProbeAIRequest(context.Context, string, int64, string, string) error
+				})
+				revision, valid := input.Payload["revision"].(float64)
+				if !ok || !valid || revision < 1 || revision != float64(int64(revision)) || len(input.Payload) != 1 || c.GetHeader("Idempotency-Key") == "" {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_ai_probe"})
+					return
+				}
+				probeError = manager.ProbeAIRequest(c.Request.Context(), namespace, int64(revision), c.GetString("admin_actor_id"), c.GetHeader("Idempotency-Key"))
+			} else {
+				probeError = deps.PlatformConfig.Test(c.Request.Context(), namespace, input.Payload)
+			}
+			if probeError != nil {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "platform_config_probe_failed"})
 				return
 			}
-			if !recordAudit(c, deps, "platform_config.test", "platform_config", c.Param("namespace")) {
+			if platformconfig.AIProvider(namespace) == "" && !recordAudit(c, deps, "platform_config.test", "platform_config", c.Param("namespace")) {
 				return
 			}
 			c.JSON(http.StatusOK, gin.H{"status": "passed"})
@@ -438,7 +453,19 @@ func Register(router *gin.Engine, deps Dependencies) {
 		if !authorized(c, "catalog.read", false) {
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"providers": []string{"openrouter", "replicate", "fal.ai"}})
+		keys := []string{"openrouter", "replicate", "fal.ai"}
+		if manager, ok := deps.PlatformConfig.(interface {
+			AIProviders(context.Context) ([]platformconfig.AIProviderSummary, error)
+		}); ok {
+			items, err := manager.AIProviders(c.Request.Context())
+			if err != nil {
+				c.JSON(http.StatusServiceUnavailable, gin.H{"error": "provider_config_unavailable"})
+				return
+			}
+			c.JSON(http.StatusOK, gin.H{"providers": keys, "items": items})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"providers": keys, "items": []platformconfig.AIProviderSummary{}})
 	})
 	router.GET("/api/v1/admin/site-design", func(c *gin.Context) {
 		if !authorized(c, "content.read", false) {

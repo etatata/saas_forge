@@ -2337,6 +2337,9 @@ paths:
             - mail
             - oauth
             - platform
+            - ai-openrouter
+            - ai-replicate
+            - ai-falai
     get:
       operationId: getPlatformConfig
       summary: 读取脱敏的平台配置当前版本
@@ -2369,6 +2372,9 @@ paths:
             - mail
             - oauth
             - platform
+            - ai-openrouter
+            - ai-replicate
+            - ai-falai
     get:
       operationId: listPlatformConfigHistory
       summary: 读取平台配置历史版本
@@ -2406,6 +2412,9 @@ paths:
             - mail
             - oauth
             - platform
+            - ai-openrouter
+            - ai-replicate
+            - ai-falai
     post:
       operationId: savePlatformConfigDraft
       summary: 保存平台配置草稿
@@ -2447,9 +2456,13 @@ paths:
             - mail
             - oauth
             - platform
+            - ai-openrouter
+            - ai-replicate
+            - ai-falai
     post:
       operationId: testPlatformConfig
       summary: 探测平台配置草稿
+      description: AI 供应商请求必须提供 Idempotency-Key 和 payload.revision，指向已保存的凭据版本。
       tags:
         - PlatformConfig
       security:
@@ -2492,6 +2505,9 @@ paths:
             - mail
             - oauth
             - platform
+            - ai-openrouter
+            - ai-replicate
+            - ai-falai
     post:
       operationId: publishPlatformConfig
       summary: 发布平台配置版本
@@ -2529,6 +2545,9 @@ paths:
             - mail
             - oauth
             - platform
+            - ai-openrouter
+            - ai-replicate
+            - ai-falai
     post:
       operationId: rollbackPlatformConfig
       summary: 回退平台配置
@@ -5158,7 +5177,11 @@ paths:
         - AdminSession: []
       responses:
         '200':
-          description: AI 供应商
+          description: AI 供应商及已发布配置摘要
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIProviderOverview'
         '401':
           description: 未认证
         '403':
@@ -9637,6 +9660,9 @@ components:
             - mail
             - oauth
             - platform
+            - ai-openrouter
+            - ai-replicate
+            - ai-falai
         revision:
           type: integer
           format: int64
@@ -10180,6 +10206,54 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+    AIProviderOverview:
+      type: object
+      required:
+        - providers
+        - items
+      properties:
+        providers:
+          type: array
+          items:
+            type: string
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - provider
+              - namespace
+              - source
+              - revision
+              - probeStatus
+            properties:
+              provider:
+                type: string
+                enum:
+                  - openrouter
+                  - replicate
+                  - fal.ai
+              namespace:
+                type: string
+                enum:
+                  - ai-openrouter
+                  - ai-replicate
+                  - ai-falai
+              source:
+                type: string
+                enum:
+                  - environment
+                  - database
+                  - unconfigured
+              revision:
+                type: integer
+                minimum: 0
+              probeStatus:
+                type: string
+                enum:
+                  - untested
+                  - failed
+                  - passed
     key:
       type: string
       pattern: ^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,127}$
