@@ -27,6 +27,28 @@ function intentionalIdentifierFixture(path) {
     normalized.startsWith("backend/cmd/check-domain-imports/")
 }
 
+// Generic attachment playback uses the standard media MIME, DOM and ffprobe
+// protocols. Keep retired product routes and names visible to the scan.
+function attachmentSource(path, source) {
+  const userFiles = path === "apps/web/components/workspaces/workspace-files.tsx"
+  const transfer = path === "backend/internal/filevault/usecase/project_transfer.go"
+  const upload = path === "backend/internal/filevault/usecase/project_uploads.go"
+  const browserTest = path === "scripts/browser/project-storage-live.mjs"
+  const transferTest = browserTest || path === "packages/api-client/test/workspace-file-transfer.test.ts" ||
+    /^backend\/internal\/(?:filevault\/storage\/project(?:_protocol)?|testutil\/(?:browser_object_store|projectfiles\/(?:project_files_postgres|storage_cutovers)))_test\.go$/.test(path)
+  if (!(userFiles || transfer || upload || transferTest)) return source
+
+  source = source.replace(/(["'])video\/(?:mp4|webm)\1/g, "")
+  if (userFiles) {
+    source = source.replace(/<\/?video(?=[\s>])|\.startsWith\((["'])video\/\1\)|\|video\\\/\)/g, "")
+  }
+  if (transfer) source = source.replace(/strings\.TrimSpace\(string\(output\)\) != "video"/g, "")
+  if (browserTest) {
+    source = source.replace(/\.(?:locator|querySelector)\((["'])video\1\)|\.videoWidth\b/g, "")
+  }
+  return source
+}
+
 function files(path) {
   const result = []
   for (const entry of readdirSync(path)) {
@@ -44,7 +66,7 @@ for (const rootPath of roots) {
   for (const path of files(join(root, rootPath))) {
     const relativePath = relative(root, path)
     if (historical(relativePath) || intentionalIdentifierFixture(relativePath)) continue
-    const source = readFileSync(path, "utf8")
+    const source = attachmentSource(relativePath.replaceAll("\\", "/"), readFileSync(path, "utf8"))
     if (forbiddenTerms.some(term => source.toLowerCase().includes(term.toLowerCase()))) violations.push(relativePath)
   }
 }

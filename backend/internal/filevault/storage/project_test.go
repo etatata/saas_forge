@@ -37,7 +37,7 @@ func TestProjectUsesOneBucketAndLogicalKeyForAllWorkspaces(t *testing.T) {
 		if e != nil {
 			t.Fatal(e)
 		}
-		for _, key := range []string{"workspaces/alpha/images/image-1", "workspaces/beta/videos/clip-2.mp4", "workspaces/beta/attachments/报告 1.pdf"} {
+		for _, key := range []string{"workspaces/alpha/images/image-1", "workspaces/beta/clips/clip-2.mp4", "workspaces/beta/attachments/报告 1.pdf"} {
 			loc, e := b.Location(key)
 			if e != nil || loc.Key != "new/"+key || loc.Provider != p || loc.Bucket != c.Bucket {
 				t.Errorf("%s/%s location=%v err=%v", p, key, loc, e)

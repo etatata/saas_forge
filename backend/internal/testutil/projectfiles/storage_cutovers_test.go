@@ -152,20 +152,20 @@ func TestDirectedProjectStorageCutovers(t *testing.T) {
 	require.NoError(t, png.Encode(&pngFile, image.NewRGBA(image.Rect(0, 0, 2, 2))))
 	target := filepath.Join(t.TempDir(), "sample.mp4")
 	require.NoError(t, exec.Command("ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=blue:s=64x64:d=0.4", "-c:v", "mpeg4", target).Run())
-	video, err := os.ReadFile(target)
+	clip, err := os.ReadFile(target)
 	require.NoError(t, err)
 	for _, src := range []string{"s3", "r2", "oss"} {
 		for _, dst := range []string{"s3", "r2", "oss"} {
 			if src != dst {
 				t.Run(src+"_to_"+dst, func(t *testing.T) {
-					runProjectCutover(t, newCutoverBucket(src), newCutoverBucket(dst), pngFile.Bytes(), video)
+					runProjectCutover(t, newCutoverBucket(src), newCutoverBucket(dst), pngFile.Bytes(), clip)
 				})
 			}
 		}
 	}
 }
 
-func runProjectCutover(t *testing.T, source, target *cutoverBucket, picture, video []byte) {
+func runProjectCutover(t *testing.T, source, target *cutoverBucket, picture, clip []byte) {
 	t.Helper()
 	ctx := context.Background()
 	svc, _, wid, uid, db := projectFixture(t)
@@ -230,7 +230,7 @@ func runProjectCutover(t *testing.T, source, target *cutoverBucket, picture, vid
 	originals := []matrixFile{
 		{workspace: wid, name: "attachment.txt", mime: "text/plain", intent: "download", body: []byte("original attachment")},
 		{workspace: other, name: "image.png", mime: "image/png", intent: "preview", body: picture},
-		{workspace: other, name: "video.mp4", mime: "video/mp4", intent: "preview", body: video},
+		{workspace: other, name: "sample.mp4", mime: "video/mp4", intent: "preview", body: clip},
 	}
 	for i := range originals {
 		originals[i].upload(t, &svc, source, uid)

@@ -77,3 +77,26 @@ test("active source scan accepts a clean generic SaaS baseline", async t => {
   const result = await run(directory)
   assert.equal(result.code, 0, result.stderr)
 })
+
+test("generic attachments recognize supported media types, native playback and decoded streams", async t => {
+  const directory = await sandbox(t, {
+    "apps/web/components/workspaces/workspace-files.tsx": 'const play = item.contentType.startsWith("video/"); const node = <video controls />',
+    "backend/internal/filevault/usecase/project_transfer.go": 'package files\nconst mp4 = "video/mp4"\nfunc probe() { if strings.TrimSpace(string(output)) != "video" {} }',
+    "packages/api-client/test/workspace-file-transfer.test.ts": 'new File([], "sample.webm", { type: "video/webm" })',
+    "scripts/browser/project-storage-live.mjs": 'await page.locator("video"); document.querySelector("video").videoWidth',
+  })
+  const result = await run(directory)
+  assert.equal(result.code, 0, result.stderr)
+})
+
+test("file attachments cannot introduce a retired production feature or unrelated product labels", async t => {
+  const directory = await sandbox(t, {
+    "apps/web/components/workspaces/workspace-files.tsx": 'const types = ["video/mp4"]; const path = "/video/tasks"',
+    "backend/internal/filevault/usecase/project_transfer.go": 'package files\nconst feature = "video.image_to_video"',
+    "scripts/browser/project-storage-live.mjs": 'const label = "video"; document.querySelector("video")',
+    "apps/web/other.tsx": 'export const nav = "video"',
+  })
+  const result = await run(directory)
+  assert.notEqual(result.code, 0)
+  for (const name of ["workspace-files.tsx", "project_transfer.go", "project-storage-live.mjs", "other.tsx"]) assert.ok(result.stderr.includes(name), name)
+})

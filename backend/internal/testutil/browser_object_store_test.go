@@ -67,7 +67,7 @@ func TestBrowserObjectStoreWire(t *testing.T) {
 	status, _, _ = do("GET", g.URL, "", origin, nil)
 	require.Equal(t, 403, status)
 
-	const movie = "workspaces/w/video/1"
+	const movie = "workspaces/w/clips/1"
 	id, e := bucket.BeginMultipart(ctx, movie, "video/mp4")
 	require.NoError(t, e)
 	var parts []port.CompletedPart

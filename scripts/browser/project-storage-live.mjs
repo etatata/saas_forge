@@ -126,8 +126,8 @@ export async function checkWorkspaceFileTransfers({context, fixture, user, stage
       () => document.querySelector('img[alt="image.png"]')?.naturalWidth > 0,
     );
     await files.getByRole("button", { name: "Close preview" }).click();
-    stage("multipart browser video");
-    const videoFile = path.join(fixture.scratch, "fixture.mp4");
+    stage("multipart MP4 playback");
+    const clipPath = path.join(fixture.scratch, "fixture.mp4");
     execFileSync(
       "ffmpeg",
       [
@@ -146,19 +146,19 @@ export async function checkWorkspaceFileTransfers({context, fixture, user, stage
         "yuv420p",
         "-movflags",
         "+faststart",
-        videoFile,
+        clipPath,
       ],
       { stdio: "pipe" },
     );
     const padding = Buffer.alloc(33 * 1024 * 1024);
     padding.writeUInt32BE(padding.length);
     padding.write("free", 4);
-    const movie = Buffer.concat([await readFile(videoFile), padding]);
-    const video = await upload("video.mp4", "video/mp4", movie);
+    const movie = Buffer.concat([await readFile(clipPath), padding]);
+    const clipRow = await upload("sample.mp4", "video/mp4", movie);
     const range = userPage.waitForResponse(
       (r) => r.status() === 206 && r.request().resourceType() === "media",
     );
-    await video.getByRole("button", { name: "Play" }).click();
+    await clipRow.getByRole("button", { name: "Play" }).click();
     await range;
     await userPage.locator("video").evaluate(async (el) => {
       el.muted = true;

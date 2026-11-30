@@ -202,7 +202,7 @@ func (m *localObjects) AbortMultipart(_ context.Context, key, _ string) error {
 	return nil
 }
 
-func TestProjectVideoPartRetryAndCancellation(t *testing.T) {
+func TestProjectMP4PartRetryAndCancellation(t *testing.T) {
 	ctx := context.Background()
 	svc, remote, wid, uid, _ := projectFixture(t)
 	target := filepath.Join(t.TempDir(), "small.mp4")
@@ -214,7 +214,7 @@ func TestProjectVideoPartRetryAndCancellation(t *testing.T) {
 	copy(free[4:8], "free")
 	movie = append(movie, free...)
 	sum := sha256.Sum256(movie)
-	input := files.FileInput{Name: "video.mp4", ContentType: "video/mp4", Size: int64(len(movie)), SHA256: hex.EncodeToString(sum[:])}
+	input := files.FileInput{Name: "sample.mp4", ContentType: "video/mp4", Size: int64(len(movie)), SHA256: hex.EncodeToString(sum[:])}
 	upload, err := svc.Create(ctx, wid, uid, "multipart", input)
 	require.NoError(t, err)
 	require.Equal(t, "multipart", upload.Mode)
