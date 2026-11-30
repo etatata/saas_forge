@@ -25,4 +25,4 @@
 
 ## Evidence Status
 
-实现前的证据状态为待验证。实施任务完成后在对应任务中记录命令、基线、环境、起止时间、退出状态和失败复验结果。
+Go、临时 PostgreSQL、客户端和路由的专项结果见[专项检查和历史夹具对照](../../../docs/development/evidence/2026-11-30-default-workspace-focused.md)。三种真实登录、双语空间切换、成员访问与陌生空间拒绝见[浏览器验收](../../../docs/development/evidence/2026-11-30-default-workspace-browser.md)。 最终门禁见[工程验证](../../../docs/development/evidence/2026-11-30-default-workspace-gate.md)。
