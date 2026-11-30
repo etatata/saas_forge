@@ -26,9 +26,15 @@ tags:
       技能的已发布版本。档位发布包原子维护模型归属、路由、规格与档位价格，并校验财务毛利。
   - name: CreativeInputs
     description: 用户私有创作草稿与输入核对；保存与摘要不执行制作或收费。
+  - name: Content
+    description: 已发布的公开博客与产品文档内容。
 security:
   - UserSession: []
 paths:
+  /content:
+    $ref: ./paths/content.yaml#/~1content
+  /content/{slug}:
+    $ref: ./paths/content.yaml#/~1content~1%7Bslug%7D
   /workspaces/{workspaceId}/notifications:
     $ref: ./paths/notifications.yaml#/~1workspaces~1%7BworkspaceId%7D~1notifications
   /workspaces/{workspaceId}/notifications/{notificationId}/read:

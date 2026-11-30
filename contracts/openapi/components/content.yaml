@@ -1,0 +1,13 @@
+schemas:
+  PublicContentEntry:
+    type: object
+    required: [kind, locale, slug, title, body, seo, updatedAt]
+    properties:
+      kind: { type: string, enum: [blog_post, documentation] }
+      locale: { type: string, enum: [zh-CN, en-US] }
+      slug: { type: string }
+      title: { type: string }
+      body: { type: object, additionalProperties: true }
+      seo: { type: object, additionalProperties: true }
+      updatedAt: { type: string, format: date-time }
+      publishedAt: { type: string, format: date-time }

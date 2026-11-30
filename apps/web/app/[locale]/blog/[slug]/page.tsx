@@ -13,5 +13,6 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
 }
 export default async function BlogPostPage({params}:{params:Promise<{locale:string;slug:string}>}){
  const { locale, slug } = await params; const entry=await publishedBlogEntry(locale,slug); if(!entry)notFound()
- return <main className="mx-auto max-w-3xl px-6 py-16"><p className="text-sm text-muted-foreground">{locale}</p><h1 className="mt-3 text-4xl font-semibold">{entry.title}</h1><article className="prose mt-8 max-w-none">{entry.body}</article><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({"@context":"https://schema.org","@type":"Article",headline:entry.title})}} /></main>
+ const body = typeof entry.body === "object" && entry.body?.markdown ? entry.body.markdown : String(entry.body ?? "")
+ return <main className="mx-auto max-w-3xl px-6 py-16"><p className="text-sm text-muted-foreground">{locale}</p><h1 className="mt-3 text-4xl font-semibold">{entry.title}</h1><article className="prose mt-8 max-w-none">{body}</article><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({"@context":"https://schema.org","@type":"Article",headline:entry.title})}} /></main>
 }

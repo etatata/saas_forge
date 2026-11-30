@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published public content */
+        get: operations["listPublishedContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/content/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one published public content entry */
+        get: operations["getPublishedContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspaces/{workspaceId}/notifications": {
         parameters: {
             query?: never;
@@ -4124,6 +4158,24 @@ export interface components {
             /** Format: date-time */
             readAt: string;
         };
+        PublicContentEntry: {
+            /** @enum {string} */
+            kind: "blog_post" | "documentation";
+            /** @enum {string} */
+            locale: "zh-CN" | "en-US";
+            slug: string;
+            title: string;
+            body: {
+                [key: string]: unknown;
+            };
+            seo: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            publishedAt?: string;
+        };
         AIRunStartInput: {
             capability: string;
             provider?: string;
@@ -4641,6 +4693,91 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listPublishedContent: {
+        parameters: {
+            query: {
+                kind: "blog_post" | "documentation";
+                locale: "zh-CN" | "en-US";
+                status?: "published";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicContentEntry"][];
+                };
+            };
+            /** @description Invalid public content query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Content unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPublishedContent: {
+        parameters: {
+            query: {
+                kind: "blog_post" | "documentation";
+                locale: "zh-CN" | "en-US";
+                status?: "published";
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published entry */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicContentEntry"];
+                };
+            };
+            /** @description Invalid public content query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Entry is not published or does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Content unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listUserNotifications: {
         parameters: {
             query?: {

@@ -75,6 +75,7 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 		}
 		userDeps.Workspace = modules.Workspace
 		userDeps.ProjectFiles = modules.fileService()
+		userDeps.Content = modules.PostgresPublicContent
 		if surface, ok := modules.UserSubscription.(userapi.SubscriptionSurface); ok {
 			userDeps.Subscription = surface
 		}

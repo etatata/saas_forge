@@ -3,6 +3,7 @@ package content
 import "errors"
 
 var ErrConflict = errors.New("content entry has changed")
+var ErrNotFound = errors.New("content entry not found")
 
 type Service struct{ entries map[string]Entry }
 

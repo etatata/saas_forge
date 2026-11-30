@@ -26,7 +26,104 @@ tags:
     description: 平台级版本化目录。后台按 catalog.read／catalog.configure／skill.publish 逐次鉴权维护技能；用户只读取 active 技能的已发布版本。档位发布包原子维护模型归属、路由、规格与档位价格，并校验财务毛利。
   - name: CreativeInputs
     description: 用户私有创作草稿与输入核对；保存与摘要不执行制作或收费。
+  - name: Content
+    description: 已发布的公开博客与产品文档内容。
 paths:
+  /content:
+    get:
+      tags:
+        - Content
+      security: []
+      operationId: listPublishedContent
+      summary: List published public content
+      parameters:
+        - in: query
+          name: kind
+          required: true
+          schema:
+            type: string
+            enum:
+              - blog_post
+              - documentation
+        - in: query
+          name: locale
+          required: true
+          schema:
+            type: string
+            enum:
+              - zh-CN
+              - en-US
+        - in: query
+          name: status
+          required: false
+          schema:
+            type: string
+            enum:
+              - published
+            default: published
+      responses:
+        '200':
+          description: Published entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicContentEntry'
+        '400':
+          description: Invalid public content query
+        '503':
+          description: Content unavailable
+  /content/{slug}:
+    get:
+      tags:
+        - Content
+      security: []
+      operationId: getPublishedContent
+      summary: Read one published public content entry
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: kind
+          required: true
+          schema:
+            type: string
+            enum:
+              - blog_post
+              - documentation
+        - in: query
+          name: locale
+          required: true
+          schema:
+            type: string
+            enum:
+              - zh-CN
+              - en-US
+        - in: query
+          name: status
+          required: false
+          schema:
+            type: string
+            enum:
+              - published
+            default: published
+      responses:
+        '200':
+          description: Published entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicContentEntry'
+        '400':
+          description: Invalid public content query
+        '404':
+          description: Entry is not published or does not exist
+        '503':
+          description: Content unavailable
   /workspaces/{workspaceId}/notifications:
     get:
       operationId: listUserNotifications
@@ -9109,6 +9206,43 @@ components:
         - readAt
       properties:
         readAt:
+          type: string
+          format: date-time
+    PublicContentEntry:
+      type: object
+      required:
+        - kind
+        - locale
+        - slug
+        - title
+        - body
+        - seo
+        - updatedAt
+      properties:
+        kind:
+          type: string
+          enum:
+            - blog_post
+            - documentation
+        locale:
+          type: string
+          enum:
+            - zh-CN
+            - en-US
+        slug:
+          type: string
+        title:
+          type: string
+        body:
+          type: object
+          additionalProperties: true
+        seo:
+          type: object
+          additionalProperties: true
+        updatedAt:
+          type: string
+          format: date-time
+        publishedAt:
           type: string
           format: date-time
     AIRunStartInput:

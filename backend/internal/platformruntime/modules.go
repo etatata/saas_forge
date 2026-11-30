@@ -56,6 +56,7 @@ type Modules struct {
 	ProjectFiles          func(port.ProjectConfig) (*filevaultstorage.ProjectBackend, error)
 	R2                    port.Remote
 	PostgresContent       *contentstore.Store
+	PostgresPublicContent *contentstore.PublicStore
 	PostgresAdmin         *adminstore.Store
 	PostgresPayment       paymentusecase.Repository
 	ProjectFileGate       port.ProjectGate
@@ -135,6 +136,7 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	modules.ProjectFiles = components.ProjectFiles
 	modules.R2 = components.R2
 	modules.PostgresContent = components.Content
+	modules.PostgresPublicContent = contentstore.NewPublic(pool)
 	modules.PostgresAdmin = components.Admin
 	modules.PostgresPayment = components.Payment
 	configManager := platformstore.NewPostgresManager(pool, platformconfig.NewRegistry())

@@ -1,0 +1,62 @@
+/content:
+  get:
+    tags: [Content]
+    security: []
+    operationId: listPublishedContent
+    summary: List published public content
+    parameters:
+      - in: query
+        name: kind
+        required: true
+        schema: { type: string, enum: [blog_post, documentation] }
+      - in: query
+        name: locale
+        required: true
+        schema: { type: string, enum: [zh-CN, en-US] }
+      - in: query
+        name: status
+        required: false
+        schema: { type: string, enum: [published], default: published }
+    responses:
+      '200':
+        description: Published entries
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: ../components/content.yaml#/schemas/PublicContentEntry }
+      '400': { description: Invalid public content query }
+      '503': { description: Content unavailable }
+
+/content/{slug}:
+  get:
+    tags: [Content]
+    security: []
+    operationId: getPublishedContent
+    summary: Read one published public content entry
+    parameters:
+      - in: path
+        name: slug
+        required: true
+        schema: { type: string }
+      - in: query
+        name: kind
+        required: true
+        schema: { type: string, enum: [blog_post, documentation] }
+      - in: query
+        name: locale
+        required: true
+        schema: { type: string, enum: [zh-CN, en-US] }
+      - in: query
+        name: status
+        required: false
+        schema: { type: string, enum: [published], default: published }
+    responses:
+      '200':
+        description: Published entry
+        content:
+          application/json:
+            schema: { $ref: ../components/content.yaml#/schemas/PublicContentEntry }
+      '400': { description: Invalid public content query }
+      '404': { description: Entry is not published or does not exist }
+      '503': { description: Content unavailable }

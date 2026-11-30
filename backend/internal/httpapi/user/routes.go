@@ -48,6 +48,7 @@ type Dependencies struct {
 	Catalog             CatalogSurface
 	AIRuns              AIRunSurface
 	Filevault           FilevaultSurface
+	Content             ContentPublicSurface
 }
 
 func NewRouter(deps Dependencies) *gin.Engine {
@@ -67,6 +68,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 	registerProjectFiles(router, deps)
 	registerProfileRoutes(router, deps)
 	registerSurfaceRoutes(router, deps)
+	registerPublicContentRoutes(router, deps)
 	router.POST("/api/v1/auth/register", func(c *gin.Context) {
 		if deps.registrationPort() == nil && deps.invitedRegistrationPort() == nil {
 			writeAPIError(c, http.StatusServiceUnavailable, "IDENTITY_UNAVAILABLE", "identity.unavailable")

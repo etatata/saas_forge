@@ -94,7 +94,7 @@ func (s *Store) Review(ctx context.Context, kind, locale, slug, action string) e
 		return err
 	}
 	if tag.RowsAffected() != 1 {
-		return errors.New("content entry not found")
+		return content.ErrNotFound
 	}
 	return nil
 }
