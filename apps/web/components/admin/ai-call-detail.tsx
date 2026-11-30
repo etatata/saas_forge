@@ -88,7 +88,7 @@ export function AICallDetailPage({ attemptId, workspaceId, callListFilters, cost
 }
 
 function NextEvidencePage({ cursor, onNext }: { cursor: string | null; onNext: (value: string) => void }) {
-  if (!cursor) return null
   const { t } = useAdminCopy()
+  if (!cursor) return null
   return <Button type="button" variant="outline" size="sm" onClick={() => onNext(cursor)}>{t("aiCalls.nextPage")}</Button>
 }
