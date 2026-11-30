@@ -1,0 +1,24 @@
+## ADDED Requirements
+
+### Requirement: Persistent admin authentication
+
+Admin API SHALL 依照现有 OpenAPI 处理后台认证。在当前数据库上，拥有有效密码和 MFA 的已启用管理员 MUST 能创建后台会话并读取有效权限。后台身份验证 MUST 使用服务器端有效会话、独立 audience、原有来源、CSRF、限流及 step-up 规则。
+
+#### Scenario: Admin logs in and changes the interface language
+
+- **WHEN** 管理员从后台登录表单提交有效密码和 MFA，随后从中文页面切换到英文
+- **THEN** 服务继续依据同一个后台会话展示获准的控制台资源
+
+#### Scenario: Admin session ends
+
+- **WHEN** 管理员注销或者其会话失效
+- **THEN** Admin API 拒绝该会话读取受保护资源，User 会话不能替代它
+
+### Requirement: Admin account recovery
+
+Admin API SHALL 接入既有后台邮箱验证、密码重置、激活和重新验证契约。限时挑战、单次消费、MFA 绑定和加密投递信封 MUST 使用原有领域规则。
+
+#### Scenario: Admin consumes an activation challenge
+
+- **WHEN** 获邀管理员通过有效链接绑定 MFA 并完成激活
+- **THEN** 身份事务启用账户并消费挑战，后续登录需要密码和 MFA
