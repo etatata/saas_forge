@@ -8,6 +8,7 @@ function fixture() {
  const api:WorkspaceAPI={
   async ensure(){return {...spaces.a}},async get(id){if(!spaces[id])throw new AuthError("NOT_FOUND");return {...spaces[id]}},async list(){return {items:Object.values(spaces).map(x=>({...x})),pageInfo:{nextCursor:null}}},
   async rename(id,name,revision){if(spaces[id].revision!==revision)throw new AuthError("CONFLICT");spaces[id]={...spaces[id],name,revision:String(Number(revision)+1)};return {...spaces[id]}},
+  async setDefault(id,signal){return api.get(id,signal)},
   async create(name){spaces.c={...spaces.a,id:"c",name};return {workspaceId:"c",name}},
  }
  return {api,spaces}
@@ -47,4 +48,45 @@ test("retry after lost create response reuses intent and obtains one created wor
 test("revocation confirmed while refreshing the current space clears its cached data",async()=>{
  const {api,spaces}=fixture();const store=new WorkspaceStore(api);await store.start("a");store.edit("曾获授权的草稿");delete spaces.a;await store.refresh()
  assert.equal(store.snapshot().current,null);assert.equal(store.snapshot().draft,"");assert.deepEqual(store.snapshot().spaces,[]);assert.ok(store.snapshot().error)
+})
+
+test("a failed default selection retains the draft and the same target can be retried before navigation", async () => {
+ const { api } = fixture()
+ const steps: string[] = []
+ let available = false
+ api.setDefault = async (id, signal) => {
+   steps.push("default " + id)
+   if (!available) throw new AuthError("FORBIDDEN")
+   return api.get(id, signal)
+ }
+ const store = new WorkspaceStore(api, id => steps.push("navigate " + id))
+ await store.start("a")
+ store.edit("draft")
+ await store.requestSwitch("b")
+ await store.resolveSwitch("discard")
+ assert.deepEqual(steps, ["default b"])
+ assert.equal(store.snapshot().current?.id, "a")
+ assert.equal(store.snapshot().target, "b")
+ assert.equal(store.snapshot().draft, "draft")
+ assert.ok(store.snapshot().error)
+ available = true
+ await store.resolveSwitch("discard")
+ assert.deepEqual(steps, ["default b", "default b", "navigate b"])
+ assert.equal(store.snapshot().current?.id, "b")
+})
+
+test("clean creation and switching after saving both persist the selected preference", async () => {
+ const { api } = fixture()
+ const steps: string[] = []
+ const rename = api.rename
+ api.rename = async (...args) => { steps.push("rename " + args[0]); return rename(...args) }
+ api.setDefault = async (id, signal) => { steps.push("default " + id); return api.get(id, signal) }
+ const store = new WorkspaceStore(api, id => steps.push("navigate " + id))
+ await store.start("a")
+ store.edit("saved name")
+ await store.requestSwitch("b")
+ await store.resolveSwitch("save")
+ assert.deepEqual(steps, ["rename a", "default b", "navigate b"])
+ await store.create("new workspace")
+ assert.deepEqual(steps.slice(3), ["default c", "navigate c"])
 })

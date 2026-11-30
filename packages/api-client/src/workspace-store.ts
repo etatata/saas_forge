@@ -77,7 +77,7 @@ export class WorkspaceStore {
     try {
       if (choice === "save") await this.persist(generation, signal)
       if (generation !== this.generation) return
-      const next = await this.api.get(target, signal)
+      const next = await this.api.setDefault(target, signal)
       if (generation !== this.generation) return
       this.commit(next); this.navigate?.(next.id)
     } catch (error) { this.fail(generation, error) }
@@ -121,7 +121,7 @@ export class WorkspaceStore {
     try {
       const receipt = await this.api.create(name, intent.key, signal)
       if (generation !== this.generation) return false
-      const workspace = await this.api.get(receipt.workspaceId, signal)
+      const workspace = this.isDirty() ? await this.api.get(receipt.workspaceId, signal) : await this.api.setDefault(receipt.workspaceId, signal)
       if (generation !== this.generation) return false
       this.createIntent = null
       if (this.isDirty()) this.update({ spaces: combine([...this.state.spaces, workspace]), target: workspace.id, notice: "空间已创建，请先处理当前未保存修改再切换。" })

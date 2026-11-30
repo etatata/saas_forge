@@ -1,5 +1,6 @@
 "use client"
 
+import { useDefaultWorkspace } from "@/components/auth/default-workspace-context"
 import { UserSidebar } from "@/components/user-sidebar"
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react"
@@ -14,7 +15,8 @@ import { localeAuthPath } from "@/lib/locale-auth"
 
 const roles = { owner: "所有者", admin: "管理员", member: "成员" }
 export function WorkspaceSettings({ workspaceId, locale }: { workspaceId?: string; locale?: string }) {
-  const [store] = useState(() => new WorkspaceStore(workspaceAPI, (id, replace) => {
+  const { setDefault } = useDefaultWorkspace()
+  const [store] = useState(() => new WorkspaceStore({ ...workspaceAPI, setDefault }, (id, replace) => {
     const path = userWorkspacePath(locale ?? "zh-CN", id, "settings")
     if (replace) window.location.replace(path)
     // Full navigation clears the previous workspace's in-memory data after a verified switch.
