@@ -1,8 +1,9 @@
+import type { ConsoleQuery } from "@/lib/user-surface"
 import { requireUserSession } from "@/lib/session"
-import { WorkspaceConsoleEntry } from "@/components/user-console/user-console"
+import { DefaultWorkspaceEntry } from "@/components/user-console/default-workspace-entry"
 
-export default async function AIPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function AIPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<ConsoleQuery> }) {
   const { locale } = await params
-  await requireUserSession(locale)
-  return <WorkspaceConsoleEntry locale={locale} section="ai" target="ai" title="AI 能力目录" description="选择一个工作空间查看已发布的 AI 能力。" />
+  await requireUserSession(locale, "ai", searchParams)
+  return <DefaultWorkspaceEntry locale={locale} section="ai" />
 }

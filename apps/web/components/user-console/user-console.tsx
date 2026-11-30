@@ -3,11 +3,9 @@
 import { useEffect, useState } from "react"
 import { AuthError } from "../../../../packages/api-client/src/auth"
 import { listUserAIRuns, listUserCatalogSkills, readUserCredits, getUserSubscription, type UserSubscription } from "../../../../packages/api-client/src/user-console"
-import { workspaceAPI, type WorkspacePage } from "../../../../packages/api-client/src/workspaces"
 import { useUserSessionScope } from "@/components/auth/user-session-context"
 import { UserSidebar } from "@/components/user-sidebar"
 import { Button } from "@/components/ui/button"
-import { userWorkspacePath } from "@/lib/user-surface"
 
 type Section = "ai" | "credits" | "billing"
 type LoadState<T> = { kind: "loading" } | { kind: "error"; message: string } | { kind: "empty" } | { kind: "loaded"; value: T }
@@ -19,31 +17,6 @@ function errorMessage(error: unknown) {
 
 function formatCredits(value: string) {
   try { return new Intl.NumberFormat("zh-CN").format(BigInt(value)) } catch { return value }
-}
-
-export function WorkspaceConsoleEntry({ locale, section, title, description, target }: { locale: string; section: Section; title: string; description: string; target: string }) {
-  const scope = useUserSessionScope()
-  const [state, setState] = useState<LoadState<WorkspacePage>>({ kind: "loading" })
-  useEffect(() => {
-    if (!scope) return
-    const controller = new AbortController()
-    void workspaceAPI.list(null, controller.signal).then(page => {
-      if (!controller.signal.aborted) setState(page.items.length ? { kind: "loaded", value: page } : { kind: "empty" })
-    }).catch(error => {
-      if (!controller.signal.aborted) setState({ kind: "error", message: errorMessage(error) })
-    })
-    return () => controller.abort()
-  }, [scope])
-  return <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]">
-    <UserSidebar locale={locale} section={section} />
-    <main className="min-w-0 space-y-6 p-6 lg:p-10">
-      <div><h1 className="text-3xl font-semibold tracking-tight">{title}</h1><p className="mt-2 text-sm text-muted-foreground">{description}</p></div>
-      {state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取工作空间…</p>}
-      {state.kind === "error" && <p role="alert" className="text-sm text-destructive">{state.message}</p>}
-      {state.kind === "empty" && <p className="rounded-xl border p-5 text-sm text-muted-foreground">暂无可访问的工作空间。</p>}
-      {state.kind === "loaded" && <div className="grid gap-3 sm:grid-cols-2">{state.value.items.map(workspace => <a className="rounded-xl border p-5 transition hover:border-primary" key={workspace.id} href={userWorkspacePath(locale, workspace.id, target)}><h2 className="font-medium">{workspace.name}</h2><p className="mt-1 text-sm text-muted-foreground">{workspace.role} · {workspace.memberCount} 位成员</p></a>)}</div>}
-    </main>
-  </div>
 }
 
 export function SubscriptionSummary({ workspaceId }: { workspaceId: string }) {

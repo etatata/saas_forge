@@ -1,8 +1,9 @@
+import type { ConsoleQuery } from "@/lib/user-surface"
 import { requireUserSession } from "@/lib/session"
-import { WorkspaceConsoleEntry } from "@/components/user-console/user-console"
+import { DefaultWorkspaceEntry } from "@/components/user-console/default-workspace-entry"
 
-export default async function AIRunsPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function AIRunsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<ConsoleQuery> }) {
   const { locale } = await params
-  await requireUserSession(locale)
-  return <WorkspaceConsoleEntry locale={locale} section="ai" target="ai/runs" title="AI 运行" description="选择一个工作空间查看排队、运行、成功、失败和取消状态。" />
+  await requireUserSession(locale, "ai/runs", searchParams)
+  return <DefaultWorkspaceEntry locale={locale} section="ai/runs" />
 }

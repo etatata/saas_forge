@@ -1,9 +1,9 @@
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { userConsoleLoginPath, type ConsoleEntrySection, type ConsoleQuery } from "./user-surface"
 
-export async function requireUserSession(locale: string) {
-  const cookieStore = await cookies()
-  if (!cookieStore.get("saasforge_session")?.value) {
-    redirect(`/${locale}/login?returnTo=/${locale}/app`)
+export async function requireUserSession(locale: string, section: ConsoleEntrySection, searchParams: Promise<ConsoleQuery>) {
+  if (!(await cookies()).get("saasforge_session")?.value) {
+    redirect(userConsoleLoginPath(locale, section, await searchParams))
   }
 }
