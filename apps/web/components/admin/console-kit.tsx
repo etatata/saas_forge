@@ -3,7 +3,7 @@ import { useCallback, useContext, useEffect, useEffectEvent, useRef, useState, t
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { AuthError, authRequest } from "../../../../packages/api-client/src/auth"
-import { runWithStepUp, type AdminPermission } from "../../../../packages/api-client/src/admin-console"
+import { runWithStepUp } from "../../../../packages/api-client/src/admin-console"
 import { AdminLocaleContext } from "./admin-locale-provider"
 import { adminErrorMessage, adminPermissionMessage, getAdminMessage } from "@/lib/admin-messages"
 

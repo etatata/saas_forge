@@ -7,14 +7,15 @@ import { useAdminCopy } from "./console-kit"
 const initial: SiteDesignInput = { environment: "development", scope_type: "global", scope_id: "global", locale: "zh-CN", theme_key: "saasforge-default", template_key: "default", version: 1, reason: "", idempotency_key: "" }
 
 export function SiteDesignConsole() {
-  const { locale, t } = useAdminCopy()
+  const { t } = useAdminCopy()
   const [input, setInput] = useState<SiteDesignInput>(initial)
+  const [idempotencySeed] = useState(() => crypto.randomUUID())
   const [status, setStatus] = useState("")
   const [error, setError] = useState("")
   const update = <K extends keyof SiteDesignInput>(key: K, value: SiteDesignInput[K]) => setInput((current) => ({ ...current, [key]: value }))
   const run = async (action: "draft" | "validate" | "publish" | "revoke" | "rollback") => {
     setError(""); setStatus("")
-    const idempotencyKey = input.idempotency_key || `site-design-${action}-${Date.now()}`
+    const idempotencyKey = input.idempotency_key || `site-design-${action}-${idempotencySeed}`
     try {
       const response = await adminSiteDesignAction(action, { ...input, idempotency_key: idempotencyKey })
       setInput((current) => ({ ...current, idempotency_key: idempotencyKey })); setStatus(response.status)

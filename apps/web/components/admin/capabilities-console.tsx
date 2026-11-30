@@ -34,7 +34,7 @@ export function CapabilitiesConsole() {
   </div>
 }
 function TierDetail({ release, canConfigure, canPublish, canFinance, onChanged }: { release: TierRelease; canConfigure: boolean; canPublish: boolean; canFinance: boolean; onChanged: () => void }) {
-  const { locale, t } = useAdminCopy()
+  const { locale } = useAdminCopy()
   const [editing, setEditing] = useState(false), [showHistory, setShowHistory] = useState(false), [confirming, setConfirming] = useState(false)
   const [pending, setPending] = useState(false), [error, setError] = useState(""), [margin, setMargin] = useState<MarginCheck | null>(release.margin)
   const history = useConsoleLoad(showHistory ? signal => api.history(release.tierId, signal) : null, release.tierId)
