@@ -93,3 +93,16 @@ func TestBrowserObjectStoreWire(t *testing.T) {
 	_, e = bucket.Open(ctx, movie)
 	require.True(t, errors.Is(e, port.ErrMissing))
 }
+func TestOperatorBucketPrefixes(t *testing.T) {
+	store := NewLocalS3Store(t, "", "migration-first", "archive/old")
+	g, e := store.SignGet(context.Background(), "workspaces/w/a", time.Minute)
+	require.NoError(t, e)
+	u, e := url.Parse(g.URL)
+	require.NoError(t, e)
+	require.Equal(t, "/migration-first/archive/old/workspaces/w/a", u.Path)
+	store.SetAccess(false)
+	count := store.RequestCount()
+	_, e = store.Open(context.Background(), "workspaces/w/a")
+	require.ErrorIs(t, e, port.ErrDenied)
+	require.Equal(t, count+1, store.RequestCount())
+}

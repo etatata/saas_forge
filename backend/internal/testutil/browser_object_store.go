@@ -26,11 +26,17 @@ import (
 // bucket. Only this test transport rewrites its validated endpoint.
 func NewBrowserObjectStore(t *testing.T, origin string) port.ProjectStore {
 	t.Helper()
-	b := &browserBucket{origin: origin, root: t.TempDir(), grants: map[string]browserGrant{}, uploads: map[string]*browserUpload{}, types: map[string]string{}, transportToken: rand.Text()}
+	return NewLocalS3Store(t, origin, "browser-files", "project")
+}
+
+// NewLocalS3Store keeps the supplied physical bucket and prefix in each SDK request.
+func NewLocalS3Store(t *testing.T, origin, bucket, prefix string) *LocalS3Bucket {
+	t.Helper()
+	b := &LocalS3Bucket{bucket: bucket, origin: origin, root: t.TempDir(), grants: map[string]browserGrant{}, uploads: map[string]*browserUpload{}, types: map[string]string{}, transportToken: rand.Text()}
 	srv := httptest.NewServer(http.HandlerFunc(b.serve))
 	t.Cleanup(srv.Close)
 	b.endpoint, _ = url.Parse(srv.URL)
-	cfg := port.ProjectConfig{Provider: "s3", Region: "us-east-1", Endpoint: "https://s3.us-east-1.amazonaws.com", Bucket: "browser-files", Prefix: "project", PathStyle: true, AccessKeyID: "test-fixture", SecretAccessKey: rand.Text()}
+	cfg := port.ProjectConfig{Provider: "s3", Region: "us-east-1", Endpoint: "https://s3.us-east-1.amazonaws.com", Bucket: bucket, Prefix: prefix, PathStyle: true, AccessKeyID: "test-fixture", SecretAccessKey: rand.Text()}
 	sdk, err := storage.NewProjectStore(cfg, &http.Client{Transport: b})
 	if err != nil {
 		t.Fatal(err)
@@ -39,15 +45,26 @@ func NewBrowserObjectStore(t *testing.T, origin string) port.ProjectStore {
 	return b
 }
 
-type browserBucket struct {
+// LocalS3Bucket exposes operator controls only to local object-store tests.
+type LocalS3Bucket struct {
+	revoked  bool
+	requests int
 	port.ProjectStore
-	endpoint                     *url.URL
-	origin, root, transportToken string
-	mu                           sync.Mutex
-	grants                       map[string]browserGrant
-	uploads                      map[string]*browserUpload
-	types                        map[string]string
+	endpoint                             *url.URL
+	origin, root, transportToken, bucket string
+	mu                                   sync.Mutex
+	grants                               map[string]browserGrant
+	uploads                              map[string]*browserUpload
+	types                                map[string]string
 }
+
+func (b *LocalS3Bucket) SetAccess(enabled bool) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.revoked = !enabled
+}
+func (b *LocalS3Bucket) RequestCount() int { b.mu.Lock(); defer b.mu.Unlock(); return b.requests }
+
 type browserGrant struct {
 	method  string
 	request port.SignedRequest
@@ -59,7 +76,7 @@ type browserUpload struct {
 
 // SDK traffic must pass through the private transport; all other requests are
 // matched against the exact URL, method, headers and expiry issued by the SDK.
-func (b *browserBucket) RoundTrip(r *http.Request) (*http.Response, error) {
+func (b *LocalS3Bucket) RoundTrip(r *http.Request) (*http.Response, error) {
 	req := r.Clone(r.Context())
 	req.URL.Scheme = b.endpoint.Scheme
 	req.URL.Host = b.endpoint.Host
@@ -69,7 +86,7 @@ func (b *browserBucket) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	return http.DefaultTransport.RoundTrip(req)
 }
-func (b *browserBucket) grant(method string, p port.SignedRequest, err error) (port.SignedRequest, error) {
+func (b *LocalS3Bucket) grant(method string, p port.SignedRequest, err error) (port.SignedRequest, error) {
 	if err != nil {
 		return port.SignedRequest{}, err
 	}
@@ -89,23 +106,23 @@ func (b *browserBucket) grant(method string, p port.SignedRequest, err error) (p
 	b.mu.Unlock()
 	return p, nil
 }
-func (b *browserBucket) SignGet(ctx context.Context, key string, ttl time.Duration) (port.SignedRequest, error) {
+func (b *LocalS3Bucket) SignGet(ctx context.Context, key string, ttl time.Duration) (port.SignedRequest, error) {
 	p, e := b.ProjectStore.SignGet(ctx, key, ttl)
 	return b.grant("GET", p, e)
 }
-func (b *browserBucket) SignDownload(ctx context.Context, key, filename string, ttl time.Duration) (port.SignedRequest, error) {
+func (b *LocalS3Bucket) SignDownload(ctx context.Context, key, filename string, ttl time.Duration) (port.SignedRequest, error) {
 	p, e := b.ProjectStore.SignDownload(ctx, key, filename, ttl)
 	return b.grant("GET", p, e)
 }
-func (b *browserBucket) SignPut(ctx context.Context, key, mime string, size int64, ttl time.Duration) (port.SignedRequest, error) {
+func (b *LocalS3Bucket) SignPut(ctx context.Context, key, mime string, size int64, ttl time.Duration) (port.SignedRequest, error) {
 	p, e := b.ProjectStore.SignPut(ctx, key, mime, size, ttl)
 	return b.grant("PUT", p, e)
 }
-func (b *browserBucket) SignPart(ctx context.Context, key, id string, n int32, size int64, ttl time.Duration) (port.SignedRequest, error) {
+func (b *LocalS3Bucket) SignPart(ctx context.Context, key, id string, n int32, size int64, ttl time.Duration) (port.SignedRequest, error) {
 	p, e := b.ProjectStore.SignPart(ctx, key, id, n, size, ttl)
 	return b.grant("PUT", p, e)
 }
-func (b *browserBucket) authorized(r *http.Request) bool {
+func (b *LocalS3Bucket) authorized(r *http.Request) bool {
 	if r.Header.Get("X-Local-Transport") == b.transportToken {
 		return true
 	}
@@ -124,7 +141,7 @@ func (b *browserBucket) authorized(r *http.Request) bool {
 	}
 	return true
 }
-func (b *browserBucket) serve(w http.ResponseWriter, r *http.Request) {
+func (b *LocalS3Bucket) serve(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("Origin") == b.origin && b.origin != "" {
 		w.Header().Set("Vary", "Origin")
 		w.Header().Set("Access-Control-Allow-Origin", b.origin)
@@ -138,11 +155,12 @@ func (b *browserBucket) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if !b.authorized(r) {
+	b.requests++
+	if b.revoked || !b.authorized(r) {
 		w.WriteHeader(http.StatusForbidden)
 		return
 	}
-	const prefix = "/browser-files/"
+	prefix := "/" + b.bucket + "/"
 	key := strings.TrimPrefix(r.URL.Path, prefix)
 	if key == r.URL.Path || !port.ValidLogicalKey(key) {
 		w.WriteHeader(http.StatusBadRequest)
@@ -223,7 +241,7 @@ func savePart(path string, r io.Reader) (string, error) {
 	}
 	return fmt.Sprintf("\"%x\"", h.Sum(nil)), closeErr
 }
-func (b *browserBucket) multipart(w http.ResponseWriter, r *http.Request, key, path string) {
+func (b *LocalS3Bucket) multipart(w http.ResponseWriter, r *http.Request, key, path string) {
 	id := r.URL.Query().Get("uploadId")
 	up := b.uploads[id]
 	if up == nil || up.key != key {
