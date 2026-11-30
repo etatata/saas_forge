@@ -6,23 +6,24 @@ import { Button } from "@/components/ui/button"
 import { adminConsoleAPI, type AdminAICallDetail } from "../../../../packages/api-client/src/admin-console"
 import { useAdminSession } from "./admin-boundary"
 import { AICallCosts } from "./ai-call-costs"
-import { Detail, Empty, Forbidden, formatTime, LoadState, useConsoleLoad } from "./console-kit"
+import { Detail, Empty, Forbidden, formatTime, LoadState, useAdminCopy, useConsoleLoad } from "./console-kit"
 
 const directionLabels: Record<AdminAICallDetail["evidence"]["items"][number]["direction"], string> = {
-  request: "提交请求", response: "同步响应", poll: "状态查询", callback: "回调", retrieval: "取回", result: "结果",
+  request: "aiCalls.direction.request", response: "aiCalls.direction.response", poll: "aiCalls.direction.poll", callback: "aiCalls.direction.callback", retrieval: "aiCalls.direction.retrieval", result: "aiCalls.direction.result",
 }
 const statusLabels: Record<AdminAICallDetail["attempt"]["status"], string> = {
-  accepted: "供应商已受理", unknown: "结果未知", succeeded: "供应商成功", failed: "供应商失败", rejected: "供应商拒绝",
+  accepted: "aiCalls.providerStatus.accepted", unknown: "aiCalls.providerStatus.unknown", succeeded: "aiCalls.providerStatus.succeeded", failed: "aiCalls.providerStatus.failed", rejected: "aiCalls.providerStatus.rejected",
 }
-const transportLabels = { prepared: "已准备", response_received: "已收到响应", transport_failed: "传输失败" }
-const captureLabels = { capture_failed: "采集失败", complete: "完整", too_large: "超限", truncated: "截断" }
-const payloadLabels = { no_body: "未留存" }
+const transportLabels = { prepared: "aiCalls.transport.prepared", response_received: "aiCalls.transport.responseReceived", transport_failed: "aiCalls.transport.failed" }
+const captureLabels = { capture_failed: "aiCalls.capture.failed", complete: "aiCalls.capture.complete", too_large: "aiCalls.capture.tooLarge", truncated: "aiCalls.capture.truncated" }
+const payloadLabels = { no_body: "aiCalls.payload.noBody" }
 const permission = "ai_call.read"
 
 export function AICallDetailPage({ attemptId, workspaceId, callListFilters, costContext }: {
   attemptId: string; workspaceId: string; callListFilters: string; costContext: string
 }) {
   const { permissions } = useAdminSession()
+  const { locale, t } = useAdminCopy()
   const allowed = permissions.includes(permission)
   const [history, setHistory] = useState<string[]>([])
   const after = history.at(-1) ?? null
@@ -31,53 +32,53 @@ export function AICallDetailPage({ attemptId, workspaceId, callListFilters, cost
   if (!allowed) return <Forbidden permission={permission} />
 
   return <div className="space-y-5">
-    {callListFilters && <Link className="text-sm text-primary underline" href={`/admin/ai-calls?${callListFilters}`}>返回 AI 调用列表</Link>}
-    <h1 className="text-2xl font-semibold">AI 调用详情</h1>
+    {callListFilters && <Link className="text-sm text-primary underline" href={`/admin/ai-calls?${callListFilters}`}>{t("aiCalls.backToList")}</Link>}
+    <h1 className="text-2xl font-semibold">{t("aiCalls.detailTitle")}</h1>
     <LoadState state={detail.state} permission={permission} onRetry={detail.reload}>{({ attempt, evidence }) => <>
       <dl className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Detail label="尝试 ID">{attempt.id}</Detail>
-        <Detail label="空间 ID">{attempt.workspaceId}</Detail>
-        <Detail label="作业 ID">{attempt.jobId}</Detail>
-        <Detail label="尝试序号">{attempt.number}</Detail>
-        <Detail label="能力">{attempt.capability}</Detail>
-        <Detail label="供应商与模型">{attempt.provider} · {attempt.model}</Detail>
-        <Detail label="提交时间">{attempt.submittedAt ? formatTime(attempt.submittedAt) : "缺少传输时间记录"}</Detail>
-        <Detail label="当前状态">{statusLabels[attempt.status]}</Detail>
+        <Detail label={t("aiCalls.attemptId")}>{attempt.id}</Detail>
+        <Detail label={t("aiCalls.workspaceId")}>{attempt.workspaceId}</Detail>
+        <Detail label={t("aiCalls.jobId")}>{attempt.jobId}</Detail>
+        <Detail label={t("aiCalls.jobAttemptNumber")}>{attempt.number}</Detail>
+        <Detail label={t("aiCalls.capability")}>{attempt.capability}</Detail>
+        <Detail label={t("aiCalls.providerAndModel")}>{attempt.provider} · {attempt.model}</Detail>
+        <Detail label={t("aiCalls.submittedAt")}>{attempt.submittedAt ? formatTime(attempt.submittedAt, locale) : t("aiCalls.missingTransportTime")}</Detail>
+        <Detail label={t("aiCalls.currentStatus")}>{t(statusLabels[attempt.status])}</Detail>
       </dl>
-      <section className="space-y-3" aria-label="调用证据">
+      <section className="space-y-3" aria-label={t("aiCalls.evidence")}>
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-semibold">调用证据</h2>
-          <Button type="button" variant="outline" size="sm" onClick={detail.reload}>刷新</Button>
+          <h2 className="font-semibold">{t("aiCalls.evidence")}</h2>
+          <Button type="button" variant="outline" size="sm" onClick={detail.reload}>{t("aiCalls.refresh")}</Button>
         </div>
-        {evidence.items.length === 0 ? <Empty>此页暂无调用证据。</Empty> : <ol className="space-y-3">
+        {evidence.items.length === 0 ? <Empty>{t("aiCalls.emptyEvidence")}</Empty> : <ol className="space-y-3">
           {evidence.items.map(item => <li key={item.id} className="space-y-2 rounded-xl border p-4">
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <strong>{directionLabels[item.direction]} #{item.sequence}</strong>
-              <time className="text-muted-foreground" dateTime={item.observedAt}>{formatTime(item.observedAt)}</time>
+              <strong>{t(directionLabels[item.direction])} #{item.sequence}</strong>
+              <time className="text-muted-foreground" dateTime={item.observedAt}>{formatTime(item.observedAt, locale)}</time>
             </div>
             <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              <Detail label="证据 ID">{item.id}</Detail>
-              {item.transportState && <Detail label="传输状态">{transportLabels[item.transportState]}</Detail>}
-              {item.httpStatus && <Detail label="HTTP 状态">{item.httpStatus}</Detail>}
-              {item.providerState && <Detail label="供应商状态">{item.providerState}</Detail>}
-              {item.model && <Detail label="实际模型">{item.model}</Detail>}
-              {item.resolution && <Detail label="分辨率">{item.resolution}</Detail>}
-              {item.durationSeconds && <Detail label="时长（秒）">{item.durationSeconds}</Detail>}
+              <Detail label={t("aiCalls.evidenceId")}>{item.id}</Detail>
+              {item.transportState && <Detail label={t("aiCalls.transportState")}>{t(transportLabels[item.transportState])}</Detail>}
+              {item.httpStatus && <Detail label={t("aiCalls.httpStatus")}>{item.httpStatus}</Detail>}
+              {item.providerState && <Detail label={t("aiCalls.providerState")}>{item.providerState}</Detail>}
+              {item.model && <Detail label={t("aiCalls.actualModel")}>{item.model}</Detail>}
+              {item.resolution && <Detail label={t("aiCalls.resolution")}>{item.resolution}</Detail>}
+              {item.durationSeconds && <Detail label={t("aiCalls.duration")}>{item.durationSeconds}</Detail>}
               {item.direction === "request" && <>
-                <Detail label="提示词">{item.promptPresent ? "已提供" : "未提供"}</Detail>
-                <Detail label="媒体数量">{item.mediaCount}</Detail>
-                <Detail label="水印">{item.watermark ? "启用" : "关闭"}</Detail>
+                <Detail label={t("aiCalls.prompt")}>{item.promptPresent ? t("aiCalls.provided") : t("aiCalls.notProvided")}</Detail>
+                <Detail label={t("aiCalls.mediaCount")}>{item.mediaCount}</Detail>
+                <Detail label={t("aiCalls.watermark")}>{item.watermark ? t("aiCalls.enabled") : t("aiCalls.disabled")}</Detail>
               </>}
-              <Detail label="安全元数据">{item.metadataBytes} 字节</Detail>
-              <Detail label="元数据采集状态">{item.metadataCaptureStates
-                ? item.metadataCaptureStates.map(state => captureLabels[state]).join("、") || "无独立采集记录"
-                : "状态未提供"}</Detail>
-              <Detail label="正文状态">{payloadLabels[item.payloadState]}</Detail>
+              <Detail label={t("aiCalls.securityMetadata")}>{item.metadataBytes} {t("aiCalls.bytes")}</Detail>
+              <Detail label={t("aiCalls.captureState")}>{item.metadataCaptureStates
+                ? item.metadataCaptureStates.map(state => t(captureLabels[state])).join(locale === "en-US" ? ", " : "、") || t("aiCalls.noIndependentCapture")
+                : t("aiCalls.captureUnavailable")}</Detail>
+              <Detail label={t("aiCalls.bodyState")}>{t(payloadLabels[item.payloadState])}</Detail>
             </dl>
           </li>)}
         </ol>}
         <div className="flex gap-2">
-          {history.length > 0 && <Button type="button" variant="outline" size="sm" onClick={() => setHistory(current => current.slice(0, -1))}>上一页</Button>}
+          {history.length > 0 && <Button type="button" variant="outline" size="sm" onClick={() => setHistory(current => current.slice(0, -1))}>{t("aiCalls.previousPage")}</Button>}
           <NextEvidencePage cursor={evidence.nextSequence} onNext={cursor => setHistory(current => [...current, cursor])} />
         </div>
       </section>
@@ -88,5 +89,6 @@ export function AICallDetailPage({ attemptId, workspaceId, callListFilters, cost
 
 function NextEvidencePage({ cursor, onNext }: { cursor: string | null; onNext: (value: string) => void }) {
   if (!cursor) return null
-  return <Button type="button" variant="outline" size="sm" onClick={() => onNext(cursor)}>下一页</Button>
+  const { t } = useAdminCopy()
+  return <Button type="button" variant="outline" size="sm" onClick={() => onNext(cursor)}>{t("aiCalls.nextPage")}</Button>
 }

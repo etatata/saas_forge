@@ -3,23 +3,24 @@
 import { useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { adminConsoleAPI, type AdminAICallCosts, type AdminAICallCostPurpose } from "../../../../packages/api-client/src/admin-console"
-import { Detail, Empty, formatTime, LoadState, useConsoleLoad } from "./console-kit"
+import { Detail, Empty, formatTime, LoadState, useAdminCopy, useConsoleLoad } from "./console-kit"
 
 const permission = "cost.read"
 type Expense = AdminAICallCosts["expenses"][number]
 const ledgerKinds: Record<Expense["kind"], string> = {
-  grant: "发放",
-  adjustment_debit: "调整扣减",
-  generation_reserve: "生成预占",
-  generation_release: "生成释放",
-  generation_settle: "生成结算",
-  generation_refund: "生成退回",
-  refund_reserve: "退款冻结",
-  refund_release: "退款解冻",
-  refund_commit: "退款提交",
+  grant: "aiCalls.ledger.grant",
+  adjustment_debit: "aiCalls.ledger.adjustmentDebit",
+  generation_reserve: "aiCalls.ledger.generationReserve",
+  generation_release: "aiCalls.ledger.generationRelease",
+  generation_settle: "aiCalls.ledger.generationSettle",
+  generation_refund: "aiCalls.ledger.generationRefund",
+  refund_reserve: "aiCalls.ledger.refundReserve",
+  refund_release: "aiCalls.ledger.refundRelease",
+  refund_commit: "aiCalls.ledger.refundCommit",
 }
 
 export function AICallCosts({ attemptId, workspaceId, context, allowed }: { attemptId: string; workspaceId: string; context: string; allowed: boolean }) {
+  const { t } = useAdminCopy()
   const [purpose, setPurpose] = useState<AdminAICallCostPurpose | null>(null)
   const costs = useConsoleLoad(allowed && purpose ? signal => adminConsoleAPI.aiCallCosts(attemptId, workspaceId, purpose, context, signal) : null,
     JSON.stringify([attemptId, workspaceId, purpose, context]))
@@ -33,34 +34,35 @@ export function AICallCosts({ attemptId, workspaceId, context, allowed }: { atte
   }
 
   return <section className="space-y-3" aria-labelledby="call-costs-title">
-    <h2 id="call-costs-title" className="font-semibold">费用及关联 Credits</h2>
+    <h2 id="call-costs-title" className="font-semibold">{t("aiCalls.costTitle")}</h2>
     {allowed ? <>
       <form className="flex flex-wrap items-end gap-2" onSubmit={read}>
-        <label className="grid gap-1 text-sm">查看用途
+        <label className="grid gap-1 text-sm">{t("aiCalls.viewPurpose")}
           <select name="purpose" required defaultValue="" className="h-9 rounded-md border bg-background px-2">
-            <option value="" disabled>请选择用途</option>
-            <option value="operations_review">运营核查</option>
-            <option value="billing_review">账务核查</option>
+            <option value="" disabled>{t("modelCosts.selectPurpose")}</option>
+            <option value="operations_review">{t("aiCalls.operationsReview")}</option>
+            <option value="billing_review">{t("aiCalls.billingReview")}</option>
           </select>
         </label>
-        <Button type="submit" size="sm" variant="outline">查看费用</Button>
+        <Button type="submit" size="sm" variant="outline">{t("modelCosts.query")}</Button>
       </form>
       {purpose && <LoadState state={costs.state} permission={permission} onRetry={costs.reload}>{data =>
         <ExpenseList data={data} />
       }</LoadState>}
-    </> : <Empty>当前账号无成本查看权限。</Empty>}
+    </> : <Empty>{t("aiCalls.costsPermission")}</Empty>}
   </section>
 }
 
 function ExpenseList({ data }: { data: AdminAICallCosts }) {
+  const { locale, t } = useAdminCopy()
   return <div className="space-y-3">
     <dl className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2">
-      <Detail label="关联业务账务单元">{data.billingUnitId}</Detail>
-      <Detail label="费用截止">{formatTime(data.asOf)}</Detail>
-      <Detail label="读取时间">{formatTime(data.sourceReadAt)}</Detail>
-      {data.snapshotId && <Detail label="来源快照">{data.snapshotId}</Detail>}
+      <Detail label={t("aiCalls.billingUnit")}>{data.billingUnitId}</Detail>
+      <Detail label={t("aiCalls.costAsOf")}>{formatTime(data.asOf, locale)}</Detail>
+      <Detail label={t("aiCalls.readAt")}>{formatTime(data.sourceReadAt, locale)}</Detail>
+      {data.snapshotId && <Detail label={t("aiCalls.sourceSnapshot")}>{data.snapshotId}</Detail>}
     </dl>
-    {data.expenses.length === 0 ? <Empty>此尝试暂无费用记录。</Empty> : <>
+    {data.expenses.length === 0 ? <Empty>{t("aiCalls.noExpense")}</Empty> : <>
       <ExpenseTotals totals={data.originalExpenses} />
       <ul className="space-y-3">
         {data.expenses.map(expense => <li key={expense.id} className="rounded-xl border p-4"><ExpenseDetail expense={expense} /></li>)}
@@ -70,32 +72,34 @@ function ExpenseList({ data }: { data: AdminAICallCosts }) {
 }
 
 export function ExpenseTotals({ totals }: { totals: AdminAICallCosts["originalExpenses"] }) {
+  const { t } = useAdminCopy()
   return totals.map(total => <dl key={total.id} className="grid gap-3 rounded-xl border p-4 sm:grid-cols-3">
-        <Detail label="账务类型">{ledgerKinds[total.kind]}</Detail>
-        <Detail label="Credits 金额">{total.amount}</Detail>
-        <Detail label="可用余额变更">{total.availableDelta}</Detail>
-        <Detail label="预占余额变更">{total.reservedDelta}</Detail>
-        <Detail label="退款冻结变更">{total.refundReservedDelta}</Detail>
+        <Detail label={t("aiCalls.ledger.grant")}>{t(ledgerKinds[total.kind])}</Detail>
+        <Detail label={t("payments.credits")}>{total.amount}</Detail>
+        <Detail label={t("credits.available")}>{total.availableDelta}</Detail>
+        <Detail label={t("credits.operation")}>{total.reservedDelta}</Detail>
+        <Detail label={t("credits.reasonEvidence")}>{total.refundReservedDelta}</Detail>
       </dl>)
 }
 
 export function ExpenseDetail({ expense }: { expense: Expense }) {
+  const { t } = useAdminCopy()
   return <div className="space-y-3">
-          <h3 className="text-sm font-medium">{ledgerKinds[expense.kind]} · 序号 {expense.sequence}</h3>
+          <h3 className="text-sm font-medium">{t(ledgerKinds[expense.kind])} · #{expense.sequence}</h3>
           <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Detail label="账务流水 ID">{expense.id}</Detail>
-            <Detail label="业务标识">{expense.businessKey}</Detail>
-            <Detail label="事务组">{expense.transactionGroupId}</Detail>
-            <Detail label="账务单元">{expense.billingUnitId ?? "未绑定"}</Detail>
-            <Detail label="预占 ID">{expense.reservationId ?? "无"}</Detail>
-            <Detail label="额度批次">{expense.grantLotId ?? "无"}</Detail>
-            <Detail label="Credits 金额">{expense.amount}</Detail>
-            <Detail label="可用余额变更">{expense.availableDelta}</Detail>
-            <Detail label="预占余额变更">{expense.reservedDelta}</Detail>
-            <Detail label="退款冻结变更">{expense.refundReservedDelta}</Detail>
+            <Detail label={t("credits.ledger")}>{expense.id}</Detail>
+            <Detail label={t("credits.businessRef")}>{expense.businessKey}</Detail>
+            <Detail label={t("aiCalls.billingUnit")}>{expense.transactionGroupId}</Detail>
+            <Detail label={t("aiCalls.billingUnit")}>{expense.billingUnitId ?? "—"}</Detail>
+            <Detail label="Reservation ID">{expense.reservationId ?? "—"}</Detail>
+            <Detail label="Grant lot">{expense.grantLotId ?? "—"}</Detail>
+            <Detail label={t("payments.credits")}>{expense.amount}</Detail>
+            <Detail label={t("credits.available")}>{expense.availableDelta}</Detail>
+            <Detail label={t("credits.operation")}>{expense.reservedDelta}</Detail>
+            <Detail label={t("credits.reasonEvidence")}>{expense.refundReservedDelta}</Detail>
           </dl>
           {!!expense.allocations.length && <ul className="space-y-1 text-sm">
-            {expense.allocations.map(allocation => <li key={allocation.allocationId}>分配 {allocation.allocationId} · {allocation.amount} Credits · 预占 {allocation.reservationId} · 批次 {allocation.grantLotId}</li>)}
+            {expense.allocations.map(allocation => <li key={allocation.allocationId}>Allocation {allocation.allocationId} · {allocation.amount} Credits · Reservation {allocation.reservationId} · Grant lot {allocation.grantLotId}</li>)}
           </ul>}
   </div>
 }

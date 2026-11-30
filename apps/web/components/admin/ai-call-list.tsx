@@ -5,19 +5,20 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { adminConsoleAPI, type AdminAICallPage } from "../../../../packages/api-client/src/admin-console"
 import { useAdminSession } from "./admin-boundary"
-import { Empty, Forbidden, formatTime, LoadState, useConsoleLoad } from "./console-kit"
+import { Empty, Forbidden, formatTime, LoadState, useAdminCopy, useConsoleLoad } from "./console-kit"
 
 type Item = AdminAICallPage["items"][number]
 const statuses: Record<Item["status"], string> = {
-  unknown: "结果未知", accepted: "已受理", succeeded: "成功", rejected: "供应商拒绝", failed: "供应商失败",
+  unknown: "aiCalls.status.unknown", accepted: "aiCalls.status.accepted", succeeded: "aiCalls.status.succeeded", rejected: "aiCalls.status.rejected", failed: "aiCalls.status.failed",
 }
 const permission = "ai_call.read"
 const usageUnits: Record<string, string> = {
-  input_tokens: "输入 token", output_tokens: "输出 token", images: "张图片", audio_seconds: "秒音频", audio: "段音频",
+  input_tokens: "aiCalls.usage.inputTokens", output_tokens: "aiCalls.usage.outputTokens", images: "aiCalls.usage.images", audio_seconds: "aiCalls.usage.audioSeconds", audio: "aiCalls.usage.audio",
 }
 
 export function AICallsPage({ filters }: { filters: string }) {
   const { permissions } = useAdminSession()
+  const { locale, t } = useAdminCopy()
   const allowed = permissions.includes(permission)
   const query = new URLSearchParams(filters)
   const page = useConsoleLoad(allowed ? signal => adminConsoleAPI.aiCalls(query, signal) : null, filters)
@@ -29,28 +30,28 @@ export function AICallsPage({ filters }: { filters: string }) {
   const first = new URLSearchParams(query)
   first.delete("cursor")
   return <div className="space-y-5">
-    <h1 className="text-2xl font-semibold">AI 调用</h1>
+    <h1 className="text-2xl font-semibold">{t("aiCalls.title")}</h1>
     <form action="/admin/ai-calls" className="flex flex-wrap items-end gap-3">
-      <label className="grid gap-1 text-sm">登记起始日期<Input type="date" name="fromDate" defaultValue={fromDate} required /></label>
-      <label className="grid gap-1 text-sm">登记截止日期（不含）<Input type="date" name="beforeDate" defaultValue={beforeDate} min={fromDate} required /></label>
-      <label className="grid gap-1 text-sm">时区<Input name="timeZone" defaultValue={timeZone} required maxLength={100} /></label>
-      <label className="grid gap-1 text-sm">空间 ID<Input name="workspaceId" defaultValue={query.get("workspaceId") ?? ""} maxLength={36} /></label>
-      <label className="grid gap-1 text-sm">AI 作业 ID<Input name="jobId" defaultValue={query.get("jobId") ?? ""} maxLength={36} /></label>
-      {permissions.includes("cost.read") && <label className="grid gap-1 text-sm">费用查看用途
+      <label className="grid gap-1 text-sm">{t("aiCalls.fromDate")}<Input type="date" name="fromDate" defaultValue={fromDate} required /></label>
+      <label className="grid gap-1 text-sm">{t("aiCalls.beforeDate")}<Input type="date" name="beforeDate" defaultValue={beforeDate} min={fromDate} required /></label>
+      <label className="grid gap-1 text-sm">{t("aiCalls.timeZone")}<Input name="timeZone" defaultValue={timeZone} required maxLength={100} /></label>
+      <label className="grid gap-1 text-sm">{t("aiCalls.workspaceId")}<Input name="workspaceId" defaultValue={query.get("workspaceId") ?? ""} maxLength={36} /></label>
+      <label className="grid gap-1 text-sm">{t("aiCalls.jobId")}<Input name="jobId" defaultValue={query.get("jobId") ?? ""} maxLength={36} /></label>
+      {permissions.includes("cost.read") && <label className="grid gap-1 text-sm">{t("aiCalls.costPurpose")}
         <select name="costPurpose" defaultValue={query.get("costPurpose") ?? ""} className="h-9 rounded-md border bg-background px-2">
-          <option value="">隐藏费用</option>
-          <option value="operations_review">运营核查</option>
-          <option value="billing_review">账务核查</option>
+          <option value="">{t("aiCalls.hideCosts")}</option>
+          <option value="operations_review">{t("aiCalls.operationsReview")}</option>
+          <option value="billing_review">{t("aiCalls.billingReview")}</option>
         </select>
       </label>}
-      <Button type="submit" variant="outline">查询</Button>
+      <Button type="submit" variant="outline">{t("aiCalls.query")}</Button>
     </form>
     <LoadState state={page.state} permission={permission} onRetry={page.reload}>{data => <>
-      {data.items.length === 0 ? <Empty>该范围暂无已提交的 AI 调用。</Empty> :
+      {data.items.length === 0 ? <Empty>{t("aiCalls.empty")}</Empty> :
         <div className="overflow-x-auto rounded-xl border">
           <table className="w-full min-w-[64rem] text-left text-sm">
             <thead className="border-b bg-muted/40 text-muted-foreground"><tr>
-              {["AI 作业与尝试", "供应商与模型", "账号与配置", "外部编号", "传输时间", "状态", "用量", "费用"].map(label =>
+              {[t("aiCalls.jobAttempt"), t("aiCalls.providerModel"), t("aiCalls.accountConfig"), t("aiCalls.externalId"), t("aiCalls.transportTime"), t("aiCalls.status"), t("aiCalls.usage"), t("aiCalls.cost")].map(label =>
                 <th key={label} scope="col" className="px-4 py-3 font-medium">{label}</th>
               )}
             </tr></thead>
@@ -60,37 +61,37 @@ export function AICallsPage({ filters }: { filters: string }) {
               context.set("returnCallList", "1")
               return <tr key={item.id} className="border-b align-top last:border-0">
                 <td className="px-4 py-3">
-                  <Link className="font-medium text-primary underline" href={`/admin/ai-calls/${encodeURIComponent(item.id)}?${context}`}>查看尝试 {item.number}</Link>
+                  <Link className="font-medium text-primary underline" href={`/admin/ai-calls/${encodeURIComponent(item.id)}?${context}`}>{t("aiCalls.viewAttempt", { number: item.number })}</Link>
                   <span className="mt-1 block break-all text-xs text-muted-foreground">{item.jobId}</span>
                 </td>
                 <td className="px-4 py-3">{item.provider} · {item.model}<span className="mt-1 block text-xs text-muted-foreground">{item.capability}</span></td>
                 <td className="px-4 py-3">{item.accountRef}<span className="mt-1 block break-all text-xs text-muted-foreground">{item.routeVersionId}</span></td>
-                <td className="break-all px-4 py-3">{item.externalId || "缺少记录"}</td>
+                <td className="break-all px-4 py-3">{item.externalId || t("aiCalls.missingRecord")}</td>
                 <td className="space-y-1 px-4 py-3 text-xs">
-                  <div>提交 {formatTime(item.submittedAt)}</div>
-                  <div>首响 {formatTime(item.firstResponseAt)}</div>
-                  <div>终态 {formatTime(item.finishedAt)}</div>
+                  <div>{t("aiCalls.submitted")} {formatTime(item.submittedAt, locale)}</div>
+                  <div>{t("aiCalls.firstResponse")} {formatTime(item.firstResponseAt, locale)}</div>
+                  <div>{t("aiCalls.finished")} {formatTime(item.finishedAt, locale)}</div>
                 </td>
-                <td className="px-4 py-3">{statuses[item.status]}
+                <td className="px-4 py-3">{t(statuses[item.status])}
                   {item.errorHttpStatus && <span className="block text-xs">HTTP {item.errorHttpStatus}</span>}
                   {item.errorProviderState && <span className="block text-xs">{item.errorProviderState}</span>}
                 </td>
                 <td className="px-4 py-3">{item.usage ? Object.entries(item.usage).map(([unit, quantity]) =>
-                  <span key={unit} className="block whitespace-nowrap">{quantity} {usageUnits[unit]}</span>
-                ) : "未知"}</td>
+                  <span key={unit} className="block whitespace-nowrap">{quantity} {usageUnits[unit] ? t(usageUnits[unit]) : unit}</span>
+                ) : t("aiCalls.unknown")}</td>
                 <td className="space-y-1 px-4 py-3">{permissions.includes("cost.read") ? (item.costs ? <>
                   {item.costs.originalExpenses.length ? item.costs.originalExpenses.map(entry => <div key={entry.id}>
-                    {entry.kind} · {entry.amount} Credits · 可用 {entry.availableDelta} · 预占 {entry.reservedDelta}
-                  </div>) : <span>无费用记录</span>}
-                  <span className="block break-all text-xs text-muted-foreground">账务单元 {item.costs.billingUnitId}</span>
-                </> : "选择用途后查看") : "未授权"}</td>
+                    {entry.kind} · {entry.amount} Credits · {t("credits.available")} {entry.availableDelta} · {t("credits.operation")} {entry.reservedDelta}
+                  </div>) : <span>{t("aiCalls.noCosts")}</span>}
+                  <span className="block break-all text-xs text-muted-foreground">{t("aiCalls.billingUnit")} {item.costs.billingUnitId}</span>
+                </> : t("aiCalls.selectPurpose")) : t("aiCalls.unauthorized")}</td>
               </tr>
             })}</tbody>
           </table>
         </div>}
-      {(query.has("cursor") || data.nextCursor) && <nav aria-label="调用列表分页" className="flex gap-4 text-sm">
-        {query.has("cursor") && <Link className="text-primary underline" href={`/admin/ai-calls?${first}`}>返回第一页</Link>}
-        {data.nextCursor && <Link className="text-primary underline" href={`/admin/ai-calls?${new URLSearchParams([...first, ["cursor", data.nextCursor]])}`}>下一页</Link>}
+      {(query.has("cursor") || data.nextCursor) && <nav aria-label={t("aiCalls.pagination")} className="flex gap-4 text-sm">
+        {query.has("cursor") && <Link className="text-primary underline" href={`/admin/ai-calls?${first}`}>{t("aiCalls.firstPage")}</Link>}
+        {data.nextCursor && <Link className="text-primary underline" href={`/admin/ai-calls?${new URLSearchParams([...first, ["cursor", data.nextCursor]])}`}>{t("aiCalls.nextPage")}</Link>}
       </nav>}
     </>}</LoadState>
   </div>
