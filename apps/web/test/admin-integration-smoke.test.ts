@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import test from "node:test"
 
 import { AdminSessionBoundary } from "../../../packages/api-client/src/admin-boundary.ts"
@@ -89,4 +89,16 @@ test("Admin host rejects user sessions and filters navigation by stable permissi
   await english.check()
   assert.equal(english.snapshot().status, "allowed")
   assert.deepEqual(english.snapshot().permissions, ["user.read"])
+})
+
+test("retired template and explore consoles have no routes or navigation entries", () => {
+  const links = consoleSections(["content.read", "content.configure"]).map(section => section.href)
+  assert.ok(links.includes("/admin/design"))
+  for (const slug of ["templates", "explore-content"]) {
+    assert.ok(!links.some(href => href === `/admin/${slug}`))
+    assert.deepEqual(routeRequest(hosts.admin, `/admin/${slug}`, hosts), { kind: "reject" })
+    for (const group of ["(console)", "[locale]/(console)"]) {
+      assert.equal(existsSync(new URL(`app/admin/${group}/${slug}/page.tsx`, root)), false)
+    }
+  }
 })

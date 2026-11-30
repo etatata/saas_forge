@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 import { consoleSections, consoleNavigationGroups, type ConsoleSection } from "../../../../packages/api-client/src/admin-console"
 import { createAdminLocaleValue } from "./admin-locale-provider"
 
-const icons: Record<string, typeof LayoutDashboard> = { "/admin": LayoutDashboard, "/admin/workspaces": Building2, "/admin/users": UsersRound, "/admin/admins": KeyRound, "/admin/operating-parameters": Settings2, "/admin/capabilities": Boxes, "/admin/providers": Boxes, "/admin/templates": Boxes, "/admin/design": Boxes, "/admin/explore-content": Boxes, "/admin/orders": Boxes, "/admin/refunds": Boxes }
+const icons: Record<string, typeof LayoutDashboard> = { "/admin": LayoutDashboard, "/admin/workspaces": Building2, "/admin/users": UsersRound, "/admin/admins": KeyRound, "/admin/operating-parameters": Settings2, "/admin/capabilities": Boxes, "/admin/providers": Boxes, "/admin/design": Boxes, "/admin/orders": Boxes, "/admin/refunds": Boxes }
 
 export function AdminShell({ email, permissions, locale = "zh-CN", children }: { email: string; permissions: readonly string[]; locale?: string; children: ReactNode }) {
   const path = usePathname()

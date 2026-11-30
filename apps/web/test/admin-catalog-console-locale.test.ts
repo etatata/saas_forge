@@ -42,7 +42,6 @@ const { AdminLocaleContext, createAdminLocaleValue } = await import("../componen
 const { responses } = await import("./admin-catalog-load-fixture.ts")
 const { ProvidersConsole } = await import("../components/admin/providers-console.tsx")
 const { OperationParametersConsole } = await import("../components/admin/operation-parameters-console.tsx")
-const { ContentConsole } = await import("../components/admin/content-console.tsx")
 const { CapabilitiesConsole, MarginSummary } = await import("../components/admin/capabilities-console.tsx")
 const { SiteDesignConsole } = await import("../components/admin/site-design-console.tsx")
 
@@ -100,7 +99,7 @@ for (const locale of ["zh-CN", "en-US"] as const) {
     assert.ok(empty.includes(locale === "en-US" ? "No verification records." : "暂无验证记录。"))
   })
 
-  test(`parameter drafts and template listing status render in ${locale}`, () => {
+  test(`parameter drafts render in ${locale}`, () => {
     const key = "credit_reference_price_cny"
     const parameter = { key, value: 0.012345, version: "1", state: "published", createdAt: "2026-01-01T00:00:00Z" }
     responses.set("true", [parameter])
@@ -108,19 +107,13 @@ for (const locale of ["zh-CN", "en-US"] as const) {
     const parameters = render(locale, createElement(OperationParametersConsole))
     assert.ok(parameters.includes(locale === "en-US" ? "Create draft" : "创建新草稿"))
     assert.ok(parameters.includes(new Intl.NumberFormat(locale, { style: "currency", currency: "CNY", maximumFractionDigits: 12 }).format(parameter.value)))
-    for (const kind of ["templates", "explore"] as const) {
-      responses.set(`true:${kind}`, { items: [{ id: "entry", listed: true }] })
-      const content = render(locale, createElement(ContentConsole, { kind }))
-      assert.ok(content.includes(locale === "en-US" ? "Identifier" : "标识"))
-      assert.ok(content.includes(locale === "en-US" ? "Listed" : "上架"))
-    }
   })
 }
 
 const read = (file: string) => readFileSync(new URL(`../components/admin/${file}`, import.meta.url), "utf8")
 
-test("catalog, content, design, and operating consoles use the admin locale copy boundary", () => {
-  for (const file of ["capabilities-console.tsx", "providers-console.tsx", "content-console.tsx", "site-design-console.tsx", "operation-parameters-console.tsx"]) {
+test("catalog, design, and operating consoles use the admin locale copy boundary", () => {
+  for (const file of ["capabilities-console.tsx", "providers-console.tsx", "site-design-console.tsx", "operation-parameters-console.tsx"]) {
     const source = read(file)
     assert.match(source, /useAdminCopy/)
     assert.match(source, /t\(/)

@@ -42,3 +42,7 @@
 
 - 在实现任务完成并完成复核后，运行 `openspec validate admin-internationalization --strict`。
 - 后续如需英文验证、重置和激活邮件，创建独立变更扩展 EmailRequest、Admin 语言事实、identity/outbox 和邮件模板。
+
+## 8. 后台页面下线
+
+- [ ] 8.1 移除模板管理和探索内容的侧栏、概览与路由入口，核验两种语言和旧地址均返回 404。

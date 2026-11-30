@@ -16,9 +16,7 @@
 | ADM-I18N-010 | 后台控制台 | `/admin/[locale]/providers` | AI 供应商管理 | admin/internationalization、ai-catalog |
 | ADM-I18N-011 | 后台控制台 | `/admin/[locale]/operating-parameters` | 运营参数 | admin/internationalization、admin-console |
 | ADM-I18N-012 | 后台控制台 | `/admin/[locale]/platform-config` | 平台配置 | admin/internationalization、platform-runtime |
-| ADM-I18N-013 | 后台控制台 | `/admin/[locale]/templates` | 内容模板管理 | admin/internationalization、content-seo |
 | ADM-I18N-014 | 后台控制台 | `/admin/[locale]/design` | 站点设计配置 | admin/internationalization、frontend-design-system |
-| ADM-I18N-015 | 后台控制台 | `/admin/[locale]/explore-content` | 内容探索 | admin/internationalization、content-seo |
 | ADM-I18N-016 | 后台控制台 | `/admin/[locale]/credit-adjustments` | Credits 发放与调整 | admin/internationalization、credits-metering |
 | ADM-I18N-017 | 后台控制台 | `/admin/[locale]/orders` | 支付订单 | admin/internationalization、subscription-payment |
 | ADM-I18N-018 | 后台控制台 | `/admin/[locale]/refunds` | 退款处理 | admin/internationalization、subscription-payment |
