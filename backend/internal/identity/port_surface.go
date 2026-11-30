@@ -34,8 +34,7 @@ type ProfilePort interface {
 
 // AdminPort owns administrative account operations and permission changes.
 type AdminPort interface {
-	ListAdmins(context.Context, Session, string, int) (AdminAccountPage, error)
-	GetAdmin(context.Context, Session, string) (AdminAccountDetail, error)
+	AdminDirectory
 	ProvisionAdminAccount(context.Context, Session, string, []string, string) (AdminAccount, error)
 	SetAdminPermissions(context.Context, Session, string, []string, string) (AdminAccount, error)
 	SetAdminStatus(context.Context, Session, string, bool, string) (AdminAccount, error)

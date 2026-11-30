@@ -88,6 +88,7 @@ func NewRouter(deps Dependencies) *gin.Engine {
 
 func Register(router *gin.Engine, deps Dependencies) {
 	registerAuth(router, deps)
+	registerAdminDirectory(router, deps.Auth)
 	authorized := func(c *gin.Context, permission string, write bool) bool {
 		if deps.Auth != nil {
 			return authorizeAdminSession(c, deps.Auth, permission, write)

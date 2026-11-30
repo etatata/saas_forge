@@ -37,12 +37,12 @@ func TestCanonicalAdminCredentialsPersistAndRevoke(t *testing.T) {
 	require.NoError(t, err)
 	now := time.Now().UTC()
 	mailbox := &adminMailbox{}
-	cfg := identity.Config{Now: func() time.Time { return now }, Key: key, AdminOrigin: "https://admin.example.test", UserOrigin: "https://user.example.test", OperatorRef: "fixture", AllowedPermissions: []string{"user.read"}, Sender: mailbox}
+	cfg := identity.Config{Now: func() time.Time { return now }, Key: key, AdminOrigin: "https://admin.example.test", UserOrigin: "https://user.example.test", OperatorRef: "fixture", AllowedPermissions: []string{"admin.manage", "user.read"}, Sender: mailbox}
 	service, err := NewAdminAuthService(pool, cfg)
 	require.NoError(t, err)
 	const email = "local-operator@example.test"
 	const password = "local-fixture-password"
-	enrollment, err := service.ProvisionAdmin(ctx, email, password, []string{"user.read"})
+	enrollment, err := service.ProvisionAdmin(ctx, email, password, []string{"admin.manage"})
 	require.NoError(t, err)
 	_, err = service.ProvisionAdmin(ctx, email, "unused-duplicate-password", nil)
 	require.ErrorIs(t, err, identity.ErrConflict)
@@ -61,6 +61,23 @@ func TestCanonicalAdminCredentialsPersistAndRevoke(t *testing.T) {
 	require.NoError(t, err)
 	session, token, err := service.Login(ctx, identity.Admin, email, password, code, "local")
 	require.NoError(t, err)
+	detail, err := service.GetAdmin(ctx, session, session.UserID)
+	require.NoError(t, err)
+	require.Equal(t, email, detail.Account.Email)
+	require.NotNil(t, detail.Account.LastLoginAt)
+	require.NotEmpty(t, detail.Audit)
+	_, err = pool.Exec(ctx, "INSERT INTO admin_users(email) VALUES ($1)", "directory-second@example.test")
+	require.NoError(t, err)
+	page, err := service.ListAdmins(ctx, session, "", 1)
+	require.NoError(t, err)
+	require.Len(t, page.Items, 1)
+	require.NotNil(t, page.PageInfo.NextCursor)
+	second, err := service.ListAdmins(ctx, session, *page.PageInfo.NextCursor, 1)
+	require.NoError(t, err)
+	require.Len(t, second.Items, 1)
+	require.NotEqual(t, page.Items[0].ID, second.Items[0].ID)
+	_, err = service.ListAdmins(ctx, session, "invalid", 20)
+	require.ErrorIs(t, err, identity.ErrInvalid)
 	_, _, err = service.Login(ctx, identity.Admin, email, password, code, "local")
 	require.ErrorIs(t, err, identity.ErrUnauthenticated)
 	reopened, err := NewAdminAuthService(pool, cfg)
@@ -184,4 +201,8 @@ func TestLegacyAdminUpgradesAndEnrollsOnce(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, id, session.UserID)
 	require.Equal(t, []string{"user.read"}, session.Permissions)
+	_, err = service.ListAdmins(ctx, session, "", 20)
+	require.ErrorIs(t, err, identity.ErrForbidden)
+	_, err = service.GetAdmin(ctx, session, session.UserID)
+	require.ErrorIs(t, err, identity.ErrForbidden)
 }

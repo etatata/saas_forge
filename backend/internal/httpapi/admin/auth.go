@@ -18,6 +18,7 @@ import (
 
 // AuthService is the Admin HTTP surface of the identity service.
 type AuthService interface {
+	identity.AdminDirectory
 	Origin(identity.Domain) string
 	CSRFToken(identity.Domain) string
 	ValidCSRF(identity.Domain, string) bool

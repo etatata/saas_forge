@@ -250,3 +250,13 @@ func TestAdminSubscriptionReconciliationRequiresFinanceAndStepUp(t *testing.T) {
 	require.Equal(t, "subscription.reconcile", audit.record.Action)
 	require.Equal(t, "finance-admin", audit.record.ActorUserID)
 }
+
+func TestAdminDirectoryRequiresAdminSession(t *testing.T) {
+	service := &adminAuthStub{}
+	router := NewRouter(Dependencies{Auth: service})
+	for _, path := range []string{"/api/v1/admin/admins?limit=20", "/api/v1/admin/admins/00000000-0000-4000-8000-000000000001"} {
+		rec := adminAuthRequest(router, "GET", path, "", service.Origin(identity.Admin), "", "")
+		require.Equal(t, 401, rec.Code)
+		require.Contains(t, rec.Header().Get("Cache-Control"), "no-store")
+	}
+}

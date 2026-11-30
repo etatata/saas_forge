@@ -120,6 +120,13 @@ func consoleAudit(ctx context.Context, tx Store, actor, target, wid, action stri
 func loadAdminAccount(ctx context.Context, q Store, id string) (AdminAccount, error) {
 	return q.ReadAdminAccount(ctx, id)
 }
+func (s *Service) directoryStore() facts.AdminDirectoryStore {
+	if s.adminStore != nil {
+		return s.adminStore
+	}
+	return s.cfg.Store
+}
+
 func (s *Service) ListAdmins(ctx context.Context, session Session, cursor string, limit int) (AdminAccountPage, error) {
 	if err := s.consoleReader(ctx, session, PermissionAdminManage); err != nil {
 		return AdminAccountPage{}, err
@@ -131,7 +138,7 @@ func (s *Service) ListAdmins(ctx context.Context, session Session, cursor string
 	if err != nil {
 		return AdminAccountPage{}, err
 	}
-	items, err := s.cfg.Store.ListAdminAccounts(ctx, at, last, limit+1)
+	items, err := s.directoryStore().ListAdminAccounts(ctx, at, last, limit+1)
 	if err != nil {
 		return AdminAccountPage{}, err
 	}
@@ -151,11 +158,11 @@ func (s *Service) GetAdmin(ctx context.Context, session Session, id string) (Adm
 	if !validUUID(id) {
 		return AdminAccountDetail{}, ErrNotFound
 	}
-	account, err := loadAdminAccount(ctx, s.cfg.Store, id)
+	account, err := s.directoryStore().ReadAdminAccount(ctx, id)
 	if err != nil {
 		return AdminAccountDetail{}, err
 	}
-	entries, err := s.cfg.Store.ReadAdminAudit(ctx, id)
+	entries, err := s.directoryStore().ReadAdminAudit(ctx, id)
 	if err != nil {
 		return AdminAccountDetail{}, err
 	}

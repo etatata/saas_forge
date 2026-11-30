@@ -25,10 +25,17 @@ type AuthStore interface {
 // AdminAuthStore extends credentials with the operator-only legacy enrollment transition.
 type AdminAuthStore interface {
 	AuthStore
+	facts.AdminDirectoryStore
 	BeginAdminEnrollment(context.Context, string, time.Time) (bool, error)
 }
 
+type AdminDirectory interface {
+	ListAdmins(context.Context, Session, string, int) (AdminAccountPage, error)
+	GetAdmin(context.Context, Session, string) (AdminAccountDetail, error)
+}
+
 type AdminAuthService interface {
+	AdminDirectory
 	InviteLegacyAdmin(context.Context, string) error
 	AuthPort
 	NotificationPort

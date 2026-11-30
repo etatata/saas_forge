@@ -219,10 +219,13 @@ type AdminProvisionRecord struct {
 	ActivationRequired      bool
 	CreatedAt               time.Time
 }
-type AdminStore interface {
+type AdminDirectoryStore interface {
 	ReadAdminAccount(context.Context, string) (AdminAccount, error)
 	ListAdminAccounts(context.Context, time.Time, string, int) ([]AdminAccount, error)
 	ReadAdminAudit(context.Context, string) ([]AdminAuditEntry, error)
+}
+type AdminStore interface {
+	AdminDirectoryStore
 	AdminEmailExists(context.Context, string) (bool, error)
 	InsertAdmin(context.Context, AdminProvisionRecord) error
 	SetAdminPermissions(context.Context, string, []string) error
