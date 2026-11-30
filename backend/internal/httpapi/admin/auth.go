@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
@@ -37,7 +38,7 @@ var _ AuthService = (*identity.Service)(nil)
 func adminFailure(c *gin.Context, status int, code, key string) {
 	requestID := c.GetString("request_id")
 	if requestID == "" {
-		requestID = identity.NewID()
+		requestID = rand.Text()
 	}
 	c.Header("X-Request-ID", requestID)
 	c.AbortWithStatusJSON(status, gin.H{"code": code, "messageKey": key, "params": gin.H{}, "details": []any{}, "requestId": requestID})
