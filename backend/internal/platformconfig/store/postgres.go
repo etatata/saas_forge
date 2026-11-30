@@ -132,7 +132,7 @@ func (m *PostgresManager) SaveDraft(ctx context.Context, namespace string, paylo
 		return platformconfig.Version{}, err
 	}
 	if namespace == "storage" {
-		payload, err = m.storage.protect(payload, revision)
+		payload, err = m.protectStorageDraft(ctx, tx, payload, revision)
 		if err != nil {
 			return platformconfig.Version{}, err
 		}

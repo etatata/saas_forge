@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"saasforge.local/backend/internal/platformconfig"
 	"strings"
 	"time"
@@ -66,14 +67,58 @@ func (s storageAccess) protect(payload map[string]any, revision int64) (map[stri
 	return res, nil
 }
 
+func storageTarget(payload map[string]any) port.ProjectConfig {
+	field := func(k string) string { value, _ := payload[k].(string); return value }
+	pathStyle, _ := payload["path_style"].(bool)
+	return port.ProjectConfig{
+		Provider: field("provider"), Bucket: field("bucket"), Region: field("region"),
+		Endpoint: field("endpoint"), Prefix: field("prefix"), PathStyle: pathStyle,
+	}
+}
+
+// Only the currently active target may supply omitted write-only fields.
+// The namespace lock held by SaveDraft keeps that choice stable until commit.
+func (m *PostgresManager) protectStorageDraft(ctx context.Context, tx pgx.Tx, payload map[string]any, revision int64) (map[string]any, error) {
+	keep := func(key string) bool {
+		value, _ := payload[key].(string)
+		return value == "" || value == platformconfig.RedactedSecret
+	}
+	keepID, keepSecret := keep("access_key"), keep("secret_key")
+	if keepID || keepSecret {
+		var activeRevision int64
+		err := tx.QueryRow(ctx, "SELECT revision FROM platform_config_current WHERE namespace='storage'").Scan(&activeRevision)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, platformconfig.ErrStorageNotReady
+		}
+		if err != nil {
+			return nil, err
+		}
+		active, _, err := m.storageConfig(ctx, tx, activeRevision)
+		if err != nil {
+			return nil, err
+		}
+		id, secret := active.AccessKeyID, active.SecretAccessKey
+		active.AccessKeyID, active.SecretAccessKey = "", ""
+		if active != storageTarget(payload) {
+			return nil, platformconfig.ErrStorageNotReady
+		}
+		payload = maps.Clone(payload)
+		if keepID {
+			payload["access_key"] = id
+		}
+		if keepSecret {
+			payload["secret_key"] = secret
+		}
+	}
+	return m.storage.protect(payload, revision)
+}
+
 func (s storageAccess) candidate(payload map[string]any, revision int64) (port.ProjectConfig, string, error) {
-	var cfg port.ProjectConfig
+	cfg := storageTarget(payload)
 	if s.aead == nil || s.makeStore == nil {
 		return cfg, "", platformconfig.ErrStorageNotReady
 	}
 	field := func(k string) string { v, _ := payload[k].(string); return v }
-	cfg.Provider, cfg.Bucket, cfg.Region, cfg.Endpoint, cfg.Prefix = field("provider"), field("bucket"), field("region"), field("endpoint"), field("prefix")
-	cfg.PathStyle, _ = payload["path_style"].(bool)
 	for _, f := range []struct {
 		k    string
 		dest *string
