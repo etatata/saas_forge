@@ -5,7 +5,7 @@ export async function checkScopedWorkspace({ page, user, fixture, switchTo, stag
   const altPath = "/app/workspaces/" + fixture.secondWorkspace;
   stage("permitted non-default workspace");
   const teamPath = altPath + "/settings/team";
-  const workspacePath = teamPath + "?tab=members";
+  const workspacePath = teamPath + "?tab=members&filter=active&filter=pending";
   const workspaceAPI = "/api/v1/workspaces/" + fixture.secondWorkspace;
   for (const locale of ["zh-CN", "en-US"]) {
     stage("workspace " + locale);

@@ -1,3 +1,4 @@
+import { chooseLanguage } from "./language-dropdown.mjs";
 // Run through TestAdminLocaleBrowser or TestUserLocaleBrowser. The fixture is passed on stdin so that
 // one-use links and test credentials never appear in argv, reports or traces.
 import assert from "node:assert/strict"
@@ -38,7 +39,7 @@ function authenticatorCode(base32) {
 async function checkAdminLocale(page, context) {
   const englishMail = async (link, route) => {
     await page.goto(link)
-    await page.getByRole("link", { name: "English" }).click()
+    await chooseLanguage(page, "English")
     await page.waitForURL(url => url.pathname === "/admin/en-US/" + route && url.search === new URL(link).search)
   }
   stage = "verify email"
@@ -90,7 +91,7 @@ async function checkAdminLocale(page, context) {
   assert.ok(!(await context.cookies(user)).some(c => c.name === "saasforge_admin_session"))
 
   stage = "language switch and session continuity"
-  await page.getByRole("link", { name: "简体中文" }).click()
+  await chooseLanguage(page, "简体中文")
   await page.waitForURL(admin + resource.replace("en-US", "zh-CN"))
   await page.locator('nav a[href="/admin/zh-CN"]').click()
   await page.getByRole("main").getByRole("link", { name: "用户空间" }).waitFor()

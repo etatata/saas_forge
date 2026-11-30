@@ -1,3 +1,4 @@
+import { chooseLanguage } from "./language-dropdown.mjs";
 import { expect, test } from "@playwright/test"
 
 const origin = process.env.USER_ORIGIN ?? "http://localhost:3000"
@@ -13,7 +14,7 @@ test("password sign-in follows the selected language and deep link only after su
   const destination = "/pricing?plan=starter#options"
   const login = locale => origin + "/" + locale + "/login?" + new URLSearchParams({ returnTo: "/" + locale + destination })
   await page.goto(login("zh-CN"))
-  await page.getByRole("link", { name: "English", exact: true }).click()
+  await chooseLanguage(page, "English")
   await expect(page).toHaveURL(login("en-US"))
   const form = page.locator("form").filter({ has: page.locator('input[name="password"]') }).first()
   await form.locator('input[name="email"]').fill(session.email)
@@ -77,7 +78,7 @@ for (const waitForPage of [false, true]) {
     await page.goto(origin + "/zh-CN/magic-link?token=one-time-fixture")
     await started.promise
     try {
-      await page.getByRole("link", { name: "English", exact: true }).click({ noWaitAfter: true })
+      await chooseLanguage(page, "English", { noWaitAfter: true })
       if (waitForPage) {
         await expect(page.getByRole("heading", { name: "Magic link", exact: true })).toBeVisible()
         await expect(page.locator("html")).toHaveAttribute("lang", "en-US")

@@ -26,6 +26,7 @@ if (existsSync(path.join(artifacts, "result.json")))
 await mkdir(artifacts, { recursive: true });
 
 const localeTests = {
+  "--language-dropdown": "^(TestUserLocaleBrowser|TestAdminLocaleBrowser|TestProjectStorageBrowser)$",
   "--project-files": "^(TestAdminLocaleBrowser|TestProjectStorageBrowser|TestProjectFileTransfersBrowser)$",
   "--project-transfers": "^TestProjectFileTransfersBrowser$",
   "--storage-admin": "^TestProjectStorageBrowser$",

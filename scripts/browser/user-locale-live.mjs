@@ -1,3 +1,4 @@
+import { checkLanguageKeyboard, chooseLanguage, languageNavigation, openLanguageOptions } from "./language-dropdown.mjs";
 import { checkScopedWorkspace } from "./scoped-workspace-live.mjs";
 import assert from "node:assert/strict";
 import { settledWithin } from "./lifecycle.mjs";
@@ -6,17 +7,10 @@ export async function checkMobileSwitcher(page, user) {
   for (const width of [320, 375]) {
     await page.setViewportSize({ width, height: 740 });
     await page.goto(user + "/zh-CN/pricing");
-    const group = page.getByRole("navigation", { name: "语言", exact: true });
-    await group.waitFor();
-    const rect = await group.boundingBox();
-    assert.ok(
-      rect && rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= width && rect.y + rect.height <= 740,
-      `At ${width}px the language navigation spans ${rect?.x} to ${rect?.x + rect?.width}px`,
-    );
-    const english = group.getByRole("link", { name: "English" });
-    for (let i = 0; i < 15 && !(await english.evaluate((el) => el === document.activeElement)); i++)
-      await page.keyboard.press("Tab");
-    assert.ok(await english.evaluate((el) => el === document.activeElement));
+    await checkLanguageKeyboard(page, width);
+    const options = await openLanguageOptions(page);
+    const english = options.getByRole("link", { name: "English", exact: true });
+    await english.focus();
     await page.keyboard.press("Enter");
     await page.waitForURL(user + "/en-US/pricing");
   }
@@ -40,17 +34,16 @@ async function submitPassword(page, fixture) {
 
 export async function checkUserLocale({ page, context, fixture, user, stage }) {
   async function switchTo(locale, expected) {
-    const target = page.getByRole("link", { name: locale === "en-US" ? "English" : "简体中文", exact: true });
+    const options = await openLanguageOptions(page);
+    const label = locale === "en-US" ? "English" : "简体中文";
+    const target = options.getByRole("link", { name: label, exact: true });
     assert.equal(await target.getAttribute("href"), expected);
     await target.click();
     await page.waitForURL(user + expected);
+    const current = languageNavigation(page).getByRole("button", { name: label, exact: true });
+    await current.waitFor();
+    assert.equal(await current.getAttribute("aria-expanded"), "false");
     assert.equal(await page.locator("html").getAttribute("lang"), locale);
-    assert.equal(
-      await page
-        .getByRole("link", { name: locale === "en-US" ? "English" : "简体中文", exact: true })
-        .getAttribute("aria-current"),
-      "page",
-    );
   }
   stage("mobile keyboard");
   await checkMobileSwitcher(page, user);
@@ -170,7 +163,7 @@ export async function checkUserLocale({ page, context, fixture, user, stage }) {
     );
     const consumed = mailPage.waitForResponse((r) => new URL(r.url()).pathname === path);
     try {
-      await mailPage.getByRole("link", { name: "English", exact: true }).click({ noWaitAfter: true });
+      await chooseLanguage(mailPage, "English", { noWaitAfter: true });
     } finally {
       release.resolve();
     }

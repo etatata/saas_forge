@@ -1,3 +1,4 @@
+import { chooseLanguage } from "./language-dropdown.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -17,7 +18,7 @@ export async function checkStorageAdmin({
     .click();
   await page.waitForURL(admin + "/admin/zh-CN/platform-config");
   await page.getByRole("heading", { name: "项目文件存储" }).waitFor();
-  await page.getByRole("link", { name: "English", exact: true }).click();
+  await chooseLanguage(page, "English");
   await page.waitForURL(admin + "/admin/en-US/platform-config");
   await page.getByRole("button", { name: "Read", exact: true }).click();
   const panel = page.getByRole("region", { name: "Project file storage" });
@@ -63,7 +64,7 @@ export async function checkStorageAdmin({
   }
 
   stage("storage return navigation");
-  await page.getByRole("link", { name: "简体中文" }).click();
+  await chooseLanguage(page, "简体中文");
   await page.waitForURL(admin + "/admin/zh-CN/platform-config");
   await page.getByRole("button", { name: "读取", exact: true }).click();
   const chinese = page.getByRole("region", { name: "项目文件存储" });

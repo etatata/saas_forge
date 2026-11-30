@@ -1,3 +1,4 @@
+import { chooseLanguage } from "./language-dropdown.mjs";
 import { expect, test } from "@playwright/test"
 
 const admin = process.env.ADMIN_ORIGIN ?? "http://admin.localhost:3000"
@@ -9,7 +10,7 @@ test("a legacy token stays on the admin host through both languages", async ({ p
   expect(response.status()).toBe(308)
   expect(new URL(response.headers().location, admin).href).toBe(admin + "/admin/zh-CN/activate?token=a%2Bb")
   await page.goto(admin + "/admin/zh-CN/activate?token=a%2Bb")
-  await page.getByRole("link", { name: "English", exact: true }).click()
+  await chooseLanguage(page, "English")
   await expect(page).toHaveURL(admin + "/admin/en-US/activate?token=a%2Bb")
   await expect(page.getByRole("button", { name: "Start activation" })).toBeVisible()
   await expect(page.locator("html")).toHaveAttribute("lang", "en-US")
@@ -22,7 +23,7 @@ test("a legacy token stays on the admin host through both languages", async ({ p
 test("reset and email verification retain the token and render localized forms", async ({ page }) => {
   for (const [route, button] of [["reset-password", "Update password"], ["verify-email", "Verify email"]]) {
     await page.goto(admin + "/admin/zh-CN/" + route + "?token=link%2B1")
-    await page.getByRole("link", { name: "English", exact: true }).click()
+    await chooseLanguage(page, "English")
     await expect(page).toHaveURL(admin + "/admin/en-US/" + route + "?token=link%2B1")
     await expect(page.getByRole("button", { name: button, exact: true })).toBeVisible()
     await expect(page.getByRole("link", { name: "Back to sign in" })).toHaveAttribute("href", "/admin/en-US/login")
@@ -51,7 +52,7 @@ test("admin sign-in returns to the deep resource and preserves permission-filter
   const nav = page.getByRole("navigation", { name: "Admin navigation" })
   await expect(nav.getByRole("link", { name: "Workspaces" })).toBeVisible()
   await expect(nav.getByRole("link", { name: "AI calls" })).toHaveCount(0)
-  await page.getByRole("link", { name: "简体中文" }).click()
+  await chooseLanguage(page, "简体中文")
   await expect(page).toHaveURL(admin + resource.replace("en-US", "zh-CN"))
   await page.locator('nav a[href="/admin/zh-CN"]').click()
   await expect(page.getByRole("main").getByRole("link", { name: "用户空间" })).toHaveAttribute("href", "/admin/zh-CN/workspaces")
@@ -99,7 +100,7 @@ test("a permitted admin switches the same workspace-scoped AI call detail betwee
   })
   await page.goto(admin + "/admin" + suffix)
   for (const [locale, title, back] of [["zh-CN", "AI 调用详情", "返回 AI 调用列表"], ["en-US", "AI call details", "Back to AI calls"]]) {
-    if (locale === "en-US") await page.getByRole("link", { name: "English", exact: true }).click()
+    if (locale === "en-US") await chooseLanguage(page, "English")
     await expect(page).toHaveURL(admin + "/admin/" + locale + suffix)
     await expect(page.getByRole("heading", { name: title })).toBeVisible()
     for (const value of [attempt.id, attempt.workspaceId, attempt.jobId, "OpenRouter · model-42"]) {
