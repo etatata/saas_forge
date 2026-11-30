@@ -46,3 +46,13 @@ func NewProjectStore(c ProjectConfig, transport *http.Client) (*ProjectBackend, 
 	return b, nil
 }
 func (b *ProjectBackend) Provider() string { return b.location.Provider }
+
+// Location derives the only physical key used by this project's SDK operations.
+func (b *ProjectBackend) Location(key string) (port.Location, error) {
+	if !port.ValidLogicalKey(key) || len(b.prefix)+len(key) > 1024 {
+		return port.Location{}, ErrConfig
+	}
+	loc := b.location
+	loc.Key = b.prefix + key
+	return loc, nil
+}

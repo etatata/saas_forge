@@ -112,7 +112,10 @@ func NewRemote(cfg Backend, getenv func(string) string, prefix string, httpClien
 	}
 	client := safeHTTP(httpClient)
 	base := remoteBase{bucket: cfg.Bucket, prefix: prefix, writes: cfg.Provider == "cloudflare_r2" || cfg.Provider == "aws_s3" || cfg.OSSWriteMode == "cloud_test"}
-	provider := "r2"
+	provider := "s3"
+	if cfg.Provider == "cloudflare_r2" {
+		provider = "r2"
+	}
 	if cfg.Provider == "aliyun_oss" {
 		provider = "oss"
 	}
