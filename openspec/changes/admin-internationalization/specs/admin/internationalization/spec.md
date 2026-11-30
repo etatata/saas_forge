@@ -44,6 +44,11 @@
 - **WHEN** 旧路径包含指向外部站点或以 `//` 开头的 `returnTo`
 - **THEN** 重定向结果不携带该 `returnTo` 参数
 
+#### Scenario: Retired operating parameters page
+
+- **WHEN** 管理员查看导航、概览或访问中英文及旧版运营参数地址
+- **THEN** 导航与概览不显示运营参数入口，三个地址均返回 404。
+
 ### Requirement: Locale-aware admin authentication
 
 Admin 登录、激活、验证邮箱和重置密码页面 SHALL 使用当前 locale 的文案、metadata 和返回路径。语言切换 MUST 保留合法 token 和安全的内部 `returnTo`，且不得改变 Admin session audience、MFA 或 CSRF 语义。
@@ -83,12 +88,12 @@ Admin 页面初始 HTML 的 `lang`、页面 metadata、日期、时间、数字�
 
 #### Scenario: English admin document metadata
 
-- **WHEN** 用户访问 `/admin/en-US/operating-parameters`
+- **WHEN** 用户访问 `/admin/en-US/providers`
 - **THEN** 初始 HTML 声明 `lang="en-US"`，页面标题和可见时间格式使用 English locale，并返回 noindex metadata
 
 #### Scenario: Chinese admin document metadata
 
-- **WHEN** 用户访问 `/admin/zh-CN/operating-parameters`
+- **WHEN** 用户访问 `/admin/zh-CN/providers`
 - **THEN** 初始 HTML 声明 `lang="zh-CN"`，页面标题和可见时间格式使用简体中文 locale
 
 ### Requirement: Admin security and API boundary preservation

@@ -1112,23 +1112,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/operations/parameters": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** 读取当前已发布运营参数版本 */
-        get: operations["listOperationParameters"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/admin/platform-config/storage/cutover": {
         parameters: {
             query?: never;
@@ -1322,66 +1305,6 @@ export interface paths {
         put?: never;
         /** 回退平台配置 */
         post: operations["rollbackPlatformConfig"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/operations/parameters/{parameterKey}/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                parameterKey: string;
-            };
-            cookie?: never;
-        };
-        /** 读取单个运营参数最近 100 个历史及草稿版本 */
-        get: operations["listOperationParameterVersions"];
-        put?: never;
-        /** 保存运营参数草稿 */
-        post: operations["saveOperationParameterDraft"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/operations/parameters/{parameterKey}/versions/{version}/publish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                parameterKey: string;
-                version: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** 发布运营参数版本 */
-        post: operations["publishOperationParameter"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/operations/parameters/{parameterKey}/versions/{version}/rollback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                parameterKey: string;
-                version: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** 从历史版本创建回退草稿 */
-        post: operations["rollbackOperationParameter"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2997,7 +2920,7 @@ export interface components {
             idempotency_key: string;
         };
         /**
-         * @description 固定权限清单，不支持通配符；空列表无业务权限。catalog.read 查看与预览目录，catalog.configure 新建与编辑草稿，skill.publish 发布技能；route.publish 与 price.publish 同时用于档位整组发布，price.publish 用于套餐折算价发布。operation.read 查看运营参数与历史；operation.configure 配置普通参数；finance.configure 配置毛利、重试系数和 Credit 参考价。content_review 独立授权精确作品版本的人工内容复核与商业质量决定，不能代替用户接受。 credits.read 用于受控额度请求及审计读取，credits.adjust 用于经重新验证的额度处置；payment.read/payment.reissue、refund.approve/refund.process 分别限制支付查询、到账补发、退款审批和渠道退款结果，具体入口按其任务接线验收。
+         * @description 固定权限清单，不支持通配符；空列表无业务权限。catalog.read 查看与预览目录，catalog.configure 新建与编辑草稿，skill.publish 发布技能；route.publish 与 price.publish 同时用于档位整组发布，price.publish 用于套餐折算价发布。 content_review 独立授权精确作品版本的人工内容复核与商业质量决定，不能代替用户接受。 credits.read 用于受控额度请求及审计读取，credits.adjust 用于经重新验证的额度处置；payment.read/payment.reissue、refund.approve/refund.process 分别限制支付查询、到账补发、退款审批和渠道退款结果，具体入口按其任务接线验收。
          * @enum {string}
          */
         AdminPermission: "catalog.read" | "catalog.configure" | "skill.publish" | "route.publish" | "price.publish" | "operation.read" | "operation.configure" | "finance.configure" | "content.read" | "content.configure" | "content_review" | "content.publish" | "refund.approve" | "payment.read" | "payment.reissue" | "refund.process" | "credits.read" | "credits.adjust" | "ops_ticket.read" | "ops_ticket.manage" | "ops_ticket.attribute" | "ai_call.read" | "ai_payload.read" | "cost.read" | "admin.manage" | "user.read" | "user.manage" | "platform-config.read" | "platform-config.configure";
@@ -4056,37 +3979,6 @@ export interface components {
             /** @description 首次发布前为空，否则为当前已发布版本。 */
             expectedVersion?: string;
             draft: components["schemas"]["CatalogPackagePriceDraft"];
-        };
-        OperationParameter: {
-            key: string;
-            version: components["schemas"]["ResourceRevision"];
-            baseVersion: components["schemas"]["ResourceRevision"];
-            /** @enum {string} */
-            state: "draft" | "published";
-            value: number | {
-                [key: string]: unknown;
-            };
-            reason: string;
-            /**
-             * Format: uuid
-             * @description 系统种子为 null。
-             */
-            createdBy: string | null;
-            createdAt: components["schemas"]["Timestamp"];
-            publishedBy: components["schemas"]["ResourceId"] | null;
-            /** Format: date-time */
-            publishedAt: string | null;
-        };
-        OperationParameterRollbackInput: {
-            expectedVersion: components["schemas"]["ResourceRevision"];
-            reason: string;
-        };
-        OperationParameterInput: {
-            expectedVersion: components["schemas"]["ResourceRevision"];
-            value: number | {
-                [key: string]: unknown;
-            };
-            reason: string;
         };
         CatalogVerificationInput: components["schemas"]["CatalogVerificationFields"];
         CatalogVerification: components["schemas"]["CatalogVerificationFields"] & {
@@ -6639,29 +6531,6 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
-    listOperationParameters: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 运营参数。 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OperationParameter"][];
-                };
-            };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     readStorageCutover: {
         parameters: {
             query?: {
@@ -7006,134 +6875,6 @@ export interface operations {
                 };
             };
             409: components["responses"]["Conflict"];
-        };
-    };
-    listOperationParameterVersions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                parameterKey: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 按版本倒序的版本记录。 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OperationParameter"][];
-                };
-            };
-            400: components["responses"]["InvalidInput"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    saveOperationParameterDraft: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description 从本域 csrf 接口取得的短期签名值，与本域 HttpOnly CSRF Cookie 双提交；另一账号域凭证无效。 */
-                "X-CSRF-Token": components["parameters"]["CSRFToken"];
-            };
-            path: {
-                parameterKey: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OperationParameterInput"];
-            };
-        };
-        responses: {
-            /** @description 草稿。 */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OperationParameter"];
-                };
-            };
-            400: components["responses"]["InvalidInput"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    publishOperationParameter: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description 从本域 csrf 接口取得的短期签名值，与本域 HttpOnly CSRF Cookie 双提交；另一账号域凭证无效。 */
-                "X-CSRF-Token": components["parameters"]["CSRFToken"];
-            };
-            path: {
-                parameterKey: string;
-                version: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 已发布。 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OperationParameter"];
-                };
-            };
-            400: components["responses"]["InvalidInput"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    rollbackOperationParameter: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description 从本域 csrf 接口取得的短期签名值，与本域 HttpOnly CSRF Cookie 双提交；另一账号域凭证无效。 */
-                "X-CSRF-Token": components["parameters"]["CSRFToken"];
-            };
-            path: {
-                parameterKey: string;
-                version: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OperationParameterRollbackInput"];
-            };
-        };
-        responses: {
-            /** @description 回退草稿。 */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OperationParameter"];
-                };
-            };
-            400: components["responses"]["InvalidInput"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            500: components["responses"]["InternalError"];
         };
     };
     listCapabilityTiers: {

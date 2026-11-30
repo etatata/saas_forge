@@ -20,7 +20,7 @@ type LoadHook = (url: string, context: Record<string, unknown>, nextLoad: NextLo
 const { registerHooks } = moduleAPI as typeof moduleAPI & { registerHooks(hooks: { resolve: ResolveHook; load: LoadHook }): unknown }
 registerHooks({
   resolve(specifier: string, context: ResolveContext, nextResolve: NextResolve) {
-    if (specifier === "./admin-boundary") return { url: "data:text/javascript,export function useAdminSession() { return { permissions: ['catalog.read', 'content.read', 'operation.read', 'finance.configure'] } }", shortCircuit: true }
+    if (specifier === "./admin-boundary") return { url: "data:text/javascript,export function useAdminSession() { return { permissions: ['catalog.read', 'content.read'] } }", shortCircuit: true }
     if (specifier === "./console-kit") return { url: new URL("./test/admin-catalog-load-fixture.ts", appRoot).href, shortCircuit: true }
     if (["@/components/ui/button", "@/components/ui/input"].includes(specifier)) return { url: new URL("./test/admin-ui-stub.ts", appRoot).href, shortCircuit: true }
     let candidate = specifier.startsWith("@/") ? new URL(specifier.slice(2), appRoot) : specifier.startsWith(".") && context.parentURL ? new URL(specifier, context.parentURL) : null
@@ -41,7 +41,6 @@ registerHooks({
 const { AdminLocaleContext, createAdminLocaleValue } = await import("../components/admin/admin-locale-provider.tsx")
 const { responses } = await import("./admin-catalog-load-fixture.ts")
 const { ProvidersConsole } = await import("../components/admin/providers-console.tsx")
-const { OperationParametersConsole } = await import("../components/admin/operation-parameters-console.tsx")
 const { CapabilitiesConsole, MarginSummary } = await import("../components/admin/capabilities-console.tsx")
 const { SiteDesignConsole } = await import("../components/admin/site-design-console.tsx")
 
@@ -98,22 +97,12 @@ for (const locale of ["zh-CN", "en-US"] as const) {
     const empty = render(locale, createElement(ProvidersConsole))
     assert.ok(empty.includes(locale === "en-US" ? "No verification records." : "暂无验证记录。"))
   })
-
-  test(`parameter drafts render in ${locale}`, () => {
-    const key = "credit_reference_price_cny"
-    const parameter = { key, value: 0.012345, version: "1", state: "published", createdAt: "2026-01-01T00:00:00Z" }
-    responses.set("true", [parameter])
-    responses.set(key, [parameter])
-    const parameters = render(locale, createElement(OperationParametersConsole))
-    assert.ok(parameters.includes(locale === "en-US" ? "Create draft" : "创建新草稿"))
-    assert.ok(parameters.includes(new Intl.NumberFormat(locale, { style: "currency", currency: "CNY", maximumFractionDigits: 12 }).format(parameter.value)))
-  })
 }
 
 const read = (file: string) => readFileSync(new URL(`../components/admin/${file}`, import.meta.url), "utf8")
 
-test("catalog, design, and operating consoles use the admin locale copy boundary", () => {
-  for (const file of ["capabilities-console.tsx", "providers-console.tsx", "site-design-console.tsx", "operation-parameters-console.tsx"]) {
+test("catalog and design consoles use the admin locale copy boundary", () => {
+  for (const file of ["capabilities-console.tsx", "providers-console.tsx", "site-design-console.tsx"]) {
     const source = read(file)
     assert.match(source, /useAdminCopy/)
     assert.match(source, /t\(/)

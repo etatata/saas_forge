@@ -122,7 +122,6 @@ test("navigation classifies catalog and account entries without changing their p
     ["/admin/users", "accounts"],
     ["/admin/capabilities", "ai"],
     ["/admin/providers", "ai"],
-    ["/admin/operating-parameters", "settings"],
   ])
 })
 
@@ -130,8 +129,8 @@ test("grouped navigation hides empty and unauthorized groups and retains the ove
   assert.deepEqual(consoleNavigationGroups([]), [])
   assert.deepEqual(consoleNavigationGroups(["user.manage"]), [])
   const groups = consoleNavigationGroups(["operation.read", "user.read"])
-  assert.deepEqual(groups.map(group => group.id), ["accounts", "settings"])
-  assert.deepEqual(groups.flatMap(group => group.items.map(item => item.href)), ["/admin/workspaces", "/admin/users", "/admin/operating-parameters"])
+  assert.deepEqual(groups.map(group => group.id), ["accounts"])
+  assert.deepEqual(groups.flatMap(group => group.items.map(item => item.href)), ["/admin/workspaces", "/admin/users"])
   const catalog = consoleNavigationGroups(["catalog.read"])
   assert.deepEqual(catalog.map(group => group.id), ["ai"])
   assert.notEqual(catalog[0].items[0].available, false)

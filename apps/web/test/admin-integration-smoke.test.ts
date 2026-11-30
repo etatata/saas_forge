@@ -91,10 +91,10 @@ test("Admin host rejects user sessions and filters navigation by stable permissi
   assert.deepEqual(english.snapshot().permissions, ["user.read"])
 })
 
-test("retired template and explore consoles have no routes or navigation entries", () => {
-  const links = consoleSections(["content.read", "content.configure"]).map(section => section.href)
+test("retired admin consoles have no routes or navigation entries", () => {
+  const links = consoleSections(["content.read", "content.configure", "operation.read"]).map(section => section.href)
   assert.ok(links.includes("/admin/design"))
-  for (const slug of ["templates", "explore-content"]) {
+  for (const slug of ["templates", "explore-content", "operating-parameters"]) {
     assert.ok(!links.some(href => href === `/admin/${slug}`))
     assert.deepEqual(routeRequest(hosts.admin, `/admin/${slug}`, hosts), { kind: "reject" })
     for (const group of ["(console)", "[locale]/(console)"]) {

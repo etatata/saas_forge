@@ -8,7 +8,6 @@ export const adminSmokeRoutes = {
     "admins",
     "capabilities",
     "providers",
-    "operating-parameters",
     "design",
     "orders",
     "refunds",

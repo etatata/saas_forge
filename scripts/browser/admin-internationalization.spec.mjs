@@ -59,8 +59,8 @@ test("admin sign-in returns to the deep resource and preserves permission-filter
 })
 
 test("direct requests receive localized initial HTML before hydration", async ({ request }) => {
-  for (const [locale, title] of [["en-US", "Operating parameters"], ["zh-CN", "运营参数"]]) {
-    const response = await request.get(admin + "/admin/" + locale + "/operating-parameters")
+  for (const [locale, title] of [["en-US", "AI providers"], ["zh-CN", "AI 供应商"]]) {
+    const response = await request.get(admin + "/admin/" + locale + "/providers")
     expect(response.status()).toBe(200)
     const html = await response.text()
     expect(html).toContain('<html lang="' + locale + '"')

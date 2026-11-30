@@ -58,7 +58,6 @@ export const consoleSectionDefinitions = [
   { id: "admins", href: "/admin/admins", labelKey: "navigation.sections.admins", permission: "admin.manage", group: "accounts" },
   { id: "capabilities", href: "/admin/capabilities", labelKey: "navigation.sections.capabilities", permission: "catalog.read", group: "ai" },
   { id: "providers", href: "/admin/providers", labelKey: "navigation.sections.providers", permission: "catalog.read", group: "ai" },
-  { id: "operatingParameters", href: "/admin/operating-parameters", labelKey: "navigation.sections.operatingParameters", permission: "operation.read", group: "settings" },
   { id: "platformConfig", href: "/admin/platform-config", labelKey: "navigation.sections.platformConfig", permission: "platform-config.read", group: "settings" },
   { id: "design", href: "/admin/design", labelKey: "navigation.sections.design", permission: "content.configure", group: "content" },
   { id: "creditAdjustments", href: "/admin/credit-adjustments", labelKey: "navigation.sections.creditAdjustments", permission: "credits.read", group: "billing" },

@@ -1,7 +1,7 @@
 "use client"
 import type { ReactNode } from "react"
 import { usePathname } from "next/navigation"
-import { Building2, Boxes, Settings2, KeyRound, LayoutDashboard, UserRound, UsersRound } from "lucide-react"
+import { Building2, Boxes, KeyRound, LayoutDashboard, UserRound, UsersRound } from "lucide-react"
 import { AdminLanguageSwitcher } from "./admin-language-switcher"
 import { localizedAdminHref } from "@/lib/admin-locale"
 import { adminAuthMessages } from "@/lib/admin-auth-messages"
@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 import { consoleSections, consoleNavigationGroups, type ConsoleSection } from "../../../../packages/api-client/src/admin-console"
 import { createAdminLocaleValue } from "./admin-locale-provider"
 
-const icons: Record<string, typeof LayoutDashboard> = { "/admin": LayoutDashboard, "/admin/workspaces": Building2, "/admin/users": UsersRound, "/admin/admins": KeyRound, "/admin/operating-parameters": Settings2, "/admin/capabilities": Boxes, "/admin/providers": Boxes, "/admin/design": Boxes, "/admin/orders": Boxes, "/admin/refunds": Boxes }
+const icons: Record<string, typeof LayoutDashboard> = { "/admin": LayoutDashboard, "/admin/workspaces": Building2, "/admin/users": UsersRound, "/admin/admins": KeyRound, "/admin/capabilities": Boxes, "/admin/providers": Boxes, "/admin/design": Boxes, "/admin/orders": Boxes, "/admin/refunds": Boxes }
 
 export function AdminShell({ email, permissions, locale = "zh-CN", children }: { email: string; permissions: readonly string[]; locale?: string; children: ReactNode }) {
   const path = usePathname()

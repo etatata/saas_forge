@@ -135,8 +135,6 @@ paths:
     $ref: ./paths/platform-admin.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1restrict
   /admin/workspaces/{workspaceId}/unrestrict:
     $ref: ./paths/platform-admin.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1unrestrict
-  /admin/operations/parameters:
-    $ref: ./paths/platformconfig.yaml#/~1admin~1operations~1parameters
   /admin/platform-config/storage/cutover:
     $ref: ./paths/storage-cutover.yaml#/~1admin~1platform-config~1storage~1cutover
   /admin/platform-config/storage/probe:
@@ -159,13 +157,6 @@ paths:
     $ref: ./paths/platformconfig.yaml#/~1admin~1platform-config~1%7Bnamespace%7D~1publish
   /admin/platform-config/{namespace}/rollback:
     $ref: ./paths/platformconfig.yaml#/~1admin~1platform-config~1%7Bnamespace%7D~1rollback
-  /admin/operations/parameters/{parameterKey}/versions:
-    $ref: ./paths/platformconfig.yaml#/~1admin~1operations~1parameters~1%7BparameterKey%7D~1versions
-  /admin/operations/parameters/{parameterKey}/versions/{version}/publish:
-    $ref: ./paths/platformconfig.yaml#/~1admin~1operations~1parameters~1%7BparameterKey%7D~1versions~1%7Bversion%7D~1publish
-  /admin/operations/parameters/{parameterKey}/versions/{version}/rollback:
-    $ref: >-
-      ./paths/platformconfig.yaml#/~1admin~1operations~1parameters~1%7BparameterKey%7D~1versions~1%7Bversion%7D~1rollback
   /admin/catalog/tiers:
     $ref: ./paths/catalog.yaml#/~1admin~1catalog~1tiers
   /admin/catalog/tiers/{tierId}/versions:
@@ -919,12 +910,6 @@ components:
       $ref: ./components/payment.yaml#/schemas/CatalogPackagePrice
     CatalogPackageDraftInput:
       $ref: ./components/payment.yaml#/schemas/CatalogPackageDraftInput
-    OperationParameter:
-      $ref: ./components/platformconfig.yaml#/schemas/OperationParameter
-    OperationParameterRollbackInput:
-      $ref: ./components/platformconfig.yaml#/schemas/OperationParameterRollbackInput
-    OperationParameterInput:
-      $ref: ./components/platformconfig.yaml#/schemas/OperationParameterInput
     CatalogVerificationInput:
       $ref: ./components/catalog.yaml#/schemas/CatalogVerificationInput
     CatalogVerification:
