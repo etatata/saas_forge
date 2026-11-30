@@ -37,6 +37,10 @@ type ContentWorkflow interface {
 	PublishKind(context.Context, string, string, []string) error
 }
 
+type ContentWithdrawer interface {
+	Withdraw(context.Context, string, string, string) error
+}
+
 type PlatformConfigPermissionChecker func(context.Context, string, string) bool
 
 // UserAdminSurface is the canonical user administration boundary. The actor
@@ -798,6 +802,32 @@ func Register(router *gin.Engine, deps Dependencies) {
 			return
 		}
 		c.JSON(http.StatusAccepted, gin.H{"status": "published", "slug": input.Slug})
+	})
+	router.POST("/api/v1/admin/content/withdraw", func(c *gin.Context) {
+		if !authorized(c, "content.publish", true) {
+			return
+		}
+		var input struct {
+			Kind, Locale, Slug string
+			Confirmed          bool `json:"confirmed"`
+		}
+		if c.ShouldBindJSON(&input) != nil || input.Kind == "" || input.Locale == "" || input.Slug == "" || !input.Confirmed {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "content_withdraw_confirmation_required"})
+			return
+		}
+		withdrawer, ok := deps.Content.(ContentWithdrawer)
+		if !ok {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "content_workflow_unavailable"})
+			return
+		}
+		if err := withdrawer.Withdraw(c.Request.Context(), input.Kind, input.Locale, input.Slug); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "content_withdraw_failed"})
+			return
+		}
+		if !recordAudit(c, deps, "content.withdraw", "content_entry", input.Kind+":"+input.Locale+":"+input.Slug) {
+			return
+		}
+		c.JSON(http.StatusAccepted, gin.H{"status": "withdrawn", "slug": input.Slug})
 	})
 }
 

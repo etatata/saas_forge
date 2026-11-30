@@ -119,6 +119,20 @@ func (s *Store) PublishKind(ctx context.Context, kind, slug string, locales []st
 	return nil
 }
 
+func (s *Store) Withdraw(ctx context.Context, kind, locale, slug string) error {
+	if s == nil || s.q == nil {
+		return errors.New("content repository is required")
+	}
+	tag, err := s.q.Exec(ctx, `UPDATE content_entries SET status='draft', review_status='draft', published_at=NULL, updated_at=now() WHERE kind=$1 AND locale=$2 AND slug=$3`, kind, locale, slug)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return errors.New("content entry not found")
+	}
+	return nil
+}
+
 func (s *Store) SubmitReview(ctx context.Context, locale, slug string) error {
 	return s.transition(ctx, locale, slug, "review")
 }
