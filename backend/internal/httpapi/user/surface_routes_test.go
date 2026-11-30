@@ -219,3 +219,11 @@ func (*surfaceStub) PutUpload(context.Context, string, string, string, io.Reader
 func (*surfaceStub) CompleteUpload(context.Context, string, string, string) (Upload, error) {
 	return Upload{}, nil
 }
+
+func (s inaccessibleWorkspaceSurface) SetDefaultWorkspace(userID, workspaceID string) (workspace.Workspace, error) {
+	return s.GetWorkspace(userID, workspaceID)
+}
+
+func (s accessibleWorkspaceSurface) SetDefaultWorkspace(userID, workspaceID string) (workspace.Workspace, error) {
+	return s.GetWorkspace(userID, workspaceID)
+}

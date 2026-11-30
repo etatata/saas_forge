@@ -22,6 +22,7 @@ import (
 // canonical persistence adapter.
 type WorkspaceSurface interface {
 	EnsureWorkspace(string) (workspace.Workspace, error)
+	SetDefaultWorkspace(string, string) (workspace.Workspace, error)
 	ListWorkspaces(string, string, int) (workspace.WorkspacePage, error)
 	CreateWorkspace(string, string, string) (workspace.WorkspaceCreation, error)
 	GetWorkspace(string, string) (workspace.Workspace, error)
@@ -133,6 +134,26 @@ func registerWorkspaceRoutes(router *gin.Engine, deps Dependencies) {
 			return
 		}
 		item, err := deps.Workspace.EnsureWorkspace(session.UserID)
+		if err != nil {
+			writeWorkspaceError(c, err)
+			return
+		}
+		noStore(c)
+		c.JSON(http.StatusOK, item)
+	})
+	router.POST("/api/v1/workspaces/default", func(c *gin.Context) {
+		session, ok := userSession(c, deps)
+		if !ok || !requireWorkspace(c, deps.Workspace) || !requireCSRF(c) {
+			return
+		}
+		var input struct {
+			WorkspaceID string `json:"workspaceId" binding:"required,uuid"`
+		}
+		if err := c.ShouldBindJSON(&input); err != nil {
+			writeWorkspaceError(c, workspace.ErrInvalid)
+			return
+		}
+		item, err := deps.Workspace.SetDefaultWorkspace(session.UserID, input.WorkspaceID)
 		if err != nil {
 			writeWorkspaceError(c, err)
 			return

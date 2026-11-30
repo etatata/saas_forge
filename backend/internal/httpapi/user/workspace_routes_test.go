@@ -174,3 +174,7 @@ func (s *workspaceRouteStub) PreviewTeamInvitation(string) (workspace.WorkspaceI
 func (s *workspaceRouteStub) AcceptTeamInvitation(string, string, string) (workspace.WorkspaceEntry, error) {
 	return workspace.WorkspaceEntry{}, nil
 }
+
+func (s *workspaceRouteStub) SetDefaultWorkspace(userID, workspaceID string) (workspace.Workspace, error) {
+	return s.GetWorkspace(userID, workspaceID)
+}

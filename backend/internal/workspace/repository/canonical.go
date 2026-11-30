@@ -28,13 +28,18 @@ type CanonicalDB interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
+type WorkspacePreferences interface {
+	LockPreference(context.Context, pgx.Tx, string) (string, error)
+	SavePreference(context.Context, pgx.Tx, string, string) error
+}
 type CanonicalStore struct {
+	preferences    WorkspacePreferences
 	db             CanonicalDB
 	inviteDelivery func(context.Context, pgx.Tx, string, string, string, string, string, time.Time) error
 }
 
-func NewCanonicalStore(db CanonicalDB) *CanonicalStore {
-	return &CanonicalStore{db: db}
+func NewCanonicalStore(db CanonicalDB, preferences WorkspacePreferences) *CanonicalStore {
+	return &CanonicalStore{db: db, preferences: preferences}
 }
 
 // SetInvitationDelivery wires the durable notification outbox at the
@@ -52,32 +57,66 @@ func (s *CanonicalStore) query(ctx context.Context, query string, args ...any) (
 }
 
 func (s *CanonicalStore) EnsureWorkspace(userID string) (workspace.Workspace, error) {
-	if strings.TrimSpace(userID) == "" {
+	return s.selectDefault(userID, "")
+}
+
+func (s *CanonicalStore) SetDefaultWorkspace(userID, id string) (workspace.Workspace, error) {
+	if id == "" {
 		return workspace.Workspace{}, workspace.ErrInvalid
 	}
-	ctx := context.Background()
+	return s.selectDefault(userID, id)
+}
+
+func (s *CanonicalStore) selectDefault(userID, target string) (workspace.Workspace, error) {
+	if userID == "" {
+		return workspace.Workspace{}, workspace.ErrInvalid
+	}
 	var result workspace.Workspace
+	ctx := context.Background()
 	err := database.WithinPgxTx(ctx, s.db, func(tx pgx.Tx) error {
-		var lockedUser string
-		if err := tx.QueryRow(ctx, `SELECT id::text FROM users WHERE id = $1::uuid FOR UPDATE`, userID).Scan(&lockedUser); errors.Is(err, pgx.ErrNoRows) {
-			return workspace.ErrNotFound
-		} else if err != nil {
-			return err
-		}
-		if err := tx.QueryRow(ctx, canonicalWorkspaceQuery+" WHERE wm.user_id = $1::uuid ORDER BY w.created_at, w.id LIMIT 1", userID).Scan(workspaceScanArgs(&result)...); err == nil {
-			return nil
-		} else if !errors.Is(err, pgx.ErrNoRows) {
-			return err
-		}
-		if err := tx.QueryRow(ctx, `INSERT INTO workspaces (name, slug) VALUES ('我的空间', gen_random_uuid()::text) RETURNING id::text, revision`).Scan(&result.ID, &result.Revision); err != nil {
-			return mapCanonicalError(err)
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1::uuid, $2::uuid, 'owner')`, result.ID, userID); err != nil {
-			return mapCanonicalError(err)
-		}
-		result.Name, result.Role, result.CanConfirmFees, result.MemberCount = "我的空间", "owner", true, 1
-		return nil
+		var err error
+		result, err = s.resolveDefaultTx(ctx, tx, userID, target)
+		return err
 	})
+	return result, err
+}
+
+func (s *CanonicalStore) resolveDefaultTx(ctx context.Context, tx pgx.Tx, userID, target string) (workspace.Workspace, error) {
+	var result workspace.Workspace
+	saved, err := s.preferences.LockPreference(ctx, tx, userID)
+	if err != nil {
+		return result, err
+	}
+	query := canonicalWorkspaceQuery + " WHERE wm.user_id=$1::uuid"
+	if target != "" {
+		query += " AND w.id::text=$2"
+	} else {
+		query += " ORDER BY (w.id::text=$2) DESC, w.created_at, w.id LIMIT 1"
+	}
+	preferred := target
+	if preferred == "" {
+		preferred = saved
+	}
+	err = tx.QueryRow(ctx, query+" FOR SHARE OF wm", userID, preferred).Scan(workspaceScanArgs(&result)...)
+	if errors.Is(err, pgx.ErrNoRows) {
+		if target != "" {
+			return result, workspace.ErrNotFound
+		}
+		err = tx.QueryRow(ctx, `INSERT INTO workspaces(name,slug) VALUES ('我的空间',gen_random_uuid()::text)
+ RETURNING id::text, name, revision::text`).Scan(&result.ID, &result.Name, &result.Revision)
+		if err != nil {
+			return result, mapCanonicalError(err)
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO workspace_members(workspace_id,user_id,role) VALUES ($1,$2,'owner')`, result.ID, userID); err != nil {
+			return result, mapCanonicalError(err)
+		}
+		result.Role, result.CanConfirmFees, result.MemberCount = "owner", true, 1
+	} else if err != nil {
+		return result, err
+	}
+	if result.ID != saved {
+		err = s.preferences.SavePreference(ctx, tx, userID, result.ID)
+	}
 	return result, err
 }
 
