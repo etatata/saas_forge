@@ -3,11 +3,10 @@ import { useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { AuthError } from "../../../../packages/api-client/src/auth"
-import { adminConsoleAPI, permissionLabels, type AdminAccount, type AdminAccountDetail, type AdminAccountPage, type AdminPermission } from "../../../../packages/api-client/src/admin-console"
+import { adminConsoleAPI, adminPermissionDefinitions, type AdminAccount, type AdminAccountDetail, type AdminAccountPage, type AdminPermission } from "../../../../packages/api-client/src/admin-console"
 import { useAdminSession } from "./admin-boundary"
 import { Badge, Detail, Empty, errorMessage, Forbidden, formatTime, LoadState, permissionLabel, ReasonAction, useAdminCopy, useConsoleLoad, useStepUp } from "./console-kit"
 
-const catalog = Object.keys(permissionLabels) as AdminPermission[]
 const states: Record<string, { tone: "default" | "warning" | "muted" }> = { active: { tone: "muted" }, pending: { tone: "default" }, disabled: { tone: "warning" } }
 const actionLabels: Record<string, { zh: string; en: string }> = {
   admin_provision: { zh: "创建账号", en: "Create account" }, admin_activate: { zh: "完成激活", en: "Complete activation" }, admin_permissions_change: { zh: "调整权限", en: "Change permissions" }, admin_disable: { zh: "停用账号", en: "Disable account" }, admin_restore: { zh: "恢复账号", en: "Restore account" }, admin_activation_resend: { zh: "重发激活邮件", en: "Resend activation email" },
@@ -26,7 +25,7 @@ function PermissionPicker({ held, selected, onChange, disabled, locale, legend, 
   return (
     <fieldset className="grid gap-2 sm:grid-cols-2" disabled={disabled}>
       <legend className="mb-2 text-sm">{legend ?? (locale === "en-US" ? "Permissions (you may change only permissions you hold)" : "权限（只能授予或移除自己持有的权限）")}</legend>
-      {catalog.map(permission => {
+      {adminPermissionDefinitions.map(permission => {
         const allowed = held.includes(permission)
         return (
           <label key={permission} className={`flex items-center gap-2 text-sm ${allowed ? "" : "text-muted-foreground"}`} title={allowed ? undefined : unavailable ?? (locale === "en-US" ? "You do not hold this permission" : "你未持有该权限，不能授予或移除")}>

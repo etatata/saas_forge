@@ -21,3 +21,10 @@ test("admin message lookup falls back for unsupported locales, unknown codes and
   assert.equal(formatAdminMessage("{name} needs {name} approval", { name: "Rina" }), "Rina needs Rina approval")
   assert.equal(formatAdminMessage("Missing {value}", {}), "Missing {value}")
 })
+
+test("flat error and common keys resolve through the same lookup used by the provider", () => {
+  for (const locale of ["zh-CN", "en-US"]) {
+    assert.equal(getAdminMessage(locale, "errors.FORBIDDEN"), adminErrorMessage(locale, "FORBIDDEN"))
+    assert.equal(getAdminMessage(locale, "common.retry"), getAdminMessages(locale).common.retry)
+  }
+})

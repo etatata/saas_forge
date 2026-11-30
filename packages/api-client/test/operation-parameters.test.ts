@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { consoleSections, permissionLabels } from "../src/admin-console.ts"
+import { consoleSections, adminPermissionDefinitions } from "../src/admin-console.ts"
 import { operationParametersAPI as api } from "../src/operation-parameters.ts"
 
 test("operation parameter writes keep expected versions and reasons with admin CSRF", async () => {
@@ -30,7 +30,7 @@ test("operation parameter writes keep expected versions and reasons with admin C
 test("operation parameter navigation and reads require the read permission", async () => {
   assert.deepEqual(consoleSections(["operation.read"]).map(s => s.href), ["/admin", "/admin/operating-parameters"])
   assert.deepEqual(consoleSections(["finance.configure", "operation.configure"]).map(s => s.href), ["/admin"])
-  assert.equal(permissionLabels["finance.configure"], "财务参数配置")
+  assert.ok(adminPermissionDefinitions.includes("finance.configure"))
   const original = globalThis.fetch
   const calls: string[] = []
   globalThis.fetch = async url => { calls.push(String(url)); return Response.json([]) }

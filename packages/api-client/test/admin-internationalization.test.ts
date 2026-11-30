@@ -18,3 +18,9 @@ test("admin navigation exposes stable section and group identifiers", () => {
   ])
   assert.deepEqual(consoleNavigationGroups(["catalog.read"]).map(group => group.id), ["ai"])
 })
+
+test("navigation descriptors leave presentation copy to the selected locale", () => {
+  for (const descriptor of [...consoleSections(["user.read"]), ...consoleGroupDefinitions]) {
+    assert.equal("label" in descriptor, false)
+  }
+})

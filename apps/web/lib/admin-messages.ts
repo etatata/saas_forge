@@ -1089,9 +1089,9 @@ function readMessage(messages: AdminMessages, key: string): string | undefined {
   if (namespace === "navigation" && group === "groups") return messages.navigation.groups[name as ConsoleGroupId]
   if (namespace === "navigation" && group === "sections") return messages.navigation.sections[name as ConsoleSectionId]
   if (namespace === "permissions") return messages.permissions[[group, ...rest].join(".") as AdminPermission]
-  if (namespace === "errors") return messages.errors[name]
+  if (namespace === "errors") return messages.errors[group]
   if (namespace === "business") return messages.business[[group, ...rest].join(".")]
-  if (namespace === "common") return messages.common[name as keyof AdminCommonMessages]
+  if (namespace === "common") return messages.common[group as keyof AdminCommonMessages]
   return undefined
 }
 

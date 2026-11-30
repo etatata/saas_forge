@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { AuthError } from "../src/auth.ts"
-import { consoleSections, permissionLabels } from "../src/admin-console.ts"
+import { consoleSections, adminPermissionDefinitions } from "../src/admin-console.ts"
 import { canConfigureCatalog, canPublishSkills, catalogAPI, CatalogPublishBlockedError, describeMissing, emptySkillDraft, publicationLabel } from "../src/catalog.ts"
 
 type Call = { url: string; init?: RequestInit }
@@ -72,8 +72,8 @@ test("other failures stay plain errors with their codes", async () => {
 test("console entries follow catalog permissions", () => {
   assert.deepEqual(consoleSections(["catalog.read"]).map(section => section.href), ["/admin", "/admin/capabilities", "/admin/providers"])
   assert.deepEqual(consoleSections(["catalog.configure", "skill.publish"]).map(section => section.href), ["/admin"])
-  assert.equal(permissionLabels["catalog.read"], "目录查看")
-  assert.equal(permissionLabels["catalog.configure"], "目录配置")
+  assert.ok(adminPermissionDefinitions.includes("catalog.read"))
+  assert.ok(adminPermissionDefinitions.includes("catalog.configure"))
   assert.equal(canConfigureCatalog(["catalog.read"]), false)
   assert.equal(canConfigureCatalog(["catalog.read", "catalog.configure"]), true)
   assert.equal(canPublishSkills(["catalog.read", "catalog.configure"]), false)
