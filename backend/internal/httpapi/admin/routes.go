@@ -294,6 +294,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 		}
 	}
 	if deps.PlatformConfig != nil {
+		registerStorageControl(router, deps, platformConfigAuthorized)
 		router.GET("/api/v1/admin/platform-config/:namespace", func(c *gin.Context) {
 			if !platformConfigAuthorized(c, "platform-config.read", false) {
 				return

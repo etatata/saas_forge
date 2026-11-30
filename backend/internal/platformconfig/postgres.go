@@ -21,6 +21,7 @@ type postgresManagerDB interface {
 // platform_config_* tables. The registry remains the validation and redaction
 // boundary for every value crossing this adapter.
 type PostgresManager struct {
+	storage  storageAccess
 	db       postgresManagerDB
 	registry *Registry
 }
@@ -128,6 +129,12 @@ func (m *PostgresManager) SaveDraft(ctx context.Context, namespace string, paylo
 	if err := tx.QueryRow(ctx, `SELECT COALESCE(MAX(revision), 0) + 1 FROM platform_config_versions WHERE namespace = $1`, namespace).Scan(&revision); err != nil {
 		return Version{}, err
 	}
+	if namespace == "storage" {
+		payload, err = m.storage.protect(payload, revision)
+		if err != nil {
+			return Version{}, err
+		}
+	}
 	rawPayload, err := json.Marshal(payload)
 	if err != nil {
 		return Version{}, err
@@ -185,6 +192,12 @@ func (m *PostgresManager) Publish(ctx context.Context, namespace string, draftRe
 	if currentRevision != expectedRevision {
 		return Version{}, fmt.Errorf("%w: expected %d current %d", ErrRevisionConflict, expectedRevision, currentRevision)
 	}
+	if namespace == "storage" {
+		if err := m.requireStorageProbe(ctx, tx, draftRevision); err != nil {
+			return Version{}, err
+		}
+	}
+
 	version, err = scanPostgresVersion(tx.QueryRow(ctx, `
 		UPDATE platform_config_versions
 		SET state = 'published', actor_id = NULLIF($3, '')::uuid, reason = $4, idempotency_key = $5, published_at = now()
@@ -247,6 +260,12 @@ func (m *PostgresManager) Rollback(ctx context.Context, namespace string, target
 	if currentRevision != expectedRevision {
 		return Version{}, fmt.Errorf("%w: expected %d current %d", ErrRevisionConflict, expectedRevision, currentRevision)
 	}
+	if namespace == "storage" {
+		if err := m.requireStorageProbe(ctx, tx, targetRevision); err != nil {
+			return Version{}, err
+		}
+	}
+
 	var targetPayload []byte
 	var targetSchema int
 	if err := tx.QueryRow(ctx, `
@@ -284,6 +303,9 @@ func (m *PostgresManager) Rollback(ctx context.Context, namespace string, target
 }
 
 func (m *PostgresManager) Test(_ context.Context, namespace string, payload map[string]any) error {
+	if namespace == "storage" {
+		return ErrStorageNotReady
+	}
 	return m.validatePayload(namespace, payload)
 }
 
