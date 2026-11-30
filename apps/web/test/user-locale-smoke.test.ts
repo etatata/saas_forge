@@ -1,0 +1,51 @@
+import assert from "node:assert/strict"
+import { existsSync, readFileSync } from "node:fs"
+import test from "node:test"
+
+import { localeSwitchPath } from "../lib/locale-auth.ts"
+import { userWorkspacePath } from "../lib/user-surface.ts"
+import { userLocaleSmokePaths } from "./user-locale-smoke-fixtures.ts"
+
+const appRoot = new URL("../", import.meta.url)
+const read = (path: string) => readFileSync(new URL(path, appRoot), "utf8")
+
+test("public and auth user routes remain available under both locales", () => {
+  for (const locale of ["zh-CN", "en-US"] as const) {
+    for (const route of userLocaleSmokePaths.public) assert.match(route(locale), new RegExp(`^/${locale}(?:/|$)`))
+  }
+  assert.ok(existsSync(new URL("../app/[locale]/page.tsx", import.meta.url)))
+  assert.ok(existsSync(new URL("../app/[locale]/pricing/page.tsx", import.meta.url)))
+  assert.ok(existsSync(new URL("../app/[locale]/blog/[slug]/page.tsx", import.meta.url)))
+  assert.ok(existsSync(new URL("../app/[locale]/login/page.tsx", import.meta.url)))
+  assert.ok(existsSync(new URL("../app/[locale]/register/page.tsx", import.meta.url)))
+  assert.ok(existsSync(new URL("../app/[locale]/magic-link/page.tsx", import.meta.url)))
+
+  assert.match(read("app/[locale]/page.tsx"), /resolveLandingTemplate[\s\S]*design\.locale/)
+  assert.match(read("app/[locale]/pricing/page.tsx"), /siteConfigForLocale/)
+  assert.match(read("app/[locale]/blog/[slug]/page.tsx"), /locale, slug/)
+  assert.match(read("app/[locale]/login/page.tsx"), /AuthPanel domain="user" locale=\{locale\}/)
+  assert.match(read("app/[locale]/register/page.tsx"), /searchParams[\s\S]*token/)
+  assert.match(read("app/[locale]/register/page.tsx"), /InvitedRegistration locale=\{config\.locale\}/)
+  assert.match(read("app/[locale]/magic-link/page.tsx"), /MagicLinkForm locale=/)
+})
+
+test("protected user console and workspace paths preserve locale, session and resource context", () => {
+  for (const locale of ["zh-CN", "en-US"] as const) {
+    assert.equal(userLocaleSmokePaths.app(locale), `/${locale}/app`)
+    assert.equal(userWorkspacePath(locale, "acme", "settings/team"), `/${locale}/app/workspaces/acme/settings/team`)
+    assert.equal(localeSwitchPath(`/${locale}/app/workspaces/acme/settings/team`, locale === "en-US" ? "zh-CN" : "en-US", new URLSearchParams()), `/${locale === "en-US" ? "zh-CN" : "en-US"}/app/workspaces/acme/settings/team`)
+  }
+
+  assert.match(read("app/[locale]/app/layout.tsx"), /UserBoundary/)
+  assert.match(read("app/[locale]/app/page.tsx"), /requireUserSession\(locale\)/)
+  assert.match(read("app/[locale]/app/workspaces/[wid]/settings/team/page.tsx"), /locale.*wid|wid.*locale/)
+  assert.match(read("components/auth/user-boundary.tsx"), /SessionBoundary|onSessionChange\("user"\)/)
+  assert.ok(read("lib/session.ts").includes("returnTo=/${locale}/app"))
+})
+
+test("the shared locale layout exposes the switcher while keeping callback and user routes separate", () => {
+  const layout = read("app/[locale]/layout.tsx")
+  assert.match(layout, /LocaleSwitcher/)
+  assert.match(layout, /Suspense/)
+  assert.match(read("app/[locale]/oauth/callback/page.tsx"), /AuthPanel|OAuth|callback/i)
+})
