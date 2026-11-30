@@ -44,7 +44,7 @@ type namespaceSchema struct {
 type Registry struct{ schemas map[string]namespaceSchema }
 
 func NewRegistry() *Registry {
-	return &Registry{schemas: map[string]namespaceSchema{
+	r := &Registry{schemas: map[string]namespaceSchema{
 		"storage": {version: 1, fields: map[string]field{
 			"provider": {kind: kindString, required: true}, "bucket": {kind: kindString, required: true},
 			"region": {kind: kindString, required: true}, "endpoint": {kind: kindString, required: true},
@@ -71,6 +71,22 @@ func NewRegistry() *Registry {
 			"service_address":     {kind: kindString, bootstrap: true}, "frontend_origin": {kind: kindString, bootstrap: true},
 		}},
 	}}
+	for _, ns := range []string{"ai-openrouter", "ai-replicate", "ai-falai"} {
+		r.schemas[ns] = namespaceSchema{version: 1, fields: map[string]field{"api_key": {kind: kindString, secret: true}}}
+	}
+	return r
+}
+
+func AIProvider(ns string) string {
+	switch ns {
+	case "ai-openrouter":
+		return "openrouter"
+	case "ai-replicate":
+		return "replicate"
+	case "ai-falai":
+		return "fal.ai"
+	}
+	return ""
 }
 
 func (r *Registry) Defaults(namespace string) (map[string]any, error) {

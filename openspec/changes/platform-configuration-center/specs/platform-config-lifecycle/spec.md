@@ -77,3 +77,45 @@ User API、Admin API 和 Worker MUST 在启动时加载已发布配置，并在�
 
 - **WHEN** 管理员发布含凭据或外部集成的 namespace
 - **THEN** 系统写入可查询审计事件和幂等操作记录，凭据值不进入审计数据
+
+### Requirement: AI provider credential verification and publication
+
+配置中心 SHALL 为 OpenRouter、Replicate 和 fal.ai 分别管理一个账号的连接，按供应商执行草稿验证、独立发布与回退。系统 MUST 将成功的鉴权证据绑定到被验证的草稿及凭据，且仅接受供应商要求鉴权的只读操作作为探测依据。
+
+#### Scenario: First publication and independent rotation
+
+- **WHEN** 管理员验证某家供应商的首个草稿并以预期版本 0 发布，之后替换其密钥
+- **THEN** 首次发布成功，替换后的草稿需重新验证；其他两家的版本与凭据不受影响。留空沿用已有凭据，首次缺少凭据时拒绝验证和发布。
+
+#### Scenario: Probe fails or credentials are revoked
+
+- **WHEN** 认证被拒、探测超时、仅能访问匿名资源，或回退目标的历史凭据已撤销
+- **THEN** 系统显示脱敏失败原因或未验证状态，阻止本次发布或回退，保留当前版本；验证期间不创建计费推理任务。
+
+### Requirement: AI provider runtime adoption and task continuity
+
+Worker 和回调进程 MUST 使用选定供应商的版本化连接。各进程 SHALL 在无需重启的情况下刷新，并提供可与已发布版本核对的加载状态。
+
+#### Scenario: A running worker receives a new revision
+
+- **WHEN** 管理员发布新版本且 Worker 成功加载
+- **THEN** 新提交使用该版本的凭据。刷新失败的进程报告版本落后或不可用；数据库已有发布记录时，重启不切回环境凭据。
+
+#### Scenario: A request is in flight during rotation
+
+- **WHEN** 上游已接收请求，随后管理员轮换密钥，Worker 或回调进程重新启动
+- **THEN** 系统使用任务记录的供应商、配置版本和上游标识继续处理原请求的查询或回调；历史凭据失效时报告可追踪的失败且不重复提交。
+
+### Requirement: AI provider overview and access
+
+供应商总览 SHALL 展示各家实际配置来源、验证状态、已发布版本和相关进程加载状态。配置读取和变更 MUST 沿用配置中心已有权限边界。
+
+#### Scenario: Admin navigates from the provider overview
+
+- **WHEN** 有目录查看权限的管理员在中文或英文后台打开供应商总览
+- **THEN** 页面独立加载供应商摘要，无需读取档位列表。具备配置读取权限者可进入已选中该供应商的配置中心并返回同语言总览；仅有目录权限者看不到受保护的配置详情。
+
+#### Scenario: Admin switches providers with a draft open
+
+- **WHEN** 管理员在配置中心通过下拉框切换供应商
+- **THEN** 表单、草稿、探测结果和版本历史对应选中的供应商，前一家的密钥输入不会带入新表单。只读管理员可查看授权的脱敏状态，无法探测、发布或回退。

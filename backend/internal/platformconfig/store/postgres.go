@@ -2,6 +2,7 @@ package platformstore
 
 import (
 	"context"
+	"crypto/cipher"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -22,6 +23,8 @@ type postgresManagerDB interface {
 // platform_config_* tables. The registry remains the validation and redaction
 // boundary for every value crossing this adapter.
 type PostgresManager struct {
+	aiCipher        cipher.AEAD
+	aiProbe         func(context.Context, string, string) error
 	hasProjectFiles func(context.Context, pgx.Tx) (bool, error)
 	storage         storageAccess
 	db              postgresManagerDB
@@ -137,17 +140,25 @@ func (m *PostgresManager) SaveDraft(ctx context.Context, namespace string, paylo
 			return platformconfig.Version{}, err
 		}
 	}
+	var sealed []byte
+	if platformconfig.AIProvider(namespace) != "" {
+		sealed, err = m.sealAIDraft(ctx, tx, namespace, revision, payload)
+		if err != nil {
+			return platformconfig.Version{}, err
+		}
+		payload = map[string]any{"api_key": platformconfig.RedactedSecret}
+	}
 	rawPayload, err := json.Marshal(payload)
 	if err != nil {
 		return platformconfig.Version{}, err
 	}
 	version, err = scanPostgresVersion(tx.QueryRow(ctx, `
 		INSERT INTO platform_config_versions
-			(namespace, revision, schema_version, state, payload, actor_id, reason, idempotency_key)
-		VALUES ($1, $2, $3, 'draft', $4::jsonb, NULLIF($5, '')::uuid, $6, $7)
+			(namespace, revision, schema_version, state, payload, actor_id, reason, idempotency_key, ai_key_ciphertext)
+		VALUES ($1, $2, $3, 'draft', $4::jsonb, NULLIF($5, '')::uuid, $6, $7,$8)
 		RETURNING namespace, revision, schema_version, state, payload,
 		          COALESCE(actor_id::text, ''), reason, idempotency_key,
-		          created_at, published_at`, namespace, revision, m.registryVersion(namespace), rawPayload, actorID, reason, idempotencyKey))
+		          created_at, published_at`, namespace, revision, m.registryVersion(namespace), rawPayload, actorID, reason, idempotencyKey, sealed))
 	if err != nil {
 		return platformconfig.Version{}, err
 	}
@@ -204,6 +215,16 @@ func (m *PostgresManager) Publish(ctx context.Context, namespace string, draftRe
 	if currentRevision != expectedRevision {
 		return platformconfig.Version{}, fmt.Errorf("%w: expected %d current %d", platformconfig.ErrRevisionConflict, expectedRevision, currentRevision)
 	}
+	if platformconfig.AIProvider(namespace) != "" {
+		var passed bool
+		err = tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM platform_config_probes WHERE namespace=$1 AND revision=$2 AND status='passed')", namespace, draftRevision).Scan(&passed)
+		if err != nil {
+			return platformconfig.Version{}, err
+		}
+		if !passed {
+			return platformconfig.Version{}, ErrAIUnverified
+		}
+	}
 	if namespace == "storage" {
 		if err := m.authorizeSwitch(ctx, tx, draftRevision, expectedRevision); err != nil {
 			return platformconfig.Version{}, err
@@ -246,6 +267,11 @@ func (m *PostgresManager) Rollback(ctx context.Context, namespace string, target
 	}
 	if strings.TrimSpace(idempotencyKey) == "" {
 		return platformconfig.Version{}, platformconfig.ErrIdempotency
+	}
+	if platformconfig.AIProvider(namespace) != "" {
+		if err := m.ProbeAI(ctx, namespace, targetRevision); err != nil {
+			return platformconfig.Version{}, err
+		}
 	}
 	tx, err := m.begin(ctx)
 	if err != nil {
@@ -331,6 +357,16 @@ func (m *PostgresManager) Rollback(ctx context.Context, namespace string, target
 	if err != nil {
 		return platformconfig.Version{}, err
 	}
+	if platformconfig.AIProvider(namespace) != "" {
+		key, err := m.aiSecret(ctx, tx, namespace, targetRevision)
+		if err != nil {
+			return platformconfig.Version{}, err
+		}
+		sealed := m.encryptAI(namespace, revision, key)
+		if _, err = tx.Exec(ctx, "UPDATE platform_config_versions SET ai_key_ciphertext=$3 WHERE namespace=$1 AND revision=$2", namespace, revision, sealed); err != nil {
+			return platformconfig.Version{}, err
+		}
+	}
 	if err := setCurrentAndAudit(ctx, tx, version, actorID, "rollback", reason, idempotencyKey); err != nil {
 		return platformconfig.Version{}, err
 	}
@@ -348,7 +384,10 @@ func (m *PostgresManager) Rollback(ctx context.Context, namespace string, target
 	return m.publicVersion(version)
 }
 
-func (m *PostgresManager) Test(_ context.Context, namespace string, payload map[string]any) error {
+func (m *PostgresManager) Test(ctx context.Context, namespace string, payload map[string]any) error {
+	if platformconfig.AIProvider(namespace) != "" {
+		return ErrAIUnverified
+	}
 	if namespace == "storage" {
 		return platformconfig.ErrStorageNotReady
 	}

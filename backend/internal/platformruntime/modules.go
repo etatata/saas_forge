@@ -143,6 +143,9 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 		if err != nil || len(key) != 32 {
 			return Modules{}, fmt.Errorf("PLATFORM_CONFIG_ENCRYPTION_KEY must contain 32 bytes encoded in base64")
 		}
+		if err = configManager.ConfigureAI(key); err != nil {
+			return Modules{}, err
+		}
 		err = configManager.ConfigureStorage(func(c port.ProjectConfig) (port.ProjectStore, error) { return components.ProjectFiles(c) }, key)
 		if err != nil {
 			return Modules{}, err

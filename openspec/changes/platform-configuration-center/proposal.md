@@ -16,12 +16,13 @@ SaaSForge 的运行配置目前分散在环境变量、bootstrap、identity 和�
 - 增加跨 API 与 Worker 的配置快照加载、版本通知、原子刷新和 readiness 状态。
 - 保留数据库连接、根加密密钥、会话签名密钥、服务地址和前端 Origin 等启动引导配置的环境或 Secret Manager 来源。
 - **BREAKING** 运行时可更新配置的生效来源改为数据库发布版本。环境变量只作为启动引导或缺少数据库配置时的兼容导入来源。
+- 扩展配置中心以独立管理 OpenRouter、Replicate 和 fal.ai 的连接与凭据。首版每家一个账号，默认直连官方服务。供应商总览展示验证和加载状态，模型、路由、价格与能力目录页面的修复归属 AI 目录。
 
 ## Capabilities
 
 ### New Capabilities
 
-- `platform-config-lifecycle`: 配置 namespace、强类型 schema、版本、草稿、发布、回退、secret 脱敏、权限、审计和跨进程运行时刷新。
+- `platform-config-lifecycle`: 配置 namespace、强类型 schema、版本、草稿、发布、回退、secret 脱敏、权限、审计和跨进程运行时刷新，含三家 AI 供应商的连接管理。
 - `storage-backends`: R2 与 AWS S3 后端、S3-compatible 读写、SigV4 presign、路由切换、物理副本定位和历史对象访问。
 - `mail-provider-config`: Resend 与 STARTTLS SMTP 配置、发送测试、outbox 使用新配置和失败恢复。
 - `oauth-provider-config`: Google OAuth/OIDC 配置、标准交换适配器、redirect allowlist 和配置发布后的登录行为。
