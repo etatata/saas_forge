@@ -126,10 +126,11 @@ func main() {
 					metadata := (domain == "identity" || domain == "catalog") && strings.HasSuffix(dependency, "/permissions")
 					testAssembly := strings.HasSuffix(path, "_test.go") && (target == "accesspolicy" || target == "testutil" || (domain == "assets" && target == "creation") || (domain == "credits" && target == "database") || (domain == "application" && (target == "database" || target == "ai")))
 					persistenceTest := test && ((domain == "content" && (dependency == prefix+"admin/store" || dependency == prefix+"database")) || domain == "subscription" && dependency == prefix+"subscription/usecase")
+					projectComposition := filepath.ToSlash(rel) == "platformruntime/modules.go" && dependency == prefix+"platformconfig/store"
 					projectPort := domain == "platformconfig" && dependency == prefix+"filevault/port" &&
 						(filepath.ToSlash(rel) == "platformconfig/registry.go" || len(parts) == 3 && parts[1] == "store")
 					projectHTTP := domain == "httpapi" && len(parts) > 2 && projectStorageHTTPDependency(parts[1], strings.TrimPrefix(dependency, prefix))
-					forbidden = forbidden || (!dependencies[target] && !projectPort && !projectHTTP && !metadata && !billingQuery && !monitoringAuth && !catalogAssetRead && !catalogMetering && !captureAssembly && !controlProfile && !repairNativeAssembly && !repairGenerationAssembly && !costAssembly && !notificationAssembly && !repairAssembly && !workAppealAssembly && !taskInputAssembly && !testAssembly && !persistenceTest)
+					forbidden = forbidden || (!dependencies[target] && !projectComposition && !projectPort && !projectHTTP && !metadata && !billingQuery && !monitoringAuth && !catalogAssetRead && !catalogMetering && !captureAssembly && !controlProfile && !repairNativeAssembly && !repairGenerationAssembly && !costAssembly && !notificationAssembly && !repairAssembly && !workAppealAssembly && !taskInputAssembly && !testAssembly && !persistenceTest)
 				}
 				if forbidden {
 					fmt.Fprintf(os.Stderr, "%s: forbidden %s dependency %s\n", path, domain, dependency)

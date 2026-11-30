@@ -20,6 +20,8 @@ func TestProjectStorageBoundaryCLI(t *testing.T) {
 		{"user-file-usecase", "httpapi/user/file.go", `import _ "saasforge.local/backend/internal/filevault/usecase"`, ""},
 		{"user-file-port", "httpapi/user/file.go", `import _ "saasforge.local/backend/internal/filevault/port"`, ""},
 		{"admin-config", "httpapi/admin/storage.go", `import _ "saasforge.local/backend/internal/platformconfig"`, ""},
+		{"runtime-store-construction", "platformruntime/modules.go", `import _ "saasforge.local/backend/internal/platformconfig/store"`, ""},
+		{"runtime-handler-cannot-create-store", "platformruntime/router.go", `import _ "saasforge.local/backend/internal/platformconfig/store"`, "forbidden platformruntime dependency"},
 		{"registry-file-port", "platformconfig/registry.go", `import _ "saasforge.local/backend/internal/filevault/port"`, ""},
 		{"config-store-file-port", "platformconfig/store/gate.go", `import _ "saasforge.local/backend/internal/filevault/port"`, ""},
 		{"user-cannot-load-bucket", "httpapi/user/file.go", `import _ "saasforge.local/backend/internal/filevault/storage"`, "dependency filevault/storage"},
