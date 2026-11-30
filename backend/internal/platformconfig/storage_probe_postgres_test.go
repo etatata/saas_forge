@@ -3,6 +3,7 @@ package platformconfig
 import (
 	"bytes"
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -166,4 +167,31 @@ func TestStoragePublishAndRollbackRequireConfirmedCopy(t *testing.T) {
 	var changes int
 	require.NoError(t, pool.QueryRow(ctx, "SELECT count(*) FROM platform_config_audit_events WHERE namespace='storage' AND action IN ('publish','rollback')").Scan(&changes))
 	require.Equal(t, 3, changes)
+}
+
+func TestStorageAdmissionRollsBackWithUploadSession(t *testing.T) {
+	ctx := context.Background()
+	pool := storageTestPool(t)
+	manager := NewPostgresManager(pool, NewRegistry())
+	manager.SetStorageInventory(func(context.Context, pgx.Tx) (bool, error) { return false, nil })
+	require.NoError(t, manager.ConfigureStorage(func(port.ProjectConfig) (port.ProjectStore, error) {
+		return &probeTarget{objects: map[string][]byte{}}, nil
+	}, bytes.Repeat([]byte{4}, 32)))
+	draft, err := manager.SaveDraft(ctx, "storage", testStorageCandidate("valid-bucket"), "", "stage", "new")
+	require.NoError(t, err)
+	_, err = manager.ProbeStorage(ctx, draft.Revision, 0, "", "probe", "probe")
+	require.NoError(t, err)
+	_, err = manager.Publish(ctx, "storage", draft.Revision, 0, "", "publish", "publish")
+	require.NoError(t, err)
+	saveErr := errors.New("cannot save upload")
+	err = manager.WithProjectUpload(ctx, func(tx pgx.Tx, op port.ProjectOperation) error {
+		var inTx int
+		require.NoError(t, tx.QueryRow(ctx, "SELECT count(*) FROM project_storage_operations WHERE id=$1", op.ID).Scan(&inTx))
+		require.Equal(t, 1, inTx)
+		return saveErr
+	})
+	require.ErrorIs(t, err, saveErr)
+	state, err := manager.StorageStatus(ctx, 0)
+	require.NoError(t, err)
+	require.Zero(t, state.PendingUploads)
 }

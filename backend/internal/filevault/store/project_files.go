@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"saasforge.local/backend/internal/filevault/port"
 	files "saasforge.local/backend/internal/filevault/usecase"
@@ -65,13 +66,22 @@ func readUpload(row pgx.Row) (files.Session, error) {
 	}
 	return s, err
 }
+
+type uploadDB interface {
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
 func (p *ProjectFiles) Save(ctx context.Context, s files.Session) (files.Session, error) {
-	_, err := p.DB.Exec(ctx, `INSERT INTO project_file_uploads(id,file_id,workspace_id,user_id,request_key,name,content_type,expected_bytes,expected_sha256,mode,state,gate_operation_id,storage_revision,expires_at)
+	return SaveUpload(ctx, p.DB, s)
+}
+func SaveUpload(ctx context.Context, db uploadDB, s files.Session) (files.Session, error) {
+	_, err := db.Exec(ctx, `INSERT INTO project_file_uploads(id,file_id,workspace_id,user_id,request_key,name,content_type,expected_bytes,expected_sha256,mode,state,gate_operation_id,storage_revision,expires_at)
  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'uploading',$11,$12,$13) ON CONFLICT (workspace_id,user_id,request_key) DO NOTHING`, s.ID, s.FileID, s.Workspace, s.User, s.RequestKey, s.Input.Name, s.Input.ContentType, s.Input.Size, s.Input.SHA256, s.Mode, s.Operation, s.Revision, s.Expires)
 	if err != nil {
 		return s, err
 	}
-	return p.ByRequest(ctx, s.Workspace, s.User, s.RequestKey)
+	return readUpload(db.QueryRow(ctx, "SELECT "+uploadFields+" FROM project_file_uploads WHERE workspace_id=$1 AND user_id=$2 AND request_key=$3", s.Workspace, s.User, s.RequestKey))
 }
 func (p *ProjectFiles) ByRequest(ctx context.Context, wid, uid, key string) (files.Session, error) {
 	return readUpload(p.DB.QueryRow(ctx, "SELECT "+uploadFields+" FROM project_file_uploads WHERE workspace_id=$1 AND user_id=$2 AND request_key=$3", wid, uid, key))

@@ -34,25 +34,45 @@ func (m *PostgresManager) BeginProjectOperation(ctx context.Context, expected in
 		return op, ErrStorageNotReady
 	}
 	err := m.storageTx(ctx, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, `SELECT c.revision FROM platform_config_current c,project_storage_cutover g
-     WHERE c.namespace='storage' AND g.singleton AND g.phase='active' AND ($1::bigint=0 OR c.revision=$1)`, expected).Scan(&op.Revision); err != nil {
-			return storageGateErr(err)
-		}
-		cfg, _, err := m.storageConfig(ctx, tx, op.Revision)
-		if err != nil {
-			return err
-		}
-		op.Store, err = m.storage.makeStore(cfg)
-		if err != nil {
-			return ErrStorageNotReady
-		}
-		return tx.QueryRow(ctx, `INSERT INTO project_storage_operations(revision,kind) VALUES($1,$2) RETURNING id::text`, op.Revision, kind).Scan(&op.ID)
+		var err error
+		op, err = m.beginOperationTx(ctx, tx, expected, kind)
+		return err
 	})
 	if err != nil {
 		return port.ProjectOperation{}, err
 	}
 	return op, nil
 }
+
+// WithProjectUpload commits the admission only if filevault also saves the session.
+func (m *PostgresManager) WithProjectUpload(ctx context.Context, save func(pgx.Tx, port.ProjectOperation) error) error {
+	return m.storageTx(ctx, func(tx pgx.Tx) error {
+		op, err := m.beginOperationTx(ctx, tx, 0, "upload")
+		if err != nil {
+			return err
+		}
+		return save(tx, op)
+	})
+}
+
+func (m *PostgresManager) beginOperationTx(ctx context.Context, tx pgx.Tx, expected int64, kind string) (port.ProjectOperation, error) {
+	var op port.ProjectOperation
+	if err := tx.QueryRow(ctx, `SELECT c.revision FROM platform_config_current c,project_storage_cutover g
+     WHERE c.namespace='storage' AND g.singleton AND g.phase='active' AND ($1::bigint=0 OR c.revision=$1)`, expected).Scan(&op.Revision); err != nil {
+		return op, storageGateErr(err)
+	}
+	cfg, _, err := m.storageConfig(ctx, tx, op.Revision)
+	if err != nil {
+		return op, err
+	}
+	op.Store, err = m.storage.makeStore(cfg)
+	if err != nil {
+		return op, ErrStorageNotReady
+	}
+	err = tx.QueryRow(ctx, `INSERT INTO project_storage_operations(revision,kind) VALUES($1,$2) RETURNING id::text`, op.Revision, kind).Scan(&op.ID)
+	return op, err
+}
+
 func storageGateErr(err error) error {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrStorageNotReady

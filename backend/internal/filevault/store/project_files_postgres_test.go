@@ -84,7 +84,19 @@ func projectFixture(t *testing.T) (files.ProjectService, *localObjects, string, 
 	_, err = db.Exec("INSERT INTO workspace_members(workspace_id,user_id,role) VALUES ($1,$2,'owner')", wid, uid)
 	require.NoError(t, err)
 	cloud := &localObjects{values: map[string][]byte{}}
-	svc := files.ProjectService{Repo: &store.ProjectFiles{DB: pool, LockWriter: workspacestore.LockFileWriter}, Gate: localGate{cloud}}
+	locks, err := pgxpool.NewWithConfig(ctx, cfg.Copy())
+	require.NoError(t, err)
+	t.Cleanup(locks.Close)
+	repo := &store.ProjectFiles{DB: pool, LockPool: locks, LockWriter: workspacestore.LockFileWriter}
+	gate := localGate{cloud}
+	svc := files.ProjectService{Repo: repo, Gate: gate, AdmitUpload: func(ctx context.Context, req files.Session) (files.Session, error) {
+		op, err := gate.BeginProjectOperation(ctx, 0, "upload")
+		if err != nil {
+			return files.Session{}, err
+		}
+		req.Operation, req.Revision = op.ID, op.Revision
+		return repo.Save(ctx, req)
+	}}
 	return svc, cloud, wid, uid, db
 }
 

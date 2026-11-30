@@ -13,8 +13,9 @@ import (
 )
 
 type ProjectService struct {
-	Repo Repository
-	Gate port.ProjectGate
+	AdmitUpload func(context.Context, Session) (Session, error)
+	Repo        Repository
+	Gate        port.ProjectGate
 }
 
 const grantLife = 5 * time.Minute
@@ -60,19 +61,15 @@ func (s *ProjectService) Create(ctx context.Context, wid, uid, key string, input
 	}
 	prior, err := s.Repo.ByRequest(ctx, wid, uid, key)
 	if errors.Is(err, ErrNotFound) {
-		op, e := s.begin(ctx, 0, "upload")
-		if e != nil {
-			return Upload{}, e
-		}
 		mode := "single"
 		if input.Size > SingleLimit {
 			mode = "multipart"
 		}
-		request := Session{Upload: Upload{ID: kernel.NewID(), FileID: kernel.NewID(), Mode: mode}, Workspace: wid, User: uid, RequestKey: key, Input: input, Revision: op.Revision, Operation: op.ID, Expires: time.Now().Add(24 * time.Hour)}
-		prior, err = s.Repo.Save(ctx, request)
-		if err != nil || prior.Operation != op.ID {
-			_ = s.Gate.FinishProjectOperation(context.WithoutCancel(ctx), op.ID)
+		request := Session{Upload: Upload{ID: kernel.NewID(), FileID: kernel.NewID(), Mode: mode}, Workspace: wid, User: uid, RequestKey: key, Input: input, Expires: time.Now().Add(24 * time.Hour)}
+		if s.AdmitUpload == nil {
+			return Upload{}, ErrMaintenance
 		}
+		prior, err = s.AdmitUpload(ctx, request)
 	}
 	if err != nil {
 		return Upload{}, err
