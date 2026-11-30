@@ -30,6 +30,7 @@ import (
 	notificationstore "saasforge.local/backend/internal/notification/store"
 	paymentusecase "saasforge.local/backend/internal/payment/usecase"
 	"saasforge.local/backend/internal/platformconfig"
+	platformstore "saasforge.local/backend/internal/platformconfig/store"
 	subscriptionstore "saasforge.local/backend/internal/subscription/store"
 	"saasforge.local/backend/internal/subscription/usecase"
 	workspacestore "saasforge.local/backend/internal/workspace/repository"
@@ -136,7 +137,7 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	modules.PostgresContent = components.Content
 	modules.PostgresAdmin = components.Admin
 	modules.PostgresPayment = components.Payment
-	configManager := platformconfig.NewPostgresManager(pool, platformconfig.NewRegistry())
+	configManager := platformstore.NewPostgresManager(pool, platformconfig.NewRegistry())
 	if encoded := strings.TrimSpace(os.Getenv("PLATFORM_CONFIG_ENCRYPTION_KEY")); encoded != "" {
 		key, err := base64.StdEncoding.DecodeString(encoded)
 		if err != nil || len(key) != 32 {

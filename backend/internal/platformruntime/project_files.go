@@ -8,7 +8,7 @@ import (
 	"saasforge.local/backend/internal/filevault/port"
 	filevaultstore "saasforge.local/backend/internal/filevault/store"
 	files "saasforge.local/backend/internal/filevault/usecase"
-	workspacestore "saasforge.local/backend/internal/workspace/repository"
+	workspacestore "saasforge.local/backend/internal/workspace/store"
 )
 
 type projectUploadGate interface {

@@ -1,9 +1,10 @@
-package platformconfig
+package platformstore
 
 import (
 	"bytes"
 	"context"
 	"errors"
+	"saasforge.local/backend/internal/platformconfig"
 	"testing"
 	"time"
 
@@ -33,7 +34,7 @@ func testStorageCandidate(bucket string) map[string]any {
 func TestStorageProbeBindsCredentialAndExpiry(t *testing.T) {
 	ctx := context.Background()
 	pool := storageTestPool(t)
-	manager := NewPostgresManager(pool, NewRegistry())
+	manager := NewPostgresManager(pool, platformconfig.NewRegistry())
 	mock := &probeTarget{objects: map[string][]byte{}}
 	require.NoError(t, manager.ConfigureStorage(func(cfg port.ProjectConfig) (port.ProjectStore, error) {
 		require.Equal(t, "unit-test-value", cfg.SecretAccessKey)
@@ -41,32 +42,32 @@ func TestStorageProbeBindsCredentialAndExpiry(t *testing.T) {
 	}, bytes.Repeat([]byte{11}, 32)))
 	draft, err := manager.SaveDraft(ctx, "storage", testStorageCandidate("bucket-one"), "", "initial", "draft")
 	require.NoError(t, err)
-	require.Equal(t, RedactedSecret, draft.Payload["secret_key"])
+	require.Equal(t, platformconfig.RedactedSecret, draft.Payload["secret_key"])
 	var raw string
 	require.NoError(t, pool.QueryRow(ctx, "SELECT payload::text FROM platform_config_versions WHERE namespace='storage' AND revision=$1", draft.Revision).Scan(&raw))
 	require.NotContains(t, raw, "unit-test-value")
 	_, err = manager.Publish(ctx, "storage", draft.Revision, 0, "", "before probe", "early")
-	require.ErrorIs(t, err, ErrStorageNotReady)
+	require.ErrorIs(t, err, platformconfig.ErrStorageNotReady)
 	probe, err := manager.ProbeStorage(ctx, draft.Revision, 0, "", "verify", "probe-one")
 	require.NoError(t, err)
 	require.Equal(t, "passed", probe.Status)
 	_, err = pool.Exec(ctx, "UPDATE platform_config_probes SET created_at=now()-interval '2 hours' WHERE revision=$1", draft.Revision)
 	require.NoError(t, err)
 	_, err = manager.Publish(ctx, "storage", draft.Revision, 0, "", "expired", "expired")
-	require.ErrorIs(t, err, ErrStorageNotReady)
+	require.ErrorIs(t, err, platformconfig.ErrStorageNotReady)
 	_, err = manager.ProbeStorage(ctx, draft.Revision, 0, "", "refresh", "probe-two")
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, "UPDATE platform_config_versions SET payload=jsonb_set(payload,'{secret_key}',to_jsonb('rotated-local-value'::text)) WHERE namespace='storage' AND revision=$1", draft.Revision)
 	require.NoError(t, err)
 	_, err = manager.Publish(ctx, "storage", draft.Revision, 0, "", "changed credentials", "rotated")
-	require.ErrorIs(t, err, ErrStorageNotReady)
+	require.ErrorIs(t, err, platformconfig.ErrStorageNotReady)
 }
 
 func TestStorageMaintenanceDrainsAdmissionsAcrossInstances(t *testing.T) {
 	ctx := context.Background()
 	pool := storageTestPool(t)
 	newManager := func() *PostgresManager {
-		m := NewPostgresManager(pool, NewRegistry())
+		m := NewPostgresManager(pool, platformconfig.NewRegistry())
 		m.SetStorageInventory(func(context.Context, pgx.Tx) (bool, error) { return false, nil })
 		require.NoError(t, m.ConfigureStorage(func(port.ProjectConfig) (port.ProjectStore, error) {
 			return &probeTarget{objects: map[string][]byte{}}, nil
@@ -75,7 +76,7 @@ func TestStorageMaintenanceDrainsAdmissionsAcrossInstances(t *testing.T) {
 	}
 	m := newManager()
 	other := newManager()
-	create := func(bucket string, expected int64) Version {
+	create := func(bucket string, expected int64) platformconfig.Version {
 		v, err := m.SaveDraft(ctx, "storage", testStorageCandidate(bucket), "", "fixture", bucket)
 		require.NoError(t, err)
 		_, err = m.ProbeStorage(ctx, v.Revision, expected, "", "verify", "probe-"+bucket)
@@ -100,13 +101,13 @@ func TestStorageMaintenanceDrainsAdmissionsAcrossInstances(t *testing.T) {
 	require.EqualValues(t, 1, state.PendingUploads)
 	require.NotNil(t, state.LastSignedExpiry)
 	_, err = other.BeginProjectOperation(ctx, first.Revision, "read")
-	require.ErrorIs(t, err, ErrStorageNotReady)
-	require.ErrorIs(t, m.RegisterProjectSignature(ctx, upload.ID, time.Now().Add(time.Hour)), ErrStorageNotReady)
+	require.ErrorIs(t, err, platformconfig.ErrStorageNotReady)
+	require.ErrorIs(t, m.RegisterProjectSignature(ctx, upload.ID, time.Now().Add(time.Hour)), platformconfig.ErrStorageNotReady)
 	_, err = other.ResumeProjectUpload(ctx, upload.ID)
 	require.NoError(t, err)
 	require.NoError(t, other.FinishProjectOperation(ctx, upload.ID))
 	err = other.ChangeStorageMaintenance(ctx, "confirm", second.Revision, first.Revision, "", "confirm", "confirm")
-	require.ErrorIs(t, err, ErrStorageNotReady)
+	require.ErrorIs(t, err, platformconfig.ErrStorageNotReady)
 	require.NoError(t, m.ChangeStorageMaintenance(ctx, "cancel", second.Revision, first.Revision, "", "cancel", "cancel"))
 	live, err := other.BeginProjectOperation(ctx, first.Revision, "read")
 	require.NoError(t, err)
@@ -116,7 +117,7 @@ func TestStorageMaintenanceDrainsAdmissionsAcrossInstances(t *testing.T) {
 func TestStoragePublishAndRollbackRequireConfirmedCopy(t *testing.T) {
 	ctx := context.Background()
 	pool := storageTestPool(t)
-	m := NewPostgresManager(pool, NewRegistry())
+	m := NewPostgresManager(pool, platformconfig.NewRegistry())
 	m.SetStorageInventory(func(context.Context, pgx.Tx) (bool, error) { return false, nil })
 	stores := map[string]*probeTarget{}
 	require.NoError(t, m.ConfigureStorage(func(cfg port.ProjectConfig) (port.ProjectStore, error) {
@@ -137,7 +138,7 @@ func TestStoragePublishAndRollbackRequireConfirmedCopy(t *testing.T) {
 	require.NoError(t, err)
 	second := prepare("second-bucket", first)
 	_, err = m.Publish(ctx, "storage", second, first, "", "too early", "early")
-	require.ErrorIs(t, err, ErrStorageNotReady)
+	require.ErrorIs(t, err, platformconfig.ErrStorageNotReady)
 	switchTo := func(target, source int64, key string) {
 		require.NoError(t, m.ChangeStorageMaintenance(ctx, "open", target, source, "", "stop", "open"+key))
 		require.NoError(t, m.ChangeStorageMaintenance(ctx, "confirm", target, source, "", "manually copied changes and deletions", "confirm"+key))
@@ -149,13 +150,13 @@ func TestStoragePublishAndRollbackRequireConfirmedCopy(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, published.Revision, replay.Revision)
 	_, err = m.Publish(ctx, "storage", first, first, "", "wrong replay", "publish2")
-	require.ErrorIs(t, err, ErrRevisionConflict)
+	require.ErrorIs(t, err, platformconfig.ErrRevisionConflict)
 	_, err = m.BeginProjectOperation(ctx, first, "stale_cleanup")
-	require.ErrorIs(t, err, ErrStorageNotReady)
+	require.ErrorIs(t, err, platformconfig.ErrStorageNotReady)
 	_, err = m.ProbeStorage(ctx, first, second, "", "reverse probe", "reverseProbe")
 	require.NoError(t, err)
 	_, err = m.Rollback(ctx, "storage", first, second, "", "too early", "earlyback")
-	require.ErrorIs(t, err, ErrStorageNotReady)
+	require.ErrorIs(t, err, platformconfig.ErrStorageNotReady)
 	switchTo(first, second, "3")
 	restored, err := m.Rollback(ctx, "storage", first, second, "", "reverse", "rollback")
 	require.NoError(t, err)
@@ -172,7 +173,7 @@ func TestStoragePublishAndRollbackRequireConfirmedCopy(t *testing.T) {
 func TestStorageAdmissionRollsBackWithUploadSession(t *testing.T) {
 	ctx := context.Background()
 	pool := storageTestPool(t)
-	manager := NewPostgresManager(pool, NewRegistry())
+	manager := NewPostgresManager(pool, platformconfig.NewRegistry())
 	manager.SetStorageInventory(func(context.Context, pgx.Tx) (bool, error) { return false, nil })
 	require.NoError(t, manager.ConfigureStorage(func(port.ProjectConfig) (port.ProjectStore, error) {
 		return &probeTarget{objects: map[string][]byte{}}, nil

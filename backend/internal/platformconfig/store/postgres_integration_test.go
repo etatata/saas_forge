@@ -1,6 +1,6 @@
 //go:build integration
 
-package platformconfig
+package platformstore
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"math/rand"
 	"net/url"
 	"os"
+	"saasforge.local/backend/internal/platformconfig"
 	"testing"
 	"time"
 
@@ -41,13 +42,13 @@ func TestPostgresManagerPersistsAndPublishesConfiguration(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	manager := NewPostgresManager(pool, NewRegistry())
+	manager := NewPostgresManager(pool, platformconfig.NewRegistry())
 	payload := map[string]any{"provider": "resend", "from": "noreply@example.test", "api_key": "secret"}
 	draft, err := manager.SaveDraft(ctx, "mail", payload, "", "initial", "draft-1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if draft.State != "draft" || draft.Revision != 1 || draft.Payload["api_key"] != RedactedSecret {
+	if draft.State != "draft" || draft.Revision != 1 || draft.Payload["api_key"] != platformconfig.RedactedSecret {
 		t.Fatalf("unexpected draft: %#v", draft)
 	}
 	published, err := manager.Publish(ctx, "mail", draft.Revision, 0, "", "publish", "publish-1")

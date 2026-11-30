@@ -1,8 +1,9 @@
-package platformconfig
+package platformstore
 
 import (
 	"context"
 	"errors"
+	"saasforge.local/backend/internal/platformconfig"
 	"strings"
 	"time"
 
@@ -31,7 +32,7 @@ func (m *PostgresManager) storageTx(ctx context.Context, fn func(pgx.Tx) error) 
 func (m *PostgresManager) BeginProjectOperation(ctx context.Context, expected int64, kind string) (port.ProjectOperation, error) {
 	var op port.ProjectOperation
 	if expected < 0 || strings.TrimSpace(kind) == "" {
-		return op, ErrStorageNotReady
+		return op, platformconfig.ErrStorageNotReady
 	}
 	err := m.storageTx(ctx, func(tx pgx.Tx) error {
 		var err error
@@ -67,7 +68,7 @@ func (m *PostgresManager) beginOperationTx(ctx context.Context, tx pgx.Tx, expec
 	}
 	op.Store, err = m.storage.makeStore(cfg)
 	if err != nil {
-		return op, ErrStorageNotReady
+		return op, platformconfig.ErrStorageNotReady
 	}
 	err = tx.QueryRow(ctx, `INSERT INTO project_storage_operations(revision,kind) VALUES($1,$2) RETURNING id::text`, op.Revision, kind).Scan(&op.ID)
 	return op, err
@@ -75,7 +76,7 @@ func (m *PostgresManager) beginOperationTx(ctx context.Context, tx pgx.Tx, expec
 
 func storageGateErr(err error) error {
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrStorageNotReady
+		return platformconfig.ErrStorageNotReady
 	}
 	return err
 }
@@ -95,7 +96,7 @@ func (m *PostgresManager) resumeOperation(ctx context.Context, id, kind string) 
 		}
 		op.Store, err = m.storage.makeStore(cfg)
 		if err != nil {
-			return ErrStorageNotReady
+			return platformconfig.ErrStorageNotReady
 		}
 		return nil
 	})
@@ -113,7 +114,7 @@ func (m *PostgresManager) RegisterProjectSignature(ctx context.Context, id strin
 			return err
 		}
 		if tag.RowsAffected() != 1 {
-			return ErrStorageNotReady
+			return platformconfig.ErrStorageNotReady
 		}
 		return nil
 	})
@@ -125,7 +126,7 @@ func (m *PostgresManager) FinishProjectOperation(ctx context.Context, id string)
 			return err
 		}
 		if tag.RowsAffected() != 1 {
-			return ErrStorageNotReady
+			return platformconfig.ErrStorageNotReady
 		}
 		return nil
 	})
@@ -133,7 +134,7 @@ func (m *PostgresManager) FinishProjectOperation(ctx context.Context, id string)
 
 func (m *PostgresManager) ChangeStorageMaintenance(ctx context.Context, action string, target, expected int64, actor, reason, key string) error {
 	if target < 1 || expected < 0 || key == "" || strings.TrimSpace(reason) == "" {
-		return ErrIdempotency
+		return platformconfig.ErrIdempotency
 	}
 	return m.storageTx(ctx, func(tx pgx.Tx) error {
 		state, err := storageDrainState(ctx, tx)
@@ -141,13 +142,13 @@ func (m *PostgresManager) ChangeStorageMaintenance(ctx context.Context, action s
 			return err
 		}
 		if state.SourceRevision != expected {
-			return ErrRevisionConflict
+			return platformconfig.ErrRevisionConflict
 		}
 		var priorTarget int64
 		err = tx.QueryRow(ctx, `SELECT revision FROM platform_config_audit_events WHERE namespace='storage' AND action=$1 AND idempotency_key=$2`, "maintenance_"+action, key).Scan(&priorTarget)
 		if err == nil {
 			if priorTarget != target {
-				return ErrRevisionConflict
+				return platformconfig.ErrRevisionConflict
 			}
 			return nil
 		}
@@ -158,7 +159,7 @@ func (m *PostgresManager) ChangeStorageMaintenance(ctx context.Context, action s
 		switch action {
 		case "open":
 			if phase != "active" || target == expected {
-				return ErrStorageNotReady
+				return platformconfig.ErrStorageNotReady
 			}
 			if err := m.requireStorageProbe(ctx, tx, target); err != nil {
 				return err
@@ -166,16 +167,16 @@ func (m *PostgresManager) ChangeStorageMaintenance(ctx context.Context, action s
 			phase = "draining"
 		case "cancel":
 			if phase == "active" || target != state.TargetRevision {
-				return ErrStorageNotReady
+				return platformconfig.ErrStorageNotReady
 			}
 			phase = "active"
 		case "confirm":
 			if phase != "draining" || target != state.TargetRevision || state.PendingOperations > 0 || state.PendingUploads > 0 || state.LastSignedExpiry != nil {
-				return ErrStorageNotReady
+				return platformconfig.ErrStorageNotReady
 			}
 			phase = "confirmed"
 		default:
-			return ErrStorageNotReady
+			return platformconfig.ErrStorageNotReady
 		}
 		savedTarget := target
 		if phase == "active" {
@@ -187,8 +188,8 @@ func (m *PostgresManager) ChangeStorageMaintenance(ctx context.Context, action s
 		return storageAudit(ctx, tx, target, actor, "maintenance_"+action, reason, phase, key)
 	})
 }
-func storageDrainState(ctx context.Context, q storageRow) (StorageCutoverStatus, error) {
-	var s StorageCutoverStatus
+func storageDrainState(ctx context.Context, q storageRow) (platformconfig.StorageCutoverStatus, error) {
+	var s platformconfig.StorageCutoverStatus
 	err := q.QueryRow(ctx, `WITH active AS (SELECT COALESCE((SELECT revision FROM platform_config_current WHERE namespace='storage'),0) AS rev)
  SELECT g.phase, a.rev, g.target_revision, counts.operations,counts.uploads,counts.expiry
  FROM project_storage_cutover g,active a,
@@ -213,11 +214,11 @@ func (m *PostgresManager) authorizeSwitch(ctx context.Context, tx pgx.Tx, target
 		return err
 	}
 	if s.SourceRevision != expected || target == expected {
-		return ErrRevisionConflict
+		return platformconfig.ErrRevisionConflict
 	}
 	if expected == 0 && s.Phase == "active" {
 		if m.hasProjectFiles == nil {
-			return ErrStorageNotReady
+			return platformconfig.ErrStorageNotReady
 		}
 		has, err := m.hasProjectFiles(ctx, tx)
 		if err != nil {
@@ -228,7 +229,7 @@ func (m *PostgresManager) authorizeSwitch(ctx context.Context, tx pgx.Tx, target
 		}
 	}
 	if s.Phase != "confirmed" || s.TargetRevision != target || s.PendingOperations != 0 || s.PendingUploads != 0 || s.LastSignedExpiry != nil {
-		return ErrStorageNotReady
+		return platformconfig.ErrStorageNotReady
 	}
 	return nil
 }
@@ -249,7 +250,7 @@ func checkStorageReplay(ctx context.Context, tx pgx.Tx, target, expected int64, 
 		return err
 	}
 	if !ok {
-		return ErrRevisionConflict
+		return platformconfig.ErrRevisionConflict
 	}
 	return nil
 }

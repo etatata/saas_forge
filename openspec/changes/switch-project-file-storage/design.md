@@ -8,7 +8,7 @@
 | --- | --- |
 | 后台只接受 R2/S3，文件路由只接受 OSS/R2，旧配置加载还要求 OSS、R2 成对存在。[后台校验](../../../backend/internal/platformconfig/registry.go) · [文件路由](../../../backend/internal/filevault/storage/routing.go) · [配置加载](../../../backend/internal/filevault/storage/config.go) | 三家使用同一份供应商映射；单独配置一家即可启动业务文件服务。 |
 | AWS 客户端返回的物理位置可能被标记为 R2，预签名路径统一使用 AWS 客户端并另行拼键。[客户端](../../../backend/internal/filevault/storage/remote.go) · [签名](../../../backend/internal/filevault/storage/presign.go) | 修正供应商标识；上传、签名、读取、删除共用一处键解析。 |
-| 当前配置测试只校验字段，生产装配固定 R2 用于备份。[配置服务](../../../backend/internal/platformconfig/postgres.go) · [运行时装配](../../../backend/internal/bootstrap/bootstrap.go) | 分开装配项目文件与备份依赖。项目文件可单独用 S3 或 OSS。对启用的数据库备份仍单独检查其目标。 |
+| 当前配置测试只校验字段，生产装配固定 R2 用于备份。[配置服务](../../../backend/internal/platformconfig/store/postgres.go) · [运行时装配](../../../backend/internal/bootstrap/bootstrap.go) | 分开装配项目文件与备份依赖。项目文件可单独用 S3 或 OSS。对启用的数据库备份仍单独检查其目标。 |
 | 现有上传契约面向本机开发，通道限 32 MiB，校验器处理 PNG、JPEG、WAV。[上传契约](../../../contracts/openapi/paths/filevault.yaml) · [校验器](../../../backend/internal/filevault/validator.go) | 在正式用户文件入口接入三云。普通附件、图片和视频按用途校验，大文件使用分片和流式处理。 |
 
 ## Goals / Non-Goals
@@ -24,6 +24,8 @@
 业务记录引用文件 ID，文件版本持有不可变的、项目内唯一的相对 `object_key`。适配器只组合一次“当前 bucket + 当前 prefix + 相对键”。例如从 `old/ws/a/v1` 复制到目标前缀 `new/` 时，应写入 `new/ws/a/v1`。已经持久化的 SHA-256 和字节数继续作为核对依据。前端按文件 ID 取短时地址，不在业务内容中持久化云端 URL。
 
 沿用 `storage_objects` 的 ID、归属、版本和键，以及可核实的内容事实。升级时盘点带完整前缀的旧键、旧业务引用和历史物理位置。仅当能够无歧义证明前缀边界、归属和一一映射时才回填，键冲突或语义未知时保留记录供人工修复。`placement_status=unknown` 本身不妨碍使用已可靠确认的逻辑键。历史 placement 留作核对，不参与读写路由。[现有迁移](../../../backend/migrations-saasforge/0017_filevault_object_placements.sql)
+
+持久化适配器位于 `platformconfig/store`。配置注册表和存储适配器通过 `filevault/port` 使用统一目标校验、对象端口及准入结果。供应商 SDK 留在 `filevault/storage`。平台配置表由 platformconfig 写入，文件、上传会话和删除收据由 filevault 写入。运行时组合两个领域的事务回调，使操作登记与文件会话或删除收据同事务提交。Worker 发布前通过 workspace 的持久化适配器锁定并复核成员角色。
 
 ### 2. 两套 SDK，共用业务端口
 

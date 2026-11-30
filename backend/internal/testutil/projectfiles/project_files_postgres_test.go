@@ -1,4 +1,4 @@
-package filevaultstore_test
+package projectfiles_test
 
 import (
 	"bytes"
@@ -12,7 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	workspacestore "saasforge.local/backend/internal/workspace/repository"
+	workspacestore "saasforge.local/backend/internal/workspace/store"
 	"strings"
 	"testing"
 	"time"

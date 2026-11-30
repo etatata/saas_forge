@@ -1,4 +1,4 @@
-package platformconfig
+package platformstore
 
 import (
 	"bytes"
@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"saasforge.local/backend/internal/platformconfig"
 	"strings"
 	"time"
 
@@ -20,16 +21,7 @@ import (
 	"saasforge.local/backend/internal/filevault/port"
 )
 
-var ErrStorageNotReady = errors.New("project storage is not ready")
-var ErrStorageProbe = errors.New("candidate storage probe failed")
-
 type StorageFactory func(port.ProjectConfig) (port.ProjectStore, error)
-
-type StorageProbe struct {
-	Revision  int64     `json:"revision"`
-	Status    string    `json:"status"`
-	ExpiresAt time.Time `json:"expiresAt"`
-}
 
 type storageAccess struct {
 	makeStore StorageFactory
@@ -39,7 +31,7 @@ type storageAccess struct {
 
 func (m *PostgresManager) ConfigureStorage(factory StorageFactory, key []byte) error {
 	if len(key) != 32 || factory == nil {
-		return ErrStorageNotReady
+		return platformconfig.ErrStorageNotReady
 	}
 	b, err := aes.NewCipher(key)
 	if err != nil {
@@ -53,11 +45,11 @@ func (m *PostgresManager) ConfigureStorage(factory StorageFactory, key []byte) e
 	return nil
 }
 
-// Version-bound ciphertext keeps the stored fields private even if a database
-// reader can see configuration history. Public API views use Registry.Redact.
+// platformconfig.Version-bound ciphertext keeps the stored fields private even if a database
+// reader can see configuration history. Public API views use platformconfig.Registry.Redact.
 func (s storageAccess) protect(payload map[string]any, revision int64) (map[string]any, error) {
 	if s.aead == nil {
-		return nil, ErrStorageNotReady
+		return nil, platformconfig.ErrStorageNotReady
 	}
 	res := make(map[string]any, len(payload))
 	for k, v := range payload {
@@ -65,8 +57,8 @@ func (s storageAccess) protect(payload map[string]any, revision int64) (map[stri
 	}
 	for _, k := range []string{"access_key", "secret_key"} {
 		value, _ := res[k].(string)
-		if value == "" || value == RedactedSecret {
-			return nil, ErrStorageNotReady
+		if value == "" || value == platformconfig.RedactedSecret {
+			return nil, platformconfig.ErrStorageNotReady
 		}
 		aad, _ := json.Marshal([]any{"storage", revision, k})
 		res[k] = "sealed:v1:" + base64.RawStdEncoding.EncodeToString(s.aead.Seal(nil, nil, []byte(value), aad))
@@ -77,7 +69,7 @@ func (s storageAccess) protect(payload map[string]any, revision int64) (map[stri
 func (s storageAccess) candidate(payload map[string]any, revision int64) (port.ProjectConfig, string, error) {
 	var cfg port.ProjectConfig
 	if s.aead == nil || s.makeStore == nil {
-		return cfg, "", ErrStorageNotReady
+		return cfg, "", platformconfig.ErrStorageNotReady
 	}
 	field := func(k string) string { v, _ := payload[k].(string); return v }
 	cfg.Provider, cfg.Bucket, cfg.Region, cfg.Endpoint, cfg.Prefix = field("provider"), field("bucket"), field("region"), field("endpoint"), field("prefix")
@@ -90,17 +82,17 @@ func (s storageAccess) candidate(payload map[string]any, revision int64) (port.P
 		if strings.HasPrefix(value, "sealed:v1:") {
 			b, err := base64.RawStdEncoding.DecodeString(strings.TrimPrefix(value, "sealed:v1:"))
 			if err != nil {
-				return cfg, "", ErrStorageNotReady
+				return cfg, "", platformconfig.ErrStorageNotReady
 			}
 			aad, _ := json.Marshal([]any{"storage", revision, f.k})
 			clear, err := s.aead.Open(nil, nil, b, aad)
 			if err != nil {
-				return cfg, "", ErrStorageNotReady
+				return cfg, "", platformconfig.ErrStorageNotReady
 			}
 			value = string(clear)
 		}
-		if value == "" || value == RedactedSecret {
-			return cfg, "", ErrStorageNotReady
+		if value == "" || value == platformconfig.RedactedSecret {
+			return cfg, "", platformconfig.ErrStorageNotReady
 		}
 		*f.dest = value
 	}
@@ -168,41 +160,41 @@ func (m *PostgresManager) storageConfig(ctx context.Context, q storageRow, revis
 	return m.storage.candidate(fields, revision)
 }
 
-func (m *PostgresManager) ProbeStorage(ctx context.Context, revision, expected int64, actor, reason, key string) (StorageProbe, error) {
+func (m *PostgresManager) ProbeStorage(ctx context.Context, revision, expected int64, actor, reason, key string) (platformconfig.StorageProbe, error) {
 	if revision < 1 || key == "" || strings.TrimSpace(reason) == "" {
-		return StorageProbe{}, ErrIdempotency
+		return platformconfig.StorageProbe{}, platformconfig.ErrIdempotency
 	}
 	cfg, stamp, err := m.storageConfig(ctx, m.db, revision)
 	if err != nil {
-		return StorageProbe{}, err
+		return platformconfig.StorageProbe{}, err
 	}
 	target, err := m.storage.makeStore(cfg)
 	if err != nil {
-		return StorageProbe{}, ErrStorageNotReady
+		return platformconfig.StorageProbe{}, platformconfig.ErrStorageNotReady
 	}
 	deadline, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	status := probeStorageObject(deadline, target)
 	tx, err := m.begin(ctx)
 	if err != nil {
-		return StorageProbe{}, err
+		return platformconfig.StorageProbe{}, err
 	}
 	defer tx.Rollback(ctx)
 	if err = lockNamespace(ctx, tx, "storage"); err != nil {
-		return StorageProbe{}, err
+		return platformconfig.StorageProbe{}, err
 	}
 	var current int64
 	if err = tx.QueryRow(ctx, `SELECT COALESCE((SELECT revision FROM platform_config_current WHERE namespace='storage'),0)`).Scan(&current); err != nil {
-		return StorageProbe{}, err
+		return platformconfig.StorageProbe{}, err
 	}
 	if expected != current {
-		return StorageProbe{}, ErrRevisionConflict
+		return platformconfig.StorageProbe{}, platformconfig.ErrRevisionConflict
 	}
 	_, again, err := m.storageConfig(ctx, tx, revision)
 	if err != nil || again != stamp {
-		return StorageProbe{}, ErrStorageNotReady
+		return platformconfig.StorageProbe{}, platformconfig.ErrStorageNotReady
 	}
-	probe := StorageProbe{Revision: revision, Status: status}
+	probe := platformconfig.StorageProbe{Revision: revision, Status: status}
 	dbStatus := "failed"
 	if status == "passed" {
 		dbStatus = status
@@ -213,16 +205,16 @@ func (m *PostgresManager) ProbeStorage(ctx context.Context, revision, expected i
 	error_code=EXCLUDED.error_code,created_at=clock_timestamp()
 	RETURNING created_at + interval '1 hour'`, revision, dbStatus, stamp, status).Scan(&probe.ExpiresAt)
 	if err != nil {
-		return StorageProbe{}, err
+		return platformconfig.StorageProbe{}, err
 	}
 	if err = storageAudit(ctx, tx, revision, actor, "probe", reason, status, key); err != nil {
-		return StorageProbe{}, err
+		return platformconfig.StorageProbe{}, err
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return StorageProbe{}, err
+		return platformconfig.StorageProbe{}, err
 	}
 	if status != "passed" {
-		return probe, ErrStorageProbe
+		return probe, platformconfig.ErrStorageProbe
 	}
 	return probe, nil
 }
@@ -243,7 +235,7 @@ func (m *PostgresManager) requireStorageProbe(ctx context.Context, tx pgx.Tx, re
 		return err
 	}
 	if !ok {
-		return ErrStorageNotReady
+		return platformconfig.ErrStorageNotReady
 	}
 	return nil
 }

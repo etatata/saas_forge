@@ -1,4 +1,4 @@
-package platformconfig
+package platformstore
 
 import (
 	"bytes"
