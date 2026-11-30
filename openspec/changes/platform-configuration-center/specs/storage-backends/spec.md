@@ -4,6 +4,8 @@
 
 为 SaaSForge 提供可配置的 Cloudflare R2 和 AWS S3 私有对象存储，使管理员能够安全切换新写入后端，同时保持已有对象的物理位置、完整性和授权访问边界。
 
+> 本文记录配置中心原变更的存储行为。当前业务文件规划由[项目整体切换规范](../../../switch-project-file-storage/specs/storage-backends/spec.md)接替。旧版按历史位置读取的场景仅用于追溯原变更。
+
 ## ADDED Requirements
 
 ### Requirement: R2 and AWS S3 backends

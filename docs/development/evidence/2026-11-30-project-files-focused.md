@@ -12,4 +12,6 @@
 | 暂存截止时间 | `150fa02`，`TestSingleStagingCleanupWaitsForOutstandingPut` | 即刻删除仍可签名写入的暂存对象时断言失败；修复后包 2.069s、退出 0。已发布对象与暂存键隔离，最后一份 PUT 授权到期后才清理 |
 | 发布时的成员权限 | `388de9e`，`TestWorkerCannotPublishAfterMembershipRemoval` | 收到完成请求后移除成员，再由 Worker 验证。最终文件列表为空；临时 PG 用例 0.44s、退出 0 |
 
+后续提交补充了源版本删除收据、在同一事务接纳上传、独立锁连接池与无效分片清理。原工作进程删除源对象失败时，文件保持隐藏；重试继续操作同一源版本。构造器装配和相关数据库测试在持久化边界调整后位于 `internal/platformconfig/store` 与 `internal/testutil/projectfiles`。
+
 以上包命令的工作目录为 `backend`。专用云桶、生产 CORS/IAM 和真实供应商的传输行为留给 OpenSpec 4.2 验收。

@@ -50,6 +50,8 @@
 
 ### Requirement: Runtime snapshot refresh
 
+> 后续适用范围：业务文件 storage 在整体切换期间及版本落后时，遵循[项目级运行时切换规范](../../../switch-project-file-storage/specs/storage-backends/spec.md#requirement-coordinated-runtime-activation)。
+
 User API、Admin API 和 Worker MUST 在启动时加载已发布配置，并在发布后刷新对应 namespace 的运行时快照。刷新 MUST 原子替换，刷新失败时继续使用上一份有效快照并暴露 namespace 的落后或不可用状态。
 
 #### Scenario: Configuration is published while services are running

@@ -1,5 +1,7 @@
 # Design
 
+> 后续决策：项目业务文件的供应商和切换方式以[整体切换技术方案](../switch-project-file-storage/design.md)为准。下文保留本变更当时的设计及验收背景。
+
 ## Context
 
 本变更的动机见 `proposal.md`，行为边界见四个 capability spec。

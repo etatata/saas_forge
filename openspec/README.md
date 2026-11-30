@@ -15,6 +15,8 @@
 
 V1.1 业务功能完成后，第 10、12 组的剩余工作按[下一版本运营监控、观测与恢复清单](backlog/next-version-operations/tasks.md)实施。
 
+业务文件存储的后续规划见[项目整体切换技术方案](changes/switch-project-file-storage/design.md)和[行为规范](changes/switch-project-file-storage/specs/storage-backends/spec.md)。该变更接替配置中心中按历史物理位置访问业务文件的设计，实施进度见[任务清单](changes/switch-project-file-storage/tasks.md)。
+
 ## Inspection
 
 CLI 安装、版本及切换 Node 后的命令排障见[本地开发指南](../docs/development/local-development.md#openspec-cli)。
