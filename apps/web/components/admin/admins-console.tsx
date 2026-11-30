@@ -1,5 +1,6 @@
 "use client"
 import { useState, type FormEvent } from "react"
+import { accountEnumLabel } from "@/lib/admin-account-messages"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { AuthError } from "../../../../packages/api-client/src/auth"
@@ -8,27 +9,26 @@ import { useAdminSession } from "./admin-boundary"
 import { Badge, Detail, Empty, errorMessage, Forbidden, formatTime, LoadState, permissionLabel, ReasonAction, useAdminCopy, useConsoleLoad, useStepUp } from "./console-kit"
 
 const states: Record<string, { tone: "default" | "warning" | "muted" }> = { active: { tone: "muted" }, pending: { tone: "default" }, disabled: { tone: "warning" } }
-const actionLabels: Record<string, { zh: string; en: string }> = {
-  admin_provision: { zh: "创建账号", en: "Create account" }, admin_activate: { zh: "完成激活", en: "Complete activation" }, admin_permissions_change: { zh: "调整权限", en: "Change permissions" }, admin_disable: { zh: "停用账号", en: "Disable account" }, admin_restore: { zh: "恢复账号", en: "Restore account" }, admin_activation_resend: { zh: "重发激活邮件", en: "Resend activation email" },
-  user_disable: { zh: "停用用户", en: "Disable user" }, user_restore: { zh: "恢复用户", en: "Restore user" }, workspace_restrict: { zh: "限制空间", en: "Restrict workspace" }, workspace_unrestrict: { zh: "解除空间限制", en: "Remove workspace restriction" },
-}
-
 type Translate = (key: string, params?: Record<string, string | number | boolean | null | undefined>) => string
 
-function StatusBadge({ status, locale, label }: { status: string; locale?: string; label?: string }) {
-  const state = states[status] ?? { tone: "muted" as const }
-  const labels = locale === "en-US" ? { active: "Active", pending: "Pending activation", disabled: "Disabled" } : { active: "已启用", pending: "待激活", disabled: "已停用" }
-  return <Badge tone={state.tone}>{label ?? labels[status as keyof typeof labels] ?? status}</Badge>
+function permissionsText(permissions: readonly string[], locale: string) {
+  return new Intl.ListFormat(locale).format(permissions.map(permission => permissionLabel(permission, locale)))
 }
 
-function PermissionPicker({ held, selected, onChange, disabled, locale, legend, unavailable }: { held: readonly string[]; selected: readonly string[]; onChange: (next: AdminPermission[]) => void; disabled?: boolean; locale?: string; legend?: string; unavailable?: string }) {
+function StatusBadge({ status }: { status: string }) {
+  const state = states[status] ?? { tone: "muted" as const }
+  const { t } = useAdminCopy()
+  return <Badge tone={state.tone}>{Object.hasOwn(states, status) ? t(`admins.${status}`) : status}</Badge>
+}
+
+function PermissionPicker({ held, selected, onChange, disabled, locale, legend, unavailable }: { held: readonly string[]; selected: readonly string[]; onChange: (next: AdminPermission[]) => void; disabled?: boolean; locale: string; legend: string; unavailable: string }) {
   return (
     <fieldset className="grid gap-2 sm:grid-cols-2" disabled={disabled}>
-      <legend className="mb-2 text-sm">{legend ?? (locale === "en-US" ? "Permissions (you may change only permissions you hold)" : "权限（只能授予或移除自己持有的权限）")}</legend>
+      <legend className="mb-2 text-sm">{legend}</legend>
       {adminPermissionDefinitions.map(permission => {
         const allowed = held.includes(permission)
         return (
-          <label key={permission} className={`flex items-center gap-2 text-sm ${allowed ? "" : "text-muted-foreground"}`} title={allowed ? undefined : unavailable ?? (locale === "en-US" ? "You do not hold this permission" : "你未持有该权限，不能授予或移除")}>
+          <label key={permission} className={`flex items-center gap-2 text-sm ${allowed ? "" : "text-muted-foreground"}`} title={allowed ? undefined : unavailable}>
             <input type="checkbox" checked={selected.includes(permission)} disabled={!allowed} onChange={event => onChange((event.target.checked ? [...selected, permission] : selected.filter(item => item !== permission)) as AdminPermission[])} />
             {permissionLabel(permission, locale)}<span className="font-mono text-xs text-muted-foreground">{permission}</span>
           </label>
@@ -81,9 +81,9 @@ export function AdminsConsole() {
                     <button type="button" onClick={() => setSelected(item.id)} aria-current={selected === item.id ? "true" : undefined} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/60 aria-[current=true]:bg-muted">
                       <span className="min-w-0 space-y-1">
                         <span className="block truncate font-medium">{item.email}{item.id === session.userId && <span className="ml-2 text-xs text-muted-foreground">{t("admins.current")}</span>}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{item.permissions.length ? item.permissions.map(permission => permissionLabel(permission, locale)).join(locale === "en-US" ? ", " : "、") : t("admins.noPermission")}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{item.permissions.length ? permissionsText(item.permissions, locale) : t("admins.noPermission")}</span>
                       </span>
-                      <StatusBadge status={item.status} locale={locale} />
+                      <StatusBadge status={item.status} />
                     </button>
                   </li>
                 ))}
@@ -103,7 +103,7 @@ export function AdminsConsole() {
 
 type Run = <T>(action: () => Promise<T>) => Promise<T>
 
-function ProvisionForm({ held, run, locale = "zh-CN", t, onClose, onCreated }: { held: readonly string[]; run: Run; locale?: string; t: Translate; onClose: () => void; onCreated: (account: AdminAccount) => void }) {
+function ProvisionForm({ held, run, locale, t, onClose, onCreated }: { held: readonly string[]; run: Run; locale: string; t: Translate; onClose: () => void; onCreated: (account: AdminAccount) => void }) {
   const [permissions, setPermissions] = useState<AdminPermission[]>([])
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
@@ -115,7 +115,7 @@ function ProvisionForm({ held, run, locale = "zh-CN", t, onClose, onCreated }: {
     try {
       onCreated(await run(() => adminConsoleAPI.provision(String(data.get("email") ?? "").trim(), permissions, String(data.get("reason") ?? "").trim())))
     } catch (reason) {
-      setError(reason instanceof AuthError && reason.code === "REAUTHENTICATION_REQUIRED" ? (locale === "en-US" ? "Reauthentication was not completed. The account was not created." : "未完成重新验证，账号未创建。") : errorMessage(reason, locale))
+      setError(reason instanceof AuthError && reason.code === "REAUTHENTICATION_REQUIRED" ? t("admins.notCreated") : errorMessage(reason, locale))
     } finally { setPending(false) }
   }
   return (
@@ -127,14 +127,14 @@ function ProvisionForm({ held, run, locale = "zh-CN", t, onClose, onCreated }: {
       <label className="grid gap-2 text-sm">{t("admins.reason")}<Input name="reason" required maxLength={200} disabled={pending} /></label>
       {error && <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">{error}</p>}
       <div className="flex gap-2">
-        <Button type="submit" disabled={pending}>{pending ? (locale === "en-US" ? "Creating…" : "创建中…") : t("admins.createAndSend")}</Button>
+        <Button type="submit" disabled={pending}>{pending ? t("admins.creating") : t("admins.createAndSend")}</Button>
         <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>{t("admins.cancel")}</Button>
       </div>
     </form>
   )
 }
 
-function AdminDetail({ id, self, held, locale = "zh-CN", t, run, onChanged }: { id: string; self: boolean; held: readonly string[]; locale?: string; t: Translate; run: Run; onChanged: () => void }) {
+function AdminDetail({ id, self, held, locale, t, run, onChanged }: { id: string; self: boolean; held: readonly string[]; locale: string; t: Translate; run: Run; onChanged: () => void }) {
   const detail = useConsoleLoad<AdminAccountDetail>(signal => adminConsoleAPI.admin(id, signal), id)
   const [notice, setNotice] = useState("")
   const after = (message: string) => { setNotice(message); detail.reload(); onChanged() }
@@ -146,21 +146,21 @@ function AdminDetail({ id, self, held, locale = "zh-CN", t, run, onChanged }: { 
             <h2 className="text-lg font-semibold">{account.email}</h2>
             <p className="font-mono text-xs text-muted-foreground">{account.id}</p>
           </div>
-          <StatusBadge status={account.status} locale={locale} />
+          <StatusBadge status={account.status} />
         </div>
         <dl className="grid gap-4 sm:grid-cols-3">
-          <Detail label={locale === "en-US" ? "Created" : "创建时间"}>{formatTime(account.createdAt, locale)}</Detail>
-          <Detail label={locale === "en-US" ? "Last sign-in" : "最近登录"}>{formatTime(account.lastLoginAt, locale)}</Detail>
-          {account.status === "pending" && <Detail label={locale === "en-US" ? "Activation link expires" : "激活链接有效至（过期后请重发）"}>{account.activationExpiresAt ? formatTime(account.activationExpiresAt, locale) : locale === "en-US" ? "No active link. Resend the email." : "无有效链接，请重发"}</Detail>}
+          <Detail label={t("accounts.createdAt")}>{formatTime(account.createdAt, locale)}</Detail>
+          <Detail label={t("admins.lastSignIn")}>{formatTime(account.lastLoginAt, locale)}</Detail>
+          {account.status === "pending" && <Detail label={t("admins.activationExpires")}>{account.activationExpiresAt ? formatTime(account.activationExpiresAt, locale) : t("admins.noActivationLink")}</Detail>}
         </dl>
         {notice && <p role="status" className="rounded-lg bg-muted p-3 text-sm">{notice}</p>}
         {self ? <p className="rounded-lg bg-muted p-3 text-sm">{t("admins.self")}</p> : <>
-          <PermissionEditor key={account.permissions.join(",")} account={account} held={held} locale={locale} t={t} run={run} onSaved={() => after(locale === "en-US" ? "Permissions updated." : "权限已更新。")} />
+          <PermissionEditor key={account.permissions.join(",")} account={account} held={held} locale={locale} t={t} run={run} onSaved={() => after(t("admins.permissionsUpdated"))} />
           <div className="flex flex-wrap items-start gap-3">
-            {account.status === "pending" && <ReasonAction optionalReason label={locale === "en-US" ? "Resend activation email" : "重发激活邮件"} confirmLabel={locale === "en-US" ? "Confirm resend" : "确认重发"} description={locale === "en-US" ? "The previous activation link becomes invalid immediately." : "重发后此前发出的激活链接立即失效。"} run={run} onSubmit={async () => { await adminConsoleAPI.resendActivation(id); after(locale === "en-US" ? "The activation email was resent and the old link is invalid." : "激活邮件已重新发送，旧链接已失效。") }} />}
+            {account.status === "pending" && <ReasonAction optionalReason label={t("accounts.audit.admin_activation_resend")} confirmLabel={t("admins.confirmResend")} description={t("admins.resendDescription")} run={run} onSubmit={async () => { await adminConsoleAPI.resendActivation(id); after(t("admins.resent")) }} />}
             {account.status === "disabled"
-              ? <ReasonAction label={locale === "en-US" ? "Restore account" : "恢复账号"} confirmLabel={locale === "en-US" ? "Confirm restore" : "确认恢复"} description={locale === "en-US" ? "You must hold every permission on this account. An account that was never activated still needs activation." : "恢复账号需要你持有该账号的全部权限；从未激活的账号恢复后仍需激活。"} run={run} onSubmit={async reason => { await adminConsoleAPI.setAdminStatus(id, false, reason); after(locale === "en-US" ? "The account was restored." : "账号已恢复。") }} />
-              : <ReasonAction destructive label={locale === "en-US" ? "Disable account" : "停用账号"} confirmLabel={locale === "en-US" ? "Confirm disable" : "确认停用"} description={locale === "en-US" ? "All sessions and unused email links become invalid immediately." : "停用后该账号所有会话和未使用的邮件链接立即失效。"} run={run} onSubmit={async reason => { await adminConsoleAPI.setAdminStatus(id, true, reason); after(locale === "en-US" ? "The account was disabled." : "账号已停用。") }} />}
+              ? <ReasonAction label={t("users.restore")} confirmLabel={t("accounts.confirmRestore")} description={t("admins.restoreDescription")} run={run} onSubmit={async reason => { await adminConsoleAPI.setAdminStatus(id, false, reason); after(t("admins.restored")) }} />
+              : <ReasonAction destructive label={t("users.disable")} confirmLabel={t("accounts.confirmDisable")} description={t("admins.disableDescription")} run={run} onSubmit={async reason => { await adminConsoleAPI.setAdminStatus(id, true, reason); after(t("admins.disabledNotice")) }} />}
           </div>
         </>}
         <div className="space-y-2">
@@ -168,9 +168,12 @@ function AdminDetail({ id, self, held, locale = "zh-CN", t, run, onChanged }: { 
           {audit.length ? (
             <ul className="divide-y rounded-lg border text-sm">{audit.map(entry => (
               <li key={entry.id} className="space-y-1 px-3 py-2">
-                <p>{actionLabels[entry.action] ? (locale === "en-US" ? actionLabels[entry.action].en : actionLabels[entry.action].zh) : entry.action}<span className="text-muted-foreground"> · {entry.actorEmail ?? (locale === "en-US" ? "System or CLI" : "系统或命令行")} · {formatTime(entry.occurredAt, locale)}</span></p>
-                {entry.reason && <p className="text-xs text-muted-foreground">{locale === "en-US" ? "Reason" : "原因"}：{entry.reason}</p>}
-                {entry.permissionsAfter && <p className="text-xs text-muted-foreground">{locale === "en-US" ? "Permissions" : "权限"}：{(entry.permissionsBefore ?? []).map(permission => permissionLabel(permission, locale)).join(locale === "en-US" ? ", " : "、") || (locale === "en-US" ? "None" : "无")} → {entry.permissionsAfter.map(permission => permissionLabel(permission, locale)).join(locale === "en-US" ? ", " : "、") || (locale === "en-US" ? "None" : "无")}</p>}
+                <p>{accountEnumLabel("audit", entry.action, t)}<span className="text-muted-foreground"> · {entry.actorEmail ?? t("admins.system")} · {formatTime(entry.occurredAt, locale)}</span></p>
+                {entry.reason && <p className="text-xs text-muted-foreground">{t("accounts.reason", { reason: entry.reason })}</p>}
+                {entry.permissionsAfter && <p className="text-xs text-muted-foreground">{t("admins.auditPermissions", {
+                  before: permissionsText(entry.permissionsBefore ?? [], locale) || t("admins.none"),
+                  after: permissionsText(entry.permissionsAfter, locale) || t("admins.none"),
+                })}</p>}
               </li>
             ))}</ul>
           ) : <Empty>{t("admins.noAudit")}</Empty>}
@@ -180,13 +183,13 @@ function AdminDetail({ id, self, held, locale = "zh-CN", t, run, onChanged }: { 
   )
 }
 
-function PermissionEditor({ account, held, locale, t, run, onSaved }: { account: AdminAccount; held: readonly string[]; locale?: string; t: Translate; run: Run; onSaved: () => void }) {
+function PermissionEditor({ account, held, locale, t, run, onSaved }: { account: AdminAccount; held: readonly string[]; locale: string; t: Translate; run: Run; onSaved: () => void }) {
   const [permissions, setPermissions] = useState(account.permissions as AdminPermission[])
   const changed = [...permissions].sort().join(",") !== [...account.permissions].sort().join(",")
   return (
     <div className="space-y-3 rounded-lg border p-4">
       <PermissionPicker held={held} selected={permissions} onChange={setPermissions} locale={locale} legend={t("admins.permissionLegend")} unavailable={t("admins.permissionUnavailable")} />
-      {changed && <ReasonAction label={locale === "en-US" ? "Save permissions" : "保存权限"} confirmLabel={locale === "en-US" ? "Confirm save" : "确认保存"} description={locale === "en-US" ? "Permission changes take effect immediately and are recorded in the audit." : "权限变更立即生效并写入审计。"} run={run} onSubmit={async reason => { await adminConsoleAPI.setPermissions(account.id, permissions, reason); onSaved() }} />}
+      {changed && <ReasonAction label={t("admins.savePermissions")} confirmLabel={t("admins.confirmSave")} description={t("admins.saveDescription")} run={run} onSubmit={async reason => { await adminConsoleAPI.setPermissions(account.id, permissions, reason); onSaved() }} />}
     </div>
   )
 }

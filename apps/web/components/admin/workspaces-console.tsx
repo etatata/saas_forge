@@ -1,14 +1,14 @@
 "use client"
 import { useState } from "react"
+import { accountEnumLabel } from "@/lib/admin-account-messages"
 import { Button } from "@/components/ui/button"
 import { adminConsoleAPI, type AdminWorkspaceDetail, type AdminWorkspacePage } from "../../../../packages/api-client/src/admin-console"
+import { formatCurrency, formatNumber } from "@/lib/format"
 import { adminLocalePath } from "@/lib/admin-locale"
 import { useAdminSession } from "./admin-boundary"
 import { WorkspaceTicketList } from "./tickets-console"
 import { Badge, Detail, Empty, errorMessage, Forbidden, formatTime, LoadState, ReasonAction, SearchBar, useAdminCopy, useConsoleLoad, useStepUp } from "./console-kit"
 
-const roleLabel = (role: string, locale: string) => ({ owner: locale === "en-US" ? "Owner" : "所有者", admin: locale === "en-US" ? "Admin" : "管理员", member: locale === "en-US" ? "Member" : "成员" }[role] ?? role)
-const kindLabel = (kind: string, locale: string) => ({ grant: locale === "en-US" ? "Grant" : "入账", adjustment_debit: locale === "en-US" ? "Manual debit" : "人工扣减", generation_reserve: locale === "en-US" ? "Generation reserve" : "生成预占", generation_release: locale === "en-US" ? "Generation release" : "释放生成预占", generation_settle: locale === "en-US" ? "Generation settlement" : "生成结算", generation_refund: locale === "en-US" ? "Generation refund" : "消耗退回", refund_reserve: locale === "en-US" ? "Refund reserve" : "退款冻结", refund_release: locale === "en-US" ? "Refund release" : "释放退款冻结", refund_commit: locale === "en-US" ? "Refund debit" : "退款扣除" }[kind] ?? kind)
 
 export function WorkspacesConsole() {
   const { locale, t, common } = useAdminCopy()
@@ -49,7 +49,7 @@ export function WorkspacesConsole() {
                     <button type="button" onClick={() => setSelected(item.id)} aria-current={selected === item.id ? "true" : undefined} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/60 aria-[current=true]:bg-muted">
                       <span className="min-w-0 space-y-1">
                         <span className="block truncate font-medium">{item.name}</span>
-                        <span className="block text-xs text-muted-foreground">{item.memberCount} {locale === "en-US" ? "members" : "名成员"} · {locale === "en-US" ? "Created" : "创建于"} {formatTime(item.createdAt, locale)}</span>
+                        <span className="block text-xs text-muted-foreground">{formatNumber(item.memberCount, locale)} {item.memberCount === 1 ? t("workspaces.memberSingular") : t("workspaces.memberPlural")} · {t("workspaces.created")} {formatTime(item.createdAt, locale)}</span>
                       </span>
                       {item.restricted ? <Badge tone="warning">{t("workspaces.restricted")}</Badge> : <Badge tone="muted">{t("workspaces.normal")}</Badge>}
                     </button>
@@ -86,29 +86,29 @@ function WorkspaceDetail({ id, canManage, locale, t, onChanged }: { id: string; 
           {workspace.restriction ? <Badge tone="warning">{t("workspaces.restricted")}</Badge> : <Badge tone="muted">{t("workspaces.normal")}</Badge>}
         </div>
         <dl className="grid gap-4 sm:grid-cols-3">
-          <Detail label={locale === "en-US" ? "Created" : "创建时间"}>{formatTime(workspace.createdAt, locale)}</Detail>
-          <Detail label={locale === "en-US" ? "Members" : "成员数"}>{workspace.memberCount}</Detail>
-          <Detail label={locale === "en-US" ? "Available credits" : "可用点数"}>{workspace.wallet.available}</Detail>
-          <Detail label={locale === "en-US" ? "Generation reserve" : "生成预占"}>{workspace.wallet.reserved}</Detail>
-          <Detail label={locale === "en-US" ? "Refund reserve" : "退款冻结"}>{workspace.wallet.refundReserved}</Detail>
+          <Detail label={t("accounts.createdAt")}>{formatTime(workspace.createdAt, locale)}</Detail>
+          <Detail label={t("workspaces.memberCount")}>{formatNumber(workspace.memberCount, locale)}</Detail>
+          <Detail label={t("workspaces.availableCredits")}>{formatNumber(BigInt(workspace.wallet.available), locale)}</Detail>
+          <Detail label={t("accounts.ledger.generation_reserve")}>{formatNumber(BigInt(workspace.wallet.reserved), locale)}</Detail>
+          <Detail label={t("accounts.ledger.refund_reserve")}>{formatNumber(BigInt(workspace.wallet.refundReserved), locale)}</Detail>
         </dl>
         {workspace.restriction && (
           <div role="status" className="space-y-1 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
-            <p className="font-medium text-destructive">{locale === "en-US" ? "This workspace is restricted. New paid or generated operations are unavailable." : "空间已限制，新建上传等付费或生成入口不可用。"}</p>
-            <p>{locale === "en-US" ? "Reason" : "原因"}：{workspace.restriction.reason}</p>
-            <p className="text-xs text-muted-foreground">{locale === "en-US" ? "Set by" : "由"} {workspace.restriction.restrictedBy} {locale === "en-US" ? "at" : "于"} {formatTime(workspace.restriction.restrictedAt, locale)}</p>
+            <p className="font-medium text-destructive">{t("workspaces.restrictionWarning")}</p>
+            <p>{t("accounts.reason", { reason: workspace.restriction.reason })}</p>
+            <p className="text-xs text-muted-foreground">{t("workspaces.restrictedBy", { actor: workspace.restriction.restrictedBy, date: formatTime(workspace.restriction.restrictedAt, locale) })}</p>
           </div>
         )}
         {canManage && (workspace.restriction
-          ? <ReasonAction label={t("workspaces.unrestrict")} confirmLabel={locale === "en-US" ? "Confirm" : "确认解除"} description={locale === "en-US" ? "Users can start new operations again after removal." : "解除后用户可恢复新建上传等操作。"} run={run} onSubmit={async reason => { detail.replace(await adminConsoleAPI.restrictWorkspace(id, false, reason)); onChanged() }} />
-          : <ReasonAction destructive label={t("workspaces.restrict")} confirmLabel={locale === "en-US" ? "Confirm" : "确认限制"} description={locale === "en-US" ? "New paid or generated operations will be blocked." : "限制后该空间不能新建上传等付费或生成操作，已有内容、成员和余额保持不变。"} run={run} onSubmit={async reason => { detail.replace(await adminConsoleAPI.restrictWorkspace(id, true, reason)); onChanged() }} />)}
+          ? <ReasonAction label={t("workspaces.unrestrict")} confirmLabel={t("workspaces.confirmUnrestrict")} description={t("workspaces.unrestrictDescription")} run={run} onSubmit={async reason => { detail.replace(await adminConsoleAPI.restrictWorkspace(id, false, reason)); onChanged() }} />
+          : <ReasonAction destructive label={t("workspaces.restrict")} confirmLabel={t("workspaces.confirmRestrict")} description={t("workspaces.restrictDescription")} run={run} onSubmit={async reason => { detail.replace(await adminConsoleAPI.restrictWorkspace(id, true, reason)); onChanged() }} />)}
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">{t("workspaces.members")}</h3>
           {workspace.members.length ? (
             <table className="w-full text-sm">
-              <thead className="text-left text-xs text-muted-foreground"><tr><th className="py-1 font-normal">邮箱（脱敏）</th><th className="font-normal">角色</th><th className="font-normal">账号状态</th><th className="font-normal">加入时间</th></tr></thead>
+              <thead className="text-left text-xs text-muted-foreground"><tr><th className="py-1 font-normal">{t("workspaces.maskedEmail")}</th><th className="font-normal">{t("workspaces.memberRole")}</th><th className="font-normal">{t("workspaces.accountStatus")}</th><th className="font-normal">{t("workspaces.joinedAt")}</th></tr></thead>
               <tbody className="divide-y">{workspace.members.map(member => (
-                <tr key={member.userId}><td className="py-2">{member.maskedEmail}</td><td>{roleLabel(member.role, locale)}</td><td>{member.status === "disabled" ? <Badge tone="warning">{locale === "en-US" ? "Disabled" : "已停用"}</Badge> : t("workspaces.normal")}</td><td>{formatTime(member.joinedAt, locale)}</td></tr>
+                <tr key={member.userId}><td className="py-2">{member.maskedEmail}</td><td>{accountEnumLabel("role", member.role, t)}</td><td>{member.status === "disabled" ? <Badge tone="warning">{t("users.disabled")}</Badge> : t("workspaces.normal")}</td><td>{formatTime(member.joinedAt, locale)}</td></tr>
               ))}</tbody>
             </table>
           ) : <Empty>{t("workspaces.noMembers")}</Empty>}
@@ -117,11 +117,11 @@ function WorkspaceDetail({ id, canManage, locale, t, onChanged }: { id: string; 
           <h3 className="text-sm font-semibold">{t("workspaces.usage", { date: formatTime(workspace.usageSince, locale) })}</h3>
           {workspace.usage.length ? (
             <ul className="grid gap-2 sm:grid-cols-2">{workspace.usage.map(item => (
-              <li key={item.kind} className="rounded-lg bg-muted/50 px-3 py-2 text-sm">{kindLabel(item.kind, locale)}: {item.amount} {locale === "en-US" ? "credits" : "点"} ({item.entries} {locale === "en-US" ? "entries" : "笔"})</li>
+              <li key={item.kind} className="rounded-lg bg-muted/50 px-3 py-2 text-sm">{t(item.entries === 1 ? "workspaces.usageEntry" : "workspaces.usageEntries", { kind: accountEnumLabel("ledger", item.kind, t), amount: formatNumber(BigInt(item.amount), locale), count: formatNumber(item.entries, locale) })}</li>
             ))}</ul>
           ) : <Empty>{t("workspaces.noUsage")}</Empty>}
         </div>
-        {permissions.includes("payment.read") && <div className="space-y-2"><h3 className="text-sm font-semibold">{t("workspaces.paymentOrders")}</h3><LoadState state={orders.state} permission="payment.read" onRetry={orders.reload}>{data => data.items.length ? <ul className="grid gap-2 sm:grid-cols-2">{data.items.map(order => <li key={order.id} className="rounded-lg bg-muted/50 px-3 py-2 text-sm"><a className="font-medium text-primary underline" href={`${adminLocalePath(locale, "orders")}?orderId=${encodeURIComponent(order.id)}`}>{order.id}</a><span className="ml-2">{order.status} · {order.price.amountMinor} {order.price.currency}</span></li>)}</ul> : <Empty>{t("workspaces.noPaymentOrders")}</Empty>}</LoadState></div>}
+        {permissions.includes("payment.read") && <div className="space-y-2"><h3 className="text-sm font-semibold">{t("workspaces.paymentOrders")}</h3><LoadState state={orders.state} permission="payment.read" onRetry={orders.reload}>{data => data.items.length ? <ul className="grid gap-2 sm:grid-cols-2">{data.items.map(order => <li key={order.id} className="rounded-lg bg-muted/50 px-3 py-2 text-sm"><a className="font-medium text-primary underline" href={`${adminLocalePath(locale, "orders")}?orderId=${encodeURIComponent(order.id)}`}>{order.id}</a><span className="ml-2">{t(`payments.status.${order.status}`)} · {formatCurrency(order.price.amountMinor, order.price.currency, locale)}</span></li>)}</ul> : <Empty>{t("workspaces.noPaymentOrders")}</Empty>}</LoadState></div>}
         {permissions.includes("ops_ticket.read") && <WorkspaceTicketList workspaceId={id} />}
       </>}</LoadState>
     </div>

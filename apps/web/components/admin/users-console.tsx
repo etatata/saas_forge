@@ -1,13 +1,12 @@
 "use client"
 import { useState } from "react"
+import { accountEnumLabel } from "@/lib/admin-account-messages"
+import { formatNumber } from "@/lib/format"
 import { Button } from "@/components/ui/button"
 import { adminConsoleAPI, type UserDetail, type UserPage } from "../../../../packages/api-client/src/admin-console"
 import { useAdminSession } from "./admin-boundary"
 import { Badge, Detail, Empty, errorMessage, Forbidden, formatTime, LoadState, ReasonAction, SearchBar, useAdminCopy, useConsoleLoad, useStepUp } from "./console-kit"
 
-const roleLabel = (role: string, locale: string) => ({ owner: locale === "en-US" ? "Owner" : "所有者", admin: locale === "en-US" ? "Admin" : "管理员", member: locale === "en-US" ? "Member" : "成员" }[role] ?? role)
-const invitationStateLabel = (state: string, locale: string) => ({ pending: locale === "en-US" ? "Pending" : "待接受", accepted: locale === "en-US" ? "Accepted" : "已接受", revoked: locale === "en-US" ? "Revoked" : "已撤销", expired: locale === "en-US" ? "Expired" : "已过期" }[state] ?? state)
-const invitationKindLabel = (kind: string, locale: string) => ({ bootstrap: locale === "en-US" ? "Registration invitation" : "注册邀请", workspace: locale === "en-US" ? "Workspace invitation" : "空间邀请" }[kind] ?? kind)
 
 export function UsersConsole() {
   const { locale, t, common } = useAdminCopy()
@@ -48,7 +47,7 @@ export function UsersConsole() {
                     <button type="button" onClick={() => setSelected(item.id)} aria-current={selected === item.id ? "true" : undefined} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/60 aria-[current=true]:bg-muted">
                       <span className="min-w-0 space-y-1">
                         <span className="block truncate font-medium">{item.maskedEmail}</span>
-                        <span className="block text-xs text-muted-foreground">{item.workspaceCount} {t("users.workspacesCount")} · {item.emailVerified ? t("users.verified") : t("users.unverified")} · {t("users.registeredAt")} {formatTime(item.createdAt, locale)}</span>
+                        <span className="block text-xs text-muted-foreground">{formatNumber(item.workspaceCount, locale)} {item.workspaceCount === 1 ? t("accounts.workspaceSingular") : t("users.workspacesCount")} · {item.emailVerified ? t("users.verified") : t("users.unverified")} · {t("users.registeredAt")} {formatTime(item.createdAt, locale)}</span>
                       </span>
                       {item.status === "disabled" ? <Badge tone="warning">{t("users.disabled")}</Badge> : <Badge tone="muted">{t("users.normal")}</Badge>}
                     </button>
@@ -89,18 +88,18 @@ function UserDetail({ id, canManage, locale, t, onChanged }: { id: string; canMa
         <dl className="grid gap-4 sm:grid-cols-3">
           <Detail label={t("users.details.registeredAt")}>{formatTime(user.createdAt, locale)}</Detail>
           <Detail label={t("users.details.email")}>{user.emailVerified ? t("users.verified") : t("users.unverified")}</Detail>
-          <Detail label={t("users.details.workspaces")}>{user.workspaceCount} {t("users.workspacesCount")}</Detail>
+          <Detail label={t("users.details.workspaces")}>{formatNumber(user.workspaceCount, locale)} {user.workspaceCount === 1 ? t("accounts.workspaceSingular") : t("users.workspacesCount")}</Detail>
         </dl>
         {canManage && (user.status === "disabled"
-          ? <ReasonAction label={t("users.restore")} confirmLabel={locale === "en-US" ? "Confirm restore" : "确认恢复"} description={locale === "en-US" ? "The user must sign in again after restoration." : "恢复后用户需要重新登录，原有会话不会恢复。"} run={run} onSubmit={reason => change(false, reason)} />
-          : <ReasonAction destructive label={t("users.disable")} confirmLabel={locale === "en-US" ? "Confirm disable" : "确认停用"} description={locale === "en-US" ? "All sessions become invalid immediately. Workspace ownership does not change." : "停用后该用户所有会话立即失效；其空间、成员和内容保持不变，所有者身份不会转移。"} run={run} onSubmit={reason => change(true, reason)} />)}
+          ? <ReasonAction label={t("users.restore")} confirmLabel={t("accounts.confirmRestore")} description={t("users.restoreDescription")} run={run} onSubmit={reason => change(false, reason)} />
+          : <ReasonAction destructive label={t("users.disable")} confirmLabel={t("accounts.confirmDisable")} description={t("users.disableDescription")} run={run} onSubmit={reason => change(true, reason)} />)}
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">{t("users.details.memberships")}</h3>
           {memberships.length ? (
             <ul className="divide-y rounded-lg border text-sm">{memberships.map(item => (
               <li key={item.workspaceId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                <span>{item.workspaceName} · {roleLabel(item.role, locale)}</span>
-                <span className="flex items-center gap-2 text-xs text-muted-foreground">{item.workspaceRestricted && <Badge tone="warning">{locale === "en-US" ? "Restricted" : "空间已限制"}</Badge>}{locale === "en-US" ? "Joined" : "加入于"} {formatTime(item.joinedAt, locale)}</span>
+                <span>{item.workspaceName} · {accountEnumLabel("role", item.role, t)}</span>
+                <span className="flex items-center gap-2 text-xs text-muted-foreground">{item.workspaceRestricted && <Badge tone="warning">{t("users.restricted")}</Badge>}{t("users.joined")} {formatTime(item.joinedAt, locale)}</span>
               </li>
             ))}</ul>
           ) : <Empty>{t("users.details.noMemberships")}</Empty>}
@@ -110,8 +109,8 @@ function UserDetail({ id, canManage, locale, t, onChanged }: { id: string; canMa
           {invitations.length ? (
             <ul className="divide-y rounded-lg border text-sm">{invitations.map(item => (
               <li key={item.id} className="space-y-1 px-3 py-2">
-                <p>{invitationKindLabel(item.kind, locale)}{item.workspaceName ? ` · ${item.workspaceName}` : ""} · {roleLabel(item.role, locale)} · {invitationStateLabel(item.status, locale)}</p>
-                <p className="text-xs text-muted-foreground">{locale === "en-US" ? "Sent" : "发出于"} {formatTime(item.createdAt, locale)} · {locale === "en-US" ? "Expires" : "有效至"} {formatTime(item.expiresAt, locale)}{item.deliveryFailed ? (locale === "en-US" ? " · Delivery failed" : " · 邮件发送失败") : item.deliveredAt ? ` · ${locale === "en-US" ? "Delivered" : "已送达"} ${formatTime(item.deliveredAt, locale)}` : ""}</p>
+                <p>{accountEnumLabel("invitationKind", item.kind, t)}{item.workspaceName ? ` · ${item.workspaceName}` : ""} · {accountEnumLabel("role", item.role, t)} · {accountEnumLabel("invitationStatus", item.status, t)}</p>
+                <p className="text-xs text-muted-foreground">{t("users.sent")} {formatTime(item.createdAt, locale)} · {t("users.expires")} {formatTime(item.expiresAt, locale)}{item.deliveryFailed ? t("users.deliveryFailed") : item.deliveredAt ? ` · ${t("users.delivered")} ${formatTime(item.deliveredAt, locale)}` : ""}</p>
               </li>
             ))}</ul>
           ) : <Empty>{t("users.details.noInvitations")}</Empty>}
