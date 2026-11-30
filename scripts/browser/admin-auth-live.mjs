@@ -1,4 +1,4 @@
-// Run through TestAdminLocaleBrowser. The fixture is passed on stdin so that
+// Run through TestAdminLocaleBrowser or TestUserLocaleBrowser. The fixture is passed on stdin so that
 // one-use links and test credentials never appear in argv, reports or traces.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
@@ -9,11 +9,12 @@ import http from "node:http"
 import { setTimeout as delay } from "node:timers/promises"
 import { chromium } from "@playwright/test"
 import { settledWithin } from "./lifecycle.mjs"
+import { checkUserLocale } from "./user-locale-live.mjs"
 
 const data = []
 for await (const part of process.stdin) data.push(part)
 const fixture = JSON.parse(Buffer.concat(data))
-const admin = new URL(fixture.activate).origin
+const admin = fixture.adminOrigin
 const user = "http://localhost:" + fixture.port
 const root = process.cwd()
 const app = path.join(fixture.scratch, "apps/web")
@@ -33,45 +34,7 @@ function authenticatorCode(base32) {
   return (number % 1000000).toString().padStart(6, "0")
 }
 
-let stage = "prepare isolated Next app"
-let browser, next, nextDone
-try {
-  // next dev has one lock per app. A temporary source copy leaves running
-  // development servers, their .env files and build directories untouched.
-  await mkdir(app, { recursive: true })
-  for (const entry of ["app", "components", "hooks", "lib", "public", "proxy.ts", "next.config.ts", "package.json", "tsconfig.json", "postcss.config.mjs"]) {
-    await cp(path.join(root, "apps/web", entry), path.join(app, entry), { recursive: true })
-  }
-  for (const [src, dst] of [["node_modules", "node_modules"], ["packages", "packages"], ["apps/web/node_modules", "apps/web/node_modules"]]) {
-    await symlink(path.join(root, src), path.join(fixture.scratch, dst))
-  }
-  stage = "start Next"
-  next = spawn(process.execPath, [path.join(app, "node_modules/next/dist/bin/next"), "dev", "--webpack", "-H", "127.0.0.1", "-p", fixture.port], {
-    cwd: app, stdio: "ignore",
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1", USER_ORIGIN: user, ADMIN_ORIGIN: admin, USER_BACKEND_URL: fixture.userBackend, ADMIN_BACKEND_URL: fixture.adminBackend },
-  })
-  nextDone = new Promise(resolve => next.once("close", resolve))
-  let ready = false
-  for (let i = 0; i < 120; i++) {
-    assert.equal(next.exitCode, null)
-    const status = await new Promise(resolve => {
-      const request = http.get("http://127.0.0.1:" + fixture.port + "/api/v1/admin/auth/session", {
-        headers: { host: new URL(admin).host, origin: admin },
-      }, response => { response.resume(); resolve(response.statusCode) })
-      request.once("error", () => resolve(0))
-    })
-    if (status === 401) { ready = true; break }
-    if (status === 500) throw new Error("Next startup failed")
-    await delay(500)
-  }
-  assert.ok(ready)
-
-  stage = "launch Chromium"
-  browser = await chromium.launch()
-  const context = await browser.newContext()
-  const page = await context.newPage()
-  page.setDefaultTimeout(45000)
-  page.setDefaultNavigationTimeout(60000)
+async function checkAdminLocale(page, context) {
   const englishMail = async (link, route) => {
     await page.goto(link)
     await page.getByRole("link", { name: "English" }).click()
@@ -141,9 +104,55 @@ try {
   await page.getByRole("button", { name: "Sign in", exact: true }).waitFor()
   assert.equal((await context.request.get(admin + "/api/v1/admin/auth/session", { headers: { origin: admin } })).status(), 401)
   console.log("PASS real email verification, reset, activation, MFA, host cookies, return path, permissions and language switch")
+}
+
+let stage = "prepare isolated Next app"
+let browser, next, nextDone
+try {
+  // next dev has one lock per app. A temporary source copy leaves running
+  // development servers, their .env files and build directories untouched.
+  await mkdir(app, { recursive: true })
+  for (const entry of ["app", "components", "hooks", "lib", "public", "proxy.ts", "next.config.ts", "package.json", "tsconfig.json", "postcss.config.mjs"]) {
+    await cp(path.join(root, "apps/web", entry), path.join(app, entry), { recursive: true })
+  }
+  for (const [src, dst] of [["node_modules", "node_modules"], ["packages", "packages"], ["apps/web/node_modules", "apps/web/node_modules"]]) {
+    await symlink(path.join(root, src), path.join(fixture.scratch, dst))
+  }
+  stage = "start Next"
+  next = spawn(process.execPath, [path.join(app, "node_modules/next/dist/bin/next"), "dev", "--webpack", "-H", "127.0.0.1", "-p", fixture.port], {
+    cwd: app, stdio: "ignore",
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1", USER_ORIGIN: user, ADMIN_ORIGIN: admin, USER_BACKEND_URL: fixture.userBackend, ADMIN_BACKEND_URL: fixture.adminBackend },
+  })
+  nextDone = new Promise(resolve => next.once("close", resolve))
+  let ready = false
+  for (let i = 0; i < 120; i++) {
+    assert.equal(next.exitCode, null)
+    const status = await new Promise(resolve => {
+      const request = http.get("http://127.0.0.1:" + fixture.port + "/api/v1/admin/auth/session", {
+        headers: { host: new URL(admin).host, origin: admin },
+      }, response => { response.resume(); resolve(response.statusCode) })
+      request.once("error", () => resolve(0))
+    })
+    if (status === 401) { ready = true; break }
+    if (status === 500) throw new Error("Next startup failed")
+    await delay(500)
+  }
+  assert.ok(ready)
+
+  stage = "launch Chromium"
+  browser = await chromium.launch()
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  page.setDefaultTimeout(45000)
+  page.setDefaultNavigationTimeout(60000)
+  if (fixture.surface === "user") {
+    await checkUserLocale({ page, context, fixture, user, stage: name => { stage = name } })
+  } else {
+    await checkAdminLocale(page, context)
+  }
 } catch (error) {
   // Playwright call logs may include the value of a field or an email URL.
-  console.error("Admin browser failure at " + stage + " (" + error.name + ")")
+  console.error("Locale browser failure at " + stage + " (" + error.name + ")")
   process.exitCode = 1
 } finally {
   await browser?.close()

@@ -296,7 +296,10 @@ var _ port.Remote = (*stubRemote)(nil)
 var _ identityusecase.OAuthExchangePort = oauthStub{}
 var _ subscriptionusecase.SubscriptionProvider = subscriptionStub{}
 
-func TestAdminLocaleBrowser(t *testing.T) {
+func TestAdminLocaleBrowser(t *testing.T) { testLocaleBrowser(t, "admin") }
+func TestUserLocaleBrowser(t *testing.T)  { testLocaleBrowser(t, "user") }
+
+func testLocaleBrowser(t *testing.T, surface string) {
 	db := testutil.MigratedDatabase(t)
 	ctx := context.Background()
 	var schema string
@@ -354,39 +357,46 @@ func TestAdminLocaleBrowser(t *testing.T) {
 	require.Equal(t, http.StatusUnauthorized, resp.StatusCode, "anonymous request to mounted session endpoint")
 	user := httptest.NewServer(platformruntime.NewRouterWithRuntime("user-api", app))
 	t.Cleanup(user.Close)
-	auth := app.Modules.AdminAuth
-	nextLink := func(path string) *url.URL {
-		n, err := auth.ProcessMailBatch(ctx)
-		require.NoError(t, err)
-		require.Equal(t, 1, n)
-		select {
-		case raw := <-mailbox:
-			link, err := url.Parse(raw)
-			require.True(t, err == nil && link.Path == "/admin/zh-CN/"+path && link.Query().Get("token") != "", "expected localized test mail")
-			return link
-		case <-time.After(3 * time.Second):
-			t.Fatal("local mail sink did not receive message")
-		}
-		return nil
-	}
 	password := base64.RawURLEncoding.EncodeToString(randomBytes(t, 24))
-	const manager = "manager@example.test"
-	_, err = auth.ProvisionAdmin(ctx, manager, password, []string{"user.read", "admin.manage"})
-	require.NoError(t, err)
-	require.NoError(t, auth.ConsumeEmail(ctx, identity.Admin, "verify_email", nextLink("verify-email").Query().Get("token"), ""))
-	// A pre-upgrade account has no MFA enrollment. Invite it via the operator
-	// workflow, then have the browser consume the delivered activation link.
-	const invited = "invited@example.test"
-	_, err = db.ExecContext(ctx, `INSERT INTO admin_users(email,permissions) VALUES ($1,'["user.read"]'::jsonb)`, invited)
-	require.NoError(t, err)
-	require.NoError(t, auth.InviteLegacyAdmin(ctx, invited))
-	activate := nextLink("activate").String()
-	require.NoError(t, auth.RequestEmail(ctx, identity.Admin, manager, "reset_password"))
-	reset := nextLink("reset-password")
-	_, err = auth.ProvisionAdmin(ctx, "verify@example.test", password, []string{"user.read"})
-	require.NoError(t, err)
-	verify := nextLink("verify-email")
+	fields := map[string]string{"surface": surface, "port": port, "adminOrigin": os.Getenv("ADMIN_ORIGIN"), "adminBackend": admin.URL, "userBackend": user.URL, "scratch": t.TempDir(), "password": password}
+	if surface == "admin" {
+		auth := app.Modules.AdminAuth
+		nextLink := func(path string) *url.URL {
+			n, err := auth.ProcessMailBatch(ctx)
+			require.NoError(t, err)
+			require.Equal(t, 1, n)
+			select {
+			case raw := <-mailbox:
+				link, err := url.Parse(raw)
+				require.True(t, err == nil && link.Path == "/admin/zh-CN/"+path && link.Query().Get("token") != "", "expected localized test mail")
+				return link
+			case <-time.After(3 * time.Second):
+				t.Fatal("local mail sink did not receive message")
+			}
+			return nil
+		}
+		const manager = "manager@example.test"
+		_, err = auth.ProvisionAdmin(ctx, manager, password, []string{"user.read", "admin.manage"})
+		require.NoError(t, err)
+		require.NoError(t, auth.ConsumeEmail(ctx, identity.Admin, "verify_email", nextLink("verify-email").Query().Get("token"), ""))
+		// A pre-upgrade account has no MFA enrollment. Invite it via the operator
+		// workflow, then have the browser consume the delivered activation link.
+		const invited = "invited@example.test"
+		_, err = db.ExecContext(ctx, `INSERT INTO admin_users(email,permissions) VALUES ($1,'["user.read"]'::jsonb)`, invited)
+		require.NoError(t, err)
+		require.NoError(t, auth.InviteLegacyAdmin(ctx, invited))
+		activate := nextLink("activate").String()
+		require.NoError(t, auth.RequestEmail(ctx, identity.Admin, manager, "reset_password"))
+		reset := nextLink("reset-password")
+		_, err = auth.ProvisionAdmin(ctx, "verify@example.test", password, []string{"user.read"})
+		require.NoError(t, err)
+		verify := nextLink("verify-email")
 
+		fields["verify"] = verify.String()
+		fields["reset"] = reset.String()
+		fields["activate"] = activate
+		fields["email"] = invited
+	}
 	// The user fixture is an existing verified account. Both session cookies
 	// must be issued by their own production login handlers during the test.
 	const userEmail = "member@example.test"
@@ -395,11 +405,19 @@ func TestAdminLocaleBrowser(t *testing.T) {
 	_, err = db.ExecContext(ctx, "INSERT INTO users(email,password_hash,email_verified_at) VALUES ($1,$2,now())", userEmail, string(hash))
 	require.NoError(t, err)
 
-	params, err := json.Marshal(map[string]string{
-		"port": port, "adminBackend": admin.URL, "userBackend": user.URL,
-		"scratch": t.TempDir(), "verify": verify.String(), "reset": reset.String(), "activate": activate,
-		"email": invited, "userEmail": userEmail, "password": password,
-	})
+	fields["userEmail"] = userEmail
+	if surface == "user" {
+		fields["magicToken"], err = app.Modules.Identity.RequestMagicLink(userEmail, time.Now())
+		require.NoError(t, err)
+		for _, name := range []string{"memberWorkspace", "otherWorkspace"} {
+			var id string
+			require.NoError(t, db.QueryRowContext(ctx, "INSERT INTO workspaces(name,slug) VALUES ($1, gen_random_uuid()::text) RETURNING id", name).Scan(&id))
+			fields[name] = id
+		}
+		_, err = db.ExecContext(ctx, `INSERT INTO workspace_members(workspace_id,user_id,role) SELECT $1,id,'owner' FROM users WHERE email=$2`, fields["memberWorkspace"], userEmail)
+		require.NoError(t, err)
+	}
+	params, err := json.Marshal(fields)
 	require.NoError(t, err)
 	require.NoError(t, listener.Close())
 	root, err := filepath.Abs("../../..")

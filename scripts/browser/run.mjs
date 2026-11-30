@@ -25,9 +25,8 @@ if (existsSync(path.join(artifacts, "result.json")))
   );
 await mkdir(artifacts, { recursive: true });
 
-const selectedTests = process.argv[2] === "--admin-locale"
-  ? "^TestAdminLocaleBrowser$"
-  : "^(TestSaaSForgeCurrentMainline|TestAdminLocaleBrowser)$";
+const localeTests = { "--admin-locale": "^TestAdminLocaleBrowser$", "--user-locale": "^TestUserLocaleBrowser$" };
+const selectedTests = localeTests[process.argv[2]] ?? "^(TestSaaSForgeCurrentMainline|TestAdminLocaleBrowser|TestUserLocaleBrowser)$";
 const children = [];
 let dir;
 let fixture;
