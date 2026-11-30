@@ -24,7 +24,7 @@
 
 - [x] 5.1 迁移 users、workspaces 和 admins 控制台的标题、筛选、权限、状态、操作、详情和空错误状态，补充两种 locale 的组件测试并运行通过，为本任务创建 Git commit
 - [x] 5.2 迁移 capabilities、providers、templates、design、explore-content 和 operating-parameters 控制台的消息与格式化，补充两种 locale 的组件测试并运行通过，为本任务创建 Git commit
-- [ ] 5.3 迁移 platform-config、credit-adjustments、orders、refunds、model-costs、ai-calls 和 tickets 控制台的消息与格式化，补充两种 locale 的组件测试并运行通过，为本任务创建 Git commit
+- [x] 5.3 迁移 platform-config、credit-adjustments、orders、refunds、model-costs、ai-calls 和 tickets 控制台的消息与格式化，补充两种 locale 的组件测试并运行通过，为本任务创建 Git commit
 
 ## 6. 邮件默认语言与文档元数据
 
