@@ -29,8 +29,15 @@ const passwordCost = 12
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("unmatched-account-placeholder"), passwordCost)
 
 func New(cfg Config) (*Service, error) {
-	if cfg.Store == nil || cfg.Transact == nil || len(cfg.Key) != 32 {
+	if cfg.Store == nil || cfg.Transact == nil {
 		return nil, fmt.Errorf("identity store, transaction capability and 32-byte key are required")
+	}
+	return newIdentityService(cfg)
+}
+
+func newIdentityService(cfg Config) (*Service, error) {
+	if len(cfg.Key) != 32 {
+		return nil, fmt.Errorf("32-byte identity key required")
 	}
 	if !validOrigin(cfg.UserOrigin) || !validOrigin(cfg.AdminOrigin) || cfg.UserOrigin == cfg.AdminOrigin {
 		return nil, fmt.Errorf("distinct valid frontend origins are required")
@@ -174,7 +181,7 @@ func (s *Service) recordBudget(ctx context.Context, domain Domain, purpose, emai
 		key   string
 		limit int
 	}{{keys.source, 20}, {keys.account, 5}} {
-		count, err := s.cfg.Store.IncrementBudget(ctx, domain, item.key, now, start)
+		count, err := s.authStore().IncrementBudget(ctx, domain, item.key, now, start)
 		if err != nil {
 			return keys, err
 		}
@@ -203,7 +210,7 @@ func (s *Service) Login(ctx context.Context, domain Domain, email, password, cod
 	}
 	var result Session
 	raw := newToken()
-	err = s.transact(ctx, func(tx Store) error {
+	err = s.transactAuth(ctx, func(tx AuthStore) error {
 		u, err := tx.ReadAccount(ctx, domain, "email", email, true)
 		if err == ErrNotFound {
 			bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
@@ -252,7 +259,7 @@ func (s *Service) Authenticate(ctx context.Context, domain Domain, token string)
 	if err != nil || len(token) < 32 || len(token) > 128 {
 		return Session{}, ErrUnauthenticated
 	}
-	stored, err := s.cfg.Store.ReadSession(ctx, domain, digest(token), s.cfg.Now())
+	stored, err := s.authStore().ReadSession(ctx, domain, digest(token), s.cfg.Now())
 	uid, version, expires, reauth := stored.UserID, stored.SecurityVersion, stored.ExpiresAt, stored.ReauthenticatedAt
 	if err == ErrNotFound {
 		return Session{}, ErrUnauthenticated
@@ -260,7 +267,7 @@ func (s *Service) Authenticate(ctx context.Context, domain Domain, token string)
 	if err != nil {
 		return Session{}, err
 	}
-	u, err := s.cfg.Store.ReadAccount(ctx, domain, "id", uid, false)
+	u, err := s.authStore().ReadAccount(ctx, domain, "id", uid, false)
 	if err == ErrNotFound {
 		return Session{}, ErrUnauthenticated
 	}
@@ -282,7 +289,7 @@ func (s *Service) Logout(ctx context.Context, domain Domain, token string) error
 	if err != nil {
 		return err
 	}
-	err = s.cfg.Store.RevokeSession(ctx, domain, digest(token), s.cfg.Now())
+	err = s.authStore().RevokeSession(ctx, domain, digest(token), s.cfg.Now())
 	return err
 }
 
@@ -299,7 +306,7 @@ func (s *Service) Reauthenticate(ctx context.Context, session Session, password,
 	if err != nil {
 		return err
 	}
-	return s.transact(ctx, func(tx Store) error {
+	return s.transactAuth(ctx, func(tx AuthStore) error {
 		u, err := tx.ReadAccount(ctx, session.IdentityDomain, "id", session.UserID, true)
 		if err != nil {
 			return err
@@ -338,7 +345,7 @@ func (s *Service) RequireFresh(ctx context.Context, session Session) error {
 		return err
 	}
 	now := s.cfg.Now()
-	fresh, err := s.cfg.Store.SessionFresh(ctx, session.IdentityDomain, session.digest, session.UserID, now, now.Add(-reauthenticationWindow))
+	fresh, err := s.authStore().SessionFresh(ctx, session.IdentityDomain, session.digest, session.UserID, now, now.Add(-reauthenticationWindow))
 	if err != nil {
 		return err
 	}
@@ -369,7 +376,7 @@ func (s *Service) ChangePassword(ctx context.Context, session Session, current, 
 	if err != nil {
 		return err
 	}
-	return s.transact(ctx, func(tx Store) error {
+	return s.transactAuth(ctx, func(tx AuthStore) error {
 		u, err := tx.ReadAccount(ctx, session.IdentityDomain, "id", session.UserID, true)
 		if err != nil {
 			return err
@@ -449,7 +456,7 @@ func (s *Service) provisionAdmin(ctx context.Context, email, password string, pe
 		return Enrollment{}, err
 	}
 	encrypted := s.cipher.Seal(nonce, nonce, []byte(key.Secret()), []byte("admin-mfa:"+uid))
-	err = s.transact(ctx, func(tx Store) error {
+	err = s.transactAuth(ctx, func(tx AuthStore) error {
 		if err := tx.InsertAdmin(ctx, AdminProvisionRecord{ID: uid, Email: email, PasswordHash: hash, MFACiphertext: encrypted, Permissions: permissions, Status: "active", CreatedAt: s.cfg.Now().UTC()}); err != nil {
 			return err
 		}

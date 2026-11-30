@@ -42,7 +42,7 @@ func (s *Service) VerifyUser(ctx context.Context, session Session, lock bool) (A
 	return s.verifySession(ctx, session, lock)
 }
 func (s *Service) verifySession(ctx context.Context, session Session, lock bool) (AccountRecord, error) {
-	u, err := s.cfg.Store.ReadAccount(ctx, session.IdentityDomain, "id", session.UserID, lock)
+	u, err := s.authStore().ReadAccount(ctx, session.IdentityDomain, "id", session.UserID, lock)
 	if errors.Is(err, ErrNotFound) {
 		return AccountRecord{}, ErrUnauthenticated
 	}
@@ -52,7 +52,7 @@ func (s *Service) verifySession(ctx context.Context, session Session, lock bool)
 	if u.Status != "active" || u.VerifiedAt == nil {
 		return AccountRecord{}, ErrUnauthenticated
 	}
-	valid, err := s.cfg.Store.SessionValid(ctx, session.IdentityDomain, session.digest, session.UserID, u.SecurityVersion, s.cfg.Now())
+	valid, err := s.authStore().SessionValid(ctx, session.IdentityDomain, session.digest, session.UserID, u.SecurityVersion, s.cfg.Now())
 	if err != nil {
 		return AccountRecord{}, err
 	}

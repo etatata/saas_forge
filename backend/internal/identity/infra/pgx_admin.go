@@ -5,7 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"fmt"
+
 	"strconv"
 	"strings"
 	"time"
@@ -98,29 +98,13 @@ func checkAdminPermission(ctx context.Context, tx interface {
 	return kernel.ErrForbidden
 }
 
-// AdminSessionFresh verifies the canonical admin session's five-minute MFA
-// window. Signed cookie validation remains the HTTP boundary concern. The
-// signed-cookie deployment can use the actor's latest durable admin session,
-// while token-backed sessions are matched exactly when their raw token is
-// available.
+// AdminSessionFresh checks the exact authenticated session used by this request.
 func (s *PgxAuthService) AdminSessionFresh(ctx context.Context, token, actor string) (bool, error) {
 	if s == nil || s.db == nil || strings.TrimSpace(token) == "" || !validAdminUUID(actor) {
 		return false, kernel.ErrForbidden
 	}
-	var fresh bool
-	err := s.db.QueryRow(ctx, `
-		SELECT EXISTS(
-			SELECT 1
-			FROM admin_sessions s
-			JOIN admin_users a ON a.id = s.admin_user_id
-			WHERE (s.token_hash = $1 OR s.admin_user_id = $2::uuid)
-			  AND s.admin_user_id = $2::uuid
-			  AND s.revoked_at IS NULL
-			  AND s.expires_at > now()
-			  AND a.enabled
-			  AND s.reauthenticated_at > now() - $3::interval
-		)`, hashToken(token), actor, fmt.Sprintf("%d seconds", int(adminFreshnessWindow/time.Second))).Scan(&fresh)
-	return fresh, err
+	now := time.Now()
+	return (adminAuthStore{s.db}).SessionFresh(ctx, identityfacts.Admin, adminTokenDigest(token), actor, now, now.Add(-adminFreshnessWindow))
 }
 
 func (s *PgxAuthService) ListUsers(ctx context.Context, actor, query, cursor string, limit int) (identityfacts.UserPage, error) {

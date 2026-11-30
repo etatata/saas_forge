@@ -7,6 +7,20 @@ mkdir -p "$fixture_root/scripts" "$fixture_root/backend/internal/"{application,k
 cp "$repo_root/scripts/check-domain-imports.sh" "$fixture_root/scripts/check-domain-imports.sh"
 mkdir -p "$fixture_root/backend/cmd/check-domain-imports"
 cp "$repo_root/backend/cmd/check-domain-imports/main.go" "$repo_root/backend/cmd/check-domain-imports/ownership.go" "$fixture_root/backend/cmd/check-domain-imports/"
+# Canonical admin authentication state is writable only by identity.
+mkdir -p "$fixture_root/backend/internal/identity/infra" "$fixture_root/backend/internal/workspace/store"
+for table in admin_auth_budgets admin_auth_challenges admin_auth_mail; do
+  for owner in identity/infra workspace/store; do
+    fixture="$fixture_root/backend/internal/$owner/admin_auth.go"
+    printf 'package fixture\nconst write = "DELETE FROM %s"\n' "$table" > "$fixture"
+    if bash "$fixture_root/scripts/check-domain-imports.sh" >/dev/null 2>&1; then
+      [[ "$owner" == identity/infra ]] || { echo "guard accepted $owner write to $table" >&2; exit 1; }
+    else
+      [[ "$owner" == workspace/store ]] || { echo "guard denied $owner write to $table" >&2; exit 1; }
+    fi
+    rm "$fixture"
+  done
+done
 for pair in identity:billing identity:billing/private application:httpapi application:ai application:ai/store application:ai/readmodel billing:application workflow:application kernel:ai kernel:database kernel:platformconfig workspace:ai workspace:identity platformconfig:catalog filevault:assets filevault:identity assets:creation assets:workflow catalog:assets catalog:creation billing:workflow payment:workflow workflow:creation media:workflow ai:billing ai:ai/store monitoring:identity monitoring:ai/store; do
   subject=${pair%%:*}
   dependency=${pair##*:}

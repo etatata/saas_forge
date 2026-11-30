@@ -377,7 +377,7 @@ func (s *Service) ResendAdminActivation(ctx context.Context, session Session, id
 	return result, err
 }
 
-func (s *Service) activationUser(ctx context.Context, tx Store, token string) (AccountRecord, error) {
+func (s *Service) activationUser(ctx context.Context, tx AuthStore, token string) (AccountRecord, error) {
 	challenge, err := tx.FindChallenge(ctx, Admin, digest(token), "activate_admin", s.cfg.Now(), true)
 	uid, version := challenge.UserID, challenge.SecurityVersion
 	if errors.Is(err, ErrNotFound) {
@@ -403,7 +403,7 @@ func (s *Service) StartAdminActivation(ctx context.Context, token string) (Admin
 		return AdminActivation{}, ErrInvalid
 	}
 	var result AdminActivation
-	err := s.transact(ctx, func(tx Store) error {
+	err := s.transactAuth(ctx, func(tx AuthStore) error {
 		u, err := s.activationUser(ctx, tx, token)
 		if err != nil {
 			return err
@@ -434,7 +434,7 @@ func (s *Service) CompleteAdminActivation(ctx context.Context, token, password, 
 	if err != nil {
 		return err
 	}
-	email, err := s.cfg.Store.ActivationEmail(ctx, digest(token), s.cfg.Now())
+	email, err := s.authStore().ActivationEmail(ctx, digest(token), s.cfg.Now())
 	if errors.Is(err, ErrNotFound) {
 		return ErrInvalid
 	}
@@ -445,7 +445,7 @@ func (s *Service) CompleteAdminActivation(ctx context.Context, token, password, 
 	if err != nil {
 		return err
 	}
-	return s.transact(ctx, func(tx Store) error {
+	return s.transactAuth(ctx, func(tx AuthStore) error {
 		u, err := s.activationUser(ctx, tx, token)
 		if err != nil {
 			return err

@@ -29,7 +29,7 @@ func (s *Service) RequestEmail(ctx context.Context, domain Domain, email, purpos
 	if _, err := s.recordBudget(ctx, domain, "email:"+purpose, email, source); err != nil {
 		return err
 	}
-	u, err := s.cfg.Store.ReadAccount(ctx, domain, "email", email, false)
+	u, err := s.authStore().ReadAccount(ctx, domain, "email", email, false)
 	if err == ErrNotFound {
 		return nil
 	}
@@ -45,12 +45,12 @@ func (s *Service) RequestEmail(ctx context.Context, domain Domain, email, purpos
 // A challenge digest and encrypted delivery envelope are committed together.
 // HTTP requests never wait for SMTP or keep the raw credential in persistent text.
 func (s *Service) queueEmail(ctx context.Context, domain Domain, uid, purpose string) error {
-	return s.transact(ctx, func(tx Store) error {
+	return s.transactAuth(ctx, func(tx AuthStore) error {
 		return s.queueEmailTx(ctx, tx, domain, uid, purpose)
 	})
 }
 
-func (s *Service) queueEmailTx(ctx context.Context, tx Store, domain Domain, uid, purpose string) error {
+func (s *Service) queueEmailTx(ctx context.Context, tx AuthStore, domain Domain, uid, purpose string) error {
 	err := validateDomain(domain)
 	if err != nil {
 		return err
@@ -115,7 +115,7 @@ func (s *Service) ConsumeEmail(ctx context.Context, domain Domain, purpose, toke
 	if (purpose != "verify_email" && purpose != "reset_password") || len(token) < 32 || len(token) > 128 {
 		return ErrInvalid
 	}
-	challenge, err := s.cfg.Store.FindChallenge(ctx, domain, digest(token), purpose, s.cfg.Now(), false)
+	challenge, err := s.authStore().FindChallenge(ctx, domain, digest(token), purpose, s.cfg.Now(), false)
 	uid := challenge.UserID
 	if err == ErrNotFound {
 		return ErrInvalid
@@ -130,7 +130,7 @@ func (s *Service) ConsumeEmail(ctx context.Context, domain Domain, purpose, toke
 			return err
 		}
 	}
-	return s.transact(ctx, func(tx Store) error {
+	return s.transactAuth(ctx, func(tx AuthStore) error {
 		u, err := tx.ReadAccount(ctx, domain, "id", uid, true)
 		if err != nil {
 			return err

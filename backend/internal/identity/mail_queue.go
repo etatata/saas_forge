@@ -16,7 +16,7 @@ func (s *Service) ProcessMailBatch(ctx context.Context) (int, error) {
 	for range 20 {
 		job := MailJob{Owner: newToken()}
 		now := s.cfg.Now().UTC()
-		err := s.transact(ctx, func(tx Store) error {
+		err := s.transactAuth(ctx, func(tx AuthStore) error {
 			if err := tx.ExpireMail(ctx, now, 3); err != nil {
 				return err
 			}
@@ -39,7 +39,7 @@ func (s *Service) ProcessMailBatch(ctx context.Context) (int, error) {
 		if job.Kind == "registration_invitation" {
 			valid, err = s.registrationInviteDeliverable(ctx, job)
 		} else {
-			record, readErr := s.cfg.Store.ReadChallengeDelivery(ctx, job.Domain, job.TokenDigest, job.UserID, s.cfg.Now())
+			record, readErr := s.authStore().ReadChallengeDelivery(ctx, job.Domain, job.TokenDigest, job.UserID, s.cfg.Now())
 			err = readErr
 			if errors.Is(err, ErrNotFound) {
 				err = nil
@@ -71,7 +71,7 @@ func (s *Service) ProcessMailBatch(ctx context.Context) (int, error) {
 		}
 		sent := err == nil
 		completionCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
-		completeErr := s.transact(completionCtx, func(tx Store) error {
+		completeErr := s.transactAuth(completionCtx, func(tx AuthStore) error {
 			lease, leaseErr := tx.ReadMailLease(completionCtx, job.ID)
 			if leaseErr != nil {
 				return leaseErr

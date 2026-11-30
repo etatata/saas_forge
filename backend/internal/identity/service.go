@@ -36,6 +36,8 @@ type Session struct {
 }
 type Enrollment struct{ UserID, URI string }
 type Service struct {
+	adminStore         AuthStore
+	adminTransact      func(context.Context, func(AuthStore) error) error
 	allowedPermissions map[string]bool
 	cfg                Config
 	cipher             cipher.AEAD
