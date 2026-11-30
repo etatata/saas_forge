@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs"
 import test from "node:test"
 
 import { localeSwitchPath } from "../lib/locale-auth.ts"
-import { userWorkspacePath } from "../lib/user-surface.ts"
+import { userConsoleLoginPath, userWorkspacePath } from "../lib/user-surface.ts"
 import { userLocaleSmokePaths } from "./user-locale-smoke-fixtures.ts"
 
 const appRoot = new URL("../", import.meta.url)
@@ -32,15 +32,18 @@ test("public and auth user routes remain available under both locales", () => {
 test("protected user console and workspace paths preserve locale, session and resource context", () => {
   for (const locale of ["zh-CN", "en-US"] as const) {
     assert.equal(userLocaleSmokePaths.app(locale), `/${locale}/app`)
+    const login = new URL(userConsoleLoginPath(locale, "", { tab: "recent" }), "https://user.example.test")
+    assert.equal(login.pathname, `/${locale}/login`)
+    assert.equal(login.searchParams.get("returnTo"), `/${locale}/app?tab=recent`)
     assert.equal(userWorkspacePath(locale, "acme", "settings/team"), `/${locale}/app/workspaces/acme/settings/team`)
     assert.equal(localeSwitchPath(`/${locale}/app/workspaces/acme/settings/team`, locale === "en-US" ? "zh-CN" : "en-US", new URLSearchParams()), `/${locale === "en-US" ? "zh-CN" : "en-US"}/app/workspaces/acme/settings/team`)
   }
 
   assert.match(read("app/[locale]/app/layout.tsx"), /UserBoundary/)
-  assert.match(read("app/[locale]/app/page.tsx"), /requireUserSession\(locale\)/)
+  assert.match(read("app/[locale]/app/page.tsx"), /requireUserSession\(locale, "", searchParams\)/)
   assert.match(read("app/[locale]/app/workspaces/[wid]/settings/team/page.tsx"), /locale.*wid|wid.*locale/)
   assert.match(read("components/auth/user-boundary.tsx"), /SessionBoundary|onSessionChange\("user"\)/)
-  assert.ok(read("lib/session.ts").includes("returnTo=/${locale}/app"))
+  assert.match(read("lib/session.ts"), /redirect\(userConsoleLoginPath\(locale, section, await searchParams\)\)/)
 })
 
 test("the shared locale layout exposes the switcher while keeping callback and user routes separate", () => {
