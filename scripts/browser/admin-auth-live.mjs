@@ -153,7 +153,7 @@ try {
       request.once("error", () => resolve(0))
     })
     if (status === 401) { ready = true; break }
-    if (status === 500) throw new Error("Next startup failed")
+    // A cold dev build can return 500 during setup. Only the real 401 marks the API ready.
     await delay(500)
   }
   assert.ok(ready)
