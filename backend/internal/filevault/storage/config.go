@@ -81,6 +81,9 @@ func LoadFile(path string) (Configuration, error) {
 			return Configuration{}, ErrConfig
 		}
 	}
+	if out.Replication.OSSID == "" && out.Replication.R2ID == "" {
+		return out, nil
+	}
 	ossBackend, ossErr := out.Backend(out.Replication.OSSID)
 	r2Backend, r2Err := out.Backend(out.Replication.R2ID)
 	if ossErr != nil || r2Err != nil || ossBackend.ID == r2Backend.ID || ossBackend.Provider != "aliyun_oss" || r2Backend.Provider != "cloudflare_r2" {

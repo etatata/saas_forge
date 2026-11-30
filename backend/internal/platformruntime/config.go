@@ -14,6 +14,7 @@ type Config struct {
 	DatabaseURL        string
 	R2Endpoint         string
 	R2Bucket           string
+	BackupEnabled      bool
 	Environment        string
 	CookieSecure       bool
 	RegistrationPolicy string
@@ -41,13 +42,13 @@ func (c Config) ValidateExternalDependencies(mailConfigured bool, storageConfigu
 	if !strings.EqualFold(c.Environment, "production") {
 		return nil
 	}
-	if strings.TrimSpace(c.R2Endpoint) == "" || strings.TrimSpace(c.R2Bucket) == "" {
+	if c.BackupEnabled && (strings.TrimSpace(c.R2Endpoint) == "" || strings.TrimSpace(c.R2Bucket) == "") {
 		return errors.New("production R2 endpoint and bucket are required")
 	}
 	if !mailConfigured {
 		return errors.New("production mail sender is required")
 	}
-	if len(storageConfigured) > 0 && !storageConfigured[0] {
+	if c.BackupEnabled && (len(storageConfigured) == 0 || !storageConfigured[0]) {
 		return errors.New("production R2 adapter is required")
 	}
 	return nil
@@ -71,6 +72,13 @@ func LoadConfig(service string) (Config, error) {
 	}
 	if c.RegistrationPolicy != "open" && c.RegistrationPolicy != "invite" {
 		return Config{}, errors.New("REGISTRATION_POLICY must be open or invite")
+	}
+	if raw := strings.TrimSpace(os.Getenv("R2_BACKUP_ENABLED")); raw != "" {
+		enabled, err := strconv.ParseBool(raw)
+		if err != nil {
+			return Config{}, errors.New("R2_BACKUP_ENABLED must be boolean")
+		}
+		c.BackupEnabled = enabled
 	}
 	if raw := strings.TrimSpace(os.Getenv("COOKIE_SECURE")); raw != "" {
 		secure, err := strconv.ParseBool(raw)

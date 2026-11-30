@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"saasforge.local/backend/internal/filevault/port"
 	"strings"
 )
 
@@ -223,14 +224,9 @@ func validateCombination(namespace string, values map[string]any) error {
 			return errors.New("unsupported mail provider")
 		}
 	case "storage":
-		provider, _ := values["provider"].(string)
-		region, _ := values["region"].(string)
-		if provider != "r2" && provider != "s3" {
-			return errors.New("unsupported storage provider")
-		}
-		if provider == "r2" && region != "auto" {
-			return errors.New("R2 region must be auto")
-		}
+		field := func(name string) string { s, _ := values[name].(string); return s }
+		pathStyle, _ := values["path_style"].(bool)
+		return port.ValidateProjectTarget(field("provider"), field("bucket"), field("region"), field("endpoint"), field("prefix"), pathStyle)
 	case "oauth":
 		provider, _ := values["provider"].(string)
 		if provider != "google" {

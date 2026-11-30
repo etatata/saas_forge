@@ -27,8 +27,8 @@ func TestLoadConfigRequiresDatabaseAndUsesServiceAddress(t *testing.T) {
 	}
 }
 
-func TestProductionDependenciesRequireR2AndMail(t *testing.T) {
-	config := Config{Environment: "production"}
+func TestProductionDependenciesRequireEnabledBackupAndMail(t *testing.T) {
+	config := Config{Environment: "production", BackupEnabled: true}
 	if err := config.ValidateExternalDependencies(false); err == nil {
 		t.Fatal("production readiness should require R2 and mail configuration")
 	}
@@ -81,5 +81,14 @@ func TestLocalCookiesAreNotSecureByDefault(t *testing.T) {
 	}
 	if config.EffectiveCookieSecure() {
 		t.Fatal("local HTTP cookies should not be Secure by default")
+	}
+}
+
+func TestProductionProjectFilesDoNotRequireAnUnconfiguredBackup(t *testing.T) {
+	for _, service := range []string{"user-api", "admin-api", "worker"} {
+		cfg := Config{ServiceName: service, Environment: "production"}
+		if err := cfg.ValidateExternalDependencies(true, false); err != nil {
+			t.Errorf("%s: %v", service, err)
+		}
 	}
 }

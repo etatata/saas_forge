@@ -44,3 +44,14 @@ func TestConfigurationLoadsEnvironmentReferencesAndRejectsAmbiguousSelection(t *
 		}
 	}
 }
+
+func TestSingleS3ConfigLoadsWithoutReplicaPair(t *testing.T) {
+	const single = `{"default_backend_id":"one","backends":[{"id":"one","provider":"aws_s3","bucket":"project-files","region":"eu-west-1","endpoint":"https://s3.eu-west-1.amazonaws.com","credentials":{"access_key_id_env":"ID","access_key_secret_env":"KEY"}}]}`
+	path := filepath.Join(t.TempDir(), "storage.json")
+	if err := os.WriteFile(path, []byte(single), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadFile(path); err != nil {
+		t.Fatal(err)
+	}
+}

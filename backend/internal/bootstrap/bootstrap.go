@@ -53,6 +53,7 @@ type Components struct {
 	Subscription         *subscriptionusecase.DurableService
 	SubscriptionProvider subscriptionusecase.SubscriptionProvider
 	PaymentProvider      paymentusecase.Provider
+	ProjectFiles         func(port.ProjectConfig) (*filevaultstorage.ProjectBackend, error)
 	R2                   port.Remote
 }
 
@@ -136,7 +137,10 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 		Subscription:         subscriptionService,
 		SubscriptionProvider: subscriptionProvider,
 		PaymentProvider:      paymentProvider,
-		R2:                   r2,
+		ProjectFiles: func(c port.ProjectConfig) (*filevaultstorage.ProjectBackend, error) {
+			return filevaultstorage.NewProjectStore(c, nil)
+		},
+		R2: r2,
 	}, nil
 }
 

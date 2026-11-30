@@ -20,6 +20,7 @@ import (
 	"saasforge.local/backend/internal/credits"
 	creditsstore "saasforge.local/backend/internal/credits/store"
 	"saasforge.local/backend/internal/filevault/port"
+	filevaultstorage "saasforge.local/backend/internal/filevault/storage"
 	"saasforge.local/backend/internal/identity"
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
 	"saasforge.local/backend/internal/notification"
@@ -47,6 +48,7 @@ type Modules struct {
 	Notifications         *notification.Outbox
 	PostgresNotifications *notificationstore.Store
 	Mail                  func(context.Context, notification.Message) error
+	ProjectFiles          func(port.ProjectConfig) (*filevaultstorage.ProjectBackend, error)
 	R2                    port.Remote
 	PostgresContent       *contentstore.Store
 	PostgresAdmin         *adminstore.Store
@@ -124,6 +126,7 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	modules.UserAIRuns = &userAIRunAdapter{pool: pool, credits: components.Credits}
 	modules.PostgresNotifications = components.Notifications
 	modules.Mail = components.Mail
+	modules.ProjectFiles = components.ProjectFiles
 	modules.R2 = components.R2
 	modules.PostgresContent = components.Content
 	modules.PostgresAdmin = components.Admin
