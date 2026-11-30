@@ -19,6 +19,7 @@
 | locale 路由和本地化格式 | internationalization | 6.3–6.5 | PUB-001–PUB-005、AUTH-001–AUTH-003 |
 | CMS、发布和 SEO | content-seo | 7.1–7.2、8.4 | PUB-001、PUB-003–PUB-005、ADM-007 |
 | 公开 prerender、`llms.txt` 与文档博客边界 | content-seo | 7.2、7.7、9.2–9.4 | PUB-001–PUB-006 |
+| 博客和产品文档单版本创建、编辑、审核、发布与下线 | content-seo、admin-console、internationalization | 7.8–7.12 | ADM-009–ADM-010、PUB-003–PUB-004、PUB-006–PUB-008 |
 | 用户端页面和设计系统 | internationalization、content-seo、platform-runtime | 7.3–7.6 | PUB-*、AUTH-*、APP-* |
 | 管理后台和审计 | admin-console | 8.1–8.6 | ADM-001–ADM-008 |
 | Playwright E2E 与开发者 onboarding | platform-runtime、subscription-payment、content-seo | 2.6、9.2–9.4 | — |

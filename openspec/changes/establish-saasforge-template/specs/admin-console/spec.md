@@ -22,7 +22,7 @@ Admin API SHALL 使用独立会话受众、权限和 CSRF 策略。后台会话 
 
 ### Requirement: Operational configuration
 
-后台 SHALL 管理订阅计划、支付渠道、AI 供应商、能力、路由、价格、邮件模板和 CMS 版本。发布配置 MUST 记录版本、生效时间和操作者。
+后台 SHALL 管理订阅计划、支付渠道、AI 供应商、能力、路由、价格、邮件模板和 CMS 内容。带版本的运营配置发布时 MUST 记录版本、生效时间和操作者。博客和产品文档的创建、审核、发布与转草稿规则见 [内容规范](../content-seo/spec.md)。
 
 #### Scenario: Admin publishes AI price
 

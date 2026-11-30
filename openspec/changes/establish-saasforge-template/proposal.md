@@ -14,7 +14,7 @@
 - 接入 OpenRouter、Replicate 和 fal.ai，统一同步、异步、队列、webhook、轮询、取消和结果未知状态。
 - 建立本地化邮件模板、邮件 outbox、投递重试和投递回执。
 - 建立 `zh-CN` 与 `en-US` 的 `/[locale]` 路由、语言资源和本地化目录内容。
-- 建立落地页、博客、草稿、审核、发布版本、SEO metadata、sitemap、robots、canonical、hreflang 和 JSON-LD。
+- 建立落地页与公开 SEO 能力，包括 metadata、sitemap、robots、canonical、hreflang 和 JSON-LD。后台分别管理博客和产品文档，支持创建、编辑、预览、审核与发布，每种语言只保存一份当前内容。
 - 为公开内容增加 prerender、`llms.txt` 和文档与博客内容边界，确保草稿、私有页面和后台路由不进入公开索引。
 - 建立独立 User API、独立 Admin API、Go Worker、PostgreSQL、River、R2 和 Docker 运行边界。
 - 使用模块内 `usecase` 组织跨领域流程，不新增全局 `backend/internal/application`。
@@ -33,7 +33,7 @@
 - `ai-execution`: AI 运行、ProviderAdapter、attempt、webhook、轮询、结果、成本和恢复。
 - `notification-email`: 本地化事务邮件、outbox、投递重试、回执和通知状态。
 - `internationalization`: locale 路由、语言资源、本地化字段、日期和货币格式化。
-- `content-seo`: 落地页、博客、草稿、发布版本、SEO metadata、sitemap、robots 和结构化数据。
+- `content-seo`: 落地页、博客与产品文档的内容管理、公开发布、SEO metadata、sitemap、robots 和结构化数据。
 - `admin-console`: Admin API、后台会话、运营配置、审计、供应商、价格、退款和内容发布。
 - `platform-runtime`: Gin API、Worker、PostgreSQL migration、River、R2、Docker、配置和基础可观测性。
 

@@ -36,7 +36,7 @@
 
 ### Requirement: Localized product data
 
-计划名称、能力描述、邮件模板和 CMS 内容 SHALL 支持本地化字段。缺少指定语言时系统 MUST 记录回退并使用默认语言内容。
+计划名称、能力描述、邮件模板和 CMS 内容 SHALL 支持本地化字段。缺少指定语言时系统 MUST 记录回退并使用默认语言内容。博客和产品文档的公开详情按语言提供，仅展示该语言已发布的正文；未发布的语言地址返回 404。
 
 #### Scenario: Localized plan is displayed
 

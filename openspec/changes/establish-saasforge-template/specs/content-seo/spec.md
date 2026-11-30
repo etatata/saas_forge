@@ -22,17 +22,43 @@
 
 ### Requirement: Content workflow
 
-CMS SHALL 支持草稿、预览、审核、发布、下线和版本回滚。发布动作 MUST 记录操作者、审核结果、版本和发布时间。
+CMS SHALL 支持草稿、预览、审核、发布和下线。落地页等其他 CMS 页面保留既有发布版本与回滚要求。博客和产品文档适用下述单版本规则。发布动作 MUST 审计操作者、目标条目、语言、审核结果与发布时间。
 
 #### Scenario: Content is published
 
-- **WHEN** 有权限的后台用户发布通过审核的内容版本
-- **THEN** 系统生成新的发布版本并更新公开页面索引
+- **WHEN** 有权限的后台用户发布通过审核的内容
+- **THEN** 对应条目可公开访问，系统更新相应页面和索引
 
 #### Scenario: Unapproved content is published
 
 - **WHEN** 后台用户尝试发布未通过审核的草稿
 - **THEN** 系统拒绝发布并保留草稿状态
+
+### Requirement: Single-version blog and documentation editing
+
+博客与产品文档 SHALL 按（内容类型、语言、slug）唯一保存当前条目的标题、摘要、正文与 SEO。两种内容共用编辑流程，各自维护导航。每种语言只保存一份内容，后台和审计均不得保存可供恢复的历史正文。
+
+#### Scenario: Create and revise a draft
+
+- **WHEN** 编辑创建条目并多次保存草稿
+- **THEN** 系统更新同一条记录，其他语言和类型的同名条目保持各自内容。后台可预览草稿，公开详情返回 404。
+
+#### Scenario: Edit a published entry
+
+- **WHEN** 编辑打开已发布条目并修改正文
+- **THEN** 修改仅保留在当前编辑器。访客仍可阅读原文，放弃修改后线上内容保持原样。
+- **WHEN** 具备编辑、审核和发布权限的管理员选择“审核并发布”
+- **THEN** 服务端校验此次提交的内容，在同一事务替换当前记录、记录审核与发布审计。提交失败时访客仍可阅读原文。
+
+#### Scenario: Save published work for later review
+
+- **WHEN** 编辑要将修改持久保存以便稍后审核
+- **THEN** 后台提示该语言的页面将下线。取消操作保持线上内容；确认“转为草稿”后才保存草稿并撤下该语言的公开详情和索引入口。重新审核发布后恢复原 URL。
+
+#### Scenario: Concurrent editing
+
+- **WHEN** 保存、转为草稿、审核或发布时，客户端提交的 updated_at 已过期
+- **THEN** 系统返回 409，保留数据库中较新的内容和状态，编辑器保留本次输入供核对。审核过的草稿再次修改后必须重新审核。
 
 ### Requirement: SEO metadata
 
@@ -64,7 +90,7 @@ CMS SHALL 支持草稿、预览、审核、发布、下线和版本回滚。发�
 
 ### Requirement: Public content prerender
 
-系统 SHALL 为已发布的 locale 公开内容生成可缓存的 prerender 页面，并在发布或回滚后触发对应页面重新生成。草稿、预览、后台和私有内容 MUST 不进入 prerender 结果。
+系统 SHALL 为已发布的 locale 公开内容生成可缓存的 prerender 页面，并在发布或撤下后更新对应页面和索引。支持回滚的 CMS 页面在回滚后也须重新生成。草稿、预览、后台和私有内容 MUST 不进入 prerender 结果。
 
 #### Scenario: Published content is prerendered
 

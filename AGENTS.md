@@ -4,7 +4,7 @@
 
 ## SaaSForge 当前基线
 
-本仓库的目标是 **SaaSForge 通用 SaaS 开发模板**。当前设计基线见 [SaaSForge 设计文档](docs/superpowers/specs/2026-11-23-saasforge-design.md)。
+本仓库的目标是 **SaaSForge 通用 SaaS 开发模板**。当前活动变更的范围、行为、架构和验收主入口见适用的 [OpenSpec 变更](openspec/README.md)；[SaaSForge 设计基线](docs/superpowers/specs/2026-11-23-saasforge-design.md)维护项目总体范围与迁移背景。
 
 - 使用 Next.js、TypeScript、shadcn/ui 和 Tailwind CSS 4 构建公开站点、用户端和 Admin Console。
 - 使用 Gin 构建独立 User API 和 Admin API，使用 Go Worker 执行 River 任务。
@@ -15,6 +15,17 @@
 - 跨领域用例归属业务模块内的 `usecase` 包。新代码不增加全局 `backend/internal/application`。
 - 与通用 SaaS 无关的历史业务模块、专属契约、测试夹具、兼容入口和旧迁移从 SaaSForge 基线删除。
 - 历史设计素材、失败记录和验证证据继续按文档治理规则保留。
+
+### 架构组合约束
+
+- 业务组织采用 Feature vertical，按业务能力维护前后端能力、API 和页面归属。
+- 后端业务 feature 按职责设置领域模型、`usecase`、`ports`、`store`、`repository` 和适配器边界，体现 Clean/Hexagonal 的依赖方向。
+- 适配器可以落在 `infra`、`store` 或 provider adapter 中，目录名称以适用 OpenSpec 和现有模块约定为准。
+- 领域边界参考 DDD，由业务模块维护领域模型、不变量和数据主责。
+- User API、Admin API 和 Worker 分开作为运行入口，整体接近模块化单体。
+- 支付、通知和 AI 执行局部采用事件驱动。
+- 前端按 feature 归属，基础 UI 集中维护。
+- 遵守 TDD 规则。新增功能、缺陷修复、重构和行为变更先写测试，确认测试按预期失败后再编写最小实现，验证通过后再进行重构。
 
 ## 0. 最高执行原则：先聚焦收敛，再完整验收
 
@@ -54,7 +65,7 @@
 
 - 行为、权限、数据契约或验收边界发生变化时，先核对当前范围并更新**适用的** OpenSpec 文件，再实现；不要机械创建全部规划文件，也不要新增同义 Requirement 或任务。
 - 新增页面或显著改变交互流程时，先在 `docs/design/` 准备图稿，并在 `page-plan.md` 建立映射。小型样式、断链、命名和纯文档修正可直接处理。
-- 变更设计以适用 OpenSpec 的 `design.md` 为主入口；`docs/superpowers/specs/` 只用于独立技术研究或历史设计记录，不能与 OpenSpec 维护两份现行决策。
+- 变更设计以适用 OpenSpec 的 `design.md` 为主入口；`docs/superpowers/specs/` 维护项目总体设计基线、独立技术研究和历史设计记录，当前变更的具体决策以 OpenSpec 为准。
 - 实现任务须同步维护必要的契约、测试、指南和证据；完成任务前按 `openspec/config.yaml` 的要求创建该任务的 Git commit，再更新任务状态。
 - 页面交付必须接入所属端的导航或其他可发现入口，从真实登录流程验收目标页、返回路径、空间与权限边界；仅能通过手工 URL 访问不算完成。后台功能使用独立后台导航，不接入用户端导航。
 
