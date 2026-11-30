@@ -43,9 +43,9 @@ OAuth callback 路由使用一次性 provider 参数和 sessionStorage 状态。
 
 ### Enabled locale source and accessibility
 
-切换器的选项读取 `resolveSiteConfig().locales`，并用 `supportedLocales` 做类型和路径校验。站点只启用一种语言时不显示替代语言入口。语言选项使用 `next/link`，通过现有 `buttonVariants` 或等价语义 token 赋予按钮视觉，当前语言设置 `aria-current="page"`，语言组提供本地化 `aria-label`。
+切换器的选项读取 `resolveSiteConfig().locales`，并用 `supportedLocales` 做类型和路径校验。站点只启用一种语言时不显示替代语言入口。语言选项使用原生链接发起文档导航，由目标路由在初始 HTML 中设置正确的 `lang`。链接复用现有主题 token，当前语言设置 `aria-current="page"`，语言组提供本地化 `aria-label`。
 
-使用真实链接保留了导航语义、键盘操作和新标签页行为。使用原生 button 再调用 router 会把页面导航错误表达为动作，并增加客户端状态处理。
+链接保留键盘操作和新标签页行为。语言导航与站点导航并列，Header 在窄屏换行，两种语言都可通过 Tab 聚焦。
 
 ### Server-side document language
 
