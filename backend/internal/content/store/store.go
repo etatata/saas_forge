@@ -102,6 +102,13 @@ func (s *Store) PublishKind(ctx context.Context, kind, slug string, locales []st
 	if len(locales) != 2 {
 		return errors.New("both locales are required")
 	}
+	var approved int
+	if err := s.q.QueryRow(ctx, `SELECT count(*) FROM content_entries WHERE kind=$1 AND slug=$2 AND locale = ANY($3) AND review_status='approved'`, kind, slug, locales).Scan(&approved); err != nil {
+		return err
+	}
+	if approved != len(locales) {
+		return errors.New("content locales are not approved")
+	}
 	tag, err := s.q.Exec(ctx, `UPDATE content_entries SET status='published', published_at=now(), updated_at=now() WHERE kind=$1 AND slug=$2 AND locale = ANY($3) AND review_status='approved'`, kind, slug, locales)
 	if err != nil {
 		return err

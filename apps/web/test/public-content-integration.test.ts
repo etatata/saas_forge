@@ -27,7 +27,7 @@ test("public blog detail returns 404 for drafts and isolates locale and content 
 test("public docs have an independent published document collection", () => {
   assert.match(docsList, /content_entries/)
   assert.match(docsList, /status[\s=]+["']published["']/)
-  assert.match(docsList, /kind[\s=]+["']product_doc["']/)
+  assert.match(docsList, /kind[\s=]+["']documentation["']/)
   assert.doesNotMatch(docsList, /blog_post/)
 })
 
@@ -41,13 +41,13 @@ test("published content metadata is localized and exposes canonical and alternat
 test("sitemap includes only published public content and excludes private surfaces", () => {
   assert.match(sitemap, /content_entries/)
   assert.match(sitemap, /status[\s=]+["']published["']/)
-  assert.match(sitemap, /blog_post|product_doc/)
+  assert.match(sitemap, /blog_post|documentation/)
   assert.doesNotMatch(sitemap, /admin|login|app\//)
 })
 
 test("llms index lists published docs and blogs while excluding drafts and private routes", () => {
   assert.match(llms, /content_entries/)
   assert.match(llms, /status[\s=]+["']published["']/)
-  assert.match(llms, /blog_post|product_doc/)
+  assert.match(llms, /blog_post|documentation/)
   assert.doesNotMatch(llms, /admin|login|app\//)
 })

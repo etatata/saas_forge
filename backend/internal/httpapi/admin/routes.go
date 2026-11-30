@@ -123,6 +123,10 @@ func Register(router *gin.Engine, deps Dependencies) {
 				return false
 			}
 		}
+		if deps.CheckPermission != nil && !deps.CheckPermission(c.Request.Context(), c.GetString("admin_actor_id"), permission) {
+			c.JSON(http.StatusForbidden, gin.H{"error": "permission_required"})
+			return false
+		}
 		return true
 	}
 	platformConfigAuthorized := func(c *gin.Context, permission string, write bool) bool {
