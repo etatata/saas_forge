@@ -23,14 +23,14 @@ export function AdminShell({ email, permissions, locale = "zh-CN", children }: {
     return <a key={href} href={localizedHref} aria-current={current ? "page" : undefined} className={cn("flex items-center gap-2 rounded-lg px-3 py-2 text-sm", current ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/60")}>{content}</a>
   }
   return (
-    <div className="flex min-h-svh bg-background text-foreground">
-      <aside className="sticky top-0 flex h-svh w-64 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground">
+    <div className="flex min-h-svh flex-col md:flex-row bg-background text-foreground">
+      <aside className="flex w-full shrink-0 flex-col border-b md:sticky md:top-0 md:h-svh md:w-64 md:border-r bg-sidebar text-sidebar-foreground">
         <div className="flex items-center gap-2 px-5 py-5">
           <span className="font-semibold">{messages.common.productName}</span>
           <span className="rounded-md bg-sidebar-accent px-2 py-0.5 text-xs text-sidebar-accent-foreground">{messages.common.consoleName}</span>
         </div>
         <div className="px-3 pb-4"><AdminLanguageSwitcher locale={resolvedLocale} /></div>
-        <nav aria-label={messages.navigation.ariaLabel} className="flex-1 space-y-5 overflow-y-auto px-3 pb-5">
+        <nav aria-label={messages.navigation.ariaLabel} className="max-h-40 space-y-5 overflow-y-auto md:max-h-none md:flex-1 px-3 pb-5">
           <div>{consoleSections(permissions).filter(section => section.group === null).map(renderItem)}</div>
           {consoleNavigationGroups(permissions).map(group => <section key={group.id} aria-labelledby={`admin-nav-${group.id}`}>
             <h2 id={`admin-nav-${group.id}`} className="mb-1 px-3 text-xs font-medium tracking-wide text-muted-foreground">{messages.navigation.groups[group.id]}</h2>
@@ -41,7 +41,7 @@ export function AdminShell({ email, permissions, locale = "zh-CN", children }: {
           <UserRound className="size-4" /><span className="truncate">{email}</span>
         </a>
       </aside>
-      <main className="min-w-0 flex-1 p-8">{children}</main>
+      <main className="min-w-0 flex-1 p-4 md:p-8">{children}</main>
     </div>
   )
 }
