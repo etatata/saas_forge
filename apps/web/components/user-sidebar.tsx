@@ -1,6 +1,6 @@
 "use client"
 
-import { Bell, Boxes, Coins, Compass, Settings, UserRound, Users } from "lucide-react"
+import { Bell, Boxes, Coins, Compass, Settings, UserRound } from "lucide-react"
 import { useDefaultWorkspace } from "@/components/auth/default-workspace-context"
 import { userAppPath, userWorkspacePath } from "@/lib/user-surface"
 
@@ -37,7 +37,6 @@ export function UserSidebar({ workspaceId, section, beforeNavigate, locale }: {
     <nav aria-label="账号导航" className="mt-auto grid gap-2">
       {locale ? <a href={base ? `${base}/billing` : `${home}/billing`} aria-current={section === "billing" ? "page" : undefined} className={linkClass(section === "billing")}><Coins className="size-4" />订阅与账单</a> : base && <a href={`${base}/billing`} aria-current={section === "billing" ? "page" : undefined} className={linkClass(section === "billing")}><Coins className="size-4" />用量与计费</a>}
       {settings && <a href={settings} aria-current={section === "settings" ? "page" : undefined} className={linkClass(section === "settings")}><Settings className="size-4" />空间设置</a>}
-      {settings && <a href={`${settings}/team`} aria-current={section === "team" ? "page" : undefined} className={linkClass(section === "team")}><Users className="size-4" />团队与访问</a>}
       <a href={`${home}/account`} aria-current={section === "account" ? "page" : undefined} className={linkClass(section === "account")}><UserRound className="size-4" />账号与安全</a>
     </nav>
   </aside>

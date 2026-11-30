@@ -1,6 +1,7 @@
 import "./admin-render-hooks.ts"
 import assert from "node:assert/strict"
 import * as moduleAPI from "node:module"
+import { readFileSync } from "node:fs"
 import test from "node:test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
@@ -40,4 +41,12 @@ test("settings retains the workspace being edited while its other menus target t
     assert.ok(hrefs.includes("/en-US/app/workspaces/current/settings"))
     assert.ok(hrefs.includes("/en-US/app/workspaces/preferred/ai"))
   }
+})
+
+test("settings and sidebar hide the team entry while the protected direct route exists", () => {
+  assert.ok(!paths("settings").some(path => path.endsWith("/settings/team")))
+  const settings = readFileSync(new URL("../components/workspaces/workspace-settings.tsx", import.meta.url), "utf8")
+  assert.doesNotMatch(settings, /href=\{userWorkspacePath\([^}]*"settings\/team"/)
+  const route = readFileSync(new URL("../app/[locale]/app/workspaces/[wid]/settings/team/page.tsx", import.meta.url), "utf8")
+  assert.match(route, /TeamSettings/)
 })
