@@ -308,7 +308,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 				c.JSON(http.StatusNotFound, gin.H{"error": "platform_config_not_found"})
 				return
 			}
-			c.JSON(http.StatusOK, version)
+			c.JSON(http.StatusOK, configVersionResponse(version))
 		})
 		router.GET("/api/v1/admin/platform-config/:namespace/history", func(c *gin.Context) {
 			if !platformConfigAuthorized(c, "platform-config.read", false) {
@@ -319,7 +319,11 @@ func Register(router *gin.Engine, deps Dependencies) {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "platform_config_history_failed"})
 				return
 			}
-			c.JSON(http.StatusOK, gin.H{"items": items})
+			rows := make([]platformConfigVersion, 0, len(items))
+			for _, version := range items {
+				rows = append(rows, configVersionResponse(version))
+			}
+			c.JSON(http.StatusOK, gin.H{"items": rows})
 		})
 		router.POST("/api/v1/admin/platform-config/:namespace/draft", func(c *gin.Context) {
 			if !platformConfigAuthorized(c, "platform-config.configure", true) {
@@ -348,7 +352,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 			if !recordAudit(c, deps, "platform_config.draft", "platform_config", c.Param("namespace")) {
 				return
 			}
-			c.JSON(http.StatusCreated, version)
+			c.JSON(http.StatusCreated, configVersionResponse(version))
 		})
 		router.POST("/api/v1/admin/platform-config/:namespace/test", func(c *gin.Context) {
 			if !platformConfigAuthorized(c, "platform-config.configure", true) {
@@ -397,7 +401,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 			if !recordAudit(c, deps, "platform_config.publish", "platform_config", c.Param("namespace")) {
 				return
 			}
-			c.JSON(http.StatusOK, version)
+			c.JSON(http.StatusOK, configVersionResponse(version))
 		})
 		router.POST("/api/v1/admin/platform-config/:namespace/rollback", func(c *gin.Context) {
 			if !platformConfigAuthorized(c, "platform-config.configure", true) {
@@ -426,7 +430,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 			if !recordAudit(c, deps, "platform_config.rollback", "platform_config", c.Param("namespace")) {
 				return
 			}
-			c.JSON(http.StatusOK, version)
+			c.JSON(http.StatusOK, configVersionResponse(version))
 		})
 	}
 	router.GET("/api/v1/admin/providers", func(c *gin.Context) {
