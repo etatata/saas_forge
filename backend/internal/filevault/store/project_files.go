@@ -12,7 +12,10 @@ import (
 	files "saasforge.local/backend/internal/filevault/usecase"
 )
 
-type ProjectFiles struct{ DB *pgxpool.Pool }
+type ProjectFiles struct {
+	DB         *pgxpool.Pool
+	LockWriter func(context.Context, pgx.Tx, string, string) (bool, error)
+}
 
 const fileFields = `id::text,coalesce(display_name,purpose),coalesce(content_type,'application/octet-stream'),coalesce(content_bytes,0),
 CASE WHEN logical_key IS NULL OR content_sha256 IS NULL THEN 'unverified' ELSE 'ready' END,coalesce(logical_key,''),coalesce(content_sha256,'')`
@@ -92,6 +95,16 @@ func (p *ProjectFiles) Transition(ctx context.Context, id, before, after string,
 }
 func (p *ProjectFiles) Publish(ctx context.Context, s files.Session) error {
 	return pgx.BeginFunc(ctx, p.DB, func(tx pgx.Tx) error {
+		if p.LockWriter == nil {
+			return files.ErrWriterRevoked
+		}
+		authorized, err := p.LockWriter(ctx, tx, s.User, s.Workspace)
+		if err != nil {
+			return err
+		}
+		if !authorized {
+			return files.ErrWriterRevoked
+		}
 		r, err := tx.Exec(ctx, "UPDATE project_file_uploads SET state='ready' WHERE id=$1 AND state='processing'", s.ID)
 		if err != nil {
 			return err

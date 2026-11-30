@@ -169,7 +169,7 @@ func (s *ProjectService) RunPending(ctx context.Context) error {
 			if u.Status == "processing" {
 				err = s.publish(ctx, u, op.Store)
 				if err != nil {
-					if !errors.Is(err, ErrIntegrity) && !errors.Is(err, port.ErrMissing) {
+					if !errors.Is(err, ErrIntegrity) && !errors.Is(err, port.ErrMissing) && !errors.Is(err, ErrWriterRevoked) {
 						return err
 					}
 					if err = s.Repo.Transition(ctx, u.ID, "processing", "rejected", nil); err != nil {
@@ -182,6 +182,12 @@ func (s *ProjectService) RunPending(ctx context.Context) error {
 			}
 			if u.StagingSignedUntil != nil && time.Now().Before(*u.StagingSignedUntil) {
 				return nil
+			}
+			if u.Status != "ready" {
+				// A crash or revoked writer may have left a private, unpublished final object.
+				if err = op.Store.Delete(ctx, u.FileKey()); err != nil && !errors.Is(err, port.ErrMissing) {
+					return err
+				}
 			}
 			if u.CloudUpload != "" && u.Status != "ready" {
 				if err = op.Store.AbortMultipart(ctx, u.StagingKey(), u.CloudUpload); err != nil && !errors.Is(err, port.ErrMissing) {

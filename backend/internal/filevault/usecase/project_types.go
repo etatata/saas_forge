@@ -9,11 +9,12 @@ import (
 )
 
 var (
-	ErrInput       = errors.New("invalid file request")
-	ErrNotFound    = errors.New("file or upload not found")
-	ErrConflict    = errors.New("file state conflict")
-	ErrIntegrity   = errors.New("file integrity check failed")
-	ErrMaintenance = errors.New("project storage unavailable for new operations")
+	ErrInput         = errors.New("invalid file request")
+	ErrNotFound      = errors.New("file or upload not found")
+	ErrWriterRevoked = errors.New("upload writer no longer authorized")
+	ErrConflict      = errors.New("file state conflict")
+	ErrIntegrity     = errors.New("file integrity check failed")
+	ErrMaintenance   = errors.New("project storage unavailable for new operations")
 )
 
 const (

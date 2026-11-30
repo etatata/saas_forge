@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	workspacestore "saasforge.local/backend/internal/workspace/repository"
 	"strings"
 	"testing"
 	"time"
@@ -80,8 +81,10 @@ func projectFixture(t *testing.T) (files.ProjectService, *localObjects, string, 
 	t.Cleanup(pool.Close)
 	require.NoError(t, db.QueryRow("INSERT INTO workspaces(name,slug) VALUES ('Workspace','test-files') RETURNING id").Scan(&wid))
 	require.NoError(t, db.QueryRow("INSERT INTO users(email) VALUES ('files@example.test') RETURNING id").Scan(&uid))
+	_, err = db.Exec("INSERT INTO workspace_members(workspace_id,user_id,role) VALUES ($1,$2,'owner')", wid, uid)
+	require.NoError(t, err)
 	cloud := &localObjects{values: map[string][]byte{}}
-	svc := files.ProjectService{Repo: &store.ProjectFiles{DB: pool}, Gate: localGate{cloud}}
+	svc := files.ProjectService{Repo: &store.ProjectFiles{DB: pool, LockWriter: workspacestore.LockFileWriter}, Gate: localGate{cloud}}
 	return svc, cloud, wid, uid, db
 }
 
@@ -243,4 +246,22 @@ func TestSingleStagingCleanupWaitsForOutstandingPut(t *testing.T) {
 
 func (m *localObjects) SignDownload(ctx context.Context, key, name string, ttl time.Duration) (port.SignedRequest, error) {
 	return m.SignGet(ctx, key, ttl)
+}
+
+func TestWorkerCannotPublishAfterMembershipRemoval(t *testing.T) {
+	ctx := context.Background()
+	svc, cloud, wid, uid, db := projectFixture(t)
+	body := []byte("private")
+	sum := sha256.Sum256(body)
+	u, err := svc.Create(ctx, wid, uid, "revoked", files.FileInput{Name: "private.txt", ContentType: "text/plain", Size: int64(len(body)), SHA256: hex.EncodeToString(sum[:])})
+	require.NoError(t, err)
+	cloud.values[cloud.grants[0]] = body
+	_, err = svc.Complete(ctx, wid, uid, u.ID, nil)
+	require.NoError(t, err)
+	_, err = db.Exec("DELETE FROM workspace_members WHERE workspace_id=$1 AND user_id=$2", wid, uid)
+	require.NoError(t, err)
+	require.NoError(t, svc.RunPending(ctx))
+	rows, err := svc.List(ctx, wid)
+	require.NoError(t, err)
+	require.Empty(t, rows)
 }
