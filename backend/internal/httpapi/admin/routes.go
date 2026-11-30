@@ -645,7 +645,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusAccepted, gin.H{"refund_id": c.Param("refund"), "status": "queued"})
 	})
 	router.POST("/api/v1/admin/subscriptions/:subscription/reconcile", func(c *gin.Context) {
-		if !authorized(c, "", true) {
+		if !authorized(c, "finance.configure", true) {
 			return
 		}
 		if deps.Subscription != nil && deps.SubscriptionProvider != nil {

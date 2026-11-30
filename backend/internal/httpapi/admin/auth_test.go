@@ -226,3 +226,27 @@ func TestAdminAuthMutationResponses(t *testing.T) {
 		})
 	}
 }
+
+func TestAdminSubscriptionReconciliationRequiresFinanceAndStepUp(t *testing.T) {
+	service := &adminAuthStub{session: identity.Session{UserID: "finance-admin", IdentityDomain: identity.Admin}}
+	audit := &fakeAuditor{}
+	router := NewRouter(Dependencies{Auth: service, Auditor: audit})
+	request := func() *httptest.ResponseRecorder {
+		return adminAuthRequest(router, "POST", "/api/v1/admin/subscriptions/sub-1/reconcile", "", service.Origin(identity.Admin), "test-csrf", "saasforge_admin_session")
+	}
+	rec := request()
+	require.Equal(t, 403, rec.Code)
+	require.Contains(t, rec.Body.String(), "FORBIDDEN")
+	require.Empty(t, audit.record.Action)
+	service.session.Permissions = []string{"finance.configure"}
+	service.fresh = identity.ErrReauthentication
+	rec = request()
+	require.Equal(t, 403, rec.Code)
+	require.Contains(t, rec.Body.String(), "REAUTHENTICATION_REQUIRED")
+	require.Empty(t, audit.record.Action)
+	service.fresh = nil
+	rec = request()
+	require.Equal(t, 202, rec.Code)
+	require.Equal(t, "subscription.reconcile", audit.record.Action)
+	require.Equal(t, "finance-admin", audit.record.ActorUserID)
+}
