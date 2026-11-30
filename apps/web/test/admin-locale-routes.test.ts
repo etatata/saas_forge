@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { readdirSync } from "node:fs"
 
 import { adminLocalePath, legacyAdminPath, legacyAdminRedirect, parseAdminLocalePath } from "../lib/admin-locale.ts"
 import { routeRequest, surfaceHosts } from "../lib/surface.ts"
@@ -60,5 +61,26 @@ test("return paths stay inside the admin UI, including after URL normalization",
   for (const target of ["/en-US/app", "/api/v1/admin/auth/session", "/admin/../elsewhere"]) {
     const path = legacyAdminPath("/admin/login", new URLSearchParams({ returnTo: target }))
     assert.equal(path, "/admin/zh-CN/login")
+  }
+})
+
+test("every legacy App Router page enters the canonical admin tree with its parameters", () => {
+  for (const group of ["(auth)", "(console)"]) {
+    const root = new URL(`../app/admin/${group}/`, import.meta.url)
+    for (const file of readdirSync(root, { recursive: true, encoding: "utf8" })) {
+      if (file !== "page.tsx" && !file.endsWith("/page.tsx")) continue
+      const suffix = file.replace(/(?:^|\/)page\.tsx$/, "").replace("[id]", "attempt%2B1")
+      const path = suffix ? `/admin/${suffix}` : "/admin"
+      const query = new URLSearchParams("filter=one&filter=two&callWorkspaceId=space-1")
+      const location = adminLocalePath("zh-CN", suffix) + "?" + query
+      assert.deepEqual(routeRequest(hosts.admin, path, hosts, query), { kind: "redirect", location }, path)
+      assert.deepEqual(routeRequest(hosts.user, path, hosts, query), { kind: "reject" }, path)
+    }
+  }
+})
+
+test("unregistered locale segments cannot enter the admin page tree", () => {
+  for (const locale of ["fr", "fr-FR", "es-419", "zh-Hant-TW"]) {
+    assert.deepEqual(routeRequest(hosts.admin, `/admin/${locale}/users`, hosts), { kind: "reject" })
   }
 })

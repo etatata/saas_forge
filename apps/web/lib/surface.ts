@@ -1,4 +1,5 @@
-import { isCanonicalAdminPath, isUnsupportedAdminLocalePath, legacyAdminRedirect } from "./admin-locale.ts"
+import { consoleSectionDefinitions } from "../../../packages/api-client/src/admin-console.ts"
+import { isCanonicalAdminPath, legacyAdminRedirect } from "./admin-locale.ts"
 
 export type Surface = "user" | "admin"
 export type SurfaceHosts = { user: string; admin: string }
@@ -26,6 +27,11 @@ export function hostname(value: string) {
   return value.split(":")[0]
 }
 
+const legacyAdminRoots = new Set<string>([
+  ...consoleSectionDefinitions.map(section => section.href),
+  "/admin/login", "/admin/activate", "/admin/verify-email", "/admin/reset-password",
+])
+
 const within = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`)
 const shared = (path: string) => path.startsWith("/_next/") || path === "/favicon.ico"
 
@@ -39,9 +45,10 @@ export function routeRequest(requestHost: string | null, path: string, hosts: Su
   if (path === "/") return { kind: "redirect", location: "/admin/zh-CN" }
   if (adminAPI || shared(path)) return { kind: "allow", surface: "admin" }
   if (!adminPage) return { kind: "reject" }
-  if (isUnsupportedAdminLocalePath(path)) return { kind: "reject" }
-  if (!isCanonicalAdminPath(path)) return { kind: "redirect", location: legacyAdminRedirect(path, searchParams).location }
-  return { kind: "allow", surface: "admin" }
+  if (isCanonicalAdminPath(path)) return { kind: "allow", surface: "admin" }
+  const root = path.split("/").slice(0, 3).join("/").replace(/\/$/, "")
+  if (!legacyAdminRoots.has(root)) return { kind: "reject" }
+  return { kind: "redirect", location: legacyAdminRedirect(path, searchParams).location }
 }
 
 export function contentSecurityPolicy(surface: Surface, nonce: string, dev: boolean) {

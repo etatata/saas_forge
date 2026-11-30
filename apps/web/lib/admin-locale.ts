@@ -25,15 +25,6 @@ export function adminLocalePath(requestedLocale: string, suffix = "") {
   return `${adminPrefix}/${locale}${normalizedSuffix}`
 }
 
-function looksLikeLocaleSegment(segment: string) {
-  return /^[A-Za-z]{2}(?:-[A-Za-z0-9]+)+$/.test(segment)
-}
-
-export function isUnsupportedAdminLocalePath(pathname: string) {
-  const match = /^\/admin\/([^/]+)(?:\/|$)/.exec(pathname)
-  return Boolean(match && looksLikeLocaleSegment(match[1]) && !resolveAdminLocale(match[1]))
-}
-
 export function isCanonicalAdminPath(pathname: string) {
   return Boolean(parseAdminLocalePath(pathname))
 }

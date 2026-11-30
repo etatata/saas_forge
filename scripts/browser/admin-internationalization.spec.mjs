@@ -67,3 +67,45 @@ test("direct requests receive localized initial HTML before hydration", async ({
     expect(html).toMatch(/<meta name="robots" content="[^"]*noindex/)
   }
 })
+
+test("the proxy redirects legacy AI call lists and details and rejects unknown locales", async ({ request }) => {
+  const query = "?callWorkspaceId=space-1&status=active&status=pending"
+  for (const suffix of ["/ai-calls", "/ai-calls/attempt%2B1"]) {
+    const response = await request.get(admin + "/admin" + suffix + query, { maxRedirects: 0 })
+    expect(response.status()).toBe(308)
+    expect(new URL(response.headers().location, admin).href).toBe(admin + "/admin/zh-CN" + suffix + query)
+  }
+  for (const locale of ["fr", "fr-FR"]) {
+    const response = await request.get(admin + "/admin/" + locale + "/ai-calls", { maxRedirects: 0 })
+    expect(response.status()).toBe(404)
+  }
+})
+
+test("a permitted admin switches the same workspace-scoped AI call detail between locales", async ({ page }) => {
+  const attempt = {
+    id: "attempt-42", workspaceId: "workspace-17", runId: "run-9", jobId: "job-51", number: "3",
+    provider: "OpenRouter", model: "model-42", capability: "text", status: "succeeded", submittedAt: "2026-11-30T02:00:00Z",
+  }
+  const query = new URLSearchParams({ callWorkspaceId: attempt.workspaceId, returnCallList: "1", jobId: attempt.jobId })
+  const suffix = "/ai-calls/" + attempt.id + "?" + query
+  await page.route("**/api/v1/admin/auth/session", route => route.fulfill({ json: { ...session, permissions: ["ai_call.read"] } }))
+  const locales = new Set()
+  await page.route("**/api/v1/admin/ai-calls/**", route => {
+    const request = route.request()
+    expect(request.method()).toBe("GET")
+    expect(request.url()).toBe(admin + "/api/v1/admin/ai-calls/" + attempt.id + "?workspaceId=" + attempt.workspaceId)
+    locales.add(new URL(request.frame().url()).pathname.split("/")[2])
+    return route.fulfill({ json: { attempt, taskId: null, evidence: { items: [], nextSequence: null } } })
+  })
+  await page.goto(admin + "/admin" + suffix)
+  for (const [locale, title, back] of [["zh-CN", "AI 调用详情", "返回 AI 调用列表"], ["en-US", "AI call details", "Back to AI calls"]]) {
+    if (locale === "en-US") await page.getByRole("link", { name: "English", exact: true }).click()
+    await expect(page).toHaveURL(admin + "/admin/" + locale + suffix)
+    await expect(page.getByRole("heading", { name: title })).toBeVisible()
+    for (const value of [attempt.id, attempt.workspaceId, attempt.jobId, "OpenRouter · model-42"]) {
+      await expect(page.getByText(value, { exact: true })).toBeVisible()
+    }
+    await expect(page.getByRole("link", { name: back })).toHaveAttribute("href", "/admin/" + locale + "/ai-calls?jobId=" + attempt.jobId)
+  }
+  expect([...locales]).toEqual(["zh-CN", "en-US"])
+})
