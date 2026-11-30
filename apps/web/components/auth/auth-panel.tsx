@@ -1,11 +1,13 @@
 "use client"
 
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { authRequest, getAuthSession, AuthError, startOAuth, type AuthSession, type OAuthProvider } from "../../../../packages/api-client/src/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { createOAuthVerifier, oauthStorageKey } from "@/lib/oauth"
-import { localeAuthPath, localeOAuthCallbackPath, safeReturnTo } from "@/lib/locale-auth"
+import { localeAuthPath, localeOAuthCallbackPath } from "@/lib/locale-auth"
+import { sameLocaleReturnTo } from "@/lib/default-workspace-navigation"
+import { useAfterUserSignIn } from "./default-workspace-context"
 import { adminAuthMessages } from "@/lib/admin-auth-messages"
 import { adminErrorMessage } from "@/lib/admin-messages"
 import { adminLocalePath, safeAdminReturnTo } from "@/lib/admin-locale"
@@ -27,9 +29,12 @@ function failureMessage(domain: Domain, locale: string | undefined, error: unkno
 
 export function AuthPanel({ domain, mode = "login", locale, returnTo }: { domain: Domain; mode?: Mode; locale?: string; returnTo?: string }) {
   const copy = adminAuthMessages(domain === "admin" ? locale : "zh-CN")
-  const returnTarget = domain === "admin" ? (safeAdminReturnTo(returnTo) ? returnTo : undefined) : safeReturnTo(returnTo) || undefined
+  const returnTarget = domain === "admin" ? (safeAdminReturnTo(returnTo) ? returnTo : undefined) : sameLocaleReturnTo(returnTo, locale ?? "zh-CN") || undefined
   const login = domain === "user" && locale ? localeAuthPath(locale, "login") : domain === "admin" && locale ? adminLocalePath(locale, "login") : consoles[domain].login
   const home = domain === "user" && locale ? { href: returnTarget ?? `/${locale}/app`, label: "进入控制台" } : domain === "admin" && locale ? { href: returnTarget ?? adminLocalePath(locale), label: copy.goToConsole } : consoles[domain].home
+  const finish = useAfterUserSignIn()
+  const mounted = useRef(false)
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
   const [session, setSession] = useState<AuthSession | null>(null)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState("")
@@ -52,9 +57,10 @@ export function AuthPanel({ domain, mode = "login", locale, returnTo }: { domain
     try {
       if (action === "login") {
         const authenticated = await authRequest(domain, "login", { email: text("email"), password: text("password"), ...(domain === "admin" ? { code: text("code") } : {}) })
-        if (domain === "admin" && authenticated.identityDomain !== "admin") throw new AuthError("UNAUTHENTICATED")
+        if (authenticated.identityDomain !== domain) throw new AuthError("UNAUTHENTICATED")
         setSession(authenticated)
-        if (returnTarget) window.location.replace(returnTarget)
+        if (domain === "user") await finish(locale ?? "zh-CN", returnTarget, () => mounted.current, authenticated)
+        else if (returnTarget) window.location.replace(returnTarget)
         form.reset()
       } else if (action === "logout") {
         await authRequest(domain, "logout", undefined)

@@ -5,7 +5,8 @@ import { useSearchParams } from "next/navigation"
 import { AuthError, consumeMagicLink, requestMagicLink } from "../../../../packages/api-client/src/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { localeAuthPath } from "@/lib/locale-auth"
+import { localeSwitchPath } from "@/lib/locale-auth"
+import { useAfterUserSignIn } from "./default-workspace-context"
 import { magicLinkAttempt } from "@/lib/magic-link-attempt"
 
 export function MagicLinkForm({ locale }: { locale: "zh-CN" | "en-US" }) {
@@ -14,6 +15,7 @@ export function MagicLinkForm({ locale }: { locale: "zh-CN" | "en-US" }) {
 }
 
 function MagicLinkFields({ locale, token }: { locale: "zh-CN" | "en-US"; token: string }) {
+  const finish = useAfterUserSignIn()
   const [pending, setPending] = useState(Boolean(token))
   const [notice, setNotice] = useState("")
   const [error, setError] = useState("")
@@ -23,16 +25,19 @@ function MagicLinkFields({ locale, token }: { locale: "zh-CN" | "en-US"; token: 
     let active = true
     const attempt = magicLinkAttempt(token, locale)
     attempt.result ??= consumeMagicLink("user", token)
-    void attempt.result.then(() => {
+    void attempt.result.then(async () => {
       if (!active) return
-      window.location.replace(localeAuthPath(attempt.locale, "login"))
+      const current = new URL(window.location.href)
+      const switched = locale !== attempt.locale && localeSwitchPath(current.pathname, attempt.locale, current.searchParams)
+      const returnTo = (switched ? new URL(switched, current) : current).searchParams.get("returnTo")
+      await finish(attempt.locale, returnTo, () => active)
     }).catch(reason => {
       if (active) setError(reason instanceof AuthError ? reason.message : locale === "en-US" ? "This link is invalid or expired. Request a new one." : "链接无效或已过期，请重新申请。")
     }).finally(() => {
       if (active) setPending(false)
     })
     return () => { active = false }
-  }, [locale, token])
+  }, [finish, locale, token])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

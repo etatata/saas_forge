@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { legacyLocalePath, localeAuthPath, localeOAuthCallbackPath } from "../lib/locale-auth.ts"
+import { legacyLocalePath, localeAuthPath, localeOAuthCallbackPath, safeReturnTo } from "../lib/locale-auth.ts"
 
 test("localeAuthPath keeps supported locale and return path", () => {
   assert.equal(localeAuthPath("en-US", "login", "/en-US/app"), "/en-US/login?returnTo=%2Fen-US%2Fapp")
@@ -18,13 +18,13 @@ test("localeOAuthCallbackPath keeps a safe return path", () => {
   assert.equal(localeOAuthCallbackPath("en-US", "/en-US/app"), "/en-US/oauth/callback?returnTo=%2Fen-US%2Fapp")
 })
 
-test("auth and OAuth share the browser's same-origin return path boundary", async () => {
-  const { safeOAuthReturnTo } = await import("../lib/oauth.ts")
+test("auth and OAuth URL builders share the browser's same-origin return path boundary", () => {
   const safe = "/files/details?label=a%2Fb#part-2"
-  assert.equal(safeOAuthReturnTo(safe, "en-US"), safe)
+  assert.equal(safeReturnTo(safe), safe)
+  assert.equal(new URL(localeOAuthCallbackPath("en-US", safe), "https://user.example").searchParams.get("returnTo"), safe)
   for (const value of ["//outside.example/", "/\\outside.example", "/\t/outside.example"]) {
     assert.equal(localeAuthPath("en-US", "login", value), "/en-US/login")
     assert.equal(localeOAuthCallbackPath("en-US", value), "/en-US/oauth/callback")
-    assert.equal(safeOAuthReturnTo(value, "en-US"), "/en-US/app")
+    assert.equal(safeReturnTo(value), "")
   }
 })

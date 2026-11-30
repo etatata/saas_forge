@@ -29,7 +29,6 @@ export function UserBoundary({ children }: { children: ReactNode }) {
   const defaults = useDefaultWorkspaceStore()
   const [guard] = useState(() => new SessionBoundary(teamAPI, () => { defaults?.clear(); clearBrowserActionRecovery() }, alignBrowserActionRecovery))
   const state = useSyncExternalStore(guard.subscribe, guard.snapshot, guard.snapshot)
-  useEffect(() => () => defaults?.clear(), [defaults])
   useEffect(() => {
     const validate = () => { if (protectedRoute) void guard.check(path) }
     validate()
