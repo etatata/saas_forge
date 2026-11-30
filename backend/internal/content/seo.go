@@ -1,6 +1,9 @@
 package content
 
+import "time"
+
 type Entry struct {
+	Kind         string
 	Slug         string
 	Locale       string
 	Title        string
@@ -8,6 +11,7 @@ type Entry struct {
 	Canonical    string
 	Version      int
 	ReviewStatus string
+	UpdatedAt    time.Time
 }
 
 type SEO struct {

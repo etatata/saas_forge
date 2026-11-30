@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -17,6 +18,8 @@ type Querier interface {
 }
 
 type Store struct{ q Querier }
+
+var ErrConflict = errors.New("content entry has changed")
 
 func New(q Querier) *Store { return &Store{q: q} }
 
@@ -36,12 +39,34 @@ func (s *Store) SaveDraft(ctx context.Context, entry content.Entry, body, seo ma
 		return err
 	}
 	_, err = s.q.Exec(ctx, `
-		INSERT INTO content_entries (slug, kind, status, locale, title, body, seo)
-		VALUES ($1, $2, 'draft', $3, $4, $5::jsonb, $6::jsonb)
-		ON CONFLICT (slug) DO UPDATE SET locale = EXCLUDED.locale, title = EXCLUDED.title,
-			body = EXCLUDED.body, seo = EXCLUDED.seo, status = 'draft', updated_at = now()`,
+		INSERT INTO content_entries (slug, kind, status, locale, title, body, seo, review_status)
+		VALUES ($1, $2, 'draft', $3, $4, $5::jsonb, $6::jsonb, 'draft')
+		ON CONFLICT (kind, locale, slug) DO UPDATE SET title = EXCLUDED.title,
+			body = EXCLUDED.body, seo = EXCLUDED.seo, status = 'draft', review_status = 'draft', updated_at = now()`,
 		entry.Slug, kind(entry), entry.Locale, entry.Title, rawBody, rawSEO)
 	return err
+}
+
+func (s *Store) SaveDraftIfVersion(ctx context.Context, entry content.Entry, body, seo map[string]any, expected time.Time) error {
+	if expected.IsZero() {
+		return s.SaveDraft(ctx, entry, body, seo)
+	}
+	rawBody, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+	rawSEO, err := json.Marshal(seo)
+	if err != nil {
+		return err
+	}
+	tag, err := s.q.Exec(ctx, `UPDATE content_entries SET title=$4, body=$5::jsonb, seo=$6::jsonb, status='draft', review_status='draft', updated_at=now() WHERE kind=$1 AND locale=$2 AND slug=$3 AND updated_at=$7`, kind(entry), entry.Locale, entry.Slug, entry.Title, rawBody, rawSEO, expected)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return ErrConflict
+	}
+	return nil
 }
 
 func (s *Store) SubmitReview(ctx context.Context, locale, slug string) error {
@@ -66,6 +91,9 @@ func (s *Store) transition(ctx context.Context, locale, slug, status string) err
 }
 
 func kind(entry content.Entry) string {
+	if entry.Kind != "" {
+		return entry.Kind
+	}
 	if entry.Canonical != "" {
 		return "blog_post"
 	}

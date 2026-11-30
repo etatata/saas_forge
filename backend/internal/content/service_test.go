@@ -47,3 +47,21 @@ func TestPublishRequiresApprovedDefaultAndAlternateLocales(t *testing.T) {
 		t.Fatal("approved locales should be publishable")
 	}
 }
+
+func TestBlogAndDocumentationUseIndependentSingleVersionKeys(t *testing.T) {
+	service := NewService()
+	if err := service.SaveDraft(Entry{Kind: "blog_post", Slug: "guide", Locale: "zh-CN", Title: "博客"}); err != nil { t.Fatal(err) }
+	if err := service.SaveDraft(Entry{Kind: "documentation", Slug: "guide", Locale: "zh-CN", Title: "文档"}); err != nil { t.Fatal(err) }
+	if len(service.Entries("zh-CN", "blog_post")) != 1 || len(service.Entries("zh-CN", "documentation")) != 1 { t.Fatal("content types must be isolated") }
+}
+
+func TestEditingDraftAfterApprovalRequiresReviewAgain(t *testing.T) {
+	service := NewService()
+	entry := Entry{Kind: "blog_post", Slug: "guide", Locale: "zh-CN", Title: "旧"}
+	if err := service.SaveDraft(entry); err != nil { t.Fatal(err) }
+	if err := service.SubmitReview(entry.Locale, entry.Slug); err != nil { t.Fatal(err) }
+	if err := service.Approve(entry.Locale, entry.Slug); err != nil { t.Fatal(err) }
+	entry.Title = "新"
+	if err := service.SaveDraft(entry); err != nil { t.Fatal(err) }
+	if service.Entry("zh-CN", "blog_post", "guide").ReviewStatus != "draft" { t.Fatal("editing must clear prior approval") }
+}
