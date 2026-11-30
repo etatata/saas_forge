@@ -22,3 +22,21 @@ test("OpenAPI and provider defaults expose only generic SaaS capabilities", asyn
   assert.doesNotMatch(bootstrap, /bailian/i)
   assert.doesNotMatch(adminRoutes, /bailian/i)
 })
+
+test("default workspace resolution and selection return the authenticated member's workspace", async () => {
+  const paths = await readFile(`${root}/contracts/openapi/paths/workspace.yaml`, "utf8")
+  const contract = await readFile(`${root}/contracts/openapi/root.yaml`, "utf8")
+  for (const name of ["ensure", "default"]) {
+    const route = `/workspaces/${name}:`
+    assert.ok(contract.includes(route))
+    const operation = paths.split(route)[1]?.split("\n/workspaces")[0] ?? ""
+    assert.match(operation, /post:/)
+    assert.match(operation, /CSRFToken/)
+    assert.match(operation, /schemas\/Workspace\b/)
+    for (const status of ["401", "403"]) assert.ok(operation.includes(`'${status}'`))
+    if (name === "default") {
+      assert.match(operation, /DefaultWorkspaceInput/)
+      assert.match(operation, /'404'/)
+    }
+  }
+})

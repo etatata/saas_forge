@@ -3900,18 +3900,54 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /workspaces/default:
+    post:
+      operationId: setDefaultWorkspace
+      summary: 设置当前用户的默认空间
+      tags:
+        - Workspaces
+      description: 仅允许将当前用户仍有成员关系的空间设为默认。无权访问的目标返回 NOT_FOUND，原偏好保持有效。需要有效 User session、可信来源和 CSRF，响应 no-store。
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DefaultWorkspaceInput'
+      responses:
+        '200':
+          description: 已保存的默认空间及当前成员角色。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /workspaces/ensure:
     post:
       operationId: ensureWorkspace
       summary: 幂等取得或初始化默认空间
       tags:
         - Workspaces
-      description: 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+      description: 返回已保存且仍可访问的默认空间及当前角色。默认空间失效时选择最早可访问的空间，无成员关系时初始化个人空间，并在同一事务保存偏好。需要有效 User session、可信来源和 CSRF，响应 no-store。
       parameters:
         - $ref: '#/components/parameters/CSRFToken'
       responses:
         '200':
-          description: 操作成功；创建为不可变回执，当前角色须重新读取空间。
+          description: 已解析的默认空间及当前成员角色。
           content:
             application/json:
               schema:
@@ -6855,6 +6891,14 @@ components:
         restricted:
           type: boolean
           description: 平台是否已限制该空间；受限时新建上传等付费或生成动作返回 WORKSPACE_RESTRICTED，查看、编辑资料与导出不受影响。
+    DefaultWorkspaceInput:
+      type: object
+      additionalProperties: false
+      required:
+        - workspaceId
+      properties:
+        workspaceId:
+          $ref: '#/components/schemas/ResourceId'
     WorkspaceNameInput:
       type: object
       additionalProperties: false

@@ -222,6 +222,8 @@ paths:
     $ref: ./paths/filevault.yaml#/~1workspaces~1%7BworkspaceId%7D~1uploads~1%7BuploadId%7D~1complete
   /workspaces:
     $ref: ./paths/workspace.yaml#/~1workspaces
+  /workspaces/default:
+    $ref: ./paths/workspace.yaml#/~1workspaces~1default
   /workspaces/ensure:
     $ref: ./paths/workspace.yaml#/~1workspaces~1ensure
   /workspaces/{workspaceId}:
@@ -744,6 +746,8 @@ components:
       $ref: ./components/workspace.yaml#/schemas/WorkspaceName
     Workspace:
       $ref: ./components/workspace.yaml#/schemas/Workspace
+    DefaultWorkspaceInput:
+      $ref: ./components/workspace.yaml#/schemas/DefaultWorkspaceInput
     WorkspaceNameInput:
       $ref: ./components/workspace.yaml#/schemas/WorkspaceNameInput
     WorkspaceRenameInput:

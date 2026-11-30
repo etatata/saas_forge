@@ -2012,6 +2012,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workspaces/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 设置当前用户的默认空间
+         * @description 仅允许将当前用户仍有成员关系的空间设为默认。无权访问的目标返回 NOT_FOUND，原偏好保持有效。需要有效 User session、可信来源和 CSRF，响应 no-store。
+         */
+        post: operations["setDefaultWorkspace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspaces/ensure": {
         parameters: {
             query?: never;
@@ -2023,7 +2043,7 @@ export interface paths {
         put?: never;
         /**
          * 幂等取得或初始化默认空间
-         * @description 校验当前用户会话、可信来源及成员关系；响应 no-store，写入必须通过本域 CSRF。列表每页默认 20、最多 100；创建无业务数量配额，重试使用原幂等键。
+         * @description 返回已保存且仍可访问的默认空间及当前角色。默认空间失效时选择最早可访问的空间，无成员关系时初始化个人空间，并在同一事务保存偏好。需要有效 User session、可信来源和 CSRF，响应 no-store。
          */
         post: operations["ensureWorkspace"];
         delete?: never;
@@ -3282,6 +3302,9 @@ export interface components {
             memberCount: number;
             /** @description 平台是否已限制该空间；受限时新建上传等付费或生成动作返回 WORKSPACE_RESTRICTED，查看、编辑资料与导出不受影响。 */
             restricted: boolean;
+        };
+        DefaultWorkspaceInput: {
+            workspaceId: components["schemas"]["ResourceId"];
         };
         WorkspaceNameInput: {
             name: components["schemas"]["WorkspaceName"];
@@ -7865,6 +7888,40 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
+    setDefaultWorkspace: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 从本域 csrf 接口取得的短期签名值，与本域 HttpOnly CSRF Cookie 双提交；另一账号域凭证无效。 */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefaultWorkspaceInput"];
+            };
+        };
+        responses: {
+            /** @description 已保存的默认空间及当前成员角色。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workspace"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
     ensureWorkspace: {
         parameters: {
             query?: never;
@@ -7877,7 +7934,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 操作成功；创建为不可变回执，当前角色须重新读取空间。 */
+            /** @description 已解析的默认空间及当前成员角色。 */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -28,6 +28,13 @@ parameters:
     schema:
       $ref: ../components/shared.yaml#/schemas/ResourceId
 schemas:
+  DefaultWorkspaceInput:
+    type: object
+    additionalProperties: false
+    required: [workspaceId]
+    properties:
+      workspaceId:
+        $ref: ./shared.yaml#/schemas/ResourceId
   TeamMember:
     type: object
     additionalProperties: false
