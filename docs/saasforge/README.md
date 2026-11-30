@@ -15,6 +15,14 @@ go run ./backend/cmd/saasforge-worker
 pnpm --dir apps/web dev
 ```
 
+浏览器使用 Google 或 GitHub 登录时，在 User API 设置对应的 `GOOGLE_OAUTH_AUTHORIZATION_URL`、`GOOGLE_OAUTH_CLIENT_ID`、`GOOGLE_OAUTH_EXCHANGE_URL`，或对应的 `GITHUB_OAUTH_*` 配置。交换地址指向部署方提供的身份交换适配器。将允许使用的完整中英文回调地址以逗号分隔填入 `OAUTH_REDIRECT_ALLOWLIST`。
+
+## 用户端工作空间
+
+登录后可从侧栏进入默认空间的 AI 目录、运行记录、积分或账单。要更改默认空间，打开「空间设置」，在空间列表中选择目标。如果改过当前空间名称，先选择保存、放弃或取消切换。之后从控制台首页或原有书签进入时会打开新默认空间。若空间权限发生变化，重新进入控制台会解析当前可访问的空间。
+
+已保存的具体空间深链仍会检查成员权限。团队管理可使用该空间的 `/[locale]/app/workspaces/[wid]/settings/team` 地址。各语言路由、认证跳转与失败状态见[默认空间页面映射](../../openspec/changes/workspace-default-navigation/page-plan.md)。
+
 ## 检查
 
 ```bash
