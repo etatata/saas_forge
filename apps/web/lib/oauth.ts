@@ -1,3 +1,5 @@
+import { safeReturnTo } from "./locale-auth.ts"
+
 export const oauthStorageKey = "saasforge.oauth"
 
 export type OAuthProvider = "google" | "github"
@@ -19,6 +21,5 @@ export function isOAuthProvider(value: string | null): value is OAuthProvider {
 }
 
 export function safeOAuthReturnTo(value: string | null, locale: string) {
-  if (value && value.startsWith("/") && !value.startsWith("//")) return value
-  return `/${locale}/app`
+  return safeReturnTo(value) || `/${locale}/app`
 }

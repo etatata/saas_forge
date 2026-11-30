@@ -32,3 +32,20 @@ test("locale switching validates the target locale and supports a single enabled
   assert.equal(localeSwitchPath("/zh-CN/pricing", "fr-FR", new URLSearchParams()), "/zh-CN/pricing")
   assert.equal(localeSwitchPath("/zh-CN/pricing", "en-US", new URLSearchParams(), ["zh-CN"]), null)
 })
+
+test("join preserves only the invitation token and safe, localized return path", () => {
+  const query = new URLSearchParams({ token: "invite+1", returnTo: "/zh-CN?tab=account#summary", unrelated: "drop" })
+  assert.equal(localeSwitchPath("/zh-CN/join", "en-US", query), "/en-US/join?token=invite%2B1&returnTo=%2Fen-US%3Ftab%3Daccount%23summary")
+})
+
+test("locale root targets keep fragments, and ordinary pages keep repeated query values", () => {
+  const page = new URLSearchParams([["tag", "a"], ["returnTo", "/en-US#summary"], ["tag", "b"]])
+  assert.equal(localeSwitchPath("/en-US/blog/en-US", "zh-CN", page), "/zh-CN/blog/en-US?tag=a&returnTo=%2Fzh-CN%23summary&tag=b")
+  assert.equal(localeSwitchPath("/en-US/app/workspaces/acme%2Fbeta", "zh-CN", new URLSearchParams({ returnTo: "/files/manual.pdf#page=2" })), "/zh-CN/app/workspaces/acme%2Fbeta?returnTo=%2Ffiles%2Fmanual.pdf%23page%3D2")
+  assert.equal(localeSwitchPath("/en-US", "zh-CN", new URLSearchParams({ returnTo: "https://outside.example/" })), "/zh-CN")
+})
+
+test("unsupported and disabled locales never generate an unconfigured destination", () => {
+  assert.equal(localeSwitchPath("/en-US", "xx-YY", new URLSearchParams(), ["xx-YY", "en-US"]), null)
+  assert.equal(localeSwitchPath("/en-US", "en-US", new URLSearchParams(), []), null)
+})

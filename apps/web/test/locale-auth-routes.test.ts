@@ -17,3 +17,14 @@ test("legacyLocalePath preserves invitation token and safe return path", () => {
 test("localeOAuthCallbackPath keeps a safe return path", () => {
   assert.equal(localeOAuthCallbackPath("en-US", "/en-US/app"), "/en-US/oauth/callback?returnTo=%2Fen-US%2Fapp")
 })
+
+test("auth and OAuth share the browser's same-origin return path boundary", async () => {
+  const { safeOAuthReturnTo } = await import("../lib/oauth.ts")
+  const safe = "/files/details?label=a%2Fb#part-2"
+  assert.equal(safeOAuthReturnTo(safe, "en-US"), safe)
+  for (const value of ["//outside.example/", "/\\outside.example", "/\t/outside.example"]) {
+    assert.equal(localeAuthPath("en-US", "login", value), "/en-US/login")
+    assert.equal(localeOAuthCallbackPath("en-US", value), "/en-US/oauth/callback")
+    assert.equal(safeOAuthReturnTo(value, "en-US"), "/en-US/app")
+  }
+})

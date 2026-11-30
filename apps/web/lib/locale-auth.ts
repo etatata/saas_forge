@@ -2,10 +2,11 @@ import { resolveLocale, supportedLocales, type Locale } from "./i18n.ts"
 
 export type LocaleAuthMode = "login" | "register" | "reset-password" | "verify-email" | "magic-link"
 
-const authPathModes = new Set<LocaleAuthMode>(["login", "register", "reset-password", "verify-email", "magic-link"])
+const authPathModes = new Set(["login", "register", "reset-password", "verify-email", "magic-link", "join"])
 
-function safeReturnTo(value: string | undefined) {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return ""
+export function safeReturnTo(value?: string | null) {
+  // The URL parser removes tabs and newlines and treats backslashes as path separators.
+  if (!value || !value.startsWith("/") || /^\/[/\\]/.test(value) || /[\r\n\t]/.test(value)) return ""
   return value
 }
 
@@ -21,7 +22,7 @@ function replaceLocalePrefix(pathname: string, locale: Locale) {
 function rewriteReturnTo(value: string, locale: Locale) {
   const safe = safeReturnTo(value)
   if (!safe) return ""
-  const match = /^\/(zh-CN|en-US)(?=\/|$)/.exec(safe)
+  const match = /^\/(zh-CN|en-US)(?=[/?#]|$)/.exec(safe)
   return match ? `/${locale}${safe.slice(match[0].length)}` : safe
 }
 
@@ -39,16 +40,13 @@ export function localeSwitchPath(
   if (route === "oauth" && path.split("/").filter(Boolean)[2] === "callback") return null
 
   const query = new URLSearchParams()
-  if (authPathModes.has(route as LocaleAuthMode)) {
-    for (const [key, value] of searchParams.entries()) {
-      if (key === "token") query.append(key, value)
-      if (key === "returnTo") {
-        const rewritten = rewriteReturnTo(value, locale)
-        if (rewritten) query.append(key, rewritten)
-      }
+  for (const [key, value] of searchParams) {
+    if (key === "returnTo") {
+      const destination = rewriteReturnTo(value, locale)
+      if (destination) query.append(key, destination)
+    } else if (!authPathModes.has(route) || key === "token") {
+      query.append(key, value)
     }
-  } else {
-    for (const [key, value] of searchParams.entries()) query.append(key, value)
   }
   const serialized = query.toString()
   return serialized ? `${path}?${serialized}` : path
