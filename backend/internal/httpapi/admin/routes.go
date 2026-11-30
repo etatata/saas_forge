@@ -31,6 +31,12 @@ type ContentPublisher interface {
 	Publish(context.Context, string, string) error
 }
 
+type ContentWorkflow interface {
+	SaveContentDraft(context.Context, string, string, string, string, map[string]any, map[string]any, string) error
+	Review(context.Context, string, string, string, string) error
+	PublishKind(context.Context, string, string, []string) error
+}
+
 type PlatformConfigPermissionChecker func(context.Context, string, string) bool
 
 // UserAdminSurface is the canonical user administration boundary. The actor
@@ -709,6 +715,82 @@ func Register(router *gin.Engine, deps Dependencies) {
 			return
 		}
 		if !recordAudit(c, deps, "content.publish", "content_entry", input.Slug) {
+			return
+		}
+		c.JSON(http.StatusAccepted, gin.H{"status": "published", "slug": input.Slug})
+	})
+	router.POST("/api/v1/admin/content/draft", func(c *gin.Context) {
+		if !authorized(c, "content.configure", true) {
+			return
+		}
+		workflow, ok := deps.Content.(ContentWorkflow)
+		if !ok {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "content_workflow_unavailable"})
+			return
+		}
+		var input struct {
+			Kind, Locale, Slug, Title, Reason string
+			Body, SEO                         map[string]any
+			UpdatedAt                         string `json:"updatedAt"`
+		}
+		if c.ShouldBindJSON(&input) != nil || input.Kind == "" || input.Locale == "" || input.Slug == "" || input.Title == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_content_draft"})
+			return
+		}
+		if err := workflow.SaveContentDraft(c.Request.Context(), input.Kind, input.Locale, input.Slug, input.Title, input.Body, input.SEO, input.UpdatedAt); err != nil {
+			c.JSON(http.StatusConflict, gin.H{"error": "content_draft_conflict"})
+			return
+		}
+		if !recordAudit(c, deps, "content.draft", "content_entry", input.Kind+":"+input.Locale+":"+input.Slug) {
+			return
+		}
+		c.JSON(http.StatusCreated, gin.H{"status": "draft", "slug": input.Slug})
+	})
+	router.POST("/api/v1/admin/content/review", func(c *gin.Context) {
+		if !authorized(c, "content_review", true) {
+			return
+		}
+		workflow, ok := deps.Content.(ContentWorkflow)
+		if !ok {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "content_workflow_unavailable"})
+			return
+		}
+		var input struct{ Kind, Locale, Slug, Action string }
+		if c.ShouldBindJSON(&input) != nil || input.Kind == "" || input.Locale == "" || input.Slug == "" || (input.Action != "review" && input.Action != "approve") {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_content_review"})
+			return
+		}
+		if err := workflow.Review(c.Request.Context(), input.Kind, input.Locale, input.Slug, input.Action); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "content_review_failed"})
+			return
+		}
+		if !recordAudit(c, deps, "content."+input.Action, "content_entry", input.Kind+":"+input.Locale+":"+input.Slug) {
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"status": input.Action})
+	})
+	router.POST("/api/v1/admin/content/publish-localized", func(c *gin.Context) {
+		if !authorized(c, "content.publish", true) {
+			return
+		}
+		workflow, ok := deps.Content.(ContentWorkflow)
+		if !ok {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "content_workflow_unavailable"})
+			return
+		}
+		var input struct {
+			Kind, Slug string
+			Locales    []string
+		}
+		if c.ShouldBindJSON(&input) != nil || input.Kind == "" || input.Slug == "" || len(input.Locales) != 2 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_content_publish"})
+			return
+		}
+		if err := workflow.PublishKind(c.Request.Context(), input.Kind, input.Slug, input.Locales); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "content_publish_failed"})
+			return
+		}
+		if !recordAudit(c, deps, "content.publish", "content_entry", input.Kind+":"+input.Slug) {
 			return
 		}
 		c.JSON(http.StatusAccepted, gin.H{"status": "published", "slug": input.Slug})

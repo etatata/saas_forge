@@ -47,6 +47,18 @@ func (s *Store) SaveDraft(ctx context.Context, entry content.Entry, body, seo ma
 	return err
 }
 
+func (s *Store) SaveContentDraft(ctx context.Context, kindName, locale, slug, title string, body, seo map[string]any, updatedAt string) error {
+	entry := content.Entry{Kind: kindName, Locale: locale, Slug: slug, Title: title}
+	if updatedAt == "" {
+		return s.SaveDraft(ctx, entry, body, seo)
+	}
+	expected, err := time.Parse(time.RFC3339Nano, updatedAt)
+	if err != nil {
+		return err
+	}
+	return s.SaveDraftIfVersion(ctx, entry, body, seo, expected)
+}
+
 func (s *Store) SaveDraftIfVersion(ctx context.Context, entry content.Entry, body, seo map[string]any, expected time.Time) error {
 	if expected.IsZero() {
 		return s.SaveDraft(ctx, entry, body, seo)
