@@ -75,23 +75,70 @@ func provision(ctx context.Context, service provisioner, email, password string,
 	}
 }
 
-func run() error {
-	var path, grants string
-	flag.StringVar(&path, "enrollment-file", "", "new private file for the authenticator setup URI")
-	flag.StringVar(&grants, "permissions", "", "explicit comma-separated permission IDs (empty grants no permissions)")
-	flag.Parse()
-	explicit := false
-	flag.Visit(func(f *flag.Flag) {
-		if f.Name == "permissions" {
-			explicit = true
-		}
-	})
-	if flag.NArg() != 0 || path == "" || !explicit {
-		return errors.New("provide -enrollment-file and -permissions")
+func openRuntime(ctx context.Context) (*platformruntime.Runtime, error) {
+	cfg, err := platformruntime.LoadConfig("admin-api")
+	if err != nil {
+		return nil, errors.New("invalid Admin API runtime configuration")
 	}
-	email, password := os.Getenv("ADMIN_PROVISION_EMAIL"), os.Getenv("ADMIN_PROVISION_PASSWORD")
-	if email == "" || password == "" || strings.TrimSpace(os.Getenv("ADMIN_OPERATOR_REF")) == "" {
-		return errors.New("ADMIN_PROVISION_EMAIL, ADMIN_PROVISION_PASSWORD and ADMIN_OPERATOR_REF are required")
+	runtime, err := platformruntime.NewRuntime(ctx, cfg)
+	if err != nil {
+		return nil, errors.New("could not initialize the Admin API runtime; check database and identity configuration")
+	}
+	return runtime, nil
+}
+
+func run(args []string, open func(context.Context) (*platformruntime.Runtime, error)) error {
+	inviteLegacy := len(args) > 0 && args[0] == "invite-legacy"
+	flags := flag.NewFlagSet("saasforge-admin-provision", flag.ContinueOnError)
+	var path, grants string
+	if inviteLegacy {
+		if len(args) != 1 {
+			return errors.New("invite-legacy accepts no arguments; set ADMIN_PROVISION_EMAIL to the existing mailbox")
+		}
+	} else {
+		flags.StringVar(&path, "enrollment-file", "", "new private file for the authenticator setup URI")
+		flags.StringVar(&grants, "permissions", "", "explicit comma-separated permission IDs (empty grants no permissions)")
+		if err := flags.Parse(args); err != nil {
+			return err
+		}
+		explicit := false
+		flags.Visit(func(f *flag.Flag) {
+			if f.Name == "permissions" {
+				explicit = true
+			}
+		})
+		if flags.NArg() != 0 || path == "" || !explicit {
+			return errors.New("provide -enrollment-file and -permissions, or use invite-legacy")
+		}
+	}
+	email := os.Getenv("ADMIN_PROVISION_EMAIL")
+	if email == "" || strings.TrimSpace(os.Getenv("ADMIN_OPERATOR_REF")) == "" {
+		return errors.New("ADMIN_PROVISION_EMAIL and ADMIN_OPERATOR_REF are required")
+	}
+	password := os.Getenv("ADMIN_PROVISION_PASSWORD")
+	if !inviteLegacy && password == "" {
+		return errors.New("ADMIN_PROVISION_PASSWORD is required")
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	runtime, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer runtime.Close()
+	if inviteLegacy {
+		if err := runtime.Modules.AdminAuth.InviteLegacyAdmin(ctx, email); err != nil {
+			switch {
+			case errors.Is(err, identity.ErrConflict):
+				return errors.New("account is disabled or already has an authenticator")
+			case errors.Is(err, identity.ErrNotFound):
+				return errors.New("legacy admin account not found")
+			default:
+				return errors.New("legacy invitation failed; check the account and mail configuration")
+			}
+		}
+		fmt.Println("Activation email queued for the existing admin mailbox.")
+		return nil
 	}
 	var permissions []string
 	if grants != "" {
@@ -99,24 +146,19 @@ func run() error {
 			permissions = append(permissions, strings.TrimSpace(grant))
 		}
 	}
-	cfg, err := platformruntime.LoadConfig("admin-api")
-	if err != nil {
-		return errors.New("invalid Admin API runtime configuration")
+	if err := provision(ctx, runtime.Modules.AdminAuth, email, password, permissions, path); err != nil {
+		return err
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	runtime, err := platformruntime.NewRuntime(ctx, cfg)
-	if err != nil {
-		return errors.New("could not initialize the Admin API runtime; check database and identity configuration")
-	}
-	defer runtime.Close()
-	return provision(ctx, runtime.Modules.AdminAuth, email, password, permissions, path)
+	fmt.Println("Admin account provisioned. Verify the account email and enroll the authenticator using the private file.")
+	return nil
 }
 
 func main() {
-	if err := run(); err != nil {
+	if err := run(os.Args[1:], openRuntime); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return
+		}
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	fmt.Println("Admin account provisioned. Verify the account email and enroll the authenticator using the private file.")
 }

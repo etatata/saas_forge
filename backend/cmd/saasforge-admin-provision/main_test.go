@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"saasforge.local/backend/internal/identity"
+	"saasforge.local/backend/internal/platformruntime"
 )
 
 type fixtureProvisioner struct {
@@ -67,4 +68,33 @@ func TestPrivateEnrollmentSurvivesUnknownCommitOutcome(t *testing.T) {
 	require.NotContains(t, err.Error(), "otpauth")
 	_, err = os.Stat(path)
 	require.NoError(t, err)
+}
+
+type invitationFixture struct {
+	identity.AdminAuthService
+	mailbox string
+}
+
+func (f *invitationFixture) InviteLegacyAdmin(_ context.Context, email string) error {
+	f.mailbox = email
+	return nil
+}
+
+func TestInviteLegacyCommandUsesOnlyExistingMailbox(t *testing.T) {
+	t.Setenv("ADMIN_PROVISION_EMAIL", "legacy@example.test")
+	t.Setenv("ADMIN_OPERATOR_REF", "test-operator")
+	t.Setenv("ADMIN_PROVISION_PASSWORD", "")
+	fixture := &invitationFixture{}
+	open := func(context.Context) (*platformruntime.Runtime, error) {
+		return &platformruntime.Runtime{Modules: platformruntime.Modules{AdminAuth: fixture}}, nil
+	}
+	require.NoError(t, run([]string{"invite-legacy"}, open))
+	require.Equal(t, "legacy@example.test", fixture.mailbox)
+	fixture.mailbox = ""
+	require.Error(t, run([]string{"invite-legacy", "-permissions", "admin.manage"}, open))
+	require.Error(t, run([]string{"invite-legacy", "-enrollment-file", "unexpected"}, open))
+	require.Empty(t, fixture.mailbox)
+	t.Setenv("ADMIN_OPERATOR_REF", "")
+	require.Error(t, run([]string{"invite-legacy"}, open))
+	require.Empty(t, fixture.mailbox)
 }
