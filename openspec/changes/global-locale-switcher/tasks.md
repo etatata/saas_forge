@@ -7,8 +7,8 @@
 
 ## 2. 全局语言切换入口
 
-- [ ] 2.1 为客户端语言切换器编写渲染测试，覆盖已启用语言、当前语言 `aria-current`、本地化辅助标签、单语言配置、认证 token、普通页面查询参数和 OAuth callback 边界，确认新增断言在实现前按预期失败，并为本任务创建 Git commit
-- [ ] 2.2 实现客户端 `LocaleSwitcher`，在 `app/[locale]/layout.tsx` 的 Header 中以 `Suspense` 接入，复用按钮视觉 token 并保持移动端键盘可达，运行组件和 locale 路由测试确认通过，并为本任务创建 Git commit
+- [x] 2.1 为客户端语言切换器编写渲染测试，覆盖已启用语言、当前语言 `aria-current`、本地化辅助标签、单语言配置、认证 token、普通页面查询参数和 OAuth callback 边界，确认新增断言在实现前按预期失败，并为本任务创建 Git commit
+- [x] 2.2 实现客户端 `LocaleSwitcher`，在 `app/[locale]/layout.tsx` 的 Header 中以 `Suspense` 接入，复用按钮视觉 token 并保持移动端键盘可达，运行组件和 locale 路由测试确认通过，并为本任务创建 Git commit
 
 ## 3. 服务端文档语言
 
