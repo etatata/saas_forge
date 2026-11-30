@@ -1,0 +1,98 @@
+schemas:
+  WorkspaceFile:
+    type: object
+    additionalProperties: false
+    required:
+    - id
+    - name
+    - contentType
+    - size
+    - status
+    properties:
+      id:
+        "$ref": "../components/shared.yaml#/schemas/ResourceId"
+      name:
+        type: string
+      contentType:
+        type: string
+      size:
+        type: integer
+        minimum: 0
+      status:
+        type: string
+        description: Current server state, including ready, processing, rejected, or cancelled.
+  WorkspaceFileInput:
+    type: object
+    additionalProperties: false
+    required:
+    - name
+    - contentType
+    - size
+    - sha256
+    properties:
+      name:
+        type: string
+      contentType:
+        type: string
+      size:
+        type: integer
+        minimum: 0
+      sha256:
+        type: string
+        pattern: "^[0-9a-f]{64}$"
+  WorkspaceFileGrant:
+    type: object
+    additionalProperties: false
+    required:
+    - url
+    - headers
+    - expiresAt
+    properties:
+      url:
+        type: string
+        format: uri
+      headers:
+        type: object
+        additionalProperties:
+          type: string
+      expiresAt:
+        type: string
+        format: date-time
+  WorkspaceFileUpload:
+    type: object
+    additionalProperties: false
+    required:
+    - id
+    - fileId
+    - mode
+    - status
+    properties:
+      id:
+        "$ref": "../components/shared.yaml#/schemas/ResourceId"
+      fileId:
+        "$ref": "../components/shared.yaml#/schemas/ResourceId"
+      mode:
+        type: string
+        enum:
+        - single
+        - multipart
+      status:
+        type: string
+        description: Current server state, including ready, processing, rejected, or cancelled.
+      partSize:
+        type: integer
+        minimum: 1
+      grant:
+        "$ref": "#/schemas/WorkspaceFileGrant"
+  WorkspaceFilePart:
+    type: object
+    additionalProperties: false
+    required:
+    - number
+    - etag
+    properties:
+      number:
+        type: integer
+        minimum: 1
+      etag:
+        type: string

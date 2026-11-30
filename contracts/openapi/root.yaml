@@ -212,6 +212,20 @@ paths:
     $ref: ./paths/catalog.yaml#/~1workspaces~1%7BworkspaceId%7D~1catalog~1skills
   /workspaces/{workspaceId}/catalog/skill-versions/{versionId}:
     $ref: ./paths/catalog.yaml#/~1workspaces~1%7BworkspaceId%7D~1catalog~1skill-versions~1%7BversionId%7D
+  /workspaces/{workspaceId}/files:
+    $ref: ./paths/workspace-files.yaml#/~1workspaces~1{workspaceId}~1files
+  /workspaces/{workspaceId}/files/uploads:
+    $ref: ./paths/workspace-files.yaml#/~1workspaces~1{workspaceId}~1files~1uploads
+  /workspaces/{workspaceId}/files/uploads/{uploadId}:
+    $ref: ./paths/workspace-files.yaml#/~1workspaces~1{workspaceId}~1files~1uploads~1{uploadId}
+  /workspaces/{workspaceId}/files/uploads/{uploadId}/parts/{number}:
+    $ref: ./paths/workspace-files.yaml#/~1workspaces~1{workspaceId}~1files~1uploads~1{uploadId}~1parts~1{number}
+  /workspaces/{workspaceId}/files/uploads/{uploadId}/complete:
+    $ref: ./paths/workspace-files.yaml#/~1workspaces~1{workspaceId}~1files~1uploads~1{uploadId}~1complete
+  /workspaces/{workspaceId}/files/{fileId}/access:
+    $ref: ./paths/workspace-files.yaml#/~1workspaces~1{workspaceId}~1files~1{fileId}~1access
+  /workspaces/{workspaceId}/files/{fileId}:
+    $ref: ./paths/workspace-files.yaml#/~1workspaces~1{workspaceId}~1files~1{fileId}
   /workspaces/{workspaceId}/uploads:
     $ref: ./paths/filevault.yaml#/~1workspaces~1%7BworkspaceId%7D~1uploads
   /workspaces/{workspaceId}/uploads/{uploadId}:
@@ -713,6 +727,16 @@ components:
       $ref: ./components/platform-admin.yaml#/schemas/UsageSummaryItem
     AdminWorkspaceDetail:
       $ref: ./components/platform-admin.yaml#/schemas/AdminWorkspaceDetail
+    WorkspaceFile:
+      $ref: ./components/workspace-files.yaml#/schemas/WorkspaceFile
+    WorkspaceFileInput:
+      $ref: ./components/workspace-files.yaml#/schemas/WorkspaceFileInput
+    WorkspaceFileGrant:
+      $ref: ./components/workspace-files.yaml#/schemas/WorkspaceFileGrant
+    WorkspaceFileUpload:
+      $ref: ./components/workspace-files.yaml#/schemas/WorkspaceFileUpload
+    WorkspaceFilePart:
+      $ref: ./components/workspace-files.yaml#/schemas/WorkspaceFilePart
     DevelopmentUploadInput:
       $ref: ./components/filevault.yaml#/schemas/DevelopmentUploadInput
     DevelopmentUpload:

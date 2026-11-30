@@ -1893,6 +1893,153 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workspaces/{workspaceId}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** List files visible to the current member */
+        get: operations["listWorkspaceFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspaceId}/files/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a private upload intent */
+        post: operations["createWorkspaceFileUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspaceId}/files/uploads/{uploadId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+                uploadId: components["schemas"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        /** Read upload validation status */
+        get: operations["readWorkspaceFileUpload"];
+        put?: never;
+        post?: never;
+        /** Cancel the upload and release staging objects */
+        delete: operations["cancelWorkspaceFileUpload"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspaceId}/files/uploads/{uploadId}/parts/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+                uploadId: components["schemas"]["ResourceId"];
+                number: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a short-lived grant for one numbered part */
+        post: operations["signWorkspaceFilePart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspaceId}/files/uploads/{uploadId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+                uploadId: components["schemas"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify and publish an upload */
+        post: operations["completeWorkspaceFileUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspaceId}/files/{fileId}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+                fileId: components["schemas"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        /** Authorize a private file preview or download */
+        get: operations["accessWorkspaceFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspaceId}/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+                fileId: components["schemas"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an authorized workspace file */
+        delete: operations["deleteWorkspaceFile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspaces/{workspaceId}/uploads": {
         parameters: {
             query?: never;
@@ -3122,6 +3269,43 @@ export interface components {
             usageSince: components["schemas"]["Timestamp"];
             /** @description usageSince 起的账本按类型汇总（金额为正数绝对值之和）。 */
             usage: components["schemas"]["UsageSummaryItem"][];
+        };
+        WorkspaceFile: {
+            id: components["schemas"]["ResourceId"];
+            name: string;
+            contentType: string;
+            size: number;
+            /** @description Current server state, including ready, processing, rejected, or cancelled. */
+            status: string;
+        };
+        WorkspaceFileInput: {
+            name: string;
+            contentType: string;
+            size: number;
+            sha256: string;
+        };
+        WorkspaceFileGrant: {
+            /** Format: uri */
+            url: string;
+            headers: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        WorkspaceFileUpload: {
+            id: components["schemas"]["ResourceId"];
+            fileId: components["schemas"]["ResourceId"];
+            /** @enum {string} */
+            mode: "single" | "multipart";
+            /** @description Current server state, including ready, processing, rejected, or cancelled. */
+            status: string;
+            partSize?: number;
+            grant?: components["schemas"]["WorkspaceFileGrant"];
+        };
+        WorkspaceFilePart: {
+            number: number;
+            etag: string;
         };
         DevelopmentUploadInput: {
             /** @description 显示名称，去首尾空白，拒绝控制字符及路径分隔符，永不作为存储键。 */
@@ -7675,6 +7859,272 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listWorkspaceFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List files visible to the current member */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["WorkspaceFile"][];
+                    };
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    createWorkspaceFileUpload: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 从本域 csrf 接口取得的短期签名值，与本域 HttpOnly CSRF Cookie 双提交；另一账号域凭证无效。 */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description 非幂等业务 POST 必填；按身份域、账号、空间及操作隔离。同键同载荷返回原结果，同键异载荷返回 409，不自动重试外部副作用。 */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceFileInput"];
+            };
+        };
+        responses: {
+            /** @description Create a private upload intent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceFileUpload"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    readWorkspaceFileUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+                uploadId: components["schemas"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read upload validation status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceFileUpload"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    cancelWorkspaceFileUpload: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 从本域 csrf 接口取得的短期签名值，与本域 HttpOnly CSRF Cookie 双提交；另一账号域凭证无效。 */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+                uploadId: components["schemas"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancel the upload and release staging objects */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    signWorkspaceFilePart: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 从本域 csrf 接口取得的短期签名值，与本域 HttpOnly CSRF Cookie 双提交；另一账号域凭证无效。 */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+                uploadId: components["schemas"]["ResourceId"];
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Issue a short-lived grant for one numbered part */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceFileGrant"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    completeWorkspaceFileUpload: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 从本域 csrf 接口取得的短期签名值，与本域 HttpOnly CSRF Cookie 双提交；另一账号域凭证无效。 */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+                uploadId: components["schemas"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    parts: components["schemas"]["WorkspaceFilePart"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Verify and publish an upload */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceFileUpload"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    accessWorkspaceFile: {
+        parameters: {
+            query: {
+                intent: "preview" | "download";
+            };
+            header?: never;
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+                fileId: components["schemas"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorize a private file preview or download */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceFileGrant"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    deleteWorkspaceFile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 从本域 csrf 接口取得的短期签名值，与本域 HttpOnly CSRF Cookie 双提交；另一账号域凭证无效。 */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description 显式目标空间；无当前成员关系返回 404，不因 ID 已知授予访问。 */
+                workspaceId: components["parameters"]["WorkspaceId"];
+                fileId: components["schemas"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Delete an authorized workspace file */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             503: components["responses"]["Unavailable"];
         };
     };

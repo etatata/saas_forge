@@ -1,0 +1,284 @@
+"/workspaces/{workspaceId}/files":
+  parameters:
+  - "$ref": "../components/workspace.yaml#/parameters/WorkspaceId"
+  get:
+    operationId: listWorkspaceFiles
+    summary: List files visible to the current member
+    tags:
+    - Workspaces
+    responses:
+      '200':
+        description: List files visible to the current member
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    "$ref": "../components/workspace-files.yaml#/schemas/WorkspaceFile"
+      '400':
+        "$ref": "../components/shared.yaml#/responses/InvalidInput"
+      '401':
+        "$ref": "../components/shared.yaml#/responses/Unauthenticated"
+      '403':
+        "$ref": "../components/shared.yaml#/responses/Forbidden"
+      '404':
+        "$ref": "../components/shared.yaml#/responses/NotFound"
+      '409':
+        "$ref": "../components/shared.yaml#/responses/Conflict"
+      '503':
+        "$ref": "../components/shared.yaml#/responses/Unavailable"
+"/workspaces/{workspaceId}/files/uploads":
+  parameters:
+  - "$ref": "../components/workspace.yaml#/parameters/WorkspaceId"
+  post:
+    operationId: createWorkspaceFileUpload
+    summary: Create a private upload intent
+    tags:
+    - Workspaces
+    parameters:
+    - "$ref": "../components/shared.yaml#/parameters/CSRFToken"
+    - "$ref": "../components/shared.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            "$ref": "../components/workspace-files.yaml#/schemas/WorkspaceFileInput"
+    responses:
+      '201':
+        description: Create a private upload intent
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/workspace-files.yaml#/schemas/WorkspaceFileUpload"
+      '400':
+        "$ref": "../components/shared.yaml#/responses/InvalidInput"
+      '401':
+        "$ref": "../components/shared.yaml#/responses/Unauthenticated"
+      '403':
+        "$ref": "../components/shared.yaml#/responses/Forbidden"
+      '404':
+        "$ref": "../components/shared.yaml#/responses/NotFound"
+      '409':
+        "$ref": "../components/shared.yaml#/responses/Conflict"
+      '503':
+        "$ref": "../components/shared.yaml#/responses/Unavailable"
+"/workspaces/{workspaceId}/files/uploads/{uploadId}":
+  parameters:
+  - "$ref": "../components/workspace.yaml#/parameters/WorkspaceId"
+  - in: path
+    name: uploadId
+    required: true
+    schema:
+      "$ref": "../components/shared.yaml#/schemas/ResourceId"
+  get:
+    operationId: readWorkspaceFileUpload
+    summary: Read upload validation status
+    tags:
+    - Workspaces
+    responses:
+      '200':
+        description: Read upload validation status
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/workspace-files.yaml#/schemas/WorkspaceFileUpload"
+      '400':
+        "$ref": "../components/shared.yaml#/responses/InvalidInput"
+      '401':
+        "$ref": "../components/shared.yaml#/responses/Unauthenticated"
+      '403':
+        "$ref": "../components/shared.yaml#/responses/Forbidden"
+      '404':
+        "$ref": "../components/shared.yaml#/responses/NotFound"
+      '409':
+        "$ref": "../components/shared.yaml#/responses/Conflict"
+      '503':
+        "$ref": "../components/shared.yaml#/responses/Unavailable"
+  delete:
+    operationId: cancelWorkspaceFileUpload
+    summary: Cancel the upload and release staging objects
+    tags:
+    - Workspaces
+    parameters:
+    - "$ref": "../components/shared.yaml#/parameters/CSRFToken"
+    responses:
+      '204':
+        description: Cancel the upload and release staging objects
+      '400':
+        "$ref": "../components/shared.yaml#/responses/InvalidInput"
+      '401':
+        "$ref": "../components/shared.yaml#/responses/Unauthenticated"
+      '403':
+        "$ref": "../components/shared.yaml#/responses/Forbidden"
+      '404':
+        "$ref": "../components/shared.yaml#/responses/NotFound"
+      '409':
+        "$ref": "../components/shared.yaml#/responses/Conflict"
+      '503':
+        "$ref": "../components/shared.yaml#/responses/Unavailable"
+"/workspaces/{workspaceId}/files/uploads/{uploadId}/parts/{number}":
+  parameters:
+  - "$ref": "../components/workspace.yaml#/parameters/WorkspaceId"
+  - in: path
+    name: uploadId
+    required: true
+    schema:
+      "$ref": "../components/shared.yaml#/schemas/ResourceId"
+  - in: path
+    name: number
+    required: true
+    schema:
+      type: integer
+      minimum: 1
+  post:
+    operationId: signWorkspaceFilePart
+    summary: Issue a short-lived grant for one numbered part
+    tags:
+    - Workspaces
+    parameters:
+    - "$ref": "../components/shared.yaml#/parameters/CSRFToken"
+    responses:
+      '200':
+        description: Issue a short-lived grant for one numbered part
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/workspace-files.yaml#/schemas/WorkspaceFileGrant"
+      '400':
+        "$ref": "../components/shared.yaml#/responses/InvalidInput"
+      '401':
+        "$ref": "../components/shared.yaml#/responses/Unauthenticated"
+      '403':
+        "$ref": "../components/shared.yaml#/responses/Forbidden"
+      '404':
+        "$ref": "../components/shared.yaml#/responses/NotFound"
+      '409':
+        "$ref": "../components/shared.yaml#/responses/Conflict"
+      '503':
+        "$ref": "../components/shared.yaml#/responses/Unavailable"
+"/workspaces/{workspaceId}/files/uploads/{uploadId}/complete":
+  parameters:
+  - "$ref": "../components/workspace.yaml#/parameters/WorkspaceId"
+  - in: path
+    name: uploadId
+    required: true
+    schema:
+      "$ref": "../components/shared.yaml#/schemas/ResourceId"
+  post:
+    operationId: completeWorkspaceFileUpload
+    summary: Verify and publish an upload
+    tags:
+    - Workspaces
+    parameters:
+    - "$ref": "../components/shared.yaml#/parameters/CSRFToken"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - parts
+            properties:
+              parts:
+                type: array
+                items:
+                  "$ref": "../components/workspace-files.yaml#/schemas/WorkspaceFilePart"
+    responses:
+      '200':
+        description: Verify and publish an upload
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/workspace-files.yaml#/schemas/WorkspaceFileUpload"
+      '400':
+        "$ref": "../components/shared.yaml#/responses/InvalidInput"
+      '401':
+        "$ref": "../components/shared.yaml#/responses/Unauthenticated"
+      '403':
+        "$ref": "../components/shared.yaml#/responses/Forbidden"
+      '404':
+        "$ref": "../components/shared.yaml#/responses/NotFound"
+      '409':
+        "$ref": "../components/shared.yaml#/responses/Conflict"
+      '503':
+        "$ref": "../components/shared.yaml#/responses/Unavailable"
+"/workspaces/{workspaceId}/files/{fileId}/access":
+  parameters:
+  - "$ref": "../components/workspace.yaml#/parameters/WorkspaceId"
+  - in: path
+    name: fileId
+    required: true
+    schema:
+      "$ref": "../components/shared.yaml#/schemas/ResourceId"
+  get:
+    operationId: accessWorkspaceFile
+    summary: Authorize a private file preview or download
+    tags:
+    - Workspaces
+    parameters:
+    - name: intent
+      in: query
+      required: true
+      schema:
+        type: string
+        enum:
+        - preview
+        - download
+    responses:
+      '200':
+        description: Authorize a private file preview or download
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/workspace-files.yaml#/schemas/WorkspaceFileGrant"
+      '400':
+        "$ref": "../components/shared.yaml#/responses/InvalidInput"
+      '401':
+        "$ref": "../components/shared.yaml#/responses/Unauthenticated"
+      '403':
+        "$ref": "../components/shared.yaml#/responses/Forbidden"
+      '404':
+        "$ref": "../components/shared.yaml#/responses/NotFound"
+      '409':
+        "$ref": "../components/shared.yaml#/responses/Conflict"
+      '503':
+        "$ref": "../components/shared.yaml#/responses/Unavailable"
+"/workspaces/{workspaceId}/files/{fileId}":
+  parameters:
+  - "$ref": "../components/workspace.yaml#/parameters/WorkspaceId"
+  - in: path
+    name: fileId
+    required: true
+    schema:
+      "$ref": "../components/shared.yaml#/schemas/ResourceId"
+  delete:
+    operationId: deleteWorkspaceFile
+    summary: Delete an authorized workspace file
+    tags:
+    - Workspaces
+    parameters:
+    - "$ref": "../components/shared.yaml#/parameters/CSRFToken"
+    responses:
+      '204':
+        description: Delete an authorized workspace file
+      '400':
+        "$ref": "../components/shared.yaml#/responses/InvalidInput"
+      '401':
+        "$ref": "../components/shared.yaml#/responses/Unauthenticated"
+      '403':
+        "$ref": "../components/shared.yaml#/responses/Forbidden"
+      '404':
+        "$ref": "../components/shared.yaml#/responses/NotFound"
+      '409':
+        "$ref": "../components/shared.yaml#/responses/Conflict"
+      '503':
+        "$ref": "../components/shared.yaml#/responses/Unavailable"

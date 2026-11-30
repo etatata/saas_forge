@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { WorkspaceStore } from "../../../../packages/api-client/src/workspace-store"
 import { workspaceAPI } from "../../../../packages/api-client/src/workspaces"
+import { WorkspaceFiles } from "./workspace-files"
 import { RestrictionNotice } from "./restriction-notice"
 import { userWorkspacePath } from "@/lib/user-surface"
 import { localeAuthPath } from "@/lib/locale-auth"
@@ -75,6 +76,7 @@ export function WorkspaceSettings({ workspaceId, locale }: { workspaceId?: strin
             </table>
             {state.nextCursor && <div className="border-t p-4"><Button variant="outline" disabled={state.pending} onClick={() => void store.loadMore()}>加载更多空间</Button></div>}
           </section>
+          <WorkspaceFiles key={current.id} workspaceId={current.id} locale={locale} />
           <section aria-labelledby="space-details" className="max-w-2xl space-y-5 rounded-xl border p-6">
             <div><h2 id="space-details" className="font-semibold">当前空间信息</h2><p className="mt-1 text-sm text-muted-foreground">资源与 Credits 归属于当前空间，仅所有者可以确认费用。</p></div>
             {current.restricted && <RestrictionNotice />}
