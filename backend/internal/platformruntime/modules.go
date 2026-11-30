@@ -23,6 +23,7 @@ import (
 	creditsstore "saasforge.local/backend/internal/credits/store"
 	"saasforge.local/backend/internal/filevault/port"
 	filevaultstorage "saasforge.local/backend/internal/filevault/storage"
+	filevaultstore "saasforge.local/backend/internal/filevault/store"
 	"saasforge.local/backend/internal/identity"
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
 	"saasforge.local/backend/internal/notification"
@@ -145,6 +146,7 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 			return Modules{}, err
 		}
 	}
+	configManager.SetStorageInventory(filevaultstore.ProjectFilesExist)
 	modules.PlatformConfig = configManager
 	modules.ProjectFileGate = configManager
 	modules.PaymentService = components.PaymentService

@@ -175,3 +175,58 @@ func storageDrainState(ctx context.Context, q storageRow) (StorageCutoverStatus,
           FROM project_storage_operations WHERE revision=a.rev) counts WHERE g.singleton`).Scan(&s.Phase, &s.SourceRevision, &s.TargetRevision, &s.PendingOperations, &s.PendingUploads, &s.LastSignedExpiry)
 	return s, err
 }
+
+// SetStorageInventory supplies filevault's in-transaction historical file check.
+func (m *PostgresManager) SetStorageInventory(check func(context.Context, pgx.Tx) (bool, error)) {
+	m.hasProjectFiles = check
+}
+
+func (m *PostgresManager) authorizeSwitch(ctx context.Context, tx pgx.Tx, target, expected int64) error {
+	if err := m.requireStorageProbe(ctx, tx, target); err != nil {
+		return err
+	}
+	s, err := storageDrainState(ctx, tx)
+	if err != nil {
+		return err
+	}
+	if s.SourceRevision != expected || target == expected {
+		return ErrRevisionConflict
+	}
+	if expected == 0 && s.Phase == "active" {
+		if m.hasProjectFiles == nil {
+			return ErrStorageNotReady
+		}
+		has, err := m.hasProjectFiles(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if !has {
+			return nil
+		}
+	}
+	if s.Phase != "confirmed" || s.TargetRevision != target || s.PendingOperations != 0 || s.PendingUploads != 0 || s.LastSignedExpiry != nil {
+		return ErrStorageNotReady
+	}
+	return nil
+}
+
+func recordStorageSwitch(ctx context.Context, tx pgx.Tx, rev, target, expected int64, action, key string) error {
+	if _, err := tx.Exec(ctx, `UPDATE project_storage_cutover SET phase='active',source_revision=$1,target_revision=0 WHERE singleton`, rev); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `UPDATE platform_config_audit_events SET metadata=jsonb_build_object('targetRevision',$1::bigint,'expectedRevision',$2::bigint)
+ WHERE namespace='storage' AND action=$3 AND idempotency_key=$4`, target, expected, action, key)
+	return err
+}
+func checkStorageReplay(ctx context.Context, tx pgx.Tx, target, expected int64, action, key string) error {
+	var ok bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM platform_config_audit_events WHERE namespace='storage' AND action=$3 AND idempotency_key=$4
+ AND metadata ->> 'targetRevision' = $1::bigint::text AND metadata ->> 'expectedRevision' = $2::bigint::text)`, target, expected, action, key).Scan(&ok)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrRevisionConflict
+	}
+	return nil
+}

@@ -21,9 +21,10 @@ type postgresManagerDB interface {
 // platform_config_* tables. The registry remains the validation and redaction
 // boundary for every value crossing this adapter.
 type PostgresManager struct {
-	storage  storageAccess
-	db       postgresManagerDB
-	registry *Registry
+	hasProjectFiles func(context.Context, pgx.Tx) (bool, error)
+	storage         storageAccess
+	db              postgresManagerDB
+	registry        *Registry
 }
 
 var _ Manager = (*PostgresManager)(nil)
@@ -177,6 +178,11 @@ func (m *PostgresManager) Publish(ctx context.Context, namespace string, draftRe
 		FROM platform_config_versions
 		WHERE namespace = $1 AND state = 'published' AND idempotency_key = $2`, namespace, idempotencyKey))
 	if err == nil {
+		if namespace == "storage" {
+			if err := checkStorageReplay(ctx, tx, draftRevision, expectedRevision, "publish", idempotencyKey); err != nil {
+				return Version{}, err
+			}
+		}
 		if err := tx.Commit(ctx); err != nil {
 			return Version{}, err
 		}
@@ -193,7 +199,7 @@ func (m *PostgresManager) Publish(ctx context.Context, namespace string, draftRe
 		return Version{}, fmt.Errorf("%w: expected %d current %d", ErrRevisionConflict, expectedRevision, currentRevision)
 	}
 	if namespace == "storage" {
-		if err := m.requireStorageProbe(ctx, tx, draftRevision); err != nil {
+		if err := m.authorizeSwitch(ctx, tx, draftRevision, expectedRevision); err != nil {
 			return Version{}, err
 		}
 	}
@@ -213,6 +219,11 @@ func (m *PostgresManager) Publish(ctx context.Context, namespace string, draftRe
 	}
 	if err := setCurrentAndAudit(ctx, tx, version, actorID, "publish", reason, idempotencyKey); err != nil {
 		return Version{}, err
+	}
+	if namespace == "storage" {
+		if err := recordStorageSwitch(ctx, tx, version.Revision, draftRevision, expectedRevision, "publish", idempotencyKey); err != nil {
+			return Version{}, err
+		}
 	}
 	if err := notifyRevision(ctx, tx, namespace, version.Revision); err != nil {
 		return Version{}, err
@@ -245,6 +256,11 @@ func (m *PostgresManager) Rollback(ctx context.Context, namespace string, target
 		FROM platform_config_versions
 		WHERE namespace = $1 AND state = 'published' AND idempotency_key = $2`, namespace, idempotencyKey))
 	if err == nil {
+		if namespace == "storage" {
+			if err := checkStorageReplay(ctx, tx, targetRevision, expectedRevision, "rollback", idempotencyKey); err != nil {
+				return Version{}, err
+			}
+		}
 		if err := tx.Commit(ctx); err != nil {
 			return Version{}, err
 		}
@@ -261,7 +277,7 @@ func (m *PostgresManager) Rollback(ctx context.Context, namespace string, target
 		return Version{}, fmt.Errorf("%w: expected %d current %d", ErrRevisionConflict, expectedRevision, currentRevision)
 	}
 	if namespace == "storage" {
-		if err := m.requireStorageProbe(ctx, tx, targetRevision); err != nil {
+		if err := m.authorizeSwitch(ctx, tx, targetRevision, expectedRevision); err != nil {
 			return Version{}, err
 		}
 	}
@@ -280,6 +296,25 @@ func (m *PostgresManager) Rollback(ctx context.Context, namespace string, target
 	if err := tx.QueryRow(ctx, `SELECT COALESCE(MAX(revision), 0) + 1 FROM platform_config_versions WHERE namespace = $1`, namespace).Scan(&revision); err != nil {
 		return Version{}, err
 	}
+	if namespace == "storage" {
+		var fields map[string]any
+		if err := json.Unmarshal(targetPayload, &fields); err != nil {
+			return Version{}, err
+		}
+		cfg, _, err := m.storage.candidate(fields, targetRevision)
+		if err != nil {
+			return Version{}, err
+		}
+		fields["access_key"], fields["secret_key"] = cfg.AccessKeyID, cfg.SecretAccessKey
+		sealed, err := m.storage.protect(fields, revision)
+		if err != nil {
+			return Version{}, err
+		}
+		targetPayload, err = json.Marshal(sealed)
+		if err != nil {
+			return Version{}, err
+		}
+	}
 	version, err = scanPostgresVersion(tx.QueryRow(ctx, `
 		INSERT INTO platform_config_versions
 			(namespace, revision, schema_version, state, payload, actor_id, reason, idempotency_key, published_at)
@@ -292,6 +327,11 @@ func (m *PostgresManager) Rollback(ctx context.Context, namespace string, target
 	}
 	if err := setCurrentAndAudit(ctx, tx, version, actorID, "rollback", reason, idempotencyKey); err != nil {
 		return Version{}, err
+	}
+	if namespace == "storage" {
+		if err := recordStorageSwitch(ctx, tx, version.Revision, targetRevision, expectedRevision, "rollback", idempotencyKey); err != nil {
+			return Version{}, err
+		}
 	}
 	if err := notifyRevision(ctx, tx, namespace, version.Revision); err != nil {
 		return Version{}, err

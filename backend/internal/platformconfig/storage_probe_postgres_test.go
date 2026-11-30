@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 	"saasforge.local/backend/internal/filevault/port"
@@ -65,6 +66,7 @@ func TestStorageMaintenanceDrainsAdmissionsAcrossInstances(t *testing.T) {
 	pool := storageTestPool(t)
 	newManager := func() *PostgresManager {
 		m := NewPostgresManager(pool, NewRegistry())
+		m.SetStorageInventory(func(context.Context, pgx.Tx) (bool, error) { return false, nil })
 		require.NoError(t, m.ConfigureStorage(func(port.ProjectConfig) (port.ProjectStore, error) {
 			return &probeTarget{objects: map[string][]byte{}}, nil
 		}, bytes.Repeat([]byte{12}, 32)))
@@ -108,4 +110,60 @@ func TestStorageMaintenanceDrainsAdmissionsAcrossInstances(t *testing.T) {
 	live, err := other.BeginProjectOperation(ctx, first.Revision, "read")
 	require.NoError(t, err)
 	require.NoError(t, other.FinishProjectOperation(ctx, live.ID))
+}
+
+func TestStoragePublishAndRollbackRequireConfirmedCopy(t *testing.T) {
+	ctx := context.Background()
+	pool := storageTestPool(t)
+	m := NewPostgresManager(pool, NewRegistry())
+	m.SetStorageInventory(func(context.Context, pgx.Tx) (bool, error) { return false, nil })
+	stores := map[string]*probeTarget{}
+	require.NoError(t, m.ConfigureStorage(func(cfg port.ProjectConfig) (port.ProjectStore, error) {
+		if stores[cfg.Bucket] == nil {
+			stores[cfg.Bucket] = &probeTarget{objects: map[string][]byte{}}
+		}
+		return stores[cfg.Bucket], nil
+	}, bytes.Repeat([]byte{14}, 32)))
+	prepare := func(bucket string, expected int64) int64 {
+		v, err := m.SaveDraft(ctx, "storage", testStorageCandidate(bucket), "", "stage", bucket)
+		require.NoError(t, err)
+		_, err = m.ProbeStorage(ctx, v.Revision, expected, "", "probe", "test-"+bucket)
+		require.NoError(t, err)
+		return v.Revision
+	}
+	first := prepare("first-bucket", 0)
+	_, err := m.Publish(ctx, "storage", first, 0, "", "initial", "publish1")
+	require.NoError(t, err)
+	second := prepare("second-bucket", first)
+	_, err = m.Publish(ctx, "storage", second, first, "", "too early", "early")
+	require.ErrorIs(t, err, ErrStorageNotReady)
+	switchTo := func(target, source int64, key string) {
+		require.NoError(t, m.ChangeStorageMaintenance(ctx, "open", target, source, "", "stop", "open"+key))
+		require.NoError(t, m.ChangeStorageMaintenance(ctx, "confirm", target, source, "", "manually copied changes and deletions", "confirm"+key))
+	}
+	switchTo(second, first, "2")
+	published, err := m.Publish(ctx, "storage", second, first, "", "change", "publish2")
+	require.NoError(t, err)
+	replay, err := m.Publish(ctx, "storage", second, first, "", "change", "publish2")
+	require.NoError(t, err)
+	require.Equal(t, published.Revision, replay.Revision)
+	_, err = m.Publish(ctx, "storage", first, first, "", "wrong replay", "publish2")
+	require.ErrorIs(t, err, ErrRevisionConflict)
+	_, err = m.BeginProjectOperation(ctx, first, "stale_cleanup")
+	require.ErrorIs(t, err, ErrStorageNotReady)
+	_, err = m.ProbeStorage(ctx, first, second, "", "reverse probe", "reverseProbe")
+	require.NoError(t, err)
+	_, err = m.Rollback(ctx, "storage", first, second, "", "too early", "earlyback")
+	require.ErrorIs(t, err, ErrStorageNotReady)
+	switchTo(first, second, "3")
+	restored, err := m.Rollback(ctx, "storage", first, second, "", "reverse", "rollback")
+	require.NoError(t, err)
+	require.Greater(t, restored.Revision, second)
+	read, err := m.BeginProjectOperation(ctx, restored.Revision, "read")
+	require.NoError(t, err)
+	require.Same(t, stores["first-bucket"], read.Store)
+	require.NoError(t, m.FinishProjectOperation(ctx, read.ID))
+	var changes int
+	require.NoError(t, pool.QueryRow(ctx, "SELECT count(*) FROM platform_config_audit_events WHERE namespace='storage' AND action IN ('publish','rollback')").Scan(&changes))
+	require.Equal(t, 3, changes)
 }
