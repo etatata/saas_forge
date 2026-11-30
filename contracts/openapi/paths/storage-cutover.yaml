@@ -1,0 +1,167 @@
+"/admin/platform-config/storage/cutover":
+  get:
+    operationId: readStorageCutover
+    tags:
+    - PlatformAdmin
+    summary: Read project storage cutover status
+    security:
+    - AdminSession: []
+    parameters:
+    - in: query
+      name: revision
+      schema:
+        type: integer
+        minimum: 0
+    responses:
+      '200':
+        description: Persisted cutover status for this revision.
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/storage-cutover.yaml#/schemas/StorageCutoverStatus"
+      '400':
+        "$ref": "../components/shared.yaml#/responses/InvalidInput"
+      '401':
+        "$ref": "../components/shared.yaml#/responses/Unauthenticated"
+      '403':
+        "$ref": "../components/shared.yaml#/responses/Forbidden"
+      '409':
+        "$ref": "../components/shared.yaml#/responses/Conflict"
+      '503':
+        "$ref": "../components/shared.yaml#/responses/Unavailable"
+"/admin/platform-config/storage/probe":
+  post:
+    operationId: probeStorageCandidate
+    tags:
+    - PlatformAdmin
+    summary: Probe one candidate revision
+    security:
+    - AdminSession: []
+    parameters:
+    - "$ref": "../components/shared.yaml#/parameters/CSRFToken"
+    - "$ref": "../components/shared.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            "$ref": "../components/storage-cutover.yaml#/schemas/StorageCutoverInput"
+    responses:
+      '200':
+        description: Persisted cutover status for this revision.
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/storage-cutover.yaml#/schemas/StorageCutoverStatus"
+      '400':
+        "$ref": "../components/shared.yaml#/responses/InvalidInput"
+      '401':
+        "$ref": "../components/shared.yaml#/responses/Unauthenticated"
+      '403':
+        "$ref": "../components/shared.yaml#/responses/Forbidden"
+      '409':
+        "$ref": "../components/shared.yaml#/responses/Conflict"
+      '503':
+        "$ref": "../components/shared.yaml#/responses/Unavailable"
+"/admin/platform-config/storage/maintenance/open":
+  post:
+    operationId: openStorageMaintenance
+    tags:
+    - PlatformAdmin
+    summary: Open project storage maintenance
+    security:
+    - AdminSession: []
+    parameters:
+    - "$ref": "../components/shared.yaml#/parameters/CSRFToken"
+    - "$ref": "../components/shared.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            "$ref": "../components/storage-cutover.yaml#/schemas/StorageCutoverInput"
+    responses:
+      '200':
+        description: Persisted cutover status for this revision.
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/storage-cutover.yaml#/schemas/StorageCutoverStatus"
+      '400':
+        "$ref": "../components/shared.yaml#/responses/InvalidInput"
+      '401':
+        "$ref": "../components/shared.yaml#/responses/Unauthenticated"
+      '403':
+        "$ref": "../components/shared.yaml#/responses/Forbidden"
+      '409':
+        "$ref": "../components/shared.yaml#/responses/Conflict"
+      '503':
+        "$ref": "../components/shared.yaml#/responses/Unavailable"
+"/admin/platform-config/storage/maintenance/cancel":
+  post:
+    operationId: cancelStorageMaintenance
+    tags:
+    - PlatformAdmin
+    summary: Cancel project storage maintenance
+    security:
+    - AdminSession: []
+    parameters:
+    - "$ref": "../components/shared.yaml#/parameters/CSRFToken"
+    - "$ref": "../components/shared.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            "$ref": "../components/storage-cutover.yaml#/schemas/StorageCutoverInput"
+    responses:
+      '200':
+        description: Persisted cutover status for this revision.
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/storage-cutover.yaml#/schemas/StorageCutoverStatus"
+      '400':
+        "$ref": "../components/shared.yaml#/responses/InvalidInput"
+      '401':
+        "$ref": "../components/shared.yaml#/responses/Unauthenticated"
+      '403':
+        "$ref": "../components/shared.yaml#/responses/Forbidden"
+      '409':
+        "$ref": "../components/shared.yaml#/responses/Conflict"
+      '503':
+        "$ref": "../components/shared.yaml#/responses/Unavailable"
+"/admin/platform-config/storage/maintenance/confirm":
+  post:
+    operationId: confirmStorageCopy
+    tags:
+    - PlatformAdmin
+    summary: Confirm manual copy and reconciliation
+    security:
+    - AdminSession: []
+    parameters:
+    - "$ref": "../components/shared.yaml#/parameters/CSRFToken"
+    - "$ref": "../components/shared.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            "$ref": "../components/storage-cutover.yaml#/schemas/StorageCutoverInput"
+    responses:
+      '200':
+        description: Persisted cutover status for this revision.
+        content:
+          application/json:
+            schema:
+              "$ref": "../components/storage-cutover.yaml#/schemas/StorageCutoverStatus"
+      '400':
+        "$ref": "../components/shared.yaml#/responses/InvalidInput"
+      '401':
+        "$ref": "../components/shared.yaml#/responses/Unauthenticated"
+      '403':
+        "$ref": "../components/shared.yaml#/responses/Forbidden"
+      '409':
+        "$ref": "../components/shared.yaml#/responses/Conflict"
+      '503':
+        "$ref": "../components/shared.yaml#/responses/Unavailable"

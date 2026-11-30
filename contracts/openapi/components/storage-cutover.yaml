@@ -1,0 +1,65 @@
+schemas:
+  StorageCutoverStatus:
+    type: object
+    required:
+    - phase
+    - sourceRevision
+    - targetRevision
+    - pendingOperations
+    - pendingUploads
+    properties:
+      phase:
+        type: string
+        enum:
+        - active
+        - draining
+        - confirmed
+      sourceRevision:
+        type: integer
+        minimum: 0
+      targetRevision:
+        type: integer
+        minimum: 0
+      pendingOperations:
+        type: integer
+        minimum: 0
+      pendingUploads:
+        type: integer
+        minimum: 0
+      lastSignedExpiry:
+        type: string
+        format: date-time
+      probe:
+        type: object
+        required:
+        - revision
+        - status
+        - expiresAt
+        properties:
+          revision:
+            type: integer
+            minimum: 0
+          status:
+            type: string
+            enum:
+            - passed
+            - failed
+            - cleanup_failed
+          expiresAt:
+            type: string
+            format: date-time
+  StorageCutoverInput:
+    type: object
+    required:
+    - revision
+    - expectedRevision
+    - reason
+    properties:
+      revision:
+        type: integer
+        minimum: 0
+      expectedRevision:
+        type: integer
+        minimum: 0
+      reason:
+        type: string

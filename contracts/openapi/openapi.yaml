@@ -2181,6 +2181,173 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
+  /admin/platform-config/storage/cutover:
+    get:
+      operationId: readStorageCutover
+      tags:
+        - PlatformAdmin
+      summary: Read project storage cutover status
+      security:
+        - AdminSession: []
+      parameters:
+        - in: query
+          name: revision
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        '200':
+          description: Persisted cutover status for this revision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorageCutoverStatus'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /admin/platform-config/storage/probe:
+    post:
+      operationId: probeStorageCandidate
+      tags:
+        - PlatformAdmin
+      summary: Probe one candidate revision
+      security:
+        - AdminSession: []
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorageCutoverInput'
+      responses:
+        '200':
+          description: Persisted cutover status for this revision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorageCutoverStatus'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /admin/platform-config/storage/maintenance/open:
+    post:
+      operationId: openStorageMaintenance
+      tags:
+        - PlatformAdmin
+      summary: Open project storage maintenance
+      security:
+        - AdminSession: []
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorageCutoverInput'
+      responses:
+        '200':
+          description: Persisted cutover status for this revision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorageCutoverStatus'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /admin/platform-config/storage/maintenance/cancel:
+    post:
+      operationId: cancelStorageMaintenance
+      tags:
+        - PlatformAdmin
+      summary: Cancel project storage maintenance
+      security:
+        - AdminSession: []
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorageCutoverInput'
+      responses:
+        '200':
+          description: Persisted cutover status for this revision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorageCutoverStatus'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /admin/platform-config/storage/maintenance/confirm:
+    post:
+      operationId: confirmStorageCopy
+      tags:
+        - PlatformAdmin
+      summary: Confirm manual copy and reconciliation
+      security:
+        - AdminSession: []
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorageCutoverInput'
+      responses:
+        '200':
+          description: Persisted cutover status for this revision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorageCutoverStatus'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /admin/platform-config/{namespace}:
     parameters:
       - in: path
@@ -6726,6 +6893,70 @@ components:
           items:
             $ref: '#/components/schemas/UsageSummaryItem'
           description: usageSince 起的账本按类型汇总（金额为正数绝对值之和）。
+    StorageCutoverStatus:
+      type: object
+      required:
+        - phase
+        - sourceRevision
+        - targetRevision
+        - pendingOperations
+        - pendingUploads
+      properties:
+        phase:
+          type: string
+          enum:
+            - active
+            - draining
+            - confirmed
+        sourceRevision:
+          type: integer
+          minimum: 0
+        targetRevision:
+          type: integer
+          minimum: 0
+        pendingOperations:
+          type: integer
+          minimum: 0
+        pendingUploads:
+          type: integer
+          minimum: 0
+        lastSignedExpiry:
+          type: string
+          format: date-time
+        probe:
+          type: object
+          required:
+            - revision
+            - status
+            - expiresAt
+          properties:
+            revision:
+              type: integer
+              minimum: 0
+            status:
+              type: string
+              enum:
+                - passed
+                - failed
+                - cleanup_failed
+            expiresAt:
+              type: string
+              format: date-time
+    StorageCutoverInput:
+      type: object
+      required:
+        - revision
+        - expectedRevision
+        - reason
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+        expectedRevision:
+          type: integer
+          minimum: 0
+        reason:
+          type: string
     WorkspaceFile:
       type: object
       additionalProperties: false

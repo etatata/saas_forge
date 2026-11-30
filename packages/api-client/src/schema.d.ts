@@ -1129,6 +1129,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/platform-config/storage/cutover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read project storage cutover status */
+        get: operations["readStorageCutover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/platform-config/storage/probe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Probe one candidate revision */
+        post: operations["probeStorageCandidate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/platform-config/storage/maintenance/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open project storage maintenance */
+        post: operations["openStorageMaintenance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/platform-config/storage/maintenance/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel project storage maintenance */
+        post: operations["cancelStorageMaintenance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/platform-config/storage/maintenance/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm manual copy and reconciliation */
+        post: operations["confirmStorageCopy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/platform-config/{namespace}": {
         parameters: {
             query?: never;
@@ -3269,6 +3354,28 @@ export interface components {
             usageSince: components["schemas"]["Timestamp"];
             /** @description usageSince 起的账本按类型汇总（金额为正数绝对值之和）。 */
             usage: components["schemas"]["UsageSummaryItem"][];
+        };
+        StorageCutoverStatus: {
+            /** @enum {string} */
+            phase: "active" | "draining" | "confirmed";
+            sourceRevision: number;
+            targetRevision: number;
+            pendingOperations: number;
+            pendingUploads: number;
+            /** Format: date-time */
+            lastSignedExpiry?: string;
+            probe?: {
+                revision: number;
+                /** @enum {string} */
+                status: "passed" | "failed" | "cleanup_failed";
+                /** Format: date-time */
+                expiresAt: string;
+            };
+        };
+        StorageCutoverInput: {
+            revision: number;
+            expectedRevision: number;
+            reason: string;
         };
         WorkspaceFile: {
             id: components["schemas"]["ResourceId"];
@@ -6553,6 +6660,169 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    readStorageCutover: {
+        parameters: {
+            query?: {
+                revision?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Persisted cutover status for this revision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageCutoverStatus"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    probeStorageCandidate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 从本域 csrf 接口取得的短期签名值，与本域 HttpOnly CSRF Cookie 双提交；另一账号域凭证无效。 */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description 非幂等业务 POST 必填；按身份域、账号、空间及操作隔离。同键同载荷返回原结果，同键异载荷返回 409，不自动重试外部副作用。 */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorageCutoverInput"];
+            };
+        };
+        responses: {
+            /** @description Persisted cutover status for this revision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageCutoverStatus"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    openStorageMaintenance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 从本域 csrf 接口取得的短期签名值，与本域 HttpOnly CSRF Cookie 双提交；另一账号域凭证无效。 */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description 非幂等业务 POST 必填；按身份域、账号、空间及操作隔离。同键同载荷返回原结果，同键异载荷返回 409，不自动重试外部副作用。 */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorageCutoverInput"];
+            };
+        };
+        responses: {
+            /** @description Persisted cutover status for this revision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageCutoverStatus"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    cancelStorageMaintenance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 从本域 csrf 接口取得的短期签名值，与本域 HttpOnly CSRF Cookie 双提交；另一账号域凭证无效。 */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description 非幂等业务 POST 必填；按身份域、账号、空间及操作隔离。同键同载荷返回原结果，同键异载荷返回 409，不自动重试外部副作用。 */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorageCutoverInput"];
+            };
+        };
+        responses: {
+            /** @description Persisted cutover status for this revision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageCutoverStatus"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    confirmStorageCopy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 从本域 csrf 接口取得的短期签名值，与本域 HttpOnly CSRF Cookie 双提交；另一账号域凭证无效。 */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description 非幂等业务 POST 必填；按身份域、账号、空间及操作隔离。同键同载荷返回原结果，同键异载荷返回 409，不自动重试外部副作用。 */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorageCutoverInput"];
+            };
+        };
+        responses: {
+            /** @description Persisted cutover status for this revision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageCutoverStatus"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["Unavailable"];
         };
     };
     getPlatformConfig: {

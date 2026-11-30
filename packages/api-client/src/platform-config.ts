@@ -12,3 +12,10 @@ export const platformConfigAPI = {
   publish: async (namespace: string, revision: number, expectedRevision: number, reason: string, key: string) => await siteJSON("admin", `${path(namespace)}/publish`, "POST", { revision, expectedRevision, reason }, { "Idempotency-Key": key }) as PlatformConfigVersion,
   rollback: async (namespace: string, revision: number, expectedRevision: number, reason: string, key: string) => await siteJSON("admin", `${path(namespace)}/rollback`, "POST", { revision, expectedRevision, reason }, { "Idempotency-Key": key }) as PlatformConfigVersion,
 }
+
+export type StorageCutoverStatus = components["schemas"]["StorageCutoverStatus"]
+export type StorageCutoverAction = "probe" | "maintenance/open" | "maintenance/cancel" | "maintenance/confirm"
+export const storageCutoverAPI = {
+  status: (revision: number, signal?: AbortSignal) => siteJSON("admin", path("storage") + "/cutover?revision=" + revision, "GET", undefined, {}, signal) as Promise<StorageCutoverStatus>,
+  change: (action: StorageCutoverAction, body: components["schemas"]["StorageCutoverInput"], key: string) => siteJSON("admin", path("storage") + "/" + action, "POST", body, {"Idempotency-Key": key}) as Promise<StorageCutoverStatus>,
+}

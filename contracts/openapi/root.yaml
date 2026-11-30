@@ -137,6 +137,16 @@ paths:
     $ref: ./paths/platform-admin.yaml#/~1admin~1workspaces~1%7BworkspaceId%7D~1unrestrict
   /admin/operations/parameters:
     $ref: ./paths/platformconfig.yaml#/~1admin~1operations~1parameters
+  /admin/platform-config/storage/cutover:
+    $ref: ./paths/storage-cutover.yaml#/~1admin~1platform-config~1storage~1cutover
+  /admin/platform-config/storage/probe:
+    $ref: ./paths/storage-cutover.yaml#/~1admin~1platform-config~1storage~1probe
+  /admin/platform-config/storage/maintenance/open:
+    $ref: ./paths/storage-cutover.yaml#/~1admin~1platform-config~1storage~1maintenance~1open
+  /admin/platform-config/storage/maintenance/cancel:
+    $ref: ./paths/storage-cutover.yaml#/~1admin~1platform-config~1storage~1maintenance~1cancel
+  /admin/platform-config/storage/maintenance/confirm:
+    $ref: ./paths/storage-cutover.yaml#/~1admin~1platform-config~1storage~1maintenance~1confirm
   /admin/platform-config/{namespace}:
     $ref: ./paths/platformconfig.yaml#/~1admin~1platform-config~1%7Bnamespace%7D
   /admin/platform-config/{namespace}/history:
@@ -727,6 +737,10 @@ components:
       $ref: ./components/platform-admin.yaml#/schemas/UsageSummaryItem
     AdminWorkspaceDetail:
       $ref: ./components/platform-admin.yaml#/schemas/AdminWorkspaceDetail
+    StorageCutoverStatus:
+      $ref: ./components/storage-cutover.yaml#/schemas/StorageCutoverStatus
+    StorageCutoverInput:
+      $ref: ./components/storage-cutover.yaml#/schemas/StorageCutoverInput
     WorkspaceFile:
       $ref: ./components/workspace-files.yaml#/schemas/WorkspaceFile
     WorkspaceFileInput:
