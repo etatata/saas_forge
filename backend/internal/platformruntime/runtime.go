@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"saasforge.local/backend/internal/database"
+	identityinfra "saasforge.local/backend/internal/identity/infra"
 	"saasforge.local/backend/internal/notification"
 	"saasforge.local/backend/internal/platformconfig"
 	"saasforge.local/backend/internal/queue"
@@ -68,6 +70,18 @@ func NewRuntime(ctx context.Context, config Config) (*Runtime, error) {
 	if err != nil {
 		pool.Close()
 		return nil, fmt.Errorf("build runtime modules: %w", err)
+	}
+	if config.ServiceName == "admin-api" || (config.ServiceName == "worker" && os.Getenv("ADMIN_AUTH_KEY") != "") {
+		cfg, err := adminIdentityConfig(modules.Mail)
+		if err != nil {
+			pool.Close()
+			return nil, err
+		}
+		modules.AdminAuth, err = identityinfra.NewAdminAuthService(pool, cfg)
+		if err != nil {
+			pool.Close()
+			return nil, fmt.Errorf("configure admin identity: %w", err)
+		}
 	}
 	configRegistry := platformconfig.NewRuntimeRegistry(func(_ string, payload map[string]any) (any, error) {
 		return payload, nil

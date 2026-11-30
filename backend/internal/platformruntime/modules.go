@@ -20,6 +20,7 @@ import (
 	"saasforge.local/backend/internal/credits"
 	creditsstore "saasforge.local/backend/internal/credits/store"
 	"saasforge.local/backend/internal/filevault/port"
+	"saasforge.local/backend/internal/identity"
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
 	"saasforge.local/backend/internal/notification"
 	notificationstore "saasforge.local/backend/internal/notification/store"
@@ -33,6 +34,7 @@ import (
 type Modules struct {
 	Pool                  *pgxpool.Pool
 	Identity              identityusecase.AuthPort
+	AdminAuth             identity.AdminAuthService
 	Profile               identityusecase.ProfilePort
 	Workspace             *workspacestore.CanonicalStore
 	OAuth                 identityusecase.OAuthExchangePort

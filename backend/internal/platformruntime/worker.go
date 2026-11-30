@@ -38,7 +38,34 @@ func RunWorker(ctx context.Context, runtime *Runtime, logger *slog.Logger, overr
 		return fmt.Errorf("start river client: %w", err)
 	}
 	logger.InfoContext(ctx, "worker ready", "queues", []string{"ai", "email", "payment", "subscription", "r2"})
+	if runtime.Modules.AdminAuth != nil && runtime.Modules.Mail != nil {
+		mailCtx, stopMail := context.WithCancel(ctx)
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			deliverAdminMail(mailCtx, runtime, logger)
+		}()
+		defer func() {
+			stopMail()
+			<-done
+		}()
+	}
 	<-client.Stopped()
 	logger.Info("worker stopped")
 	return nil
+}
+
+func deliverAdminMail(ctx context.Context, runtime *Runtime, logger *slog.Logger) {
+	ticker := time.NewTicker(5 * time.Second)
+	defer ticker.Stop()
+	for {
+		if _, err := runtime.Modules.AdminAuth.ProcessMailBatch(ctx); err != nil && ctx.Err() == nil {
+			logger.WarnContext(ctx, "admin mail delivery needs retry")
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }

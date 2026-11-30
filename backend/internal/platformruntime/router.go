@@ -113,6 +113,10 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 			adminDeps.Auditor = modules.PostgresAdmin
 			adminDeps.Operations = modules.PostgresAdmin
 		}
+		if runtime != nil && modules.AdminAuth != nil {
+			adminDeps.Auth = modules.AdminAuth
+			adminDeps.CookieSecure = runtime.Config.EffectiveCookieSecure()
+		}
 		adminDeps.PlatformConfig = modules.PlatformConfig
 		if checker, ok := modules.Identity.(interface {
 			CheckAdminPermission(context.Context, string, string) (bool, error)

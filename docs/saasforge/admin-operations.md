@@ -1,5 +1,21 @@
 # SaaSForge 后台运营手册
 
+## 后台登录与邮件
+
+Admin API 与 Worker 使用同一个 `ADMIN_AUTH_KEY`。首次配置时，在密钥管理器生成 32 字节随机值并编码为标准 Base64，保留它以便重启后继续读取 MFA 登记和待投递邮件。将 `ADMIN_ORIGIN` 与 `USER_ORIGIN` 设置为两个不同主机的完整站点来源。开发环境默认使用 `http://admin.localhost:3000` 与 `http://localhost:3000`。生产环境使用 HTTPS。
+
+运行版本化迁移后启动 Admin API、Worker 和 Web。配置投递时，Admin API 与 Worker 均需能够解析同一套邮件配置，SMTP 使用 `SMTP_ADDR` 与 `SMTP_FROM`。Worker 从后台身份队列领取加密信封，发送账户验证、激活和重置邮件。
+
+首次开通管理员时，从 `backend` 目录执行以下命令。为该进程提供 `DATABASE_URL`、同一组后台认证与邮件配置、可审计的 `ADMIN_OPERATOR_REF`，以及待开通的 `ADMIN_PROVISION_EMAIL` 和 `ADMIN_PROVISION_PASSWORD`。
+
+```sh
+go run ./cmd/saasforge-admin-provision -permissions user.read -enrollment-file /private/path/admin-enrollment
+```
+
+`-permissions` 只列出此账号应获得的权限。将文件路径换成受控目录内的新路径。命令将验证器登记 URI 写入权限为 `0600` 的新文件。操作者将它导入验证器并通过验证邮件完成账号开通。数据库提交回执不明确时，保留该文件并先核对账户状态。
+
+管理员从后台登录页输入密码和验证器中的当前验证码。验证邮件默认进入中文页面，可在页面上切换语言继续。管理员切换中英文时使用同一个后台会话。变更密码、注销或停用账号后，服务端按身份规则重新验证现有会话。
+
 ## 操作边界
 
 后台退款、credits 调整、失败任务重试和供应商切换都通过 Admin API 执行。每个写操作必须带后台会话、对应权限、幂等键和可追溯原因。服务端将操作者、动作、资源、原因和创建时间写入审计摘要。

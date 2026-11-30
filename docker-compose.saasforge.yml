@@ -58,6 +58,13 @@ services:
       args:
         API_COMMAND: admin-api
     environment:
+      ADMIN_AUTH_KEY: ${ADMIN_AUTH_KEY:-}
+      ADMIN_ORIGIN: ${ADMIN_ORIGIN:-http://admin.localhost:3000}
+      USER_ORIGIN: ${USER_ORIGIN:-http://localhost:3000}
+      SMTP_ADDR: ${SMTP_ADDR:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       ADMIN_API_ADDR: :8081
       DATABASE_URL: postgres://saasforge:local-development-only@postgres:5432/saasforge?sslmode=disable
     depends_on:
@@ -81,6 +88,13 @@ services:
       args:
         API_COMMAND: saasforge-worker
     environment:
+      ADMIN_AUTH_KEY: ${ADMIN_AUTH_KEY:-}
+      ADMIN_ORIGIN: ${ADMIN_ORIGIN:-http://admin.localhost:3000}
+      USER_ORIGIN: ${USER_ORIGIN:-http://localhost:3000}
+      SMTP_ADDR: ${SMTP_ADDR:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       DATABASE_URL: postgres://saasforge:local-development-only@postgres:5432/saasforge?sslmode=disable
     depends_on:
       postgres:
