@@ -25,8 +25,14 @@ if (existsSync(path.join(artifacts, "result.json")))
   );
 await mkdir(artifacts, { recursive: true });
 
-const localeTests = { "--admin-locale": "^TestAdminLocaleBrowser$", "--user-locale": "^TestUserLocaleBrowser$" };
-const selectedTests = localeTests[process.argv[2]] ?? "^(TestSaaSForgeCurrentMainline|TestAdminLocaleBrowser|TestUserLocaleBrowser)$";
+const localeTests = {
+  "--project-files": "^(TestAdminLocaleBrowser|TestProjectStorageBrowser|TestProjectFileTransfersBrowser)$",
+  "--project-transfers": "^TestProjectFileTransfersBrowser$",
+  "--storage-admin": "^TestProjectStorageBrowser$",
+  "--admin-locale": "^TestAdminLocaleBrowser$",
+  "--user-locale": "^TestUserLocaleBrowser$",
+};
+const selectedTests = localeTests[process.argv[2]] ?? "^(TestSaaSForgeCurrentMainline|TestAdminLocaleBrowser|TestUserLocaleBrowser|TestProjectStorageBrowser|TestProjectFileTransfersBrowser)$";
 const children = [];
 let dir;
 let fixture;

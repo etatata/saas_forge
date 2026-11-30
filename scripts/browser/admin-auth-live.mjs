@@ -9,6 +9,7 @@ import http from "node:http"
 import { setTimeout as delay } from "node:timers/promises"
 import { chromium } from "@playwright/test"
 import { settledWithin } from "./lifecycle.mjs"
+import { checkStorageAdmin, checkWorkspaceFileTransfers } from "./project-storage-live.mjs"
 import { checkUserLocale } from "./user-locale-live.mjs"
 
 const data = []
@@ -68,6 +69,7 @@ async function checkAdminLocale(page, context) {
   assert.ok((await context.cookies(user)).some(c => c.name === "saasforge_session" && c.httpOnly))
   assert.equal((await context.request.get(admin + "/api/v1/admin/auth/session", {headers:{origin:admin}})).status(), 401)
   assert.equal((await context.request.get(user + "/admin/en-US/login")).status(), 404)
+  assert.equal((await context.request.get(admin + "/api/v1/admin/platform-config/storage/cutover?revision=0", { headers: { origin: admin } })).status(), 401)
 
   stage = "MFA deep-link login"
   const resource = "/admin/en-US/ai-calls/test-attempt?callWorkspaceId=test-space"
@@ -76,6 +78,7 @@ async function checkAdminLocale(page, context) {
   await page.locator('input[name="email"]').first().fill(fixture.email)
   await page.locator('input[name="password"]').first().fill(fixture.password)
   while (Math.floor(Date.now() / 30000) <= activationCounter) await delay(500)
+  const loginCounter = Math.floor(Date.now() / 30000)
   await page.locator('input[name="code"]').first().fill(authenticatorCode(secret))
   await page.getByRole("button", { name: "Sign in", exact: true }).click()
   await page.waitForURL(admin + resource)
@@ -96,7 +99,23 @@ async function checkAdminLocale(page, context) {
   const result = await session.json()
   assert.equal(result.identityDomain, "admin")
   assert.equal(result.email, fixture.email)
-  assert.deepEqual(result.permissions, ["user.read"])
+  if (fixture.surface === "storage") {
+    assert.ok(result.permissions.includes("platform-config.configure"))
+    await checkStorageAdmin({
+      page, admin, stage: name => { stage = name },
+      reauthenticate: async () => {
+        const modal = page.getByRole("dialog", { name: "Reauthenticate" })
+        await modal.getByLabel("Current password").fill(fixture.password)
+        while (Math.floor(Date.now() / 30000) <= loginCounter) await delay(500)
+        await modal.getByLabel("New MFA code").fill(authenticatorCode(secret))
+        await modal.getByRole("button", { name: "Verify and continue" }).click()
+      },
+    })
+  } else {
+    assert.deepEqual(result.permissions, ["user.read"])
+    assert.equal(await page.locator('nav a[href$="/platform-config"]').count(), 0)
+    assert.equal((await context.request.get(admin + "/api/v1/admin/platform-config/storage/cutover?revision=0", { headers: { origin: admin } })).status(), 403)
+  }
   assert.ok((await context.cookies(admin)).some(c => c.name === adminCookie.name && c.value === adminCookie.value))
   stage = "sign out"
   await page.goto(admin + "/admin/en-US/login")
@@ -121,7 +140,7 @@ try {
   stage = "start Next"
   next = spawn(process.execPath, [path.join(app, "node_modules/next/dist/bin/next"), "dev", "--webpack", "-H", "127.0.0.1", "-p", fixture.port], {
     cwd: app, stdio: "ignore",
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1", USER_ORIGIN: user, ADMIN_ORIGIN: admin, USER_BACKEND_URL: fixture.userBackend, ADMIN_BACKEND_URL: fixture.adminBackend },
+    env: { PROJECT_FILE_BROWSER_ORIGINS: fixture.storageOrigins || "", PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1", USER_ORIGIN: user, ADMIN_ORIGIN: admin, USER_BACKEND_URL: fixture.userBackend, ADMIN_BACKEND_URL: fixture.adminBackend },
   })
   nextDone = new Promise(resolve => next.once("close", resolve))
   let ready = false
@@ -145,7 +164,9 @@ try {
   const page = await context.newPage()
   page.setDefaultTimeout(45000)
   page.setDefaultNavigationTimeout(60000)
-  if (fixture.surface === "user") {
+  if (fixture.surface === "transfers") {
+    await checkWorkspaceFileTransfers({ context, fixture, user, stage: name => { stage = name } })
+  } else if (fixture.surface === "user") {
     await checkUserLocale({ page, context, fixture, user, stage: name => { stage = name } })
   } else {
     await checkAdminLocale(page, context)

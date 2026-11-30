@@ -39,6 +39,7 @@ import (
 	notificationstore "saasforge.local/backend/internal/notification/store"
 	paymentstore "saasforge.local/backend/internal/payment/store"
 	paymentusecase "saasforge.local/backend/internal/payment/usecase"
+	platformstore "saasforge.local/backend/internal/platformconfig/store"
 	"saasforge.local/backend/internal/platformruntime"
 	subscriptionstore "saasforge.local/backend/internal/subscription/store"
 	subscriptionusecase "saasforge.local/backend/internal/subscription/usecase"
@@ -300,6 +301,9 @@ var _ subscriptionusecase.SubscriptionProvider = subscriptionStub{}
 func TestAdminLocaleBrowser(t *testing.T) { testLocaleBrowser(t, "admin") }
 func TestUserLocaleBrowser(t *testing.T)  { testLocaleBrowser(t, "user") }
 
+func TestProjectStorageBrowser(t *testing.T)       { testLocaleBrowser(t, "storage") }
+func TestProjectFileTransfersBrowser(t *testing.T) { testLocaleBrowser(t, "transfers") }
+
 func testLocaleBrowser(t *testing.T, surface string) {
 	db := testutil.MigratedDatabase(t)
 	ctx := context.Background()
@@ -313,11 +317,11 @@ func testLocaleBrowser(t *testing.T, surface string) {
 
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
 	require.NoError(t, err)
-	_, port, err := net.SplitHostPort(listener.Addr().String())
+	_, browserPort, err := net.SplitHostPort(listener.Addr().String())
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = listener.Close() })
-	t.Setenv("ADMIN_ORIGIN", "http://admin.localhost:"+port)
-	t.Setenv("USER_ORIGIN", "http://localhost:"+port)
+	t.Setenv("ADMIN_ORIGIN", "http://admin.localhost:"+browserPort)
+	t.Setenv("USER_ORIGIN", "http://localhost:"+browserPort)
 	t.Setenv("ADMIN_AUTH_KEY", base64.StdEncoding.EncodeToString(randomBytes(t, 32)))
 	t.Setenv("APP_ENV", "test")
 	t.Setenv("DATABASE_URL", dsn.String())
@@ -362,8 +366,8 @@ func testLocaleBrowser(t *testing.T, surface string) {
 	user := httptest.NewServer(platformruntime.NewRouterWithRuntime("user-api", app))
 	t.Cleanup(user.Close)
 	password := base64.RawURLEncoding.EncodeToString(randomBytes(t, 24))
-	fields := map[string]string{"surface": surface, "port": port, "adminOrigin": os.Getenv("ADMIN_ORIGIN"), "adminBackend": admin.URL, "userBackend": user.URL, "scratch": t.TempDir(), "password": password}
-	if surface == "admin" {
+	fields := map[string]string{"surface": surface, "port": browserPort, "adminOrigin": os.Getenv("ADMIN_ORIGIN"), "adminBackend": admin.URL, "userBackend": user.URL, "scratch": t.TempDir(), "password": password}
+	if surface == "admin" || surface == "storage" {
 		auth := app.Modules.AdminAuth
 		nextLink := func(path string) *url.URL {
 			n, err := auth.ProcessMailBatch(ctx)
@@ -386,7 +390,11 @@ func testLocaleBrowser(t *testing.T, surface string) {
 		// A pre-upgrade account has no MFA enrollment. Invite it via the operator
 		// workflow, then have the browser consume the delivered activation link.
 		const invited = "invited@example.test"
-		_, err = db.ExecContext(ctx, `INSERT INTO admin_users(email,permissions) VALUES ($1,'["user.read"]'::jsonb)`, invited)
+		permissions := `["user.read"]`
+		if surface == "storage" {
+			permissions = `["user.read","platform-config.read","platform-config.configure"]`
+		}
+		_, err = db.ExecContext(ctx, `INSERT INTO admin_users(email,permissions) VALUES ($1,$2::jsonb)`, invited, permissions)
 		require.NoError(t, err)
 		require.NoError(t, auth.InviteLegacyAdmin(ctx, invited))
 		activate := nextLink("activate").String()
@@ -410,6 +418,60 @@ func testLocaleBrowser(t *testing.T, surface string) {
 	require.NoError(t, err)
 
 	fields["userEmail"] = userEmail
+	if surface == "storage" || surface == "transfers" {
+		mgr := app.Modules.PlatformConfig.(*platformstore.PostgresManager)
+		origin := os.Getenv("USER_ORIGIN")
+		buckets := map[string]port.ProjectStore{}
+		var origins []string
+		for _, bucket := range []string{"project-a", "project-b"} {
+			remote := testutil.NewBrowserObjectStore(t, origin)
+			buckets[bucket] = remote
+			address, e := remote.SignGet(ctx, "browser/csp-test", time.Minute)
+			require.NoError(t, e)
+			u, e := url.Parse(address.URL)
+			require.NoError(t, e)
+			origins = append(origins, u.Scheme+"://"+u.Host)
+		}
+		fields["storageOrigins"] = strings.Join(origins, ",")
+		require.NoError(t, mgr.ConfigureStorage(func(cfg port.ProjectConfig) (port.ProjectStore, error) {
+			remote, ok := buckets[cfg.Bucket]
+			if !ok {
+				return nil, errors.New("unknown browser fixture bucket")
+			}
+			return remote, nil
+		}, randomBytes(t, 32)))
+		config := map[string]any{"provider": "s3", "bucket": "project-a", "region": "us-east-1", "endpoint": "https://s3.us-east-1.amazonaws.com", "access_key": "browser-fixture", "secret_key": base64.StdEncoding.EncodeToString(randomBytes(t, 32))}
+		draft, e := mgr.SaveDraft(ctx, "storage", config, "", "browser baseline", "draft-a")
+		require.NoError(t, e)
+		_, e = mgr.ProbeStorage(ctx, draft.Revision, 0, "", "browser baseline", "probe-a")
+		require.NoError(t, e)
+		_, e = mgr.Publish(ctx, "storage", draft.Revision, 0, "", "browser baseline", "publish-a")
+		require.NoError(t, e)
+		var wid string
+		require.NoError(t, db.QueryRowContext(ctx, `INSERT INTO workspaces(name,slug) VALUES ('Test files',gen_random_uuid()::text) RETURNING id`).Scan(&wid))
+		_, err = db.ExecContext(ctx, `INSERT INTO workspace_members(workspace_id,user_id,role) SELECT $1,id,'owner' FROM users WHERE email=$2`, wid, userEmail)
+		require.NoError(t, err)
+		fields["workspace"] = wid
+		var other string
+		require.NoError(t, db.QueryRowContext(ctx, `INSERT INTO workspaces(name,slug) VALUES ('Other workspace',gen_random_uuid()::text) RETURNING id`).Scan(&other))
+		fields["nonMemberWorkspace"] = other
+		workCtx, stop := context.WithCancel(ctx)
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			ticker := time.NewTicker(300 * time.Millisecond)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-workCtx.Done():
+					return
+				case <-ticker.C:
+					_ = app.WorkerHandlers.Files(workCtx)
+				}
+			}
+		}()
+		t.Cleanup(func() { stop(); <-done })
+	}
 	if surface == "user" {
 		fields["magicToken"], err = app.Modules.Identity.RequestMagicLink(userEmail, time.Now())
 		require.NoError(t, err)
