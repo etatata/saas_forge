@@ -2,7 +2,7 @@ export function formatDate(value: Date, locale: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(value)
 }
 
-export function formatNumber(value: number, locale: string): string {
+export function formatNumber(value: number | bigint, locale: string): string {
   return new Intl.NumberFormat(locale).format(value)
 }
 

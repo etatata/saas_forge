@@ -1,5 +1,7 @@
 "use client"
 
+import { adminLocalePath } from "@/lib/admin-locale"
+
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useRef, useState, type FormEvent } from "react"
@@ -56,7 +58,7 @@ export function WorkspaceTicketList({ workspaceId }: { workspaceId: string }) {
       {data.items.length === 0 ? <Empty>{t("tickets.emptyWorkspace")}</Empty> : <ul className="space-y-1 text-sm">
         {data.items.map(ticket => <li key={ticket.id}>{ticket.title} · {formatTime(ticket.dueAt, locale)}</li>)}
       </ul>}
-      <Link href={`/admin/tickets?workspaceId=${encodeURIComponent(workspaceId)}`} className="text-sm text-primary underline">{t("tickets.viewWorkspace")}</Link>
+      <Link href={`${adminLocalePath(locale, "tickets")}?workspaceId=${encodeURIComponent(workspaceId)}`} className="text-sm text-primary underline">{t("tickets.viewWorkspace")}</Link>
     </>}</LoadState>
   </section>
 }
@@ -76,7 +78,7 @@ export function TicketsConsole({ workspaceId, taskId, failureRevision }: { works
       const value = String(data.get(field) ?? "").trim()
       if (value) query.set(field, value)
     }
-    router.push(query.size ? `/admin/tickets?${query}` : "/admin/tickets")
+    router.push(query.size ? `${adminLocalePath(locale, "tickets")}?${query}` : adminLocalePath(locale, "tickets"))
   }
   return <div className="space-y-5">
     <h1 className="text-2xl font-semibold">{t("tickets.title")}</h1>
@@ -176,7 +178,7 @@ function TicketAttribution({ ticket, failureRevision, canAttribute }: { ticket: 
         <label className="grid gap-1 text-sm">{t("tickets.revision")}<Input name="revision" pattern="[1-9][0-9]{0,18}" required defaultValue={failureRevision} /></label>
         <label className="grid gap-1 text-sm">{t("tickets.cause")}<select name="cause" className={selectClass} required defaultValue="">
           <option value="" disabled>{t("tickets.selectCause")}</option>
-          {Object.entries(causes).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+          {Object.entries(causes).map(([value, label]) => <option value={value} key={value}>{t(label)}</option>)}
         </select></label>
         <label className="grid gap-1 text-sm">{t("tickets.evidence")}<Input name="evidence" required maxLength={128} pattern={"[A-Za-z0-9][A-Za-z0-9_.:\\-]{0,127}"} /></label>
       </div>

@@ -1,4 +1,7 @@
 "use client"
+
+import { formatCredits } from "@/lib/admin-catalog-format"
+import { adminLocalePath } from "@/lib/admin-locale"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,7 +15,7 @@ const selectStyle = "h-10 w-full rounded-md border bg-background px-3 text-sm di
 
 export function CreditAdjustmentsConsole() {
   const { permissions } = useAdminSession()
-  const { t } = useAdminCopy()
+  const { locale, t } = useAdminCopy()
   const [workspace, setWorkspace] = useState("")
   const [locked, setLocked] = useState(false)
   if (!permissions.includes("credits.read")) return <Forbidden permission="credits.read" />
@@ -26,7 +29,7 @@ export function CreditAdjustmentsConsole() {
       <label className="grid flex-1 gap-2 text-sm">{t("credits.workspaceId")}<Input name="workspace" required pattern="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}" disabled={locked} placeholder={t("credits.workspacePlaceholder")} /></label>
       <Button type="submit" variant="outline" disabled={locked}>{t("credits.query")}</Button>
     </form>
-    <a href={permissions.includes("user.read") ? "/admin/workspaces" : "/admin"} className="inline-block text-sm underline">{permissions.includes("user.read") ? t("credits.backToWorkspaces") : t("credits.backToOverview")}</a>
+    <a href={adminLocalePath(locale, permissions.includes("user.read") ? "workspaces" : "")} className="inline-block text-sm underline">{permissions.includes("user.read") ? t("credits.backToWorkspaces") : t("credits.backToOverview")}</a>
     {workspace ? <CreditWorkspace key={workspace} workspaceId={workspace} canAdjust={permissions.includes("credits.adjust")} onLock={setLocked} /> : <Empty>{t("credits.emptyPrompt")}</Empty>}
   </div>
 }
@@ -131,7 +134,7 @@ function CreditAction({ workspaceId, sources, onLock, onChanged }: { workspaceId
           <p className="text-xs leading-5 text-muted-foreground">{t("credits.retrySameInput")}</p>
           <label className="grid gap-2 text-sm">{t("credits.kind")}<select className={selectStyle} value={draft.kind} onChange={event => change({ kind: event.target.value as CreditDraft["kind"], direction: "credit", sourceLotId: "" })}>{Object.entries(kinds).map(([value, key]) => <option key={value} value={value}>{t(key)}</option>)}</select></label>
           {draft.kind === "adjustment" && <label className="grid gap-2 text-sm">{t("credits.direction")}<select className={selectStyle} value={draft.direction} onChange={event => change({ direction: event.target.value as CreditDraft["direction"], sourceLotId: "" })}><option value="credit">{t("credits.increase")}</option><option value="debit">{t("credits.decrease")}</option></select></label>}
-          {draft.direction === "debit" && <label className="grid gap-2 text-sm">{t("credits.sourceLot")}<select required className={selectStyle} value={draft.sourceLotId} onChange={event => change({ sourceLotId: event.target.value })}><option value="">{t("credits.selectSourceLot")}</option>{sources.map(source => <option key={source.receipt.posting.lotId} value={source.receipt.posting.lotId} disabled={source.availableCredits === "0"}>{t(kinds[source.receipt.request.input.kind])} · {source.receipt.request.input.businessRef} · {t("credits.available", { credits: source.availableCredits })} · {source.receipt.posting.lotId}</option>)}</select><span className="text-xs leading-5 text-muted-foreground">{t("credits.sourceRestriction")}</span></label>}
+          {draft.direction === "debit" && <label className="grid gap-2 text-sm">{t("credits.sourceLot")}<select required className={selectStyle} value={draft.sourceLotId} onChange={event => change({ sourceLotId: event.target.value })}><option value="">{t("credits.selectSourceLot")}</option>{sources.map(source => <option key={source.receipt.posting.lotId} value={source.receipt.posting.lotId} disabled={source.availableCredits === "0"}>{t(kinds[source.receipt.request.input.kind])} · {source.receipt.request.input.businessRef} · {t("credits.available", { credits: formatCredits(source.availableCredits, locale) })} · {source.receipt.posting.lotId}</option>)}</select><span className="text-xs leading-5 text-muted-foreground">{t("credits.sourceRestriction")}</span></label>}
           <label className="grid gap-2 text-sm">{t("credits.amount")}<Input inputMode="numeric" value={draft.amount} onChange={event => change({ amount: event.target.value })} required pattern="[1-9][0-9]*" maxLength={19} /></label>
           <label className="grid gap-2 text-sm">{t("credits.reason")}<Input value={draft.reason} onChange={event => change({ reason: event.target.value })} required maxLength={500} /></label>
           <label className="grid gap-2 text-sm">{t("credits.evidence")}<Input value={draft.evidenceRef} onChange={event => change({ evidenceRef: event.target.value })} required maxLength={256} pattern="[A-Za-z0-9][A-Za-z0-9_.:\-]*" placeholder={t("credits.evidencePlaceholder")} /></label>
@@ -145,13 +148,13 @@ function CreditAction({ workspaceId, sources, onLock, onChanged }: { workspaceId
   </div>
 }
 
-function CreditConfirmation({ input, onCancel, onConfirm }: { input: CreditInput; onCancel: () => void; onConfirm: () => void }) {
-  const { t } = useAdminCopy()
+export function CreditConfirmation({ input, onCancel, onConfirm }: { input: CreditInput; onCancel: () => void; onConfirm: () => void }) {
+  const { locale, t } = useAdminCopy()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { ref.current?.showModal() }, [])
   return <dialog ref={ref} aria-labelledby="credit-confirm-title" onCancel={event => { event.preventDefault(); onCancel() }} className="m-auto w-full max-w-lg space-y-4 rounded-xl border bg-card p-6 text-card-foreground shadow-lg backdrop:bg-black/40">
     <h2 id="credit-confirm-title" className="text-lg font-semibold">{t("credits.confirmTitle")}</h2>
-    <dl className="grid gap-3"><Detail label={t("credits.space")}>{input.workspaceId}</Detail><Detail label={t("credits.businessRef")}>{input.businessRef}</Detail><Detail label={t("credits.operation")}>{t(kinds[input.kind])} · {input.credits.startsWith("-") ? input.credits : `+${input.credits}`} Credits</Detail>{input.sourceLotId && <Detail label={t("credits.sourceLotShort")}>{input.sourceLotId}</Detail>}<Detail label={t("credits.reason")}>{input.reason}</Detail><Detail label={t("credits.approval")}>{input.evidenceRef}</Detail></dl>
+    <dl className="grid gap-3"><Detail label={t("credits.space")}>{input.workspaceId}</Detail><Detail label={t("credits.businessRef")}>{input.businessRef}</Detail><Detail label={t("credits.operation")}>{t(kinds[input.kind])} · {new Intl.NumberFormat(locale, { signDisplay: "always" }).format(BigInt(input.credits))} {t("payments.credits")}</Detail>{input.sourceLotId && <Detail label={t("credits.sourceLotShort")}>{input.sourceLotId}</Detail>}<Detail label={t("credits.reason")}>{input.reason}</Detail><Detail label={t("credits.approval")}>{input.evidenceRef}</Detail></dl>
     <p className="text-sm text-muted-foreground">{t("credits.confirmed")}</p>
     <div className="flex gap-3"><Button onClick={onConfirm}>{t("credits.confirm")}</Button><Button variant="outline" onClick={onCancel}>{t("credits.back")}</Button></div>
   </dialog>
@@ -160,5 +163,5 @@ function CreditConfirmation({ input, onCancel, onConfirm }: { input: CreditInput
 function Receipt({ receipt }: { receipt: CreditReceipt }) {
   const { locale, t } = useAdminCopy()
   const { input } = receipt.request
-  return <div className="space-y-2 break-all text-sm"><p className="font-medium">{t(kinds[input.kind])} · {input.credits.startsWith("-") ? input.credits : `+${input.credits}`} Credits</p><dl className="grid gap-2"><Detail label={t("credits.businessRef")}>{input.businessRef}</Detail><Detail label={t("credits.originalActor")}>{receipt.request.actorId} · {formatTime(receipt.recordedAt, locale)}</Detail><Detail label={t("credits.sourceLotShort")}>{receipt.posting.lotId}</Detail><Detail label={t("credits.ledger")}>{receipt.posting.ledgerId}</Detail><Detail label={t("credits.reasonEvidence")}>{input.reason} · {input.evidenceRef}</Detail></dl></div>
+  return <div className="space-y-2 break-all text-sm"><p className="font-medium">{t(kinds[input.kind])} · {new Intl.NumberFormat(locale, { signDisplay: "always" }).format(BigInt(input.credits))} {t("payments.credits")}</p><dl className="grid gap-2"><Detail label={t("credits.businessRef")}>{input.businessRef}</Detail><Detail label={t("credits.originalActor")}>{receipt.request.actorId} · {formatTime(receipt.recordedAt, locale)}</Detail><Detail label={t("credits.sourceLotShort")}>{receipt.posting.lotId}</Detail><Detail label={t("credits.ledger")}>{receipt.posting.ledgerId}</Detail><Detail label={t("credits.reasonEvidence")}>{input.reason} · {input.evidenceRef}</Detail></dl></div>
 }

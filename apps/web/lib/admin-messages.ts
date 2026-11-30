@@ -1,3 +1,5 @@
+import { adminAccountMessages } from "./admin-account-messages.ts"
+import { adminCatalogMessages } from "./admin-catalog-messages.ts"
 import type {
   AdminPermission,
   ConsoleGroupId,
@@ -14,6 +16,8 @@ export type AdminErrorCode =
   | "INVALID_INPUT"
   | "SERVICE_UNAVAILABLE"
   | "EMAIL_VERIFICATION_REQUIRED"
+  | "EMAIL_DELIVERY_UNAVAILABLE"
+  | "CREDIT_SOURCE_UNAVAILABLE"
   | "CSRF_REJECTED"
   | "ORIGIN_REJECTED"
   | "RATE_LIMITED"
@@ -124,6 +128,8 @@ const enPermissions: Record<AdminPermission, string> = {
 
 const errors = {
   "zh-CN": {
+    EMAIL_DELIVERY_UNAVAILABLE: "邮件服务暂不可用，请联系管理员。",
+    CREDIT_SOURCE_UNAVAILABLE: "无法核对指定额度批次，请刷新额度来源后重试。",
     FORBIDDEN: "当前账号没有此操作权限。",
     NOT_FOUND: "资源不存在或你已无权访问。",
     UNAUTHENTICATED: "后台登录已失效，请重新登录。",
@@ -145,6 +151,8 @@ const errors = {
     UNKNOWN: "操作失败，请稍后重试。",
   },
   "en-US": {
+    EMAIL_DELIVERY_UNAVAILABLE: "The mail service is unavailable. Contact an administrator.",
+    CREDIT_SOURCE_UNAVAILABLE: "Refresh the credit sources and select a valid grant lot for this workspace.",
     FORBIDDEN: "This account is not allowed to perform this action.",
     NOT_FOUND: "The resource was not found or is no longer accessible.",
     UNAUTHENTICATED: "The admin session has expired. Sign in again.",
@@ -259,7 +267,34 @@ const common = {
 
 const operationsBusiness = {
   "zh-CN": {
+    "aiCalls.entryType": "流水类型",
+    "aiCalls.availableDelta": "可用额度变动",
+    "aiCalls.reservedDelta": "预占额度变动",
+    "aiCalls.refundReservedDelta": "退款冻结额度变动",
+    "aiCalls.transactionGroup": "交易组",
+    "aiCalls.reservation": "预占记录",
+    "aiCalls.grantLot": "发放批次",
+    "aiCalls.allocation": "分配记录 {id} · {amount} 点数 · 预占记录 {reservation} · 发放批次 {lot}",
+    "payments.amountMinor": "金额（最小货币单位）",
+    "workspaces.maskedEmail": "邮箱（脱敏）",
+    "workspaces.memberRole": "角色",
+    "workspaces.accountStatus": "账号状态",
+    "workspaces.joinedAt": "加入时间",
+    "payments.status.pending": "待处理",
+    "payments.status.paid": "已支付",
+    "payments.status.closed": "已关闭",
+    "payments.status.canceled": "已取消",
+    "payments.status.approved": "已批准",
+    "payments.status.processing": "处理中",
+    "payments.status.partial": "部分退款",
+    "payments.status.refunded": "已退款",
+    "payments.status.rejected": "已拒绝",
+    "payments.status.failed": "失败",
     "platformConfig.title": "平台配置",
+    "platformConfig.revision": "版本 {value}",
+    "platformConfig.state.draft": "草稿",
+    "platformConfig.state.published": "已发布",
+    "platformConfig.state.rolled_back": "已回退",
     "platformConfig.description": "按 namespace 管理存储、邮件、OAuth 和平台参数。凭据只支持写入并以脱敏标识展示。",
     "platformConfig.storage": "存储",
     "platformConfig.mail": "邮件",
@@ -543,7 +578,34 @@ const operationsBusiness = {
     "tickets.cause.unknown": "未知",
   },
   "en-US": {
+    "aiCalls.entryType": "Entry type",
+    "aiCalls.availableDelta": "Available balance change",
+    "aiCalls.reservedDelta": "Reserved balance change",
+    "aiCalls.refundReservedDelta": "Refund hold change",
+    "aiCalls.transactionGroup": "Transaction group",
+    "aiCalls.reservation": "Reservation",
+    "aiCalls.grantLot": "Grant lot",
+    "aiCalls.allocation": "Allocation {id} · {amount} credits · Reservation {reservation} · Grant lot {lot}",
+    "payments.amountMinor": "Amount (minor units)",
+    "workspaces.maskedEmail": "Masked email",
+    "workspaces.memberRole": "Role",
+    "workspaces.accountStatus": "Account status",
+    "workspaces.joinedAt": "Joined at",
+    "payments.status.pending": "Pending",
+    "payments.status.paid": "Paid",
+    "payments.status.closed": "Closed",
+    "payments.status.canceled": "Canceled",
+    "payments.status.approved": "Approved",
+    "payments.status.processing": "Processing",
+    "payments.status.partial": "Partially refunded",
+    "payments.status.refunded": "Refunded",
+    "payments.status.rejected": "Rejected",
+    "payments.status.failed": "Failed",
     "platformConfig.title": "Platform configuration",
+    "platformConfig.revision": "Revision {value}",
+    "platformConfig.state.draft": "Draft",
+    "platformConfig.state.published": "Published",
+    "platformConfig.state.rolled_back": "Rolled back",
     "platformConfig.description": "Manage storage, mail, OAuth, and platform parameters by namespace. Credentials are write-only and shown as redacted identifiers.",
     "platformConfig.storage": "Storage",
     "platformConfig.mail": "Mail",
@@ -831,6 +893,8 @@ const operationsBusiness = {
 const business = {
   "zh-CN": {
     ...operationsBusiness["zh-CN"],
+    ...adminCatalogMessages["zh-CN"],
+    ...adminAccountMessages["zh-CN"],
     "users.title": "用户账号",
     "users.description": "查询用户的空间成员关系、邀请记录和最近登录。邮箱始终脱敏显示，停用后该用户下一次请求即失效，空间及其他成员不受影响，不提供所有权转移。",
     "users.searchPlaceholder": "完整邮箱或用户 ID",
@@ -948,6 +1012,8 @@ const business = {
   },
   "en-US": {
     ...operationsBusiness["en-US"],
+    ...adminCatalogMessages["en-US"],
+    ...adminAccountMessages["en-US"],
     "users.title": "User accounts",
     "users.description": "Review workspace memberships, invitations, and recent sign-ins. Email addresses remain masked. Disabling a user invalidates the next request without changing ownership.",
     "users.searchPlaceholder": "Full email or user ID",

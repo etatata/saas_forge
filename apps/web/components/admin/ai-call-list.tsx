@@ -1,5 +1,9 @@
 "use client"
 
+import { adminLocalePath } from "@/lib/admin-locale"
+
+import { formatNumber } from "@/lib/format"
+import { ledgerKinds } from "./ai-call-costs"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,7 +35,7 @@ export function AICallsPage({ filters }: { filters: string }) {
   first.delete("cursor")
   return <div className="space-y-5">
     <h1 className="text-2xl font-semibold">{t("aiCalls.title")}</h1>
-    <form action="/admin/ai-calls" className="flex flex-wrap items-end gap-3">
+    <form action={adminLocalePath(locale, "ai-calls")} className="flex flex-wrap items-end gap-3">
       <label className="grid gap-1 text-sm">{t("aiCalls.fromDate")}<Input type="date" name="fromDate" defaultValue={fromDate} required /></label>
       <label className="grid gap-1 text-sm">{t("aiCalls.beforeDate")}<Input type="date" name="beforeDate" defaultValue={beforeDate} min={fromDate} required /></label>
       <label className="grid gap-1 text-sm">{t("aiCalls.timeZone")}<Input name="timeZone" defaultValue={timeZone} required maxLength={100} /></label>
@@ -61,7 +65,7 @@ export function AICallsPage({ filters }: { filters: string }) {
               context.set("returnCallList", "1")
               return <tr key={item.id} className="border-b align-top last:border-0">
                 <td className="px-4 py-3">
-                  <Link className="font-medium text-primary underline" href={`/admin/ai-calls/${encodeURIComponent(item.id)}?${context}`}>{t("aiCalls.viewAttempt", { number: item.number })}</Link>
+                  <Link className="font-medium text-primary underline" href={`${adminLocalePath(locale, "ai-calls")}/${encodeURIComponent(item.id)}?${context}`}>{t("aiCalls.viewAttempt", { number: item.number })}</Link>
                   <span className="mt-1 block break-all text-xs text-muted-foreground">{item.jobId}</span>
                 </td>
                 <td className="px-4 py-3">{item.provider} · {item.model}<span className="mt-1 block text-xs text-muted-foreground">{item.capability}</span></td>
@@ -81,7 +85,7 @@ export function AICallsPage({ filters }: { filters: string }) {
                 ) : t("aiCalls.unknown")}</td>
                 <td className="space-y-1 px-4 py-3">{permissions.includes("cost.read") ? (item.costs ? <>
                   {item.costs.originalExpenses.length ? item.costs.originalExpenses.map(entry => <div key={entry.id}>
-                    {entry.kind} · {entry.amount} Credits · {t("credits.available")} {entry.availableDelta} · {t("credits.operation")} {entry.reservedDelta}
+                    {t(ledgerKinds[entry.kind])} · {formatNumber(BigInt(entry.amount), locale)} {t("payments.credits")} · {t("aiCalls.availableDelta")} {formatNumber(BigInt(entry.availableDelta), locale)} · {t("aiCalls.reservedDelta")} {formatNumber(BigInt(entry.reservedDelta), locale)}
                   </div>) : <span>{t("aiCalls.noCosts")}</span>}
                   <span className="block break-all text-xs text-muted-foreground">{t("aiCalls.billingUnit")} {item.costs.billingUnitId}</span>
                 </> : t("aiCalls.selectPurpose")) : t("aiCalls.unauthorized")}</td>
@@ -90,8 +94,8 @@ export function AICallsPage({ filters }: { filters: string }) {
           </table>
         </div>}
       {(query.has("cursor") || data.nextCursor) && <nav aria-label={t("aiCalls.pagination")} className="flex gap-4 text-sm">
-        {query.has("cursor") && <Link className="text-primary underline" href={`/admin/ai-calls?${first}`}>{t("aiCalls.firstPage")}</Link>}
-        {data.nextCursor && <Link className="text-primary underline" href={`/admin/ai-calls?${new URLSearchParams([...first, ["cursor", data.nextCursor]])}`}>{t("aiCalls.nextPage")}</Link>}
+        {query.has("cursor") && <Link className="text-primary underline" href={`${adminLocalePath(locale, "ai-calls")}?${first}`}>{t("aiCalls.firstPage")}</Link>}
+        {data.nextCursor && <Link className="text-primary underline" href={`${adminLocalePath(locale, "ai-calls")}?${new URLSearchParams([...first, ["cursor", data.nextCursor]])}`}>{t("aiCalls.nextPage")}</Link>}
       </nav>}
     </>}</LoadState>
   </div>

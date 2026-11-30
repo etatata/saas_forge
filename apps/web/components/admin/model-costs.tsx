@@ -1,5 +1,7 @@
 "use client"
 
+import { adminLocalePath } from "@/lib/admin-locale"
+
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -26,7 +28,7 @@ export function ModelCostsPage({ filters }: { filters: string }) {
   const nextDate = date.toISOString().slice(0, 10)
   return <div className="space-y-5">
     <h1 className="text-2xl font-semibold">{t("modelCosts.title")}</h1>
-    <form action="/admin/model-costs" className="flex flex-wrap items-end gap-3">
+    <form action={adminLocalePath(locale, "model-costs")} className="flex flex-wrap items-end gap-3">
       <label className="grid gap-1 text-sm">{t("modelCosts.workspaceId")}<Input name="workspaceId" defaultValue={workspaceId} maxLength={36} required /></label>
       <label className="grid gap-1 text-sm">{t("modelCosts.fromDate")}<Input name="fromDate" type="date" defaultValue={query.get("fromDate") ?? currentDate} required /></label>
       <label className="grid gap-1 text-sm">{t("modelCosts.beforeDate")}<Input name="beforeDate" type="date" defaultValue={query.get("beforeDate") ?? nextDate} required /></label>
@@ -58,7 +60,7 @@ export function ModelCostsPage({ filters }: { filters: string }) {
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <strong>{provider}{model && ` · ${model}`}</strong>
             {attemptId && permissions.includes("ai_call.read") && <Link className="text-primary underline" href={
-              `/admin/ai-calls/${encodeURIComponent(attemptId)}?${context}`
+              `${adminLocalePath(locale, "ai-calls")}/${encodeURIComponent(attemptId)}?${context}`
             }>{t("modelCosts.viewCall")}</Link>}
           </div>
           <ExpenseDetail expense={evidence} />

@@ -1,5 +1,7 @@
 "use client"
 
+import { adminLocalePath } from "@/lib/admin-locale"
+
 import Link from "next/link"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -32,7 +34,7 @@ export function AICallDetailPage({ attemptId, workspaceId, callListFilters, cost
   if (!allowed) return <Forbidden permission={permission} />
 
   return <div className="space-y-5">
-    {callListFilters && <Link className="text-sm text-primary underline" href={`/admin/ai-calls?${callListFilters}`}>{t("aiCalls.backToList")}</Link>}
+    {callListFilters && <Link className="text-sm text-primary underline" href={`${adminLocalePath(locale, "ai-calls")}?${callListFilters}`}>{t("aiCalls.backToList")}</Link>}
     <h1 className="text-2xl font-semibold">{t("aiCalls.detailTitle")}</h1>
     <LoadState state={detail.state} permission={permission} onRetry={detail.reload}>{({ attempt, evidence }) => <>
       <dl className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-3">
