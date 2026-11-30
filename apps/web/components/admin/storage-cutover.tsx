@@ -1,4 +1,5 @@
 "use client"
+import { NativeSelect } from "@/components/ui/native-select"
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { formatTime, useAdminCopy, useStepUp } from "./console-kit"
@@ -215,8 +216,7 @@ export function StorageCutover({
       <div className="flex flex-wrap items-center gap-3">
         <label>
           {t.candidate}{" "}
-          <select
-            className="rounded border bg-background px-2 py-1"
+          <NativeSelect
             value={candidate}
             disabled={busy}
             onChange={(e) => {
@@ -232,7 +232,7 @@ export function StorageCutover({
                 {v.revision}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <Button
           variant="outline"

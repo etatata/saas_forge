@@ -1,5 +1,6 @@
 "use client"
 
+import { NativeSelect } from "@/components/ui/native-select"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { authRequest, getAuthSession, AuthError, startOAuth, type AuthSession, type OAuthProvider } from "../../../../packages/api-client/src/auth"
 import { Button } from "@/components/ui/button"
@@ -140,7 +141,7 @@ export function AuthPanel({ domain, mode = "login", locale, returnTo }: { domain
         <details><summary className="cursor-pointer text-sm text-muted-foreground">{copy.accountHelp}</summary>
           <form method="post" className="mt-4 space-y-4" onSubmit={event => perform(event, "request")}>
             {field("email", copy.accountEmail, "email", "email")}
-            <label className="grid gap-2 text-sm">{copy.requestLink}<select name="purpose" disabled={pending} className="rounded-lg border bg-background p-2"><option value="reset_password">{copy.recover}</option><option value="verify_email">{copy.verify}</option></select></label>
+            <label className="grid gap-2 text-sm">{copy.requestLink}<NativeSelect name="purpose" disabled={pending}><option value="reset_password">{copy.recover}</option><option value="verify_email">{copy.verify}</option></NativeSelect></label>
             <Button type="submit" disabled={pending}>{copy.requestEmail}</Button>
           </form>
         </details>

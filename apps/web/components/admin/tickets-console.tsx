@@ -1,5 +1,6 @@
 "use client"
 
+import { NativeSelect } from "@/components/ui/native-select"
 import { adminLocalePath } from "@/lib/admin-locale"
 
 import Link from "next/link"
@@ -17,7 +18,6 @@ const causes: Record<AdminTicketAttributionInput["cause"], string> = {
   content_review: "tickets.cause.contentReview", media_processing: "tickets.cause.mediaProcessing", storage_persistence: "tickets.cause.storagePersistence",
   internal_execution: "tickets.cause.internalExecution", user_canceled: "tickets.cause.userCanceled", unknown: "tickets.cause.unknown",
 }
-const selectClass = "h-9 rounded-md border bg-background px-2 text-sm"
 
 function useTicketSubmission() {
   const { locale } = useAdminCopy()
@@ -134,7 +134,7 @@ function CreateTicket({ workspaceId, taskId, reload }: { workspaceId: string; ta
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <label className="grid gap-1 text-sm">{t("tickets.relatedWorkspace")}<Input name="workspace" required defaultValue={workspaceId} /></label>
       <label className="grid gap-1 text-sm">{t("tickets.relatedTask")}<Input name="task" defaultValue={taskId} /></label>
-      <label className="grid gap-1 text-sm">{t("tickets.kind")}<select name="kind" className={selectClass}><option value="operations">{t("tickets.kind.operations")}</option><option value="quality">{t("tickets.kind.quality")}</option></select></label>
+      <label className="grid gap-1 text-sm">{t("tickets.kind")}<NativeSelect name="kind"><option value="operations">{t("tickets.kind.operations")}</option><option value="quality">{t("tickets.kind.quality")}</option></NativeSelect></label>
       <label className="grid gap-1 text-sm">{t("tickets.ticketTitle")}<Input name="title" required maxLength={120} /></label>
       <label className="grid gap-1 text-sm">{t("tickets.nextStep")}<Input name="nextStep" required maxLength={240} /></label>
       <label className="grid gap-1 text-sm">{t("tickets.dueAt")}<Input type="datetime-local" name="dueAt" required /></label>
@@ -176,10 +176,10 @@ function TicketAttribution({ ticket, failureRevision, canAttribute }: { ticket: 
     {canAttribute && <form onSubmit={onSubmit} className="mt-3 space-y-3">
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="grid gap-1 text-sm">{t("tickets.revision")}<Input name="revision" pattern="[1-9][0-9]{0,18}" required defaultValue={failureRevision} /></label>
-        <label className="grid gap-1 text-sm">{t("tickets.cause")}<select name="cause" className={selectClass} required defaultValue="">
+        <label className="grid gap-1 text-sm">{t("tickets.cause")}<NativeSelect name="cause" required defaultValue="">
           <option value="" disabled>{t("tickets.selectCause")}</option>
           {Object.entries(causes).map(([value, label]) => <option value={value} key={value}>{t(label)}</option>)}
-        </select></label>
+        </NativeSelect></label>
         <label className="grid gap-1 text-sm">{t("tickets.evidence")}<Input name="evidence" required maxLength={128} pattern={"[A-Za-z0-9][A-Za-z0-9_.:\\-]{0,127}"} /></label>
       </div>
       <Button type="submit" disabled={action.pending}>{t("tickets.addCause")}</Button>

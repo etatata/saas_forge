@@ -1,5 +1,6 @@
 "use client"
 
+import { NativeSelect } from "@/components/ui/native-select"
 import { useState, type FormEvent } from "react"
 import { formatNumber } from "@/lib/format"
 import { Button } from "@/components/ui/button"
@@ -39,11 +40,11 @@ export function AICallCosts({ attemptId, workspaceId, context, allowed }: { atte
     {allowed ? <>
       <form className="flex flex-wrap items-end gap-2" onSubmit={read}>
         <label className="grid gap-1 text-sm">{t("aiCalls.viewPurpose")}
-          <select name="purpose" required defaultValue="" className="h-9 rounded-md border bg-background px-2">
+          <NativeSelect name="purpose" required defaultValue="">
             <option value="" disabled>{t("modelCosts.selectPurpose")}</option>
             <option value="operations_review">{t("aiCalls.operationsReview")}</option>
             <option value="billing_review">{t("aiCalls.billingReview")}</option>
-          </select>
+          </NativeSelect>
         </label>
         <Button type="submit" size="sm" variant="outline">{t("modelCosts.query")}</Button>
       </form>

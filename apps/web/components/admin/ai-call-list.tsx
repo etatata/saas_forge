@@ -1,5 +1,6 @@
 "use client"
 
+import { NativeSelect } from "@/components/ui/native-select"
 import { adminLocalePath } from "@/lib/admin-locale"
 
 import { formatNumber } from "@/lib/format"
@@ -42,11 +43,11 @@ export function AICallsPage({ filters }: { filters: string }) {
       <label className="grid gap-1 text-sm">{t("aiCalls.workspaceId")}<Input name="workspaceId" defaultValue={query.get("workspaceId") ?? ""} maxLength={36} /></label>
       <label className="grid gap-1 text-sm">{t("aiCalls.jobId")}<Input name="jobId" defaultValue={query.get("jobId") ?? ""} maxLength={36} /></label>
       {permissions.includes("cost.read") && <label className="grid gap-1 text-sm">{t("aiCalls.costPurpose")}
-        <select name="costPurpose" defaultValue={query.get("costPurpose") ?? ""} className="h-9 rounded-md border bg-background px-2">
+        <NativeSelect name="costPurpose" defaultValue={query.get("costPurpose") ?? ""}>
           <option value="">{t("aiCalls.hideCosts")}</option>
           <option value="operations_review">{t("aiCalls.operationsReview")}</option>
           <option value="billing_review">{t("aiCalls.billingReview")}</option>
-        </select>
+        </NativeSelect>
       </label>}
       <Button type="submit" variant="outline">{t("aiCalls.query")}</Button>
     </form>

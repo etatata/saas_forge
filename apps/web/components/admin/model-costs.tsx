@@ -1,5 +1,6 @@
 "use client"
 
+import { NativeSelect } from "@/components/ui/native-select"
 import { adminLocalePath } from "@/lib/admin-locale"
 
 import Link from "next/link"
@@ -34,11 +35,11 @@ export function ModelCostsPage({ filters }: { filters: string }) {
       <label className="grid gap-1 text-sm">{t("modelCosts.beforeDate")}<Input name="beforeDate" type="date" defaultValue={query.get("beforeDate") ?? nextDate} required /></label>
       <label className="grid gap-1 text-sm">{t("modelCosts.timeZone")}<Input name="timeZone" defaultValue={query.get("timeZone") ?? "UTC"} maxLength={100} required /></label>
       <label className="grid gap-1 text-sm">{t("modelCosts.purpose")}
-        <select name="purpose" required defaultValue={query.get("purpose") ?? ""} className="h-9 rounded-md border bg-background px-2">
+        <NativeSelect name="purpose" required defaultValue={query.get("purpose") ?? ""}>
           <option value="" disabled>{t("modelCosts.selectPurpose")}</option>
           <option value="operations_review">{t("modelCosts.operationsReview")}</option>
           <option value="billing_review">{t("modelCosts.billingReview")}</option>
-        </select>
+        </NativeSelect>
       </label>
       <Button type="submit" variant="outline">{t("modelCosts.query")}</Button>
     </form>

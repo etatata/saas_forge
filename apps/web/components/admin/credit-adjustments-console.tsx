@@ -1,5 +1,6 @@
 "use client"
 
+import { NativeSelect } from "@/components/ui/native-select"
 import { formatCredits } from "@/lib/admin-catalog-format"
 import { adminLocalePath } from "@/lib/admin-locale"
 import { useEffect, useRef, useState, type FormEvent } from "react"
@@ -11,7 +12,6 @@ import { useAdminSession } from "./admin-boundary"
 import { Detail, Empty, errorMessage, Forbidden, formatTime, LoadState, useAdminCopy, useConsoleLoad, useStepUp } from "./console-kit"
 
 const kinds = { trial: "credits.kind.trial", compensation: "credits.kind.compensation", adjustment: "credits.kind.adjustment" } as const
-const selectStyle = "h-10 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-60"
 
 export function CreditAdjustmentsConsole() {
   const { permissions } = useAdminSession()
@@ -132,9 +132,9 @@ function CreditAction({ workspaceId, sources, onLock, onChanged }: { workspaceId
         <fieldset disabled={intent !== null} className="space-y-4 disabled:opacity-70">
           <label className="grid gap-2 text-sm">{t("credits.businessRef")}<Input value={draft.businessRef} onChange={event => change({ businessRef: event.target.value })} required maxLength={128} pattern="[A-Za-z0-9][A-Za-z0-9_.:\-]*" placeholder={t("credits.businessRefPlaceholder")} /></label>
           <p className="text-xs leading-5 text-muted-foreground">{t("credits.retrySameInput")}</p>
-          <label className="grid gap-2 text-sm">{t("credits.kind")}<select className={selectStyle} value={draft.kind} onChange={event => change({ kind: event.target.value as CreditDraft["kind"], direction: "credit", sourceLotId: "" })}>{Object.entries(kinds).map(([value, key]) => <option key={value} value={value}>{t(key)}</option>)}</select></label>
-          {draft.kind === "adjustment" && <label className="grid gap-2 text-sm">{t("credits.direction")}<select className={selectStyle} value={draft.direction} onChange={event => change({ direction: event.target.value as CreditDraft["direction"], sourceLotId: "" })}><option value="credit">{t("credits.increase")}</option><option value="debit">{t("credits.decrease")}</option></select></label>}
-          {draft.direction === "debit" && <label className="grid gap-2 text-sm">{t("credits.sourceLot")}<select required className={selectStyle} value={draft.sourceLotId} onChange={event => change({ sourceLotId: event.target.value })}><option value="">{t("credits.selectSourceLot")}</option>{sources.map(source => <option key={source.receipt.posting.lotId} value={source.receipt.posting.lotId} disabled={source.availableCredits === "0"}>{t(kinds[source.receipt.request.input.kind])} · {source.receipt.request.input.businessRef} · {t("credits.available", { credits: formatCredits(source.availableCredits, locale) })} · {source.receipt.posting.lotId}</option>)}</select><span className="text-xs leading-5 text-muted-foreground">{t("credits.sourceRestriction")}</span></label>}
+          <label className="grid gap-2 text-sm">{t("credits.kind")}<NativeSelect value={draft.kind} onChange={event => change({ kind: event.target.value as CreditDraft["kind"], direction: "credit", sourceLotId: "" })}>{Object.entries(kinds).map(([value, key]) => <option key={value} value={value}>{t(key)}</option>)}</NativeSelect></label>
+          {draft.kind === "adjustment" && <label className="grid gap-2 text-sm">{t("credits.direction")}<NativeSelect value={draft.direction} onChange={event => change({ direction: event.target.value as CreditDraft["direction"], sourceLotId: "" })}><option value="credit">{t("credits.increase")}</option><option value="debit">{t("credits.decrease")}</option></NativeSelect></label>}
+          {draft.direction === "debit" && <label className="grid gap-2 text-sm">{t("credits.sourceLot")}<NativeSelect required value={draft.sourceLotId} onChange={event => change({ sourceLotId: event.target.value })}><option value="">{t("credits.selectSourceLot")}</option>{sources.map(source => <option key={source.receipt.posting.lotId} value={source.receipt.posting.lotId} disabled={source.availableCredits === "0"}>{t(kinds[source.receipt.request.input.kind])} · {source.receipt.request.input.businessRef} · {t("credits.available", { credits: formatCredits(source.availableCredits, locale) })} · {source.receipt.posting.lotId}</option>)}</NativeSelect><span className="text-xs leading-5 text-muted-foreground">{t("credits.sourceRestriction")}</span></label>}
           <label className="grid gap-2 text-sm">{t("credits.amount")}<Input inputMode="numeric" value={draft.amount} onChange={event => change({ amount: event.target.value })} required pattern="[1-9][0-9]*" maxLength={19} /></label>
           <label className="grid gap-2 text-sm">{t("credits.reason")}<Input value={draft.reason} onChange={event => change({ reason: event.target.value })} required maxLength={500} /></label>
           <label className="grid gap-2 text-sm">{t("credits.evidence")}<Input value={draft.evidenceRef} onChange={event => change({ evidenceRef: event.target.value })} required maxLength={256} pattern="[A-Za-z0-9][A-Za-z0-9_.:\-]*" placeholder={t("credits.evidencePlaceholder")} /></label>

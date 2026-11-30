@@ -64,7 +64,7 @@ export function LanguageDropdown({ locale, links, onNavigate }: LanguageDropdown
         type="button"
         aria-expanded={open}
         aria-controls={listId}
-        className="flex min-h-10 w-full items-center justify-between gap-2 rounded-md border bg-background px-3 font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+        className="flex min-h-10 pointer-coarse:min-h-11 w-full items-center justify-between gap-2 rounded-md border bg-background px-3 font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
         onClick={() => setOpen(!open)}
       >
         <span lang={locale}>{languageNames[locale]}</span>
@@ -79,7 +79,7 @@ export function LanguageDropdown({ locale, links, onNavigate }: LanguageDropdown
               hrefLang={link.target}
               aria-current={link.target === locale ? "page" : undefined}
               aria-label={languageNames[link.target]}
-              className="flex min-h-10 items-center justify-between gap-1 rounded px-2 hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+              className="flex min-h-10 pointer-coarse:min-h-11 items-center justify-between gap-1 rounded px-2 hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
               onClick={event => select(event, link)}
             >
               {languageNames[link.target]}

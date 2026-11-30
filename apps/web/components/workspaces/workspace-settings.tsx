@@ -1,5 +1,6 @@
 "use client"
 
+import { NativeSelect } from "@/components/ui/native-select"
 import { useDefaultWorkspace } from "@/components/auth/default-workspace-context"
 import { UserSidebar } from "@/components/user-sidebar"
 
@@ -55,10 +56,10 @@ export function WorkspaceSettings({ workspaceId, locale }: { workspaceId?: strin
       <UserSidebar locale={locale} workspaceId={current?.id} section="settings" />
       <main className="min-w-0 space-y-8 p-6 lg:p-10">
         <header className="flex flex-wrap items-center justify-between gap-4">
-          <label className="flex items-center gap-2 text-sm"><Building2 className="size-4" /><span className="sr-only">切换工作空间</span><select aria-label="切换工作空间" value={current?.id ?? ""} disabled={state.pending || !current} onChange={event => void store.requestSwitch(event.target.value)} className="max-w-64 rounded-lg border bg-background px-3 py-2">
+          <label className="flex items-center gap-2 text-sm"><Building2 className="size-4" /><span className="sr-only">切换工作空间</span><NativeSelect aria-label="切换工作空间" value={current?.id ?? ""} disabled={state.pending || !current} onChange={event => void store.requestSwitch(event.target.value)} className="max-w-64">
             {!current && <option value="">请选择空间</option>}
             {state.spaces.map(space => <option key={space.id} value={space.id}>{space.name}</option>)}
-          </select></label>
+          </NativeSelect></label>
           {current && <span className="text-sm text-muted-foreground">{roles[current.role]}</span>}
         </header>
         <div className="flex flex-wrap items-center justify-between gap-4">
