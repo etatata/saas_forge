@@ -1,8 +1,10 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { Suspense } from "react"
 import Link from "next/link"
 import { supportedLocales, type Locale } from "@/lib/i18n"
 import { resolveSiteConfig } from "@/lib/site-config"
+import { LocaleSwitcher } from "@/components/locale-switcher"
 
 const locales = resolveSiteConfig().locales
 
@@ -48,6 +50,9 @@ export default async function LocaleLayout({
             <Link href={`/${locale}/docs`}>{isEnglish ? "Docs" : "文档"}</Link>
             <Link href={`/${locale}/app`}>{isEnglish ? "Dashboard" : "控制台"}</Link>
             <Link href={`/${locale}/login`}>{isEnglish ? "Sign in" : "登录"}</Link>
+            <Suspense fallback={<span aria-label={isEnglish ? "Language" : "语言"}>{isEnglish ? "English" : "简体中文"}</span>}>
+              <LocaleSwitcher locale={locale} enabledLocales={locales} />
+            </Suspense>
           </nav>
         </div>
       </header>
