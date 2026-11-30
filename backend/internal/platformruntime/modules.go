@@ -151,6 +151,7 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 			return Modules{}, err
 		}
 	}
+	configManager.SetAIProbe(func(ctx context.Context, ns, key string) error { return provider.ProbeCredential(ctx, ns, key, nil) })
 	configManager.SetStorageInventory(filevaultstore.ProjectFilesExist)
 	modules.PlatformConfig = configManager
 	modules.ProjectFileGate = configManager
