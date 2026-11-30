@@ -25,6 +25,9 @@ if (existsSync(path.join(artifacts, "result.json")))
   );
 await mkdir(artifacts, { recursive: true });
 
+const selectedTests = process.argv[2] === "--admin-locale"
+  ? "^TestAdminLocaleBrowser$"
+  : "^(TestSaaSForgeCurrentMainline|TestAdminLocaleBrowser)$";
 const children = [];
 let dir;
 let fixture;
@@ -132,7 +135,7 @@ try {
     [
       "scripts/test-database.sh",
       "-run",
-      "^TestSaaSForgeCurrentMainline$",
+      selectedTests,
       "-timeout=12m",
     ],
     {

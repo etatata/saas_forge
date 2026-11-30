@@ -4,20 +4,28 @@ import (
 	"bytes"
 	"context"
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/crypto/bcrypt"
 	adminstore "saasforge.local/backend/internal/admin/store"
 	"saasforge.local/backend/internal/ai/provider"
 	"saasforge.local/backend/internal/content"
@@ -25,11 +33,13 @@ import (
 	creditsstore "saasforge.local/backend/internal/credits/store"
 	"saasforge.local/backend/internal/filevault/port"
 	userapi "saasforge.local/backend/internal/httpapi/user"
+	"saasforge.local/backend/internal/identity"
 	identityinfra "saasforge.local/backend/internal/identity/infra"
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
 	notificationstore "saasforge.local/backend/internal/notification/store"
 	paymentstore "saasforge.local/backend/internal/payment/store"
 	paymentusecase "saasforge.local/backend/internal/payment/usecase"
+	"saasforge.local/backend/internal/platformruntime"
 	subscriptionstore "saasforge.local/backend/internal/subscription/store"
 	subscriptionusecase "saasforge.local/backend/internal/subscription/usecase"
 	"saasforge.local/backend/internal/testutil"
@@ -285,3 +295,128 @@ func sha256Hex(raw []byte) string {
 var _ port.Remote = (*stubRemote)(nil)
 var _ identityusecase.OAuthExchangePort = oauthStub{}
 var _ subscriptionusecase.SubscriptionProvider = subscriptionStub{}
+
+func TestAdminLocaleBrowser(t *testing.T) {
+	db := testutil.MigratedDatabase(t)
+	ctx := context.Background()
+	var schema string
+	require.NoError(t, db.QueryRowContext(ctx, "SELECT current_schema()").Scan(&schema))
+	dsn, err := url.Parse(testutil.ReconnectURL(t, db))
+	require.NoError(t, err)
+	query := dsn.Query()
+	query.Set("search_path", schema)
+	dsn.RawQuery = query.Encode()
+
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	require.NoError(t, err)
+	_, port, err := net.SplitHostPort(listener.Addr().String())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = listener.Close() })
+	t.Setenv("ADMIN_ORIGIN", "http://admin.localhost:"+port)
+	t.Setenv("USER_ORIGIN", "http://localhost:"+port)
+	t.Setenv("ADMIN_AUTH_KEY", base64.StdEncoding.EncodeToString(randomBytes(t, 32)))
+	t.Setenv("APP_ENV", "test")
+	t.Setenv("DATABASE_URL", dsn.String())
+	mailbox := make(chan string, 8)
+	mail := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var delivery struct{ Text string }
+		if json.NewDecoder(r.Body).Decode(&delivery) != nil {
+			w.WriteHeader(400)
+			return
+		}
+		fields := strings.Fields(delivery.Text)
+		if len(fields) == 0 || !strings.HasPrefix(fields[len(fields)-1], os.Getenv("ADMIN_ORIGIN")+"/admin/zh-CN/") {
+			w.WriteHeader(400)
+			return
+		}
+		mailbox <- fields[len(fields)-1]
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"local-delivery"}`))
+	}))
+	t.Cleanup(mail.Close)
+	t.Setenv("RESEND_API_KEY", base64.RawURLEncoding.EncodeToString(randomBytes(t, 24)))
+	t.Setenv("RESEND_FROM_EMAIL", "fixture@example.test")
+	t.Setenv("RESEND_ENDPOINT", mail.URL)
+	t.Setenv("ADMIN_OPERATOR_REF", "locale-browser-fixture")
+	config, err := platformruntime.LoadConfig("admin-api")
+	require.NoError(t, err)
+	app, err := platformruntime.NewRuntime(ctx, config)
+	require.NoError(t, err)
+	t.Cleanup(app.Close)
+	admin := httptest.NewServer(platformruntime.NewRouterWithRuntime("admin-api", app))
+	t.Cleanup(admin.Close)
+	req, err := http.NewRequest(http.MethodGet, admin.URL+"/api/v1/admin/auth/session", nil)
+	require.NoError(t, err)
+	req.Header.Set("Origin", os.Getenv("ADMIN_ORIGIN"))
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	resp.Body.Close()
+	require.Equal(t, http.StatusUnauthorized, resp.StatusCode, "anonymous request to mounted session endpoint")
+	user := httptest.NewServer(platformruntime.NewRouterWithRuntime("user-api", app))
+	t.Cleanup(user.Close)
+	auth := app.Modules.AdminAuth
+	nextLink := func(path string) *url.URL {
+		n, err := auth.ProcessMailBatch(ctx)
+		require.NoError(t, err)
+		require.Equal(t, 1, n)
+		select {
+		case raw := <-mailbox:
+			link, err := url.Parse(raw)
+			require.True(t, err == nil && link.Path == "/admin/zh-CN/"+path && link.Query().Get("token") != "", "expected localized test mail")
+			return link
+		case <-time.After(3 * time.Second):
+			t.Fatal("local mail sink did not receive message")
+		}
+		return nil
+	}
+	password := base64.RawURLEncoding.EncodeToString(randomBytes(t, 24))
+	const manager = "manager@example.test"
+	_, err = auth.ProvisionAdmin(ctx, manager, password, []string{"user.read", "admin.manage"})
+	require.NoError(t, err)
+	require.NoError(t, auth.ConsumeEmail(ctx, identity.Admin, "verify_email", nextLink("verify-email").Query().Get("token"), ""))
+	// A pre-upgrade account has no MFA enrollment. Invite it via the operator
+	// workflow, then have the browser consume the delivered activation link.
+	const invited = "invited@example.test"
+	_, err = db.ExecContext(ctx, `INSERT INTO admin_users(email,permissions) VALUES ($1,'["user.read"]'::jsonb)`, invited)
+	require.NoError(t, err)
+	require.NoError(t, auth.InviteLegacyAdmin(ctx, invited))
+	activate := nextLink("activate").String()
+	require.NoError(t, auth.RequestEmail(ctx, identity.Admin, manager, "reset_password"))
+	reset := nextLink("reset-password")
+	_, err = auth.ProvisionAdmin(ctx, "verify@example.test", password, []string{"user.read"})
+	require.NoError(t, err)
+	verify := nextLink("verify-email")
+
+	// The user fixture is an existing verified account. Both session cookies
+	// must be issued by their own production login handlers during the test.
+	const userEmail = "member@example.test"
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	require.NoError(t, err)
+	_, err = db.ExecContext(ctx, "INSERT INTO users(email,password_hash,email_verified_at) VALUES ($1,$2,now())", userEmail, string(hash))
+	require.NoError(t, err)
+
+	params, err := json.Marshal(map[string]string{
+		"port": port, "adminBackend": admin.URL, "userBackend": user.URL,
+		"scratch": t.TempDir(), "verify": verify.String(), "reset": reset.String(), "activate": activate,
+		"email": invited, "userEmail": userEmail, "password": password,
+	})
+	require.NoError(t, err)
+	require.NoError(t, listener.Close())
+	root, err := filepath.Abs("../../..")
+	require.NoError(t, err)
+	child := exec.CommandContext(ctx, "node", "scripts/browser/admin-auth-live.mjs")
+	child.Dir = root
+	child.Stdin = bytes.NewReader(params)
+	child.Stdout = os.Stdout
+	child.Stderr = os.Stderr
+	require.NoError(t, child.Run())
+
+}
+
+func randomBytes(t *testing.T, n int) []byte {
+	t.Helper()
+	b := make([]byte, n)
+	_, err := rand.Read(b)
+	require.NoError(t, err)
+	return b
+}
