@@ -1,23 +1,29 @@
 "use client"
 
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useSearchParams } from "next/navigation"
 import { AuthError, consumeMagicLink, requestMagicLink } from "../../../../packages/api-client/src/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { localeAuthPath } from "@/lib/locale-auth"
 
 export function MagicLinkForm({ locale }: { locale: "zh-CN" | "en-US" }) {
-  const [pending, setPending] = useState(false)
+  const token = useSearchParams()?.get("token") || ""
+  return <MagicLinkFields key={token} locale={locale} token={token} />
+}
+
+function MagicLinkFields({ locale, token }: { locale: "zh-CN" | "en-US"; token: string }) {
+  const [pending, setPending] = useState(Boolean(token))
+  const consumption = useRef<ReturnType<typeof consumeMagicLink> | null>(null)
   const [notice, setNotice] = useState("")
   const [error, setError] = useState("")
 
   useEffect(() => {
-    const token = new URL(window.location.href).searchParams.get("token")
     if (!token) return
     let active = true
-    setPending(true)
-    setError("")
-    void consumeMagicLink("user", token).then(() => {
+    // Strict Mode replays the effect. Both subscriptions share the single-use request.
+    consumption.current ??= consumeMagicLink("user", token)
+    void consumption.current.then(() => {
       if (!active) return
       const login = localeAuthPath(locale, "login")
       window.history.replaceState(null, "", login)
@@ -28,7 +34,7 @@ export function MagicLinkForm({ locale }: { locale: "zh-CN" | "en-US" }) {
       if (active) setPending(false)
     })
     return () => { active = false }
-  }, [locale])
+  }, [locale, token])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

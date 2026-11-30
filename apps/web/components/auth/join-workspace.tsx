@@ -34,7 +34,7 @@ export function JoinWorkspace({ locale }: { locale?: string } = {}) {
     } catch (reason) {
       if (current === generation.current) setError(reason instanceof AuthError ? reason.message : "读取失败，请重新读取邀请。")
     } finally { if (current === generation.current) setPending(false) }
-  }, [])
+  }, [locale])
   useEffect(() => {
     void read()
     const cancel = () => { generation.current++ }

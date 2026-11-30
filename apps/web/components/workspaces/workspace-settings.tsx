@@ -18,7 +18,6 @@ export function WorkspaceSettings({ workspaceId, locale }: { workspaceId?: strin
     const path = userWorkspacePath(locale ?? "zh-CN", id, "settings")
     if (replace) window.location.replace(path)
     // Full navigation clears the previous workspace's in-memory data after a verified switch.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     else window.location.assign(path)
   }))
   const state = useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot)

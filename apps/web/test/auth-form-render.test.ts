@@ -8,6 +8,8 @@ import ts from "typescript"
 import { createElement } from "react"
 import "react/jsx-runtime"
 import { renderToStaticMarkup } from "react-dom/server"
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js"
+import "next/navigation.js"
 
 // Node 24 supplies synchronous hooks; this app still uses the Node 20 type package.
 type Resolve = (specifier: string, context: ResolveHookContext) => ResolveFnOutput
@@ -20,6 +22,7 @@ const { registerHooks } = moduleAPI as typeof moduleAPI & { registerHooks(hooks:
 const appRoot = new URL("../", import.meta.url)
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === "next/navigation") return nextResolve("next/navigation.js", context)
     let candidate = specifier.startsWith("@/") ? new URL(specifier.slice(2), appRoot) : specifier.startsWith(".") && context.parentURL ? new URL(specifier, context.parentURL) : null
     if (candidate?.protocol === "file:" && !existsSync(candidate)) {
       for (const suffix of [".tsx", ".ts"]) {
@@ -62,4 +65,12 @@ test("magic-link form posts through the hydrated client flow", () => {
   assert.match(html, /<form[^>]*method="post"/i)
   assert.match(html, /name="email"/i)
   assert.match(html, /Send link/i)
+})
+
+test("a one-time link disables new link requests before hydration", () => {
+  const query = new URLSearchParams({ token: "test-one-time-link" })
+  const html = renderToStaticMarkup(createElement(SearchParamsContext.Provider, { value: query },
+    createElement(MagicLinkForm, { locale: "en-US" })))
+  assert.match(html, /<input\b[^>]*\sdisabled=""/)
+  assert.doesNotMatch(html, /test-one-time-link/)
 })

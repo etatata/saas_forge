@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { AuthError } from "../../../../packages/api-client/src/auth"
-import { listUserAIRuns, listUserCatalogSkills, readUserCredits, getUserSubscription, type UserAIRunPage, type UserCatalogSkillPage, type UserCreditUsage, type UserSubscription } from "../../../../packages/api-client/src/user-console"
+import { listUserAIRuns, listUserCatalogSkills, readUserCredits, getUserSubscription, type UserSubscription } from "../../../../packages/api-client/src/user-console"
 import { workspaceAPI, type WorkspacePage } from "../../../../packages/api-client/src/workspaces"
 import { useUserSessionScope } from "@/components/auth/user-session-context"
 import { UserSidebar } from "@/components/user-sidebar"
@@ -62,36 +62,49 @@ export function SubscriptionSummary({ workspaceId }: { workspaceId: string }) {
   return <section className="space-y-3 rounded-xl border bg-card p-5" aria-labelledby="subscription-summary"><h2 id="subscription-summary" className="text-lg font-semibold">当前订阅</h2>{state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取订阅…</p>}{state.kind === "error" && <p role="alert" className="text-sm text-destructive">{state.message}</p>}{state.kind === "empty" && <p className="text-sm text-muted-foreground">当前空间暂无有效订阅。</p>}{state.kind === "loaded" && <dl className="grid gap-3 sm:grid-cols-3"><div><dt className="text-sm text-muted-foreground">计划</dt><dd className="font-medium">{state.value.planKey}</dd></div><div><dt className="text-sm text-muted-foreground">状态</dt><dd className="font-medium">{state.value.status}</dd></div><div><dt className="text-sm text-muted-foreground">周期结束</dt><dd className="font-medium">{state.value.periodEnd ? new Date(state.value.periodEnd).toLocaleDateString("zh-CN") : "—"}</dd></div></dl>}</section>
 }
 
-export function WorkspaceCreditsConsole({ locale, workspaceId }: { locale: string; workspaceId: string }) {
+function useWorkspacePage<T extends { items: unknown[] }>(
+  workspaceId: string,
+  readPage: (workspaceId: string, cursor: string, signal: AbortSignal) => Promise<T>,
+  showEmptySummary = false,
+) {
   const scope = useUserSessionScope()
-  const [cursor, setCursor] = useState("")
-  const [state, setState] = useState<LoadState<UserCreditUsage>>({ kind: "loading" })
+  const [query, setQuery] = useState({ scope, workspaceId, cursor: "" })
+  const [result, setResult] = useState<{ query: typeof query; state: LoadState<T> }>()
+  if (query.scope !== scope || query.workspaceId !== workspaceId) {
+    setQuery({ scope, workspaceId, cursor: "" })
+  }
+
   useEffect(() => {
-    if (!scope) return
+    if (!query.scope) return
     const controller = new AbortController()
-    setState({ kind: "loading" })
-    void readUserCredits(workspaceId, cursor, controller.signal).then(value => {
-      if (!controller.signal.aborted) setState(value.items?.length ? { kind: "loaded", value } : { kind: "loaded", value })
-    }).catch(error => { if (!controller.signal.aborted) setState({ kind: "error", message: errorMessage(error) }) })
+    void readPage(query.workspaceId, query.cursor, controller.signal).then(value => {
+      if (controller.signal.aborted) return
+      const state: LoadState<T> = showEmptySummary || value.items.length ? { kind: "loaded", value } : { kind: "empty" }
+      setResult({ query, state })
+    }).catch(error => {
+      if (!controller.signal.aborted) setResult({ query, state: { kind: "error", message: errorMessage(error) } })
+    })
     return () => controller.abort()
-  }, [cursor, scope, workspaceId])
-  return <ConsoleShell locale={locale} workspaceId={workspaceId} section="credits" title="Credits"><div className="space-y-5">{state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取 Credits…</p>}{state.kind === "error" && <Retry message={state.message} onRetry={() => setCursor("")} />}{state.kind === "loaded" && <><dl className="grid gap-3 sm:grid-cols-3"><Metric label="可用余额" value={`${formatCredits(state.value.wallet.available)} Credits`} /><Metric label="预占中" value={`${formatCredits(state.value.wallet.reserved)} Credits`} /><Metric label="任务数" value={String(state.value.summary.taskCount)} /></dl><section className="rounded-xl border bg-card p-5"><h2 className="font-semibold">Credits 流水</h2>{state.value.items.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">暂无 Credits 流水。</p> : <ul className="mt-3 divide-y text-sm">{state.value.items.map(item => <li className="flex justify-between gap-3 py-3" key={item.id}><span>{item.kind}</span><span className="tabular-nums">{formatCredits(item.amount)}</span></li>)}</ul>}{state.value.nextCursor && <Button className="mt-4" variant="outline" onClick={() => setCursor(state.value.nextCursor ?? "")}>下一页</Button>}</section></>}</div></ConsoleShell>
+  }, [query, readPage, showEmptySummary])
+
+  const state: LoadState<T> = result?.query === query ? result.state : { kind: "loading" }
+  const load = (cursor: string) => setQuery({ scope, workspaceId, cursor })
+  return { state, load }
+}
+
+export function WorkspaceCreditsConsole({ locale, workspaceId }: { locale: string; workspaceId: string }) {
+  const { state, load } = useWorkspacePage(workspaceId, readUserCredits, true)
+  return <ConsoleShell locale={locale} workspaceId={workspaceId} section="credits" title="Credits"><div className="space-y-5">{state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取 Credits…</p>}{state.kind === "error" && <Retry message={state.message} onRetry={() => load("")} />}{state.kind === "loaded" && <><dl className="grid gap-3 sm:grid-cols-3"><Metric label="可用余额" value={`${formatCredits(state.value.wallet.available)} Credits`} /><Metric label="预占中" value={`${formatCredits(state.value.wallet.reserved)} Credits`} /><Metric label="任务数" value={String(state.value.summary.taskCount)} /></dl><section className="rounded-xl border bg-card p-5"><h2 className="font-semibold">Credits 流水</h2>{state.value.items.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">暂无 Credits 流水。</p> : <ul className="mt-3 divide-y text-sm">{state.value.items.map(item => <li className="flex justify-between gap-3 py-3" key={item.id}><span>{item.kind}</span><span className="tabular-nums">{formatCredits(item.amount)}</span></li>)}</ul>}{state.value.nextCursor && <Button className="mt-4" variant="outline" onClick={() => load(state.value.nextCursor ?? "")}>下一页</Button>}</section></>}</div></ConsoleShell>
 }
 
 export function WorkspaceCatalogConsole({ locale, workspaceId }: { locale: string; workspaceId: string }) {
-  const scope = useUserSessionScope()
-  const [cursor, setCursor] = useState("")
-  const [state, setState] = useState<LoadState<UserCatalogSkillPage>>({ kind: "loading" })
-  useEffect(() => { if (!scope) return; const controller = new AbortController(); setState({ kind: "loading" }); void listUserCatalogSkills(workspaceId, cursor, controller.signal).then(value => { if (!controller.signal.aborted) setState(value.items?.length ? { kind: "loaded", value } : { kind: "empty" }) }).catch(error => { if (!controller.signal.aborted) setState({ kind: "error", message: errorMessage(error) }) }); return () => controller.abort() }, [cursor, scope, workspaceId])
-  return <ConsoleShell locale={locale} workspaceId={workspaceId} section="ai" title="AI 能力目录"><div>{state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取目录…</p>}{state.kind === "error" && <Retry message={state.message} onRetry={() => setCursor("")} />}{state.kind === "empty" && <p className="rounded-xl border p-5 text-sm text-muted-foreground">暂无已发布的 AI 能力。</p>}{state.kind === "loaded" && <><div className="grid gap-3 sm:grid-cols-2">{state.value.items.map(skill => <article className="rounded-xl border bg-card p-5" key={skill.skillId}><h2 className="font-medium">{skill.code}</h2><p className="mt-2 text-sm text-muted-foreground">版本 v{skill.version} · {skill.workflow}</p><p className="mt-2 text-sm">能力：{skill.capabilities.join("、") || "—"}</p></article>)}</div>{state.value.nextCursor && <Button className="mt-4" variant="outline" onClick={() => setCursor(state.value.nextCursor ?? "")}>下一页</Button>}</>}</div></ConsoleShell>
+  const { state, load } = useWorkspacePage(workspaceId, listUserCatalogSkills)
+  return <ConsoleShell locale={locale} workspaceId={workspaceId} section="ai" title="AI 能力目录"><div>{state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取目录…</p>}{state.kind === "error" && <Retry message={state.message} onRetry={() => load("")} />}{state.kind === "empty" && <p className="rounded-xl border p-5 text-sm text-muted-foreground">暂无已发布的 AI 能力。</p>}{state.kind === "loaded" && <><div className="grid gap-3 sm:grid-cols-2">{state.value.items.map(skill => <article className="rounded-xl border bg-card p-5" key={skill.skillId}><h2 className="font-medium">{skill.code}</h2><p className="mt-2 text-sm text-muted-foreground">版本 v{skill.version} · {skill.workflow}</p><p className="mt-2 text-sm">能力：{skill.capabilities.join("、") || "—"}</p></article>)}</div>{state.value.nextCursor && <Button className="mt-4" variant="outline" onClick={() => load(state.value.nextCursor ?? "")}>下一页</Button>}</>}</div></ConsoleShell>
 }
 
 export function WorkspaceAIRunsConsole({ locale, workspaceId }: { locale: string; workspaceId: string }) {
-  const scope = useUserSessionScope()
-  const [cursor, setCursor] = useState("")
-  const [state, setState] = useState<LoadState<UserAIRunPage>>({ kind: "loading" })
-  useEffect(() => { if (!scope) return; const controller = new AbortController(); setState({ kind: "loading" }); void listUserAIRuns(workspaceId, cursor, controller.signal).then(value => { if (!controller.signal.aborted) setState(value.items?.length ? { kind: "loaded", value } : { kind: "empty" }) }).catch(error => { if (!controller.signal.aborted) setState({ kind: "error", message: errorMessage(error) }) }); return () => controller.abort() }, [cursor, scope, workspaceId])
-  return <ConsoleShell locale={locale} workspaceId={workspaceId} section="ai" title="AI 运行"><div>{state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取运行记录…</p>}{state.kind === "error" && <Retry message={state.message} onRetry={() => setCursor("")} />}{state.kind === "empty" && <p className="rounded-xl border p-5 text-sm text-muted-foreground">暂无 AI 运行记录。</p>}{state.kind === "loaded" && <><div className="overflow-x-auto rounded-xl border bg-card"><table className="w-full text-left text-sm"><thead className="bg-muted"><tr><th className="px-4 py-3">运行</th><th className="px-4 py-3">状态</th><th className="px-4 py-3">供应商</th><th className="px-4 py-3">Credits</th></tr></thead><tbody>{state.value.items.map(run => <tr className="border-t" key={run.id}><td className="px-4 py-3 font-mono text-xs">{run.id}</td><td className="px-4 py-3">{run.status}</td><td className="px-4 py-3">{run.provider || "—"}</td><td className="px-4 py-3">{run.credits || "—"}</td></tr>)}</tbody></table></div>{state.value.nextCursor && <Button className="mt-4" variant="outline" onClick={() => setCursor(state.value.nextCursor ?? "")}>下一页</Button>}</>}</div></ConsoleShell>
+  const { state, load } = useWorkspacePage(workspaceId, listUserAIRuns)
+  return <ConsoleShell locale={locale} workspaceId={workspaceId} section="ai" title="AI 运行"><div>{state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取运行记录…</p>}{state.kind === "error" && <Retry message={state.message} onRetry={() => load("")} />}{state.kind === "empty" && <p className="rounded-xl border p-5 text-sm text-muted-foreground">暂无 AI 运行记录。</p>}{state.kind === "loaded" && <><div className="overflow-x-auto rounded-xl border bg-card"><table className="w-full text-left text-sm"><thead className="bg-muted"><tr><th className="px-4 py-3">运行</th><th className="px-4 py-3">状态</th><th className="px-4 py-3">供应商</th><th className="px-4 py-3">Credits</th></tr></thead><tbody>{state.value.items.map(run => <tr className="border-t" key={run.id}><td className="px-4 py-3 font-mono text-xs">{run.id}</td><td className="px-4 py-3">{run.status}</td><td className="px-4 py-3">{run.provider || "—"}</td><td className="px-4 py-3">{run.credits || "—"}</td></tr>)}</tbody></table></div>{state.value.nextCursor && <Button className="mt-4" variant="outline" onClick={() => load(state.value.nextCursor ?? "")}>下一页</Button>}</>}</div></ConsoleShell>
 }
 
 function ConsoleShell({ locale, workspaceId, section, title, children }: { locale: string; workspaceId: string; section: Section; title: string; children: React.ReactNode }) { return <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]"><UserSidebar locale={locale} workspaceId={workspaceId} section={section} /><main className="min-w-0 space-y-6 p-6 lg:p-10"><h1 className="text-3xl font-semibold tracking-tight">{title}</h1>{children}</main></div> }
