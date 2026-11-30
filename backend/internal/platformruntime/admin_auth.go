@@ -23,20 +23,25 @@ func adminIdentityConfig(send func(context.Context, notification.Message) error)
 		return identity.Config{}, errors.New("ADMIN_AUTH_KEY must contain 32 bytes encoded in base64")
 	}
 	cfg := identity.Config{
-		Key:         key,
-		AdminOrigin: envOr("ADMIN_ORIGIN", "http://admin.localhost:3000"),
-		UserOrigin:  envOr("USER_ORIGIN", "http://localhost:3000"),
-		OperatorRef: strings.TrimSpace(os.Getenv("ADMIN_OPERATOR_REF")),
-		AllowedPermissions: []string{
-			"admin.manage", "user.read", "user.manage", "operation.read", "operation.configure", "finance.configure",
-			"catalog.read", "catalog.configure", "skill.publish", "route.publish", "price.publish",
-			"ai_call.read", "ai_payload.read", "cost.read", "content.read", "content.configure", "content.publish", "content_review",
-			"payment.read", "payment.reissue", "refund.approve", "refund.process", "credits.read", "credits.adjust",
-			"ops_ticket.read", "ops_ticket.manage", "ops_ticket.attribute", "platform-config.read", "platform-config.configure",
-		},
+		Key:                key,
+		AdminOrigin:        envOr("ADMIN_ORIGIN", "http://admin.localhost:3000"),
+		UserOrigin:         envOr("USER_ORIGIN", "http://localhost:3000"),
+		OperatorRef:        strings.TrimSpace(os.Getenv("ADMIN_OPERATOR_REF")),
+		AllowedPermissions: AdminPermissionCatalog(),
 	}
 	if send != nil {
 		cfg.Sender = adminMailSender(send)
 	}
 	return cfg, nil
+}
+
+// AdminPermissionCatalog returns the grants accepted by the admin identity service.
+func AdminPermissionCatalog() []string {
+	return []string{
+		"admin.manage", "user.read", "user.manage", "operation.read", "operation.configure", "finance.configure",
+		"catalog.read", "catalog.configure", "skill.publish", "route.publish", "price.publish",
+		"ai_call.read", "ai_payload.read", "cost.read", "content.read", "content.configure", "content.publish", "content_review",
+		"payment.read", "payment.reissue", "refund.approve", "refund.process", "credits.read", "credits.adjust",
+		"ops_ticket.read", "ops_ticket.manage", "ops_ticket.attribute", "platform-config.read", "platform-config.configure",
+	}
 }

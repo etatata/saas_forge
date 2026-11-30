@@ -6,7 +6,15 @@ Admin API 与 Worker 使用同一个 `ADMIN_AUTH_KEY`。首次配置时，在密
 
 运行版本化迁移后启动 Admin API、Worker 和 Web。配置投递时，Admin API 与 Worker 均需能够解析同一套邮件配置，SMTP 使用 `SMTP_ADDR` 与 `SMTP_FROM`。Worker 从后台身份队列领取加密信封，发送账户验证、激活和重置邮件。
 
-首次开通管理员时，从 `backend` 目录执行以下命令。为该进程提供 `DATABASE_URL`、同一组后台认证与邮件配置、可审计的 `ADMIN_OPERATOR_REF`，以及待开通的 `ADMIN_PROVISION_EMAIL` 和 `ADMIN_PROVISION_PASSWORD`。
+在仓库根目录执行以下命令，可按当前后台权限清单创建本地全权限管理员。默认邮箱为 `full-admin@saasforge.test`，也可以在命令末尾传入新邮箱。
+
+```sh
+pnpm admin:create-full
+```
+
+命令读取 `deploy/.env.local`，将随机密码与 MFA 登记文件保存到 `.local/` 下独立的私有目录，并打印文件路径。使用原有验证邮件完成邮箱验证，再将登记 URI 导入验证器。重复开户会报告邮箱已存在。
+
+需要指定部分权限时，从 `backend` 目录执行以下命令。为该进程提供 `DATABASE_URL`、同一组后台认证与邮件配置、可审计的 `ADMIN_OPERATOR_REF`，以及待开通的 `ADMIN_PROVISION_EMAIL` 和 `ADMIN_PROVISION_PASSWORD`。
 
 ```sh
 go run ./cmd/saasforge-admin-provision -permissions user.read -enrollment-file /private/path/admin-enrollment

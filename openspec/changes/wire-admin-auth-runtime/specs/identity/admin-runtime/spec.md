@@ -22,3 +22,7 @@ Admin API SHALL 接入既有后台邮箱验证、密码重置、激活和重新�
 
 - **WHEN** 获邀管理员通过有效链接绑定 MFA 并完成激活
 - **THEN** 身份事务启用账户并消费挑战，后续登录需要密码和 MFA
+
+#### Scenario: Local operator provisions a new full-permission admin
+- **WHEN** 运维人员在本地运行全权限开户命令并使用新邮箱
+- **THEN** 系统按当前后台权限目录开户并保留邮箱验证和 MFA 登记流程，密码与登记信息写入私有文件；已有邮箱再次执行时提示冲突

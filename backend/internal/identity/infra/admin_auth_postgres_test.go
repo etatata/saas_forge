@@ -44,6 +44,8 @@ func TestCanonicalAdminCredentialsPersistAndRevoke(t *testing.T) {
 	const password = "local-fixture-password"
 	enrollment, err := service.ProvisionAdmin(ctx, email, password, []string{"user.read"})
 	require.NoError(t, err)
+	_, err = service.ProvisionAdmin(ctx, email, "unused-duplicate-password", nil)
+	require.ErrorIs(t, err, identity.ErrConflict)
 	n, err := service.ProcessMailBatch(ctx)
 	require.NoError(t, err)
 	require.Equal(t, 1, n)

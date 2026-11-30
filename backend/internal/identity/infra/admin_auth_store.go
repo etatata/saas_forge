@@ -59,8 +59,11 @@ func (s adminAuthStore) ReadAccount(ctx context.Context, domain identity.Domain,
 	return a, adminAuthRecord(err)
 }
 func (s adminAuthStore) InsertAdmin(ctx context.Context, a identity.AdminProvisionRecord) error {
-	_, err := s.db.Exec(ctx, `INSERT INTO admin_users(id,email,password_hash,mfa_ciphertext,permissions,enabled,activation_required,created_at)
- VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, a.ID, a.Email, a.PasswordHash, a.MFACiphertext, a.Permissions, a.Status != "disabled", a.ActivationRequired, a.CreatedAt)
+	result, err := s.db.Exec(ctx, `INSERT INTO admin_users(id,email,password_hash,mfa_ciphertext,permissions,enabled,activation_required,created_at)
+ VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (email) DO NOTHING`, a.ID, a.Email, a.PasswordHash, a.MFACiphertext, a.Permissions, a.Status != "disabled", a.ActivationRequired, a.CreatedAt)
+	if err == nil && result.RowsAffected() == 0 {
+		return identity.ErrConflict
+	}
 	return err
 }
 func (s adminAuthStore) AppendAudit(ctx context.Context, a identity.AuditRecord) error {

@@ -91,12 +91,14 @@ func run(args []string, open func(context.Context) (*platformruntime.Runtime, er
 	inviteLegacy := len(args) > 0 && args[0] == "invite-legacy"
 	flags := flag.NewFlagSet("saasforge-admin-provision", flag.ContinueOnError)
 	var path, grants string
+	var allPermissions bool
 	if inviteLegacy {
 		if len(args) != 1 {
 			return errors.New("invite-legacy accepts no arguments; set ADMIN_PROVISION_EMAIL to the existing mailbox")
 		}
 	} else {
 		flags.StringVar(&path, "enrollment-file", "", "new private file for the authenticator setup URI")
+		flags.BoolVar(&allPermissions, "all-permissions", false, "grant every permission in the admin catalog")
 		flags.StringVar(&grants, "permissions", "", "explicit comma-separated permission IDs (empty grants no permissions)")
 		if err := flags.Parse(args); err != nil {
 			return err
@@ -107,8 +109,8 @@ func run(args []string, open func(context.Context) (*platformruntime.Runtime, er
 				explicit = true
 			}
 		})
-		if flags.NArg() != 0 || path == "" || !explicit {
-			return errors.New("provide -enrollment-file and -permissions, or use invite-legacy")
+		if flags.NArg() != 0 || path == "" || explicit == allPermissions {
+			return errors.New("provide -enrollment-file and exactly one of -permissions or -all-permissions, or use invite-legacy")
 		}
 	}
 	email := os.Getenv("ADMIN_PROVISION_EMAIL")
@@ -141,7 +143,9 @@ func run(args []string, open func(context.Context) (*platformruntime.Runtime, er
 		return nil
 	}
 	var permissions []string
-	if grants != "" {
+	if allPermissions {
+		permissions = platformruntime.AdminPermissionCatalog()
+	} else if grants != "" {
 		for _, grant := range strings.Split(grants, ",") {
 			permissions = append(permissions, strings.TrimSpace(grant))
 		}

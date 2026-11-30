@@ -98,3 +98,30 @@ func TestInviteLegacyCommandUsesOnlyExistingMailbox(t *testing.T) {
 	require.Error(t, run([]string{"invite-legacy"}, open))
 	require.Empty(t, fixture.mailbox)
 }
+
+type fullAdminFixture struct {
+	identity.AdminAuthService
+	grants []string
+}
+
+func (f *fullAdminFixture) ProvisionAdminPersisted(_ context.Context, _, _ string, grants []string, persist func(identity.Enrollment) error) (identity.Enrollment, error) {
+	f.grants = grants
+	result := identity.Enrollment{URI: "otpauth://fixture"}
+	return result, persist(result)
+}
+
+func TestAllPermissionsProvision(t *testing.T) {
+	t.Setenv("ADMIN_PROVISION_EMAIL", "operator@example.test")
+	t.Setenv("ADMIN_OPERATOR_REF", "test-operator")
+	t.Setenv("ADMIN_PROVISION_PASSWORD", "test password")
+	fixture := &fullAdminFixture{}
+	open := func(context.Context) (*platformruntime.Runtime, error) {
+		return &platformruntime.Runtime{Modules: platformruntime.Modules{AdminAuth: fixture}}, nil
+	}
+	path := filepath.Join(t.TempDir(), "enrollment")
+	require.NoError(t, run([]string{"-all-permissions", "-enrollment-file", path}, open))
+	require.ElementsMatch(t, platformruntime.AdminPermissionCatalog(), fixture.grants)
+	require.Subset(t, fixture.grants, []string{"admin.manage", "refund.approve", "platform-config.configure"})
+	require.NotContains(t, fixture.grants, "*")
+	require.Error(t, run([]string{"-permissions", "", "-all-permissions", "-enrollment-file", path + "2"}, open))
+}

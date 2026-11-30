@@ -19,7 +19,7 @@ node_modules/.bin/openapi-typescript contracts/openapi/root.yaml \
 echo "Checking SaaSForge backend"
 (cd backend && GOCACHE=/tmp/saasforge-go-cache go test \
   ./cmd/user-api ./cmd/admin-api ./cmd/saasforge-worker \
-  ./cmd/saasforge-migrate \
+  ./cmd/saasforge-migrate ./cmd/saasforge-admin-provision \
   ./migrations-saasforge ./internal/database ./internal/dbgen \
   ./internal/admin/usecase ./internal/ai/catalog ./internal/ai/provider \
   ./internal/bootstrap ./internal/content ./internal/credits ./internal/credits/store \
