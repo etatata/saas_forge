@@ -4,6 +4,7 @@ import { Suspense } from "react"
 import Link from "next/link"
 import { supportedLocales, type Locale } from "@/lib/i18n"
 import { resolveSiteConfig } from "@/lib/site-config"
+import { DefaultWorkspaceSession } from "@/components/auth/default-workspace-context"
 import { LocaleSwitcher } from "@/components/locale-switcher"
 
 const locales = resolveSiteConfig().locales
@@ -56,7 +57,7 @@ export default async function LocaleLayout({
           </Suspense>
         </div>
       </header>
-      {children}
+      <DefaultWorkspaceSession>{children}</DefaultWorkspaceSession>
     </div>
   )
 }

@@ -10,6 +10,7 @@ import { onSessionChange } from "../../../../packages/api-client/src/session-eve
 import { alignBrowserActionRecovery, clearBrowserActionRecovery } from "../../../../packages/api-client/src/action-recovery"
 import { resolveLocale } from "@/lib/i18n"
 import { userAppPath } from "@/lib/user-surface"
+import { DefaultWorkspaceScope, useDefaultWorkspaceStore } from "./default-workspace-context"
 import { UserSessionScope } from "./user-session-context"
 
 function localeFromPath(path: string) {
@@ -25,8 +26,10 @@ export function UserBoundary({ children }: { children: ReactNode }) {
   const path = usePathname()
   const locale = localeFromPath(path)
   const protectedRoute = /^\/[^/]+\/app(?:\/|$)/.test(path)
-  const [guard] = useState(() => new SessionBoundary(teamAPI, clearBrowserActionRecovery, alignBrowserActionRecovery))
+  const defaults = useDefaultWorkspaceStore()
+  const [guard] = useState(() => new SessionBoundary(teamAPI, () => { defaults?.clear(); clearBrowserActionRecovery() }, alignBrowserActionRecovery))
   const state = useSyncExternalStore(guard.subscribe, guard.snapshot, guard.snapshot)
+  useEffect(() => () => defaults?.clear(), [defaults])
   useEffect(() => {
     const validate = () => { if (protectedRoute) void guard.check(path) }
     validate()
@@ -64,7 +67,7 @@ export function UserBoundary({ children }: { children: ReactNode }) {
   return <>
     <div key={protectedRoute ? state.treeScope : "public"} hidden={!allowed} inert={!allowed}>
       <UserSessionScope.Provider value={protectedRoute ? state.treeScope || (wid ? cacheScope("user", state.userId, wid) : "") : ""}>
-        {mounted ? children : null}
+        <DefaultWorkspaceScope userId={protectedRoute && allowed ? state.userId : ""}>{mounted ? children : null}</DefaultWorkspaceScope>
       </UserSessionScope.Provider>
     </div>
     {!allowed && <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center gap-5 p-8">
