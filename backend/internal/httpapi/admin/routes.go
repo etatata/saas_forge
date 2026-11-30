@@ -57,6 +57,8 @@ type WorkspaceAdminSurface interface {
 type FreshAdminSessionVerifier func(context.Context, string, string) bool
 
 type Dependencies struct {
+	Auth                  AuthService
+	CookieSecure          bool
 	VerifySession         SessionVerifier
 	ResolveActor          ActorResolver
 	Auditor               Auditor
@@ -85,7 +87,11 @@ func NewRouter(deps Dependencies) *gin.Engine {
 }
 
 func Register(router *gin.Engine, deps Dependencies) {
-	authorized := func(c *gin.Context, write bool) bool {
+	registerAuth(router, deps)
+	authorized := func(c *gin.Context, permission string, write bool) bool {
+		if deps.Auth != nil {
+			return authorizeAdminSession(c, deps.Auth, permission, write)
+		}
 		cookie, err := c.Request.Cookie("saasforge_admin_session")
 		if err != nil || deps.VerifySession == nil || !deps.VerifySession(cookie.Value) {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "admin_auth_required"})
@@ -113,18 +119,21 @@ func Register(router *gin.Engine, deps Dependencies) {
 		return true
 	}
 	platformConfigAuthorized := func(c *gin.Context, permission string, write bool) bool {
-		if !authorized(c, write) {
+		if !authorized(c, permission, write) {
 			return false
 		}
-		if deps.CheckPermission == nil || !deps.CheckPermission(c.Request.Context(), c.GetString("admin_actor_id"), permission) {
+		if deps.Auth == nil && (deps.CheckPermission == nil || !deps.CheckPermission(c.Request.Context(), c.GetString("admin_actor_id"), permission)) {
 			c.JSON(http.StatusForbidden, gin.H{"error": "platform_config_permission_required"})
 			return false
 		}
 		return true
 	}
 	permissionAuthorized := func(c *gin.Context, permission string, write bool) bool {
-		if !authorized(c, write) {
+		if !authorized(c, permission, write) {
 			return false
+		}
+		if deps.Auth != nil {
+			return true
 		}
 		if deps.CheckPermission != nil && !deps.CheckPermission(c.Request.Context(), c.GetString("admin_actor_id"), permission) {
 			c.JSON(http.StatusForbidden, gin.H{"error": "permission_required"})
@@ -420,13 +429,13 @@ func Register(router *gin.Engine, deps Dependencies) {
 		})
 	}
 	router.GET("/api/v1/admin/providers", func(c *gin.Context) {
-		if !authorized(c, false) {
+		if !authorized(c, "catalog.read", false) {
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"providers": []string{"openrouter", "replicate", "fal.ai"}})
 	})
 	router.GET("/api/v1/admin/site-design", func(c *gin.Context) {
-		if !authorized(c, false) {
+		if !authorized(c, "content.read", false) {
 			return
 		}
 		if deps.SiteDesign == nil {
@@ -477,7 +486,11 @@ func Register(router *gin.Engine, deps Dependencies) {
 	} {
 		action := action
 		router.POST("/api/v1/admin/site-design/"+action.name, func(c *gin.Context) {
-			if !authorized(c, true) {
+			permission := "content.configure"
+			if action.name == "publish" || action.name == "revoke" || action.name == "rollback" {
+				permission = "content.publish"
+			}
+			if !authorized(c, permission, true) {
 				return
 			}
 			var input SiteDesignInput
@@ -510,7 +523,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 		})
 	}
 	router.POST("/api/v1/admin/site-design/preview", func(c *gin.Context) {
-		if !authorized(c, true) {
+		if !authorized(c, "content.configure", true) {
 			return
 		}
 		var input SiteDesignInput
@@ -535,7 +548,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusOK, value)
 	})
 	router.POST("/api/v1/admin/providers/:provider/activate", func(c *gin.Context) {
-		if !authorized(c, true) {
+		if !authorized(c, "catalog.configure", true) {
 			return
 		}
 		if !recordAudit(c, deps, "provider.activate", "ai_provider", c.Param("provider")) {
@@ -553,13 +566,13 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusOK, gin.H{"active_provider": c.Param("provider")})
 	})
 	router.GET("/api/v1/admin/capabilities", func(c *gin.Context) {
-		if !authorized(c, false) {
+		if !authorized(c, "catalog.read", false) {
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"capabilities": []any{}})
 	})
 	router.POST("/api/v1/admin/prices", func(c *gin.Context) {
-		if !authorized(c, true) {
+		if !authorized(c, "price.publish", true) {
 			return
 		}
 		var input struct {
@@ -586,7 +599,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusAccepted, gin.H{"status": "published"})
 	})
 	router.POST("/api/v1/admin/credits/adjustments", func(c *gin.Context) {
-		if !authorized(c, true) {
+		if !authorized(c, "credits.adjust", true) {
 			return
 		}
 		var input struct {
@@ -614,7 +627,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusAccepted, gin.H{"status": "recorded"})
 	})
 	router.POST("/api/v1/admin/refunds/:refund", func(c *gin.Context) {
-		if !authorized(c, true) {
+		if !authorized(c, "refund.process", true) {
 			return
 		}
 		if deps.Payment != nil {
@@ -632,7 +645,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusAccepted, gin.H{"refund_id": c.Param("refund"), "status": "queued"})
 	})
 	router.POST("/api/v1/admin/subscriptions/:subscription/reconcile", func(c *gin.Context) {
-		if !authorized(c, true) {
+		if !authorized(c, "", true) {
 			return
 		}
 		if deps.Subscription != nil && deps.SubscriptionProvider != nil {
@@ -647,7 +660,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusAccepted, gin.H{"subscription_id": c.Param("subscription"), "status": "queued"})
 	})
 	router.POST("/api/v1/admin/content/publish", func(c *gin.Context) {
-		if !authorized(c, true) {
+		if !authorized(c, "content.publish", true) {
 			return
 		}
 		var input struct {
