@@ -342,6 +342,9 @@ func testLocaleBrowser(t *testing.T, surface string) {
 	t.Setenv("RESEND_FROM_EMAIL", "fixture@example.test")
 	t.Setenv("RESEND_ENDPOINT", mail.URL)
 	t.Setenv("ADMIN_OPERATOR_REF", "locale-browser-fixture")
+	if surface == "user" {
+		configureWorkspaceOAuthFixture(t)
+	}
 	config, err := platformruntime.LoadConfig("admin-api")
 	require.NoError(t, err)
 	app, err := platformruntime.NewRuntime(ctx, config)
@@ -410,12 +413,14 @@ func testLocaleBrowser(t *testing.T, surface string) {
 	if surface == "user" {
 		fields["magicToken"], err = app.Modules.Identity.RequestMagicLink(userEmail, time.Now())
 		require.NoError(t, err)
-		for _, name := range []string{"memberWorkspace", "otherWorkspace"} {
+		for _, name := range []string{"memberWorkspace", "secondWorkspace", "otherWorkspace"} {
 			var id string
 			require.NoError(t, db.QueryRowContext(ctx, "INSERT INTO workspaces(name,slug) VALUES ($1, gen_random_uuid()::text) RETURNING id", name).Scan(&id))
 			fields[name] = id
 		}
-		_, err = db.ExecContext(ctx, `INSERT INTO workspace_members(workspace_id,user_id,role) SELECT $1,id,'owner' FROM users WHERE email=$2`, fields["memberWorkspace"], userEmail)
+		_, err = db.ExecContext(ctx, `INSERT INTO workspace_members(workspace_id,user_id,role) SELECT w.id,u.id,'owner' FROM workspaces w,users u WHERE w.id IN ($1,$2) AND u.email=$3`, fields["memberWorkspace"], fields["secondWorkspace"], userEmail)
+		require.NoError(t, err)
+		_, err = db.ExecContext(ctx, `UPDATE users SET default_workspace_id=$1 WHERE email=$2`, fields["otherWorkspace"], userEmail)
 		require.NoError(t, err)
 	}
 	params, err := json.Marshal(fields)
@@ -429,7 +434,58 @@ func testLocaleBrowser(t *testing.T, surface string) {
 	child.Stdout = os.Stdout
 	child.Stderr = os.Stderr
 	require.NoError(t, child.Run())
+	if surface == "user" {
+		var selected string
+		require.NoError(t, db.QueryRowContext(ctx, `SELECT default_workspace_id::text FROM users WHERE email=$1`, userEmail).Scan(&selected))
+		require.Equal(t, fields["secondWorkspace"], selected)
+		var owners int
+		require.NoError(t, db.QueryRowContext(ctx, `SELECT count(*) FROM users u JOIN workspace_members m ON m.user_id=u.id WHERE u.email=$1 AND u.default_workspace_id=m.workspace_id AND m.role='owner'`, "oauth-workspace@example.test").Scan(&owners))
+		require.Equal(t, 1, owners)
+	}
+}
 
+func configureWorkspaceOAuthFixture(t *testing.T) {
+	t.Helper()
+	callback := os.Getenv("USER_ORIGIN") + "/en-US/oauth/callback"
+	clientID := "workspace-browser-fixture"
+	code := base64.RawURLEncoding.EncodeToString(randomBytes(t, 24))
+	var mu sync.Mutex
+	challenge := ""
+	mux := http.NewServeMux()
+	mux.HandleFunc("/authorize", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		if q.Get("redirect_uri") != callback || q.Get("client_id") != clientID || q.Get("state") == "" || q.Get("code_challenge_method") != "S256" || q.Get("code_challenge") == "" {
+			http.Error(w, "invalid test authorization request", 400)
+			return
+		}
+		mu.Lock()
+		challenge = q.Get("code_challenge")
+		mu.Unlock()
+		http.Redirect(w, r, callback+"?"+url.Values{"code": {code}, "state": {q.Get("state")}}.Encode(), http.StatusFound)
+	})
+	mux.HandleFunc("/exchange", func(w http.ResponseWriter, r *http.Request) {
+		var input map[string]string
+		if json.NewDecoder(r.Body).Decode(&input) != nil {
+			w.WriteHeader(400)
+			return
+		}
+		digest := sha256.Sum256([]byte(input["code_verifier"]))
+		mu.Lock()
+		defer mu.Unlock()
+		if r.Method != "POST" || input["code"] != code || input["redirect_uri"] != callback || challenge != base64.RawURLEncoding.EncodeToString(digest[:]) {
+			http.Error(w, "invalid test code exchange", 401)
+			return
+		}
+		challenge = ""
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(identityusecase.ProviderIdentity{Subject: "browser-test-subject", Email: "oauth-workspace@example.test"})
+	})
+	provider := httptest.NewServer(mux)
+	t.Cleanup(provider.Close)
+	t.Setenv("OAUTH_REDIRECT_ALLOWLIST", callback)
+	t.Setenv("GOOGLE_OAUTH_AUTHORIZATION_URL", provider.URL+"/authorize")
+	t.Setenv("GOOGLE_OAUTH_CLIENT_ID", clientID)
+	t.Setenv("GOOGLE_OAUTH_EXCHANGE_URL", provider.URL+"/exchange")
 }
 
 func randomBytes(t *testing.T, n int) []byte {
