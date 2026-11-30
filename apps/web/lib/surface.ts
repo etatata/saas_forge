@@ -51,15 +51,24 @@ export function routeRequest(requestHost: string | null, path: string, hosts: Su
   return { kind: "redirect", location: legacyAdminRedirect(path, searchParams).location }
 }
 
-export function contentSecurityPolicy(surface: Surface, nonce: string, dev: boolean) {
-  const media = surface === "admin" ? ["img-src 'self' data:", "media-src 'none'", "frame-ancestors 'none'"] : ["img-src 'self' blob: data:", "media-src 'self' blob:", "frame-ancestors 'self'"]
+export function contentSecurityPolicy(surface: Surface, nonce: string, dev: boolean, fileOrigins = "") {
+  const origins = new Set<string>()
+  if (surface === "user") for (const entry of fileOrigins.split(",")) {
+    const value = entry.trim()
+    const url = URL.canParse(value) ? new URL(value) : null
+    if (!url || value !== url.origin || url.hostname.includes("*")) continue
+    const loopback = dev && url.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
+    if (url.protocol === "https:" || loopback) origins.add(url.origin)
+  }
+  const files = origins.size ? " " + [...origins].join(" ") : ""
+  const media = surface === "admin" ? ["img-src 'self' data:", "media-src 'none'", "frame-ancestors 'none'"] : [`img-src 'self' blob: data:${files}`, `media-src 'self' blob:${files}`, "frame-ancestors 'self'"]
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     ...media,
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self'${files}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

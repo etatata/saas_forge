@@ -56,3 +56,15 @@ test("admin policy is stricter than user policy", () => {
   assert.doesNotMatch(user, /unsafe-eval/)
   assert.match(contentSecurityPolicy("user", "n0nce", true), /'unsafe-eval'/)
 })
+
+test("only exact configured file origins reach user media and connections",()=>{
+  const allowed="https://files.example.test,http://127.0.0.1:8123,https://*.example.test,https://bad.test/path,file:///tmp"
+  const policy=contentSecurityPolicy("user","n0nce",true,allowed)
+  for (const directive of ["connect-src","img-src","media-src"]) {
+    const value=policy.split("; ").find(x=>x.startsWith(directive))!
+    assert.ok(value.includes("https://files.example.test") && value.includes("http://127.0.0.1:8123"))
+  }
+  assert.doesNotMatch(policy,/\*\.example|bad\.test|file:\/\//)
+  assert.doesNotMatch(contentSecurityPolicy("user","n",false,allowed),/127\.0\.0\.1/)
+  assert.doesNotMatch(contentSecurityPolicy("admin","n",true,allowed),/files\.example|127\.0\.0\.1/)
+})

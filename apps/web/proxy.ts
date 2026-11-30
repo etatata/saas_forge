@@ -18,7 +18,7 @@ export function proxy(request: NextRequest) {
   if (decision.kind === "redirect") return NextResponse.redirect(new URL(decision.location, request.url), 308)
   if (request.nextUrl.pathname.startsWith("/api/") || request.nextUrl.pathname.startsWith("/_next/")) return NextResponse.next()
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64")
-  const policy = contentSecurityPolicy(decision.surface, nonce, process.env.NODE_ENV === "development")
+  const policy = contentSecurityPolicy(decision.surface, nonce, process.env.NODE_ENV === "development", process.env.PROJECT_FILE_BROWSER_ORIGINS)
   const forwarded = requestHeadersForPathname(request.nextUrl.pathname, request.headers)
   forwarded.set("x-nonce", nonce)
   forwarded.set("Content-Security-Policy", policy)
