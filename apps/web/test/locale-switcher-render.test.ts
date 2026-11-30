@@ -59,3 +59,12 @@ test("locale switcher hides an unavailable locale and never interrupts an OAuth 
   const callback = render({ locale: "en-US", enabledLocales: ["zh-CN", "en-US"], pathname: "/en-US/oauth/callback", searchParams: new URLSearchParams("code=one&state=two") })
   assert.equal(callback, "")
 })
+
+test("links identify the language of their native labels and expose only configured locales", () => {
+  const html = render({ locale: "en-US", enabledLocales: ["unknown", "en-US", "en-US", "zh-CN"], pathname: "/en-US", searchParams: new URLSearchParams() })
+  assert.equal((html.match(/<a /g) ?? []).length, 2)
+  assert.match(html, /lang="zh-CN"/)
+  assert.match(html, /lang="en-US"/)
+  const disabled = render({locale: "zh-CN", enabledLocales: ["unknown"], pathname: "/zh-CN", searchParams: new URLSearchParams()})
+  assert.equal(disabled, "")
+})

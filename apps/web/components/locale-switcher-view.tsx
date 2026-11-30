@@ -23,6 +23,6 @@ export function LocaleSwitcherView({ locale: requestedLocale, enabledLocales, pa
   if (!links.length) return null
 
   return <nav aria-label={copy.group} className="flex items-center gap-1 text-sm">
-    {links.map(({ target, href }) => <a key={target} href={href} aria-current={target === locale ? "page" : undefined} aria-label={copy[target]} className="rounded-md px-2 py-1 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">{copy[target]}</a>)}
+    {links.map(({ target, href }) => <a key={target} href={href} lang={target} hrefLang={target} aria-current={target === locale ? "page" : undefined} aria-label={copy[target]} className="rounded-md px-2 py-1 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">{copy[target]}</a>)}
   </nav>
 }
