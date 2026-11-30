@@ -150,6 +150,11 @@ func (m *PostgresManager) SaveDraft(ctx context.Context, namespace string, paylo
 	if err != nil {
 		return Version{}, err
 	}
+	if namespace == "storage" {
+		if err := storageAudit(ctx, tx, version.Revision, actorID, "draft", reason, "saved", idempotencyKey); err != nil {
+			return Version{}, err
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return Version{}, err
 	}

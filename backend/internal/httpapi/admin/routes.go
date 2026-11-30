@@ -349,7 +349,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "platform_config_draft_failed"})
 				return
 			}
-			if !recordAudit(c, deps, "platform_config.draft", "platform_config", c.Param("namespace")) {
+			if c.Param("namespace") != "storage" && !recordAudit(c, deps, "platform_config.draft", "platform_config", c.Param("namespace")) {
 				return
 			}
 			c.JSON(http.StatusCreated, configVersionResponse(version))
@@ -398,7 +398,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 				c.JSON(http.StatusConflict, gin.H{"error": "platform_config_publish_failed"})
 				return
 			}
-			if !recordAudit(c, deps, "platform_config.publish", "platform_config", c.Param("namespace")) {
+			if c.Param("namespace") != "storage" && !recordAudit(c, deps, "platform_config.publish", "platform_config", c.Param("namespace")) {
 				return
 			}
 			c.JSON(http.StatusOK, configVersionResponse(version))
@@ -427,7 +427,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 				c.JSON(http.StatusConflict, gin.H{"error": "platform_config_rollback_failed"})
 				return
 			}
-			if !recordAudit(c, deps, "platform_config.rollback", "platform_config", c.Param("namespace")) {
+			if c.Param("namespace") != "storage" && !recordAudit(c, deps, "platform_config.rollback", "platform_config", c.Param("namespace")) {
 				return
 			}
 			c.JSON(http.StatusOK, configVersionResponse(version))
