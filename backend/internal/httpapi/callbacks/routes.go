@@ -1,8 +1,8 @@
 package callbacks
 
 import (
-	"bytes"
 	"context"
+	"errors"
 	"io"
 	"net/http"
 
@@ -50,12 +50,24 @@ func Register(router *gin.Engine, deps Dependencies) {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "AI_callback_unavailable"})
 			return
 		}
-		payload, err := io.ReadAll(io.LimitReader(c.Request.Body, 2<<20))
+		payload, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, 2<<20))
 		if err != nil {
+			var tooLarge *http.MaxBytesError
+			if errors.As(err, &tooLarge) {
+				c.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "invalid_callback"})
+				return
+			}
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_callback"})
 			return
 		}
-		if err := deps.AI.Handle(c.Request.Context(), c.Param("provider"), c.GetHeader("X-Provider-Signature"), bytes.Clone(payload)); err != nil {
+		if verifier, ok := deps.AI.(interface {
+			HandleProvider(context.Context, string, http.Header, []byte) error
+		}); ok {
+			err = verifier.HandleProvider(c.Request.Context(), c.Param("provider"), c.Request.Header, payload)
+		} else {
+			err = deps.AI.Handle(c.Request.Context(), c.Param("provider"), c.GetHeader("X-Provider-Signature"), payload)
+		}
+		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "callback_rejected"})
 			return
 		}

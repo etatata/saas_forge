@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"errors"
+	"net/http"
 	"strings"
 
 	"saasforge.local/backend/internal/ai/provider"
@@ -19,6 +20,7 @@ type PaymentCallbackHandler interface {
 
 type AICallbackHandler interface {
 	Handle(context.Context, string, string, []byte) error
+	HandleProvider(context.Context, string, http.Header, []byte) error
 }
 
 type paymentCallbackHandler struct {
@@ -56,6 +58,30 @@ func (h *aiCallbackHandler) Handle(ctx context.Context, providerKey, signature s
 		return errors.New("AI provider is not configured")
 	}
 	event, err := adapter.VerifyCallback(ctx, provider.Callback{Payload: payload, Signature: signature})
+	if err != nil {
+		return err
+	}
+	if event.EventID == "" {
+		return errors.New("AI callback event ID is required")
+	}
+	return nil
+}
+
+func (h *aiCallbackHandler) HandleProvider(ctx context.Context, providerKey string, headers http.Header, payload []byte) error {
+	if h == nil || h.registry == nil {
+		return errors.New("AI callback is not configured")
+	}
+	adapter, ok := h.registry.Resolve(providerKey)
+	if !ok {
+		return errors.New("AI provider is not configured")
+	}
+	values := make(map[string]string, len(headers))
+	for key, value := range headers {
+		if len(value) > 0 {
+			values[strings.ToLower(key)] = value[0]
+		}
+	}
+	event, err := adapter.VerifyCallback(ctx, provider.Callback{Payload: payload, Headers: values, Signature: values["x-provider-signature"]})
 	if err != nil {
 		return err
 	}

@@ -20,7 +20,7 @@ type LoadHook = (url: string, context: Record<string, unknown>, nextLoad: NextLo
 const { registerHooks } = moduleAPI as typeof moduleAPI & { registerHooks(hooks: { resolve: ResolveHook; load: LoadHook }): unknown }
 registerHooks({
   resolve(specifier: string, context: ResolveContext, nextResolve: NextResolve) {
-    if (specifier === "./admin-boundary") return { url: "data:text/javascript,export function useAdminSession() { return { permissions: ['catalog.read', 'content.read'] } }", shortCircuit: true }
+    if (specifier === "./admin-boundary") return { url: "data:text/javascript,export function useAdminSession() { return { permissions: globalThis.catalogTestPermissions ?? ['catalog.read', 'content.read'] } }", shortCircuit: true }
     if (specifier === "./console-kit") return { url: new URL("./test/admin-catalog-load-fixture.ts", appRoot).href, shortCircuit: true }
     if (["@/components/ui/button", "@/components/ui/input"].includes(specifier)) return { url: new URL("./test/admin-ui-stub.ts", appRoot).href, shortCircuit: true }
     let candidate = specifier.startsWith("@/") ? new URL(specifier.slice(2), appRoot) : specifier.startsWith(".") && context.parentURL ? new URL(specifier, context.parentURL) : null
@@ -83,19 +83,29 @@ for (const locale of ["zh-CN", "en-US"] as const) {
     assert.ok(html.includes(locale === "en-US" ? "Draft price" : "草稿单价"))
   })
 
-  test(`provider evidence renders a verified cost and date in ${locale}`, () => {
-    const model = { provider: "openrouter", model: "m", region: "west", accountRef: "A" }
-    const draft = { capabilityName: "Text", tierName: "Basic", models: [model] }
-    responses.set("true", [{ id: "release", tierId: "tier", capabilityId: "cap", draft }])
-    const date = "2026-01-02T11:30:00Z"
-    responses.set("release", [{ id: "v", objectId: "cap", state: "verified", model: "m", region: "west", verifiedAt: date, cost: { unitCostCny: "1234.000001", unit: "request" } }])
-    const html = render(locale, createElement(ProvidersConsole))
-    assert.ok(html.includes(locale === "en-US" ? "Unit cost in CNY" : "人民币单位成本"))
-    assert.ok(html.includes(new Intl.NumberFormat(locale, { style: "currency", currency: "CNY", maximumFractionDigits: 12 }).format(1234.000001)))
-    assert.ok(html.includes(new Date(date).toLocaleString(locale, { hour12: false })))
-    responses.set("release", [{ objectId: "another-capability" }])
-    const empty = render(locale, createElement(ProvidersConsole))
-    assert.ok(empty.includes(locale === "en-US" ? "No verification records." : "暂无验证记录。"))
+  test(`provider overview links to the selected configuration only for permitted readers in ${locale}`, () => {
+    const permissions = globalThis as typeof globalThis & { catalogTestPermissions?: string[] }
+    responses.set("true", {
+      providers: ["openrouter", "replicate", "fal.ai"],
+      items: [
+        { namespace: "ai-openrouter", provider: "openrouter", source: "database", revision: 17, probeStatus: "passed" },
+        { namespace: "ai-replicate", provider: "replicate", source: "unconfigured", revision: 0, probeStatus: "untested" },
+        { namespace: "ai-falai", provider: "fal.ai", source: "unconfigured", revision: 0, probeStatus: "untested" },
+      ],
+    })
+    try {
+      for (const configRead of [false, true]) {
+        permissions.catalogTestPermissions = configRead ? ["catalog.read", "platform-config.read"] : ["catalog.read"]
+        const html = render(locale, createElement(ProvidersConsole))
+        for (const provider of ["openrouter", "replicate", "fal.ai"]) {
+          assert.ok(html.toLowerCase().includes(provider))
+          assert.equal(html.includes(`href="/admin/${locale}/platform-config?provider=${provider}"`), configRead)
+        }
+        assert.match(html, /17/)
+      }
+    } finally {
+      delete permissions.catalogTestPermissions
+    }
   })
 }
 

@@ -8,6 +8,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -28,7 +29,7 @@ func (p configured) Query(context.Context, string) (Output, error) {
 }
 func (p configured) Cancel(context.Context, string) error { return nil }
 func (p configured) VerifyCallback(_ context.Context, callback Callback) (CallbackEvent, error) {
-	return CallbackEvent{Payload: callback.Payload}, nil
+	return CallbackEvent{}, errors.New("provider callback verification is unavailable")
 }
 func (p configured) GetResult(context.Context, string) ([]byte, error) { return nil, nil }
 func (p configured) NormalizeUsage(payload []byte) (Usage, error) {

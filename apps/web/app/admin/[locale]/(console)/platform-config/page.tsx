@@ -3,4 +3,6 @@ import { PlatformConfigConsole } from "@/components/admin/platform-config-consol
 
 export const generateMetadata = adminPageMetadata("platformConfig", "platform-config")
 
-export default function PlatformConfigPage() { return <PlatformConfigConsole /> }
+export default async function PlatformConfigPage({searchParams}: {searchParams: Promise<{provider?: string}>}) {
+  return <PlatformConfigConsole provider={(await searchParams).provider}/>
+}

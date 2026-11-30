@@ -39,7 +39,7 @@ func TestDeliverEmailRecordsRetryableFailure(t *testing.T) {
 }
 
 func TestExecuteAIJobSubmitsCanonicalRunAndRecordsResult(t *testing.T) {
-	store := &fakeAIJobStore{row: fakeRow{values: []any{"openrouter", []byte(`{"prompt":"hello"}`), "queued"}}}
+	store := &fakeAIJobStore{row: fakeRow{values: []any{"openrouter", []byte(`{"prompt":"hello"}`), "queued", "fixture/model", int64(-1), ""}}}
 	registry := provider.NewRegistry(fakeJobAdapter{output: provider.Output{Provider: "openrouter", ProviderRunID: "provider-run-1", Status: "succeeded", Result: []byte(`{"result":"ok"}`)}})
 	if err := executeAIJob(context.Background(), store, registry, queue.AIJobArgs{RunID: "run-1"}); err != nil {
 		t.Fatal(err)
@@ -81,6 +81,8 @@ func (r fakeRow) Scan(dest ...any) error {
 		switch target := dest[i].(type) {
 		case *string:
 			*target = value.(string)
+		case *int64:
+			*target = value.(int64)
 		case *[]byte:
 			*target = value.([]byte)
 		default:

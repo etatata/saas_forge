@@ -22,6 +22,7 @@ type Output struct {
 type Callback struct {
 	Payload   []byte
 	Signature string
+	Headers   map[string]string
 }
 
 type CallbackEvent struct {
@@ -66,7 +67,30 @@ func classifyError(err error) ErrorClass {
 	return ErrorUnknown
 }
 
-type Registry struct{ adapters map[string]Adapter }
+type VersionResolver func(context.Context, string, string, int64) (Adapter, int64, error)
+
+// CurrentRevision requests the current connection. Zero identifies the environment connection.
+const CurrentRevision int64 = -1
+
+type Registry struct {
+	adapters       map[string]Adapter
+	resolveVersion VersionResolver
+}
+
+func NewVersionedRegistry(resolve VersionResolver) *Registry {
+	return &Registry{resolveVersion: resolve}
+}
+
+func (r *Registry) ForRun(ctx context.Context, key, model string, revision int64) (Adapter, int64, error) {
+	if r.resolveVersion != nil {
+		return r.resolveVersion(ctx, key, model, revision)
+	}
+	adapter, ok := r.Resolve(key)
+	if !ok || revision > 0 {
+		return nil, 0, errors.New("AI provider connection unavailable")
+	}
+	return adapter, 0, nil
+}
 
 func NewRegistry(adapters ...Adapter) *Registry {
 	r := &Registry{adapters: make(map[string]Adapter, len(adapters))}

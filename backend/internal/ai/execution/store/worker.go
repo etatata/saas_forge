@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -18,48 +17,69 @@ type Querier interface {
 }
 
 func ExecuteJob(ctx context.Context, db Querier, registry *provider.Registry, runID string) error {
+	_, err := Advance(ctx, db, registry, runID)
+	return err
+}
+
+// Advance reports whether the queue should poll an accepted prediction again.
+func Advance(ctx context.Context, db Querier, registry *provider.Registry, runID string) (bool, error) {
 	if db == nil || registry == nil || runID == "" {
-		return errors.New("AI execution handler is unavailable")
+		return false, errors.New("AI execution handler is unavailable")
 	}
-	var providerKey, status string
+	var key, status, model, upstream string
+	var revision int64
 	var payload []byte
-	if err := db.QueryRow(ctx, `
-		SELECT p.key, r.input, r.status
-		FROM ai_runs r
-		JOIN ai_providers p ON p.id = r.provider_id
-		WHERE r.id = $1::uuid
-		FOR UPDATE`, runID).Scan(&providerKey, &payload, &status); err != nil {
-		return err
+	err := db.QueryRow(ctx, `
+ SELECT p.key,r.input,r.status,coalesce(r.submitted_model,m.model_key,''),coalesce(r.connection_revision,-1),coalesce(r.upstream_request_id,'')
+ FROM ai_runs r JOIN ai_providers p ON p.id=r.provider_id
+ LEFT JOIN ai_routes route ON route.capability_id=r.capability_id AND route.provider_id=r.provider_id
+ LEFT JOIN ai_models m ON m.id=route.model_id AND m.provider_id=r.provider_id
+ WHERE r.id=$1::uuid`, runID).Scan(&key, &payload, &status, &model, &revision, &upstream)
+	if err != nil {
+		return false, err
 	}
 	if status != "queued" && status != "running" {
-		return nil
+		return false, nil
 	}
-	adapter, ok := registry.Resolve(providerKey)
-	if !ok {
-		return fmt.Errorf("AI provider is unavailable: %s", providerKey)
+	if model == "" {
+		return false, errors.New("AI route model unavailable")
 	}
-	output, err := adapter.Submit(ctx, provider.Input{Payload: payload})
+	adapter, rev, err := registry.ForRun(ctx, key, model, revision)
 	if err != nil {
-		if adapter.ClassifyError(err) == provider.ErrorRetryable {
-			_, _ = db.Exec(ctx, `UPDATE ai_runs SET status = 'queued', updated_at = now() WHERE id = $1::uuid`, runID)
-			return err
-		}
-		_, updateErr := db.Exec(ctx, `UPDATE ai_runs SET status = 'failed', error_code = $2, updated_at = now() WHERE id = $1::uuid`, runID, "provider_error")
-		return errors.Join(err, updateErr)
+		return false, err
 	}
-	result := output.Result
-	if len(result) == 0 {
-		result = []byte(`{}`)
-	} else if !json.Valid(result) {
-		encoded, marshalErr := json.Marshal(map[string]string{"raw": string(result)})
-		if marshalErr != nil {
-			return marshalErr
+	var out provider.Output
+	if upstream != "" {
+		out, err = adapter.Query(ctx, upstream)
+		if err != nil {
+			if errors.Is(err, provider.ErrCredentialRejected) {
+				_, writeErr := db.Exec(ctx, `UPDATE ai_runs SET status='failed',error_code='historical_credential_rejected',updated_at=now() WHERE id=$1::uuid AND status='running'`, runID)
+				return false, writeErr
+			}
+			return false, err
 		}
-		result = encoded
+	} else {
+		if status != "queued" {
+			return false, errors.New("AI run lacks its upstream receipt")
+		}
+		tag, err := db.Exec(ctx, `UPDATE ai_runs SET status='submitting',submitted_model=$2,connection_revision=$3,updated_at=now() WHERE id=$1::uuid AND status='queued' AND upstream_request_id IS NULL`, runID, model, rev)
+		if err != nil || tag.RowsAffected() != 1 {
+			return false, err
+		}
+		out, err = adapter.Submit(ctx, provider.Input{Model: model, Payload: payload})
+		if err != nil || out.ProviderRunID == "" {
+			_, writeErr := db.Exec(ctx, `UPDATE ai_runs SET status='failed',error_code='submission_receipt_unavailable',updated_at=now() WHERE id=$1::uuid AND status='submitting'`, runID)
+			return false, errors.Join(errors.New("AI submission receipt unavailable"), writeErr)
+		}
+		upstream = out.ProviderRunID
 	}
-	_, err = db.Exec(ctx, `
-		UPDATE ai_runs
-		SET status = $2, output = $3::jsonb, updated_at = now()
-		WHERE id = $1::uuid`, runID, output.Status, result)
-	return err
+	pending := out.Status == "running" || out.Status == "queued"
+	if pending {
+		out.Status = "running"
+	}
+	if !json.Valid(out.Result) {
+		out.Result = []byte("null")
+	}
+	_, err = db.Exec(ctx, `UPDATE ai_runs SET status=$2,output=$3::jsonb,upstream_request_id=$4,updated_at=now() WHERE id=$1::uuid AND status IN ('submitting','running')`, runID, out.Status, out.Result, upstream)
+	return pending, err
 }

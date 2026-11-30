@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"saasforge.local/backend/internal/ai/provider"
 	"saasforge.local/backend/internal/platformconfig"
 )
 
@@ -191,4 +192,40 @@ func aiReplay(ctx context.Context, q aiReader, ns, action, id string, target, ex
 		return false, platformconfig.ErrIdempotency
 	}
 	return true, nil
+}
+
+// ResolveAIProvider builds a provider adapter from the requested published
+// revision. A historical revision is never replaced by the current key.
+func (m *PostgresManager) ResolveAIProvider(ctx context.Context, key, model string, requestedRevision int64) (provider.Adapter, int64, error) {
+	ns := platformconfig.AINamespace(key)
+	if ns == "" {
+		return nil, 0, errAIKey
+	}
+	revision := requestedRevision
+	if revision < 1 {
+		var current int64
+		err := m.db.QueryRow(ctx, "SELECT revision FROM platform_config_current WHERE namespace=$1", ns).Scan(&current)
+		if errors.Is(err, pgx.ErrNoRows) {
+			revision = 0
+		} else if err != nil {
+			return nil, 0, err
+		} else {
+			revision = current
+		}
+	}
+	keyValue := ""
+	if revision > 0 {
+		value, err := m.aiSecret(ctx, m.db, ns, revision)
+		if err != nil {
+			return nil, 0, err
+		}
+		keyValue = value
+	} else {
+		keyValue = os.Getenv(aiEnv(ns))
+	}
+	adapter, err := provider.NewNative(key, model, keyValue, nil)
+	if err != nil {
+		return nil, 0, err
+	}
+	return adapter, revision, nil
 }
