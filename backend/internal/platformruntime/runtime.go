@@ -96,6 +96,13 @@ func NewRuntime(ctx context.Context, config Config) (*Runtime, error) {
 
 func (r *Runtime) defaultWorkerHandlers() queue.WorkerHandlers {
 	return queue.WorkerHandlers{
+		Files: func(ctx context.Context) error {
+			svc := r.Modules.fileService()
+			if svc == nil {
+				return queue.ErrHandlerUnavailable
+			}
+			return svc.RunPending(ctx)
+		},
 		AI: func(ctx context.Context, args queue.AIJobArgs) error {
 			return executeAIJob(ctx, r.DB, r.Modules.AIProviders, args)
 		},

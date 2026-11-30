@@ -27,8 +27,11 @@ func RunWorker(ctx context.Context, runtime *Runtime, logger *slog.Logger, overr
 		return err
 	}
 	client, err := river.NewClient(riverpgxv5.New(runtime.DB), &river.Config{
-		Queues:          map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 10}},
-		Workers:         workers,
+		Queues:  map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 10}},
+		Workers: workers,
+		PeriodicJobs: []*river.PeriodicJob{river.NewPeriodicJob(river.PeriodicInterval(5*time.Second), func() (river.JobArgs, *river.InsertOpts) {
+			return queue.FileVerificationArgs{}, &river.InsertOpts{UniqueOpts: river.UniqueOpts{ByPeriod: 5 * time.Second}}
+		}, &river.PeriodicJobOpts{RunOnStart: true})},
 		SoftStopTimeout: 10 * time.Second,
 	})
 	if err != nil {

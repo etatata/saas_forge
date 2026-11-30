@@ -37,3 +37,7 @@ var _ river.JobArgs = EmailJobArgs{}
 var _ river.JobArgs = PaymentReconciliationJobArgs{}
 var _ river.JobArgs = SubscriptionReconciliationJobArgs{}
 var _ river.JobArgs = R2BackupJobArgs{}
+
+type FileVerificationArgs struct{}
+
+func (FileVerificationArgs) Kind() string { return "filevault.verify_pending" }

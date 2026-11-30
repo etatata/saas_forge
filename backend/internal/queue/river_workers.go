@@ -10,6 +10,7 @@ import (
 var ErrHandlerUnavailable = errors.New("river worker handler is unavailable")
 
 type WorkerHandlers struct {
+	Files        func(context.Context) error
 	AI           func(context.Context, AIJobArgs) error
 	Email        func(context.Context, EmailJobArgs) error
 	Payment      func(context.Context, PaymentReconciliationJobArgs) error
@@ -56,6 +57,14 @@ func RegisterDefaultWorkers(handlers WorkerHandlers) (*river.Workers, error) {
 			return ErrHandlerUnavailable
 		}
 		return handlers.R2(ctx, job.Args)
+	})); err != nil {
+		return nil, err
+	}
+	if err := river.AddWorkerSafely(workers, river.WorkFunc(func(ctx context.Context, _ *river.Job[FileVerificationArgs]) error {
+		if handlers.Files == nil {
+			return ErrHandlerUnavailable
+		}
+		return handlers.Files(ctx)
 	})); err != nil {
 		return nil, err
 	}
