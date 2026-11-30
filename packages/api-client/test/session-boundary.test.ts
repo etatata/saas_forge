@@ -55,3 +55,23 @@ test("an explicit session transition discards the old subtree even when the acco
  assert.equal(guard.snapshot().treeScope,"");assert.equal(cleared,1)
  await guard.check('/zh-CN/app/workspaces/space/settings');assert.equal(guard.snapshot().status,'allowed')
 })
+
+test("direct team access checks the requested membership independently of a previously validated default", async () => {
+ const requested: string[] = []
+ const { api } = fixture()
+ const readWorkspace = api.workspace
+ api.workspace = async (id, signal) => {
+   requested.push(id)
+   if (id === "outsider") throw new AuthError("NOT_FOUND")
+   return readWorkspace(id, signal)
+ }
+ const guard = new SessionBoundary(api)
+ await guard.check("/en-US/app/workspaces/default/ai")
+ await guard.check("/en-US/app/workspaces/alternate/settings/team")
+ assert.equal(guard.snapshot().scope, cacheScope("user", "one", "alternate"))
+ assert.equal(guard.snapshot().status, "allowed")
+ await guard.check("/en-US/app/workspaces/outsider/settings/team")
+ assert.equal(guard.snapshot().status, "blocked")
+ assert.equal(guard.snapshot().treeScope, "")
+ assert.deepEqual(requested, ["default", "alternate", "outsider"])
+})
