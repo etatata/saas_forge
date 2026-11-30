@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"mime"
 	"net/http"
 	"strings"
 	"time"
@@ -52,15 +53,25 @@ func s3TTL(ttl time.Duration) func(*s3.PresignOptions) {
 }
 
 func (b *ProjectBackend) SignGet(ctx context.Context, key string, ttl time.Duration) (port.SignedRequest, error) {
+	return b.signGet(ctx, key, ttl, nil)
+}
+func (b *ProjectBackend) SignDownload(ctx context.Context, key, filename string, ttl time.Duration) (port.SignedRequest, error) {
+	if strings.TrimSpace(filename) == "" {
+		return port.SignedRequest{}, ErrInvalidPresign
+	}
+	disposition := mime.FormatMediaType("attachment", map[string]string{"filename": filename})
+	return b.signGet(ctx, key, ttl, &disposition)
+}
+func (b *ProjectBackend) signGet(ctx context.Context, key string, ttl time.Duration, disposition *string) (port.SignedRequest, error) {
 	l, e := b.grant(key, ttl)
 	if e != nil {
 		return port.SignedRequest{}, e
 	}
 	if b.oss != nil {
-		return b.signOSS(ctx, &oss.GetObjectRequest{Bucket: &l.Bucket, Key: &l.Key}, ttl)
+		return b.signOSS(ctx, &oss.GetObjectRequest{Bucket: &l.Bucket, Key: &l.Key, ResponseContentDisposition: disposition}, ttl)
 	}
 	expires := time.Now().Add(ttl)
-	r, e := s3.NewPresignClient(b.s3).PresignGetObject(ctx, &s3.GetObjectInput{Bucket: &l.Bucket, Key: &l.Key}, s3TTL(ttl))
+	r, e := s3.NewPresignClient(b.s3).PresignGetObject(ctx, &s3.GetObjectInput{Bucket: &l.Bucket, Key: &l.Key, ResponseContentDisposition: disposition}, s3TTL(ttl))
 	return s3Grant(r, e, expires)
 }
 

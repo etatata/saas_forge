@@ -93,6 +93,10 @@ func (b *browserBucket) SignGet(ctx context.Context, key string, ttl time.Durati
 	p, e := b.ProjectStore.SignGet(ctx, key, ttl)
 	return b.grant("GET", p, e)
 }
+func (b *browserBucket) SignDownload(ctx context.Context, key, filename string, ttl time.Duration) (port.SignedRequest, error) {
+	p, e := b.ProjectStore.SignDownload(ctx, key, filename, ttl)
+	return b.grant("GET", p, e)
+}
 func (b *browserBucket) SignPut(ctx context.Context, key, mime string, size int64, ttl time.Duration) (port.SignedRequest, error) {
 	p, e := b.ProjectStore.SignPut(ctx, key, mime, size, ttl)
 	return b.grant("PUT", p, e)
@@ -189,6 +193,9 @@ func (b *browserBucket) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		defer f.Close()
+		if disposition := q.Get("response-content-disposition"); disposition != "" {
+			w.Header().Set("Content-Disposition", disposition)
+		}
 		w.Header().Set("Content-Type", b.types[key])
 		http.ServeContent(w, r, key, time.Time{}, f)
 	case r.Method == "DELETE":

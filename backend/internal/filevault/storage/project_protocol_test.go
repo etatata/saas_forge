@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"saasforge.local/backend/internal/filevault/port"
@@ -123,6 +124,23 @@ func TestProjectSDKProtocol(t *testing.T) {
 			}
 			if _, e = storage.SignGet(ctx, key, time.Minute); e != nil {
 				t.Fatal(e)
+			}
+			download, e := storage.SignDownload(ctx, key, "中文 \"report\".pdf", time.Minute)
+			if e != nil {
+				t.Fatal(e)
+			}
+			signedURL, _ := url.Parse(download.URL)
+			disp, p, err := mime.ParseMediaType(signedURL.Query().Get("response-content-disposition"))
+			if err != nil || disp != "attachment" || p["filename"] != "中文 \"report\".pdf" {
+				t.Fatalf("download disposition invalid for %s", provider)
+			}
+			preview, e := storage.SignGet(ctx, key, time.Minute)
+			if e != nil {
+				t.Fatal(e)
+			}
+			previewURL, _ := url.Parse(preview.URL)
+			if previewURL.Query().Has("response-content-disposition") {
+				t.Fatal("preview forces download")
 			}
 			id, e := storage.BeginMultipart(ctx, key, "video/mp4")
 			if e != nil || id != "upload-1" {

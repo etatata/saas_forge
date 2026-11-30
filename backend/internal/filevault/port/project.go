@@ -40,6 +40,7 @@ type ProjectStore interface {
 	Delete(context.Context, string) error
 	AnonymousRead(context.Context, string) error
 	SignGet(context.Context, string, time.Duration) (SignedRequest, error)
+	SignDownload(context.Context, string, string, time.Duration) (SignedRequest, error)
 	SignPut(context.Context, string, string, int64, time.Duration) (SignedRequest, error)
 	BeginMultipart(context.Context, string, string) (string, error)
 	SignPart(context.Context, string, string, int32, int64, time.Duration) (SignedRequest, error)
