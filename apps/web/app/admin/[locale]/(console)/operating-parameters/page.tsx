@@ -1,4 +1,5 @@
-import type { Metadata } from "next"
+import { adminPageMetadata } from "@/lib/admin-metadata"
 import { OperationParametersConsole } from "@/components/admin/operation-parameters-console"
-export const metadata: Metadata = { title: "运营参数" }
+export const generateMetadata = adminPageMetadata("operatingParameters", "operating-parameters")
+
 export default function OperationParametersPage() { return <OperationParametersConsole /> }

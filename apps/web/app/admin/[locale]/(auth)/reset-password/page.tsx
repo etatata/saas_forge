@@ -1,10 +1,13 @@
-import type { Metadata } from "next"
+import { adminPageMetadata } from "@/lib/admin-metadata"
+import { adminAuthMessages } from "@/lib/admin-auth-messages"
 import { AdminAuthPage } from "@/components/admin/admin-auth-page"
 import { AuthPanel } from "@/components/auth/auth-panel"
 
-export const metadata: Metadata = { title: "重设密码" }
+
+export const generateMetadata = adminPageMetadata("reset", "reset-password")
 
 export default async function AdminResetPasswordPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
-  return <AdminAuthPage locale={locale} title="重设密码" description="重设后旧会话全部撤销，登录仍需 MFA 验证码。"><AuthPanel domain="admin" locale={locale} mode="reset_password" /></AdminAuthPage>
+  const copy = adminAuthMessages(locale)
+  return <AdminAuthPage locale={locale} title={copy.reset} description={copy.resetDescription}><AuthPanel domain="admin" locale={locale} mode="reset_password" /></AdminAuthPage>
 }

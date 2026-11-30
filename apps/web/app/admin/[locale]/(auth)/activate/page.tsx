@@ -1,13 +1,16 @@
-import type { Metadata } from "next"
+import { adminPageMetadata } from "@/lib/admin-metadata"
+import { adminAuthMessages } from "@/lib/admin-auth-messages"
 import { AdminAuthPage } from "@/components/admin/admin-auth-page"
 import { AdminActivation } from "@/components/admin/admin-activation"
 
-export const metadata: Metadata = { title: "激活账号" }
+
+export const generateMetadata = adminPageMetadata("activate", "activate")
 
 export default async function AdminActivatePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
+  const copy = adminAuthMessages(locale)
   return (
-    <AdminAuthPage locale={locale} title="激活 admin 账号" description="设置登录密码并绑定 MFA 验证器后即可登录运营后台。">
+    <AdminAuthPage locale={locale} title={copy.activate} description={copy.activateDescription}>
       <AdminActivation locale={locale} />
     </AdminAuthPage>
   )

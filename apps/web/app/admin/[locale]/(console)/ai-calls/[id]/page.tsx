@@ -1,8 +1,10 @@
+import { adminPageMetadata } from "@/lib/admin-metadata"
 import { AICallDetailPage } from "@/components/admin/ai-call-detail"
 import { callListQuery } from "@/components/admin/ai-call-filters"
 import type { CallSearchParams } from "@/components/admin/ai-call-filters"
 
-export const metadata = { title: "AI 调用详情" }
+
+export const generateMetadata = adminPageMetadata("callDetail", "ai-calls/[id]")
 
 export default async function Page({ params, searchParams }: {
   params: Promise<{ id: string }>

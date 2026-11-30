@@ -1,10 +1,13 @@
-import type { Metadata } from "next"
+import { adminPageMetadata } from "@/lib/admin-metadata"
+import { adminAuthMessages } from "@/lib/admin-auth-messages"
 import { AdminAuthPage } from "@/components/admin/admin-auth-page"
 import { AuthPanel } from "@/components/auth/auth-panel"
 
-export const metadata: Metadata = { title: "验证邮箱" }
+
+export const generateMetadata = adminPageMetadata("verify", "verify-email")
 
 export default async function AdminVerifyEmailPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
-  return <AdminAuthPage locale={locale} title="验证邮箱"><AuthPanel domain="admin" locale={locale} mode="verify_email" /></AdminAuthPage>
+  const copy = adminAuthMessages(locale)
+  return <AdminAuthPage locale={locale} title={copy.verify}><AuthPanel domain="admin" locale={locale} mode="verify_email" /></AdminAuthPage>
 }

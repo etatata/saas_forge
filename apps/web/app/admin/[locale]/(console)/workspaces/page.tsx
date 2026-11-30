@@ -1,7 +1,8 @@
-import type { Metadata } from "next"
+import { adminPageMetadata } from "@/lib/admin-metadata"
 import { WorkspacesConsole } from "@/components/admin/workspaces-console"
 
-export const metadata: Metadata = { title: "用户空间" }
+
+export const generateMetadata = adminPageMetadata("workspaces", "workspaces")
 
 export default function AdminWorkspacesPage() {
   return <WorkspacesConsole />

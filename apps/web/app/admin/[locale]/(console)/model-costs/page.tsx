@@ -1,7 +1,9 @@
+import { adminPageMetadata } from "@/lib/admin-metadata"
 import { ModelCostsPage } from "@/components/admin/model-costs"
 import type { CallSearchParams } from "@/components/admin/ai-call-filters"
 
-export const metadata = { title: "模型成本" }
+
+export const generateMetadata = adminPageMetadata("modelCosts", "model-costs")
 
 export default async function Page({ searchParams }: { searchParams: Promise<CallSearchParams> }) {
   const params = await searchParams

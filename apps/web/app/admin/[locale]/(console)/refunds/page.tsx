@@ -1,5 +1,7 @@
+import { adminPageMetadata } from "@/lib/admin-metadata"
 import { RefundsConsole } from "@/components/admin/payment-console"
 
-export const metadata = { title: "退款处理" }
+
+export const generateMetadata = adminPageMetadata("refunds", "refunds")
 
 export default function Page() { return <RefundsConsole /> }

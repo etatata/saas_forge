@@ -1,12 +1,12 @@
+import { safeAdminReturnTo } from "./admin-return-path.ts"
 import {AuthError,type AuthSession} from "./auth.ts"
 export interface AdminBoundaryAPI {session(signal:AbortSignal):Promise<AuthSession>}
 export interface AdminBoundaryState {status:"checking"|"allowed"|"blocked";userId:string;email:string;permissions:string[];error:string;destination:string|null}
 export type AdminBoundaryOptions = { locale?: string; pathname?: string }
-const safeReturnTo = (value: string | undefined) => value && value.startsWith("/") && !value.startsWith("//") ? value : ""
 function loginPath(options: AdminBoundaryOptions) {
  const locale = options.locale === "zh-CN" || options.locale === "en-US" ? options.locale : ""
  const path = locale ? `/admin/${locale}/login` : "/admin/login"
- const returnTo = safeReturnTo(options.pathname)
+ const returnTo = safeAdminReturnTo(options.pathname) ? options.pathname : ""
  return returnTo ? `${path}?returnTo=${encodeURIComponent(returnTo)}` : path
 }
 export class AdminSessionBoundary {
@@ -28,12 +28,12 @@ export class AdminSessionBoundary {
   try{
    const session=await this.api.session(this.request.signal);if(generation!==this.generation)return
    if(session.identityDomain!=="admin")throw new AuthError("UNAUTHENTICATED")
-   if(this.user&&this.user!==session.userId){this.update({status:"blocked",userId:"",email:"",permissions:[],destination:"reload",error:"登录账号已变化，正在清理旧上下文。"});return}
+   if(this.user&&this.user!==session.userId){this.update({status:"blocked",userId:"",email:"",permissions:[],destination:"reload",error:"SESSION_CHANGED"});return}
    const permissions=JSON.stringify([...session.permissions].sort())
-   if(this.user&&this.permissions!==permissions){this.update({status:"blocked",userId:"",email:"",permissions:[],destination:"reload",error:"后台权限已变化，正在清理旧上下文。"});return}
+   if(this.user&&this.permissions!==permissions){this.update({status:"blocked",userId:"",email:"",permissions:[],destination:"reload",error:"SESSION_CHANGED"});return}
    this.user=session.userId;this.permissions=permissions
    this.update({status:"allowed",userId:session.userId,email:session.email,permissions:[...session.permissions],error:"",destination:null})
-  }catch(error){if(generation!==this.generation)return;this.update({status:"blocked",userId:"",email:"",permissions:[],destination:error instanceof AuthError&&error.code==="UNAUTHENTICATED"?loginPath(this.options):null,error:error instanceof AuthError?error.message:"无法核对当前访问权限，请重试。"})}
+  }catch(error){if(generation!==this.generation)return;this.update({status:"blocked",userId:"",email:"",permissions:[],destination:error instanceof AuthError&&error.code==="UNAUTHENTICATED"?loginPath(this.options):null,error:error instanceof AuthError?error.code:"SERVICE_UNAVAILABLE"})}
  }
  dispose(){this.generation++;this.request?.abort()}
 }

@@ -1,4 +1,5 @@
-import type { Metadata } from "next"
+import { adminPageMetadata } from "@/lib/admin-metadata"
 import { CapabilitiesConsole } from "@/components/admin/capabilities-console"
-export const metadata: Metadata = { title: "AI 能力" }
+export const generateMetadata = adminPageMetadata("capabilities", "capabilities")
+
 export default function CapabilitiesPage() { return <CapabilitiesConsole /> }

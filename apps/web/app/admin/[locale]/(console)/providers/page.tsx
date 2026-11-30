@@ -1,4 +1,5 @@
-import type { Metadata } from "next"
+import { adminPageMetadata } from "@/lib/admin-metadata"
 import { ProvidersConsole } from "@/components/admin/providers-console"
-export const metadata: Metadata = { title: "AI 供应商" }
+export const generateMetadata = adminPageMetadata("providers", "providers")
+
 export default function ProvidersPage() { return <ProvidersConsole /> }

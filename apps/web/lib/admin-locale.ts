@@ -1,3 +1,4 @@
+import { safeAdminReturnTo } from "../../../packages/api-client/src/admin-return-path.ts"
 import { supportedLocales, type Locale } from "./i18n.ts"
 
 export const adminDefaultLocale = "zh-CN" as const
@@ -37,8 +38,24 @@ export function isCanonicalAdminPath(pathname: string) {
   return Boolean(parseAdminLocalePath(pathname))
 }
 
-export function safeAdminReturnTo(value: string) {
-  return value.startsWith("/") && !value.startsWith("//")
+export { safeAdminReturnTo }
+
+export function localizedAdminHref(locale: string, href: string) {
+  const suffix = href.replace(/^\/admin(?:\/(?:zh-CN|en-US)(?=[/?#]|$))?/, "")
+  return adminLocalePath(locale) + suffix
+}
+
+export function adminSwitchPath(locale: string, pathname: string, searchParams: URLSearchParams) {
+  const query = new URLSearchParams()
+  for (const [name, value] of searchParams) {
+    if (name === "returnTo") {
+      if (safeAdminReturnTo(value)) query.append(name, localizedAdminHref(locale, value))
+    } else {
+      query.append(name, value)
+    }
+  }
+  const suffix = query.toString()
+  return localizedAdminHref(locale, pathname) + (suffix ? `?${suffix}` : "")
 }
 
 function legacySuffix(pathname: string) {

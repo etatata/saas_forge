@@ -1,5 +1,6 @@
-import type { Metadata } from "next"
+import { adminPageMetadata } from "@/lib/admin-metadata"
 import { PlatformConfigConsole } from "@/components/admin/platform-config-console"
 
-export const metadata: Metadata = { title: "平台配置" }
+export const generateMetadata = adminPageMetadata("platformConfig", "platform-config")
+
 export default function PlatformConfigPage() { return <PlatformConfigConsole /> }

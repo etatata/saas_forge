@@ -1,7 +1,8 @@
-import type { Metadata } from "next"
+import { adminPageMetadata } from "@/lib/admin-metadata"
 import { UsersConsole } from "@/components/admin/users-console"
 
-export const metadata: Metadata = { title: "用户账号" }
+
+export const generateMetadata = adminPageMetadata("users", "users")
 
 export default function AdminUsersPage() {
   return <UsersConsole />

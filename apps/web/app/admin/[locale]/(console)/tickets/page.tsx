@@ -1,6 +1,8 @@
+import { adminPageMetadata } from "@/lib/admin-metadata"
 import { TicketsConsole } from "@/components/admin/tickets-console"
 
-export const metadata = { title: "工单" }
+
+export const generateMetadata = adminPageMetadata("tickets", "tickets")
 
 export default async function Page({ searchParams }: {
   searchParams: Promise<{ workspaceId?: string | string[]; taskId?: string | string[]; failureRevision?: string | string[] }>

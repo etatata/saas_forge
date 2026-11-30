@@ -55,3 +55,10 @@ test("admin host root and legacy pages redirect permanently to the canonical loc
     location: "/admin/zh-CN/login?token=invite-1&returnTo=%2Fadmin%2Fusers",
   })
 })
+
+test("return paths stay inside the admin UI, including after URL normalization", () => {
+  for (const target of ["/en-US/app", "/api/v1/admin/auth/session", "/admin/../elsewhere"]) {
+    const path = legacyAdminPath("/admin/login", new URLSearchParams({ returnTo: target }))
+    assert.equal(path, "/admin/zh-CN/login")
+  }
+})
