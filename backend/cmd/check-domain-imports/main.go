@@ -126,7 +126,10 @@ func main() {
 					metadata := (domain == "identity" || domain == "catalog") && strings.HasSuffix(dependency, "/permissions")
 					testAssembly := strings.HasSuffix(path, "_test.go") && (target == "accesspolicy" || target == "testutil" || (domain == "assets" && target == "creation") || (domain == "credits" && target == "database") || (domain == "application" && (target == "database" || target == "ai")))
 					persistenceTest := test && ((domain == "content" && (dependency == prefix+"admin/store" || dependency == prefix+"database")) || domain == "subscription" && dependency == prefix+"subscription/usecase")
-					forbidden = forbidden || (!dependencies[target] && !metadata && !billingQuery && !monitoringAuth && !catalogAssetRead && !catalogMetering && !captureAssembly && !controlProfile && !repairNativeAssembly && !repairGenerationAssembly && !costAssembly && !notificationAssembly && !repairAssembly && !workAppealAssembly && !taskInputAssembly && !testAssembly && !persistenceTest)
+					projectPort := domain == "platformconfig" && dependency == prefix+"filevault/port" &&
+						(filepath.ToSlash(rel) == "platformconfig/registry.go" || len(parts) == 3 && parts[1] == "store")
+					projectHTTP := domain == "httpapi" && len(parts) > 2 && projectStorageHTTPDependency(parts[1], strings.TrimPrefix(dependency, prefix))
+					forbidden = forbidden || (!dependencies[target] && !projectPort && !projectHTTP && !metadata && !billingQuery && !monitoringAuth && !catalogAssetRead && !catalogMetering && !captureAssembly && !controlProfile && !repairNativeAssembly && !repairGenerationAssembly && !costAssembly && !notificationAssembly && !repairAssembly && !workAppealAssembly && !taskInputAssembly && !testAssembly && !persistenceTest)
 				}
 				if forbidden {
 					fmt.Fprintf(os.Stderr, "%s: forbidden %s dependency %s\n", path, domain, dependency)
@@ -694,6 +697,11 @@ func checkNoGinDependencies(repo string) bool {
 	return failed
 }
 
+// Project configuration and user-file requests only depend on these public contracts.
+func projectStorageHTTPDependency(area, target string) bool {
+	return area == "admin" && target == "platformconfig" || area == "user" && (target == "filevault/usecase" || target == "filevault/port")
+}
+
 // HTTP handlers may call domain services, never own SQL or assemble another API.
 func checkHTTPBoundaries(repo string) bool {
 	root := filepath.Join(repo, "backend", "internal", "httpapi")
@@ -750,7 +758,7 @@ func checkHTTPBoundaries(repo string) bool {
 			const prefix = "saasforge.local/backend/internal/"
 			if strings.HasPrefix(dependency, prefix) {
 				target := strings.TrimPrefix(dependency, prefix)
-				if !dependencies[target] {
+				if !dependencies[target] && !projectStorageHTTPDependency(area, target) {
 					report(path, "dependency "+target)
 				}
 			}
