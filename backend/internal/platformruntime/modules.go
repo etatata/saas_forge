@@ -37,6 +37,7 @@ import (
 
 type Modules struct {
 	Pool                  *pgxpool.Pool
+	fileLocks             *pgxpool.Pool
 	Identity              identityusecase.AuthPort
 	AdminAuth             identity.AdminAuthService
 	Profile               identityusecase.ProfilePort

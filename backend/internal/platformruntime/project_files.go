@@ -10,5 +10,5 @@ func (m Modules) fileService() *files.ProjectService {
 	if m.Pool == nil || m.ProjectFileGate == nil {
 		return nil
 	}
-	return &files.ProjectService{Repo: &filevaultstore.ProjectFiles{DB: m.Pool, LockWriter: workspacestore.LockFileWriter}, Gate: m.ProjectFileGate}
+	return &files.ProjectService{Repo: &filevaultstore.ProjectFiles{DB: m.Pool, LockPool: m.fileLocks, LockWriter: workspacestore.LockFileWriter}, Gate: m.ProjectFileGate}
 }

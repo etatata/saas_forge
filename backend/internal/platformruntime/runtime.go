@@ -83,6 +83,16 @@ func NewRuntime(ctx context.Context, config Config) (*Runtime, error) {
 			return nil, fmt.Errorf("configure admin identity: %w", err)
 		}
 	}
+	// Upload locks span remote I/O and may issue other database queries. Their
+	// bounded pool never borrows a connection from those business operations.
+	lockConfig := pool.Config()
+	lockConfig.MinConns, lockConfig.MinIdleConns = 0, 0
+	lockConfig.MaxConns = min(4, lockConfig.MaxConns)
+	modules.fileLocks, err = pgxpool.NewWithConfig(ctx, lockConfig)
+	if err != nil {
+		pool.Close()
+		return nil, fmt.Errorf("configure project file locks: %w", err)
+	}
 	configRegistry := platformconfig.NewRuntimeRegistry(func(_ string, payload map[string]any) (any, error) {
 		return payload, nil
 	})
@@ -134,6 +144,9 @@ func (r *Runtime) Close() {
 	}
 	if r.stopRefresh != nil {
 		r.stopRefresh()
+	}
+	if r.Modules.fileLocks != nil {
+		r.Modules.fileLocks.Close()
 	}
 	if r.DB != nil {
 		r.DB.Close()

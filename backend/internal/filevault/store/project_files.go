@@ -14,6 +14,7 @@ import (
 
 type ProjectFiles struct {
 	DB         *pgxpool.Pool
+	LockPool   *pgxpool.Pool
 	LockWriter func(context.Context, pgx.Tx, string, string) (bool, error)
 }
 
@@ -131,7 +132,7 @@ func (p *ProjectFiles) Pending(ctx context.Context) ([]files.Session, error) {
 
 // Serialize remote changes for one upload across instances without holding a SQL transaction during I/O.
 func (p *ProjectFiles) WithUpload(ctx context.Context, key string, fn func() error) error {
-	conn, err := p.DB.Acquire(ctx)
+	conn, err := p.LockPool.Acquire(ctx)
 	if err != nil {
 		return err
 	}
