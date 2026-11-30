@@ -76,7 +76,17 @@ AI 能力目录保存能力、模型、供应商、路由、价格版本、输�
 
 Next.js App Router 使用 `/[locale]` 作为公开和用户页面前缀。语言资源按命名空间维护，服务端根据 URL、用户偏好和默认语言解析 locale。产品名称、能力描述、计划名称和 CMS 内容保存本地化字段。页面元数据、canonical、hreflang、JSON-LD、sitemap 和 robots 从发布内容生成。shadcn/ui 作为组件基线，Tailwind CSS 4 负责主题 token、布局和响应式样式。
 
-公开页面对已发布 locale 内容执行 prerender，并在发布或回滚后触发 revalidation。`llms.txt` 汇总已发布的产品、文档和博客链接，排除登录区、后台、草稿、预览和私有文件。博客和产品文档使用独立内容类型、导航和索引规则，公开站仍由 Next.js 统一渲染。
+公开页面对已发布 locale 内容执行 prerender，并在发布、撤下或适用的回滚操作后触发 revalidation。`llms.txt` 汇总已发布的产品、文档和博客链接，排除登录区、后台、草稿、预览和私有文件。博客和产品文档使用独立内容类型、导航和索引规则，公开站仍由 Next.js 统一渲染。
+
+### Blog and documentation editing
+
+扩展 PostgreSQL 的 `content_entries`，显式区分博客、产品文档和既有落地页，用 `(kind, locale, slug)` 替代全局 slug 唯一键。迁移保留已有条目的 ID、正文、状态和公开地址。博客按发布时间排序，文档按运营设置的目录顺序排列。后台共享 Markdown 编辑与预览，正文使用与公开页面相同的安全渲染规则，禁用原始 HTML。
+
+内容模块负责单条记录的状态转换。保存时以读取时的 `updated_at` 为条件原子更新，每次成功写入生成新的并发标记。审核绑定本次内容，编辑已送审或已批准的草稿会清除旧审核结果。Admin API 及既有发布入口共用同一用例，区分条目不存在、冲突和发布成功。内容更新与审计同事务提交，提交成功后更新公开缓存、metadata、sitemap 与 `llms.txt`，下线也要使旧缓存失效。
+
+后台使用独立会话和现有 CSRF、敏感操作重新验证机制。查看使用 `content.read`，创建与编辑使用 `content.configure`，审核使用 `content_review`，发布使用 `content.publish`。保存并下线同时校验编辑与发布权限；直接修改已发布正文并“审核并发布”还须校验审核权限。分工审核时，编辑先保存草稿，审核者确认内容，发布者发布已审核条目。审计仅保留操作事实与结果摘要。
+
+博客和产品文档各语言分别保存。首发与后续替换要求 `zh-CN` 和 `en-US` 均已审核通过，服务端在同一事务中校验两种语言并原子发布。公开语言链接仅指向对应语言的已发布条目。
 
 ### Email and asynchronous work
 

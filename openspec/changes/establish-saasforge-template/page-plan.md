@@ -10,6 +10,8 @@
 | PUB-004 | 用户端 | `/[locale]/blog/[slug]` | 博客文章 | content-seo、internationalization |
 | PUB-005 | 用户端 | `/[locale]/pages/[slug]` | CMS 页面 | content-seo、internationalization |
 | PUB-006 | 公开站 | `/llms.txt` | 已发布产品、文档与博客索引 | content-seo |
+| PUB-007 | 公开站 | `/[locale]/docs` | 产品文档目录 | content-seo |
+| PUB-008 | 公开站 | `/[locale]/docs/[slug]` | 产品文档正文 | content-seo、internationalization |
 | AUTH-001 | 用户端 | `/[locale]/login` | 邮箱登录与 OAuth 入口 | identity-access |
 | AUTH-002 | 用户端 | `/[locale]/register` | 邀请注册、邮箱验证与密码设置 | identity-access、notification-email |
 | AUTH-003 | 用户端 | `/[locale]/magic-link` | 魔法链接请求与结果 | identity-access、notification-email |
@@ -25,8 +27,12 @@
 | ADM-004 | 后台 | `/admin/ai/capabilities` | 能力、模型和价格版本 | admin-console、ai-catalog |
 | ADM-005 | 后台 | `/admin/billing` | 订阅、订单和退款 | admin-console、subscription-payment |
 | ADM-006 | 后台 | `/admin/credits` | credits 调整与对账 | admin-console、credits-metering |
-| ADM-007 | 后台 | `/admin/content` | 内容审核、发布和 SEO | admin-console、content-seo |
+| ADM-007 | 后台 | `/admin/content` | 通用 CMS 页面审核、发布和 SEO | admin-console、content-seo |
 | ADM-008 | 后台 | `/admin/audit` | 审计与操作详情 | admin-console、platform-runtime |
+| ADM-009 | 后台内容运营 | `/admin/[locale]/blog` | 博客列表、创建与编辑 | content-seo、admin-console |
+| ADM-010 | 后台内容运营 | `/admin/[locale]/docs` | 文档列表、目录排序、创建与编辑 | content-seo、admin-console |
+
+内容编辑与发布交互图见 `docs/design/content-editor-workflow.html`，适用于 ADM-009、ADM-010 的共享编辑器、预览、审核、发布和转草稿确认流程。
 
 ## UI rules
 
