@@ -77,8 +77,7 @@ func TestCanonicalAdminCredentialsPersistAndRevoke(t *testing.T) {
 	require.NoError(t, err)
 	_, otherToken, err := reopened.Login(ctx, identity.Admin, email, password, code, "local")
 	require.NoError(t, err)
-	operations, err := NewPgxAuthService(pool)
-	require.NoError(t, err)
+	operations := &PgxAuthService{db: pool}
 	fresh, err := operations.AdminSessionFresh(ctx, otherToken, session.UserID)
 	require.NoError(t, err)
 	require.False(t, fresh, "step-up belongs only to the reauthenticated session")

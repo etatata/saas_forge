@@ -35,18 +35,26 @@ type OAuthConfig struct {
 	AllowedRedirects map[string]struct{}
 }
 
+type DefaultWorkspaceInitializer interface {
+	EnsureDefaultWorkspaceTx(context.Context, pgx.Tx, string) error
+}
+
 type PgxAuthService struct {
-	db    PgxDB
-	oauth OAuthConfig
+	workspaces DefaultWorkspaceInitializer
+	db         PgxDB
+	oauth      OAuthConfig
 }
 
-func NewPgxAuthService(db PgxDB) (*PgxAuthService, error) {
-	return NewPgxAuthServiceWithConfig(db, OAuthConfig{})
+func NewPgxAuthService(db PgxDB, workspaces DefaultWorkspaceInitializer) (*PgxAuthService, error) {
+	return NewPgxAuthServiceWithConfig(db, OAuthConfig{}, workspaces)
 }
 
-func NewPgxAuthServiceWithConfig(db PgxDB, oauth OAuthConfig) (*PgxAuthService, error) {
+func NewPgxAuthServiceWithConfig(db PgxDB, oauth OAuthConfig, workspaces DefaultWorkspaceInitializer) (*PgxAuthService, error) {
 	if db == nil {
 		return nil, errors.New("identity database is required")
+	}
+	if workspaces == nil {
+		return nil, errors.New("workspace initializer is required")
 	}
 	allowed := make(map[string]struct{}, len(oauth.AllowedRedirects))
 	for redirect := range oauth.AllowedRedirects {
@@ -55,7 +63,7 @@ func NewPgxAuthServiceWithConfig(db PgxDB, oauth OAuthConfig) (*PgxAuthService, 
 		}
 	}
 	oauth.AllowedRedirects = allowed
-	return &PgxAuthService{db: db, oauth: oauth}, nil
+	return &PgxAuthService{db: db, oauth: oauth, workspaces: workspaces}, nil
 }
 
 var _ identityusecase.AuthPort = (*PgxAuthService)(nil)
@@ -187,7 +195,7 @@ func (s *PgxAuthService) RegisterInvited(email, password, token, key, _ string) 
 		if _, err := tx.Exec(context.Background(), `INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1::uuid, $2::uuid, $3)`, workspaceID, user.ID, role); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(context.Background(), `UPDATE users SET default_workspace_id = $1::uuid WHERE id = $2::uuid`, workspaceID, user.ID); err != nil {
+		if err := s.workspaces.EnsureDefaultWorkspaceTx(context.Background(), tx, user.ID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(context.Background(), `UPDATE workspace_invitations SET accepted_at = now() WHERE id = $1::uuid`, invitationID); err != nil {
@@ -516,7 +524,7 @@ func (s *PgxAuthService) ConsumeEmail(token, purpose, newPassword string, now ti
 			if _, err := tx.Exec(context.Background(), `UPDATE users SET email_verified_at = COALESCE(email_verified_at, $1), updated_at = now() WHERE id = $2::uuid`, now, userID); err != nil {
 				return err
 			}
-			return ensureDefaultWorkspace(context.Background(), tx, userID)
+			return s.workspaces.EnsureDefaultWorkspaceTx(context.Background(), tx, userID)
 		}
 		if _, err := tx.Exec(context.Background(), `UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2::uuid`, string(passwordHash), userID); err != nil {
 			return err
@@ -642,24 +650,6 @@ func appendLoginAudit(ctx context.Context, tx pgx.Tx, userID string) error {
 	_, err := tx.Exec(ctx, `
 		INSERT INTO audit_events (actor_user_id, action, resource_type, resource_id, metadata)
 		VALUES ($1::uuid, 'login', 'user', $1::uuid, '{}'::jsonb)`, userID)
-	return err
-}
-
-func ensureDefaultWorkspace(ctx context.Context, tx pgx.Tx, userID string) error {
-	var workspaceID string
-	if err := tx.QueryRow(ctx, `SELECT COALESCE(default_workspace_id::text, '') FROM users WHERE id = $1::uuid FOR UPDATE`, userID).Scan(&workspaceID); err != nil {
-		return err
-	}
-	if workspaceID != "" {
-		return nil
-	}
-	if err := tx.QueryRow(ctx, `INSERT INTO workspaces (name, slug) VALUES ('我的空间', gen_random_uuid()::text) RETURNING id::text`).Scan(&workspaceID); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(ctx, `INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1::uuid, $2::uuid, 'owner') ON CONFLICT (workspace_id, user_id) DO NOTHING`, workspaceID, userID); err != nil {
-		return err
-	}
-	_, err := tx.Exec(ctx, `UPDATE users SET default_workspace_id = $1::uuid, updated_at = now() WHERE id = $2::uuid AND default_workspace_id IS NULL`, workspaceID, userID)
 	return err
 }
 

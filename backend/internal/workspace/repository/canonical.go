@@ -81,37 +81,58 @@ func (s *CanonicalStore) selectDefault(userID, target string) (workspace.Workspa
 	return result, err
 }
 
+// EnsureDefaultWorkspaceTx initializes the verified account in its registration transaction.
+func (s *CanonicalStore) EnsureDefaultWorkspaceTx(ctx context.Context, tx pgx.Tx, userID string) error {
+	_, err := s.resolveDefaultTx(ctx, tx, userID, "")
+	return err
+}
+
+func findPreferredWorkspace(ctx context.Context, tx pgx.Tx, userID, saved string) (workspace.Workspace, error) {
+	var result workspace.Workspace
+	err := tx.QueryRow(ctx, canonicalWorkspaceQuery+` WHERE wm.user_id=$1
+        ORDER BY (w.id::text=$2) DESC, w.created_at, w.id LIMIT 1 FOR SHARE OF wm`, userID, saved).Scan(workspaceScanArgs(&result)...)
+	return result, err
+}
+
+// Membership mutations already hold the user's preference lock. With no
+// remaining memberships, leave initialization to the next authenticated ensure.
+func (s *CanonicalStore) syncMembershipPreference(ctx context.Context, tx pgx.Tx, userID, saved string) error {
+	next, err := findPreferredWorkspace(ctx, tx, userID, saved)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if next.ID == saved {
+		return nil
+	}
+	return s.preferences.SavePreference(ctx, tx, userID, next.ID)
+}
+
 func (s *CanonicalStore) resolveDefaultTx(ctx context.Context, tx pgx.Tx, userID, target string) (workspace.Workspace, error) {
 	var result workspace.Workspace
 	saved, err := s.preferences.LockPreference(ctx, tx, userID)
 	if err != nil {
 		return result, err
 	}
-	query := canonicalWorkspaceQuery + " WHERE wm.user_id=$1::uuid"
 	if target != "" {
-		query += " AND w.id::text=$2"
-	} else {
-		query += " ORDER BY (w.id::text=$2) DESC, w.created_at, w.id LIMIT 1"
-	}
-	preferred := target
-	if preferred == "" {
-		preferred = saved
-	}
-	err = tx.QueryRow(ctx, query+" FOR SHARE OF wm", userID, preferred).Scan(workspaceScanArgs(&result)...)
-	if errors.Is(err, pgx.ErrNoRows) {
-		if target != "" {
+		err = tx.QueryRow(ctx, canonicalWorkspaceQuery+" WHERE wm.user_id=$1 AND w.id=$2::uuid FOR SHARE OF wm", userID, target).Scan(workspaceScanArgs(&result)...)
+		if errors.Is(err, pgx.ErrNoRows) {
 			return result, workspace.ErrNotFound
 		}
-		err = tx.QueryRow(ctx, `INSERT INTO workspaces(name,slug) VALUES ('我的空间',gen_random_uuid()::text)
- RETURNING id::text, name, revision::text`).Scan(&result.ID, &result.Name, &result.Revision)
-		if err != nil {
-			return result, mapCanonicalError(err)
+	} else {
+		result, err = findPreferredWorkspace(ctx, tx, userID, saved)
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = tx.QueryRow(ctx, `INSERT INTO workspaces(name,slug) VALUES ('我的空间',gen_random_uuid()::text)
+                RETURNING id::text, name, revision::text`).Scan(&result.ID, &result.Name, &result.Revision)
+			if err != nil {
+				return result, mapCanonicalError(err)
+			}
+			if _, err = tx.Exec(ctx, `INSERT INTO workspace_members(workspace_id,user_id,role) VALUES ($1,$2,'owner')`, result.ID, userID); err != nil {
+				return result, mapCanonicalError(err)
+			}
+			result.Role, result.CanConfirmFees, result.MemberCount = "owner", true, 1
 		}
-		if _, err = tx.Exec(ctx, `INSERT INTO workspace_members(workspace_id,user_id,role) VALUES ($1,$2,'owner')`, result.ID, userID); err != nil {
-			return result, mapCanonicalError(err)
-		}
-		result.Role, result.CanConfirmFees, result.MemberCount = "owner", true, 1
-	} else if err != nil {
+	}
+	if err != nil {
 		return result, err
 	}
 	if result.ID != saved {
@@ -161,6 +182,10 @@ func (s *CanonicalStore) CreateWorkspace(userID, name, key string) (workspace.Wo
 	ctx := context.Background()
 	var result workspace.WorkspaceCreation
 	err = database.WithinPgxTx(ctx, s.db, func(tx pgx.Tx) error {
+		saved, err := s.preferences.LockPreference(ctx, tx, userID)
+		if err != nil {
+			return err
+		}
 		var existingName string
 		if err := tx.QueryRow(ctx, `SELECT w.id::text, w.name FROM workspace_creation_receipts r JOIN workspaces w ON w.id = r.workspace_id WHERE r.user_id = $1::uuid AND r.idempotency_key = $2`, userID, key).Scan(&result.WorkspaceID, &existingName); err == nil {
 			if existingName != name {
@@ -199,7 +224,7 @@ func (s *CanonicalStore) CreateWorkspace(userID, name, key string) (workspace.Wo
 			return nil
 		}
 		result.Name = name
-		return nil
+		return s.syncMembershipPreference(ctx, tx, userID, saved)
 	})
 	return result, err
 }
@@ -357,6 +382,10 @@ func (s *CanonicalStore) RemoveTeamMember(userID, workspaceID, targetID, expecte
 	}
 	ctx := context.Background()
 	return database.WithinPgxTx(ctx, s.db, func(tx pgx.Tx) error {
+		saved, err := s.preferences.LockPreference(ctx, tx, targetID)
+		if err != nil {
+			return err
+		}
 		if err := lockWorkspace(ctx, tx, workspaceID); err != nil {
 			return err
 		}
@@ -389,6 +418,9 @@ func (s *CanonicalStore) RemoveTeamMember(userID, workspaceID, targetID, expecte
 		}
 		if tag.RowsAffected() != 1 {
 			return workspace.ErrConflict
+		}
+		if saved == workspaceID {
+			return s.syncMembershipPreference(ctx, tx, targetID, saved)
 		}
 		return nil
 	})
@@ -488,7 +520,7 @@ func (s *CanonicalStore) IssueTeamInvitation(userID, workspaceID, email, role, k
 		}
 		token := randomCanonicalID() + randomCanonicalID()
 		expires := time.Now().UTC().Add(7 * 24 * time.Hour)
-		err = tx.QueryRow(ctx, `INSERT INTO workspace_invitations (workspace_id, email, role, token_hash, expires_at, issuer_id, idempotency_key) VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid, $7) ON CONFLICT (workspace_id, issuer_id, idempotency_key) DO NOTHING RETURNING id::text, expires_at`, workspaceID, email, role, hashCanonicalToken(token), expires, userID, key).Scan(&result.ID, &result.ExpiresAt)
+		err = tx.QueryRow(ctx, `INSERT INTO workspace_invitations (workspace_id, email, role, token_hash, expires_at, issuer_id, idempotency_key) VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid, $7) ON CONFLICT (workspace_id, issuer_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING RETURNING id::text, expires_at`, workspaceID, email, role, hashCanonicalToken(token), expires, userID, key).Scan(&result.ID, &result.ExpiresAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return tx.QueryRow(ctx, `SELECT id::text, expires_at FROM workspace_invitations WHERE workspace_id = $1::uuid AND issuer_id = $2::uuid AND idempotency_key = $3`, workspaceID, userID, key).Scan(&result.ID, &result.ExpiresAt)
 		}
@@ -543,6 +575,10 @@ func (s *CanonicalStore) AcceptTeamInvitation(userID, token, key string) (worksp
 	ctx := context.Background()
 	var result workspace.WorkspaceEntry
 	err := database.WithinPgxTx(ctx, s.db, func(tx pgx.Tx) error {
+		saved, err := s.preferences.LockPreference(ctx, tx, userID)
+		if err != nil {
+			return err
+		}
 		tokenHash := hashCanonicalToken(token)
 		var receiptHash, receiptWorkspace string
 		if err := tx.QueryRow(ctx, `SELECT token_hash, workspace_id::text FROM workspace_invitation_accept_receipts WHERE user_id = $1::uuid AND idempotency_key = $2`, userID, key).Scan(&receiptHash, &receiptWorkspace); err == nil {
@@ -619,7 +655,7 @@ func (s *CanonicalStore) AcceptTeamInvitation(userID, token, key string) (worksp
 			workspaceID = receiptWorkspace
 		}
 		result.WorkspaceID = workspaceID
-		return nil
+		return s.syncMembershipPreference(ctx, tx, userID, saved)
 	})
 	return result, err
 }
@@ -666,7 +702,7 @@ func lockWorkspace(ctx context.Context, tx pgx.Tx, workspaceID string) error {
 
 func memberDetails(ctx context.Context, tx pgx.Tx, workspaceID, userID string) (workspace.TeamMember, error) {
 	var result workspace.TeamMember
-	err := tx.QueryRow(ctx, `SELECT u.id::text, u.email, u.nickname, wm.role, wm.revision::text, wm.created_at FROM workspace_members wm JOIN users u ON u.id = wm.user_id WHERE wm.workspace_id = $1::uuid AND wm.user_id = $2::uuid FOR UPDATE`, workspaceID, userID).Scan(&result.UserID, &result.Email, &result.Nickname, &result.Role, &result.Revision, &result.JoinedAt)
+	err := tx.QueryRow(ctx, `SELECT u.id::text, u.email, u.nickname, wm.role, wm.revision::text, wm.created_at FROM workspace_members wm JOIN users u ON u.id = wm.user_id WHERE wm.workspace_id = $1::uuid AND wm.user_id = $2::uuid FOR UPDATE OF wm`, workspaceID, userID).Scan(&result.UserID, &result.Email, &result.Nickname, &result.Role, &result.Revision, &result.JoinedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return workspace.TeamMember{}, workspace.ErrNotFound
 	}

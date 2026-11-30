@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/url"
 	"os"
-	identityinfra "saasforge.local/backend/internal/identity/infra"
 	"strings"
 	"time"
 
@@ -94,7 +93,7 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	modules.Pool = pool
 	modules.Identity = components.Identity
 	modules.Profile = components.Profile
-	workspaceStore := workspacestore.NewCanonicalStore(pool, identityinfra.WorkspacePreferences{})
+	workspaceStore := components.Workspace
 	userOrigin := strings.TrimRight(strings.TrimSpace(os.Getenv("USER_ORIGIN")), "/")
 	workspaceStore.SetInvitationDelivery(func(ctx context.Context, tx pgx.Tx, invitationID, email, token, workspaceID, role string, expires time.Time) error {
 		payload := map[string]string{

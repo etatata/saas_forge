@@ -10,7 +10,7 @@ import (
 )
 
 func TestPgxAuthServiceRequiresCanonicalDatabase(t *testing.T) {
-	if _, err := NewPgxAuthService(nil); err == nil {
+	if _, err := NewPgxAuthService(nil, nil); err == nil {
 		t.Fatal("expected nil database to be rejected")
 	}
 }

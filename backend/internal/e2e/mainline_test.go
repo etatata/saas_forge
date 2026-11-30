@@ -43,6 +43,7 @@ import (
 	subscriptionstore "saasforge.local/backend/internal/subscription/store"
 	subscriptionusecase "saasforge.local/backend/internal/subscription/usecase"
 	"saasforge.local/backend/internal/testutil"
+	workspacestore "saasforge.local/backend/internal/workspace/repository"
 )
 
 func TestSaaSForgeCurrentMainline(t *testing.T) {
@@ -64,7 +65,7 @@ func TestSaaSForgeCurrentMainline(t *testing.T) {
 	redirect := "https://app.example.test/oauth/callback"
 	auth, err := identityinfra.NewPgxAuthServiceWithConfig(pool, identityinfra.OAuthConfig{
 		AllowedRedirects: map[string]struct{}{redirect: {}},
-	})
+	}, workspacestore.NewCanonicalStore(pool, identityinfra.WorkspacePreferences{}))
 	require.NoError(t, err)
 
 	router := userapi.NewRouter(userapi.Dependencies{

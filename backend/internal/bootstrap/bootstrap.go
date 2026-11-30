@@ -30,9 +30,11 @@ import (
 	paymentusecase "saasforge.local/backend/internal/payment/usecase"
 	subscriptionstore "saasforge.local/backend/internal/subscription/store"
 	subscriptionusecase "saasforge.local/backend/internal/subscription/usecase"
+	workspacestore "saasforge.local/backend/internal/workspace/repository"
 )
 
 type Components struct {
+	Workspace            *workspacestore.CanonicalStore
 	Identity             identityusecase.AuthPort
 	Profile              identityusecase.ProfilePort
 	OAuth                identityusecase.OAuthExchangePort
@@ -63,7 +65,8 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 			allowedRedirects[redirect] = struct{}{}
 		}
 	}
-	identity, err := identityinfra.NewPgxAuthServiceWithConfig(pool, identityinfra.OAuthConfig{AllowedRedirects: allowedRedirects})
+	workspaceStore := workspacestore.NewCanonicalStore(pool, identityinfra.WorkspacePreferences{})
+	identity, err := identityinfra.NewPgxAuthServiceWithConfig(pool, identityinfra.OAuthConfig{AllowedRedirects: allowedRedirects}, workspaceStore)
 	if err != nil {
 		return Components{}, err
 	}
@@ -106,6 +109,7 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 	providers := provider.NewRegistry(configuredProvider("openrouter", provider.OpenRouterHTTP), configuredProvider("replicate", provider.ReplicateHTTP), configuredProvider("fal.ai", provider.FalAIHTTP))
 	return Components{
 		Identity:             identity,
+		Workspace:            workspaceStore,
 		Profile:              identity,
 		OAuth:                oauth,
 		Credits:              store.New(pool),
