@@ -61,6 +61,10 @@ func TestContentAndAdminPersistenceSurvivesDatabaseReconnect(t *testing.T) {
 		pool.Close()
 		t.Fatal(err)
 	}
+	if err := contentStore.Approve(ctx, entry.Locale, entry.Slug); err != nil {
+		pool.Close()
+		t.Fatal(err)
+	}
 	if err := contentStore.Publish(ctx, entry.Locale, entry.Slug); err != nil {
 		pool.Close()
 		t.Fatal(err)

@@ -74,11 +74,11 @@ func (s *Store) SubmitReview(ctx context.Context, locale, slug string) error {
 }
 
 func (s *Store) Approve(ctx context.Context, locale, slug string) error {
-	return s.transition(ctx, locale, slug, "review")
+	return s.transition(ctx, locale, slug, "approved")
 }
 
 func (s *Store) Publish(ctx context.Context, locale, slug string) error {
-	_, err := s.q.Exec(ctx, `UPDATE content_entries SET status = 'published', published_at = now(), updated_at = now() WHERE locale = $1 AND slug = $2 AND status IN ('review', 'draft')`, locale, slug)
+	_, err := s.q.Exec(ctx, `UPDATE content_entries SET status = 'published', published_at = now(), updated_at = now() WHERE locale = $1 AND slug = $2 AND status = 'approved'`, locale, slug)
 	return err
 }
 
