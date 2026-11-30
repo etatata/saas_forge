@@ -4708,7 +4708,7 @@ paths:
           description: 密码已更新
         '400':
           description: token 无效或已过期
-  /auth/oauth/{provider}:
+  /auth/oauth/{provider}/start:
     get:
       summary: 开始 OAuth 登录
       operationId: startOAuth
@@ -4721,13 +4721,42 @@ paths:
             enum:
               - google
               - github
+        - name: redirect_uri
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uri
+        - name: code_verifier
+          in: query
+          required: true
+          schema:
+            type: string
       responses:
         '200':
-          description: 返回 OAuth 授权地址
-        '302':
-          description: 重定向到 OAuth provider
+          description: 返回一次性 state；已配置浏览器授权时同时返回带 S256 challenge 的地址
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - state
+                  - provider
+                properties:
+                  state:
+                    type: string
+                  provider:
+                    type: string
+                    enum:
+                      - google
+                      - github
+                  authorizationUrl:
+                    type: string
+                    format: uri
         '400':
-          description: provider 不支持
+          description: provider 或回调地址无效
+        '503':
+          description: 身份服务或授权配置不可用
   /auth/oauth/{provider}/callback:
     get:
       summary: 完成 OAuth 回调

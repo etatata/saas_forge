@@ -38,6 +38,7 @@ type Components struct {
 	Identity             identityusecase.AuthPort
 	Profile              identityusecase.ProfilePort
 	OAuth                identityusecase.OAuthExchangePort
+	OAuthAuthorization   map[string]identityusecase.OAuthAuthorizationPort
 	Credits              *store.Store
 	Notifications        *notificationstore.Store
 	Content              *contentstore.Store
@@ -86,6 +87,14 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 		endpoints["github"] = endpoint
 	}
 	var oauth identityusecase.OAuthExchangePort
+	authorization := map[string]identityusecase.OAuthAuthorizationPort{}
+	for provider, scope := range map[string]string{"google": "openid email profile", "github": "read:user user:email"} {
+		prefix := strings.ToUpper(provider) + "_OAUTH_"
+		endpoint, clientID := os.Getenv(prefix+"AUTHORIZATION_URL"), os.Getenv(prefix+"CLIENT_ID")
+		if endpoint != "" || clientID != "" {
+			authorization[provider] = identityinfra.OAuthAuthorization{Endpoint: endpoint, ClientID: clientID, Scope: scope}
+		}
+	}
 	if len(endpoints) > 0 {
 		oauth = identityinfra.NewOAuthHTTPExchanger(endpoints, nil)
 	}
@@ -112,6 +121,7 @@ func Build(pool *pgxpool.Pool) (Components, error) {
 		Workspace:            workspaceStore,
 		Profile:              identity,
 		OAuth:                oauth,
+		OAuthAuthorization:   authorization,
 		Credits:              store.New(pool),
 		Notifications:        notificationstore.New(pool),
 		Content:              contentstore.New(pool),

@@ -35,6 +35,7 @@ type Dependencies struct {
 	OAuthState          identityusecase.OAuthStatePort
 	OAuthCompletion     identityusecase.OAuthCompletionPort
 	OAuth               identityusecase.OAuthExchangePort
+	OAuthAuthorization  map[string]identityusecase.OAuthAuthorizationPort
 	Payment             PaymentCreator
 	CookieSecure        bool
 	SiteDesign          SiteDesignReader
@@ -281,6 +282,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusOK, gin.H{"status": "authenticated"})
 	})
 	router.GET("/api/v1/auth/oauth/:provider/start", func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
 		oauthState := deps.oauthStatePort()
 		if oauthState == nil {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "identity_unavailable"})
@@ -291,7 +293,16 @@ func Register(router *gin.Engine, deps Dependencies) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"state": state, "provider": c.Param("provider")})
+		response := gin.H{"state": state, "provider": c.Param("provider")}
+		if provider := deps.OAuthAuthorization[c.Param("provider")]; provider != nil {
+			target, err := provider.URL(c.Query("redirect_uri"), c.Query("code_verifier"), state)
+			if err != nil {
+				c.JSON(http.StatusServiceUnavailable, gin.H{"error": "oauth_provider_unavailable"})
+				return
+			}
+			response["authorizationUrl"] = target
+		}
+		c.JSON(http.StatusOK, response)
 	})
 	router.GET("/api/v1/auth/oauth/:provider/callback", func(c *gin.Context) {
 		completion := deps.oauthCompletionPort()

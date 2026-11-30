@@ -67,7 +67,8 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 			RegistrationPolicy:  runtimeRegistrationPolicy(runtime),
 			TrustedOrigin:       strings.TrimRight(strings.TrimSpace(os.Getenv("USER_ORIGIN")), "/"),
 			OAuthState:          modules.Identity,
-			OAuth:               modules.OAuth, Payment: modules.PaymentService, CookieSecure: secureCookies,
+			OAuth:               modules.OAuth, OAuthAuthorization: modules.OAuthAuthorization,
+			Payment: modules.PaymentService, CookieSecure: secureCookies,
 		}
 		if auth, ok := modules.Identity.(identityusecase.SessionAuthenticator); ok {
 			userDeps.SessionAuth = auth

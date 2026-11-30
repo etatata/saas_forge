@@ -16,6 +16,10 @@ type OAuthState struct {
 	Consumed     bool
 }
 
+type OAuthAuthorizationPort interface {
+	URL(redirectURI, verifier, state string) (string, error)
+}
+
 func (s *AuthService) BeginOAuth(provider, redirectURI, codeVerifier string, now time.Time) (string, error) {
 	if provider != "google" && provider != "github" {
 		return "", errors.New("unsupported oauth provider")

@@ -3,14 +3,46 @@ package infra
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
+	"net/url"
 	"strings"
 
 	identityusecase "saasforge.local/backend/internal/identity/usecase"
 )
+
+type OAuthAuthorization struct {
+	Endpoint string
+	ClientID string
+	Scope    string
+}
+
+func (p OAuthAuthorization) URL(redirectURI, verifier, state string) (string, error) {
+	u, err := url.Parse(p.Endpoint)
+	if err != nil || u.Hostname() == "" || u.User != nil || u.Fragment != "" || p.ClientID == "" || redirectURI == "" || verifier == "" || state == "" {
+		return "", errors.New("invalid OAuth authorization configuration")
+	}
+	loopback := u.Hostname() == "localhost" || net.ParseIP(u.Hostname()).IsLoopback()
+	if u.Scheme != "https" && !(u.Scheme == "http" && loopback) {
+		return "", errors.New("OAuth authorization endpoint requires HTTPS")
+	}
+	challenge := sha256.Sum256([]byte(verifier))
+	params := u.Query()
+	params.Set("response_type", "code")
+	params.Set("client_id", p.ClientID)
+	params.Set("scope", p.Scope)
+	params.Set("redirect_uri", redirectURI)
+	params.Set("state", state)
+	params.Set("code_challenge_method", "S256")
+	params.Set("code_challenge", base64.RawURLEncoding.EncodeToString(challenge[:]))
+	u.RawQuery = params.Encode()
+	return u.String(), nil
+}
 
 type OAuthHTTPExchanger struct {
 	Endpoints map[string]string

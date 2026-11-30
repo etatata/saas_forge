@@ -2407,7 +2407,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/oauth/{provider}": {
+    "/auth/oauth/{provider}/start": {
         parameters: {
             query?: never;
             header?: never;
@@ -8742,7 +8742,10 @@ export interface operations {
     };
     startOAuth: {
         parameters: {
-            query?: never;
+            query: {
+                redirect_uri: string;
+                code_verifier: string;
+            };
             header?: never;
             path: {
                 provider: "google" | "github";
@@ -8751,22 +8754,30 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 返回 OAuth 授权地址 */
+            /** @description 返回一次性 state；已配置浏览器授权时同时返回带 S256 challenge 的地址 */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        state: string;
+                        /** @enum {string} */
+                        provider: "google" | "github";
+                        /** Format: uri */
+                        authorizationUrl?: string;
+                    };
+                };
             };
-            /** @description 重定向到 OAuth provider */
-            302: {
+            /** @description provider 或回调地址无效 */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description provider 不支持 */
-            400: {
+            /** @description 身份服务或授权配置不可用 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

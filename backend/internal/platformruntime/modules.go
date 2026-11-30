@@ -38,6 +38,7 @@ type Modules struct {
 	Profile               identityusecase.ProfilePort
 	Workspace             *workspacestore.CanonicalStore
 	OAuth                 identityusecase.OAuthExchangePort
+	OAuthAuthorization    map[string]identityusecase.OAuthAuthorizationPort
 	Subscription          *usecase.Service
 	Credits               *credits.Ledger
 	PostgresCredits       *creditsstore.Store
@@ -111,6 +112,7 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	})
 	modules.Workspace = workspaceStore
 	modules.OAuth = components.OAuth
+	modules.OAuthAuthorization = components.OAuthAuthorization
 	modules.Subscription = nil
 	modules.Credits = nil
 	modules.PostgresCredits = components.Credits
