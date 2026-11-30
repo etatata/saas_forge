@@ -60,6 +60,8 @@ export const consoleSectionDefinitions = [
   { id: "providers", href: "/admin/providers", labelKey: "navigation.sections.providers", permission: "catalog.read", group: "ai" },
   { id: "platformConfig", href: "/admin/platform-config", labelKey: "navigation.sections.platformConfig", permission: "platform-config.read", group: "settings" },
   { id: "design", href: "/admin/design", labelKey: "navigation.sections.design", permission: "content.configure", group: "content" },
+  { id: "blog", href: "/admin/blog", labelKey: "navigation.sections.blog", permission: "content.read", group: "content" },
+  { id: "docs", href: "/admin/docs", labelKey: "navigation.sections.docs", permission: "content.read", group: "content" },
   { id: "creditAdjustments", href: "/admin/credit-adjustments", labelKey: "navigation.sections.creditAdjustments", permission: "credits.read", group: "billing" },
   { id: "orders", href: "/admin/orders", labelKey: "navigation.sections.orders", permission: "payment.read", group: "billing" },
   { id: "refunds", href: "/admin/refunds", labelKey: "navigation.sections.refunds", permission: "payment.read", group: "billing" },
