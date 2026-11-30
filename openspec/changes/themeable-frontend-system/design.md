@@ -87,4 +87,3 @@ Button 增加供同排字段使用的 `size="field"`。Input、Select 触发器�
 3. 增加站点设计配置迁移、content usecase、User/Admin API、OpenAPI 生成文件和 `/admin/design` 页面。回填 global scope 的当前默认主题与首页模板为首个已发布版本。
 4. 开启公开端读取已发布 global scope，接入发布后的缓存失效、metadata、prerender、sitemap 和 `llms.txt`。确认回退路径后再开放 workspace scope。
 5. 若需要回滚，先将 feature flag 或 global scope 发布版本切回默认配置，再保留数据库中的历史版本和审计记录。构建期 preset 回滚使用对应 Git commit，不能通过运行时数据库覆盖构建期组件代码。
-
