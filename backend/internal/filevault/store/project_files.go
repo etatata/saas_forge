@@ -44,12 +44,12 @@ func (p *ProjectFiles) Tombstone(ctx context.Context, wid, id string) error {
 }
 
 const uploadFields = `id::text,file_id::text,workspace_id::text,user_id::text,request_key,name,content_type,expected_bytes,expected_sha256,
-mode,state,coalesce(gate_operation_id::text,''),storage_revision,provider_upload_id,parts,expires_at`
+mode,state,coalesce(gate_operation_id::text,''),storage_revision,provider_upload_id,parts,expires_at,staging_signed_until,staging_cleaned`
 
 func readUpload(row pgx.Row) (files.Session, error) {
 	var s files.Session
 	var parts []byte
-	err := row.Scan(&s.ID, &s.FileID, &s.Workspace, &s.User, &s.RequestKey, &s.Input.Name, &s.Input.ContentType, &s.Input.Size, &s.Input.SHA256, &s.Mode, &s.Status, &s.Operation, &s.Revision, &s.CloudUpload, &parts, &s.Expires)
+	err := row.Scan(&s.ID, &s.FileID, &s.Workspace, &s.User, &s.RequestKey, &s.Input.Name, &s.Input.ContentType, &s.Input.Size, &s.Input.SHA256, &s.Mode, &s.Status, &s.Operation, &s.Revision, &s.CloudUpload, &parts, &s.Expires, &s.StagingSignedUntil, &s.StagingCleaned)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return s, files.ErrNotFound
 	}
@@ -109,7 +109,7 @@ func (p *ProjectFiles) ClearOperation(ctx context.Context, id string) error {
 	return err
 }
 func (p *ProjectFiles) Pending(ctx context.Context) ([]files.Session, error) {
-	rows, err := p.DB.Query(ctx, "SELECT "+uploadFields+" FROM project_file_uploads WHERE gate_operation_id IS NOT NULL AND (state <> 'uploading' OR expires_at<=now()) ORDER BY created_at LIMIT 64")
+	rows, err := p.DB.Query(ctx, "SELECT "+uploadFields+" FROM project_file_uploads WHERE gate_operation_id IS NOT NULL AND (state='processing' OR (state='uploading' AND expires_at<=now()) OR (state IN ('ready','cancelled','rejected') AND (staging_signed_until IS NULL OR staging_signed_until<=now()))) ORDER BY created_at LIMIT 64")
 	if err != nil {
 		return nil, err
 	}
@@ -139,4 +139,16 @@ func (p *ProjectFiles) WithUpload(ctx context.Context, key string, fn func() err
 		}
 	}()
 	return fn()
+}
+
+func (p *ProjectFiles) RecordStagingSignature(ctx context.Context, id string, until time.Time) error {
+	tag, err := p.DB.Exec(ctx, "UPDATE project_file_uploads SET staging_signed_until=greatest(staging_signed_until,$2) WHERE id=$1 AND state='uploading' AND expires_at>now()", id, until)
+	if err == nil && tag.RowsAffected() != 1 {
+		return files.ErrConflict
+	}
+	return err
+}
+func (p *ProjectFiles) MarkCleaned(ctx context.Context, id string) error {
+	_, err := p.DB.Exec(ctx, "UPDATE project_file_uploads SET staging_cleaned=true WHERE id=$1", id)
+	return err
 }

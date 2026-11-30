@@ -221,3 +221,26 @@ func TestProjectVideoPartRetryAndCancellation(t *testing.T) {
 	require.NoError(t, svc.RunPending(ctx))
 	require.NotContains(t, remote.values, orphan)
 }
+
+func TestSingleStagingCleanupWaitsForOutstandingPut(t *testing.T) {
+	ctx := context.Background()
+	svc, remote, wid, uid, db := projectFixture(t)
+	body := []byte("staging")
+	digest := sha256.Sum256(body)
+	u, err := svc.Create(ctx, wid, uid, "late-put", files.FileInput{Name: "test.txt", ContentType: "text/plain", Size: int64(len(body)), SHA256: hex.EncodeToString(digest[:])})
+	require.NoError(t, err)
+	key := remote.grants[len(remote.grants)-1]
+	remote.values[key] = body
+	_, err = svc.Complete(ctx, wid, uid, u.ID, nil)
+	require.NoError(t, err)
+	require.NoError(t, svc.RunPending(ctx))
+	require.Contains(t, remote.values, key, "keep the existing conditional-create target until all PUT grants expire")
+	_, err = db.Exec("UPDATE project_file_uploads SET staging_signed_until=now()-interval '1 second' WHERE id=$1", u.ID)
+	require.NoError(t, err)
+	require.NoError(t, svc.RunPending(ctx))
+	require.NotContains(t, remote.values, key)
+}
+
+func (m *localObjects) SignDownload(ctx context.Context, key, name string, ttl time.Duration) (port.SignedRequest, error) {
+	return m.SignGet(ctx, key, ttl)
+}

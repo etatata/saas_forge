@@ -55,6 +55,8 @@ type Session struct {
 	Input                                               FileInput
 	Revision                                            int64
 	Expires                                             time.Time
+	StagingSignedUntil                                  *time.Time
+	StagingCleaned                                      bool
 	Parts                                               []port.CompletedPart
 }
 
@@ -71,6 +73,8 @@ type Repository interface {
 	SetCloudUpload(context.Context, string, string) error
 	Transition(context.Context, string, string, string, []port.CompletedPart) error
 	Publish(context.Context, Session) error
+	RecordStagingSignature(context.Context, string, time.Time) error
+	MarkCleaned(context.Context, string) error
 	ClearOperation(context.Context, string) error
 	Pending(context.Context) ([]Session, error)
 	WithUpload(context.Context, string, func() error) error

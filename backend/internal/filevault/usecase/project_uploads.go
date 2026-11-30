@@ -95,7 +95,11 @@ func (s *ProjectService) Status(ctx context.Context, wid, uid, id string) (Uploa
 	}
 	if session.Mode == "single" {
 		session.Grant, err = s.signed(ctx, session.Revision, func(remote port.ProjectStore) (port.SignedRequest, error) {
-			return remote.SignPut(ctx, session.StagingKey(), session.Input.ContentType, session.Input.Size, grantLife)
+			request, err := remote.SignPut(ctx, session.StagingKey(), session.Input.ContentType, session.Input.Size, grantLife)
+			if err == nil {
+				err = s.Repo.RecordStagingSignature(ctx, session.ID, request.ExpiresAt)
+			}
+			return request, err
 		})
 	}
 	return session.Upload, err

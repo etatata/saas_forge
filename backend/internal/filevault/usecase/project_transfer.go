@@ -109,6 +109,9 @@ func (s *ProjectService) Access(ctx context.Context, wid, id, intent string) (*G
 		if err = verifyStream(r, f.Size, f.SHA256, io.Discard); err != nil {
 			return port.SignedRequest{}, err
 		}
+		if intent == "download" {
+			return remote.SignDownload(ctx, f.Key, f.Name, grantLife)
+		}
 		return remote.SignGet(ctx, f.Key, grantLife)
 	})
 }
@@ -147,6 +150,9 @@ func (s *ProjectService) RunPending(ctx context.Context) error {
 			if u.Operation == "" {
 				return nil
 			}
+			if u.StagingCleaned {
+				return s.finishCleaned(ctx, u)
+			}
 			op, err := s.Gate.ResumeProjectUpload(ctx, u.Operation)
 			if err != nil {
 				return err
@@ -174,6 +180,9 @@ func (s *ProjectService) RunPending(ctx context.Context) error {
 					u.Status = "ready"
 				}
 			}
+			if u.StagingSignedUntil != nil && time.Now().Before(*u.StagingSignedUntil) {
+				return nil
+			}
 			if u.CloudUpload != "" && u.Status != "ready" {
 				if err = op.Store.AbortMultipart(ctx, u.StagingKey(), u.CloudUpload); err != nil && !errors.Is(err, port.ErrMissing) {
 					return err
@@ -182,10 +191,10 @@ func (s *ProjectService) RunPending(ctx context.Context) error {
 			if err = op.Store.Delete(ctx, u.StagingKey()); err != nil && !errors.Is(err, port.ErrMissing) {
 				return err
 			}
-			if err = s.Gate.FinishProjectOperation(ctx, u.Operation); err != nil {
+			if err = s.Repo.MarkCleaned(ctx, u.ID); err != nil {
 				return err
 			}
-			return s.Repo.ClearOperation(ctx, u.ID)
+			return s.finishCleaned(ctx, u)
 		})
 		if err != nil && !errors.Is(err, ErrConflict) && first == nil {
 			first = err
@@ -241,4 +250,11 @@ func (s *ProjectService) publish(ctx context.Context, u Session, remote port.Pro
 		return err
 	}
 	return s.Repo.Publish(ctx, u)
+}
+
+func (s *ProjectService) finishCleaned(ctx context.Context, u Session) error {
+	if err := s.Gate.FinishProjectOperation(ctx, u.Operation); err != nil {
+		return err
+	}
+	return s.Repo.ClearOperation(ctx, u.ID)
 }
