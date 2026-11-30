@@ -42,18 +42,18 @@ export default async function LocaleLayout({
   return (
     <div className="min-h-svh bg-background text-foreground">
       <header className="border-b">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 sm:px-6">
           <Link href={`/${locale}`} className="font-semibold tracking-tight">{config.brandName}</Link>
-          <nav className="flex items-center gap-4 text-sm text-muted-foreground">
+          <nav aria-label={isEnglish ? "Site navigation" : "站点导航"} className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
             <Link href={`/${locale}/pricing`}>{isEnglish ? "Pricing" : "定价"}</Link>
             <Link href={`/${locale}/blog`}>{isEnglish ? "Blog" : "博客"}</Link>
             <Link href={`/${locale}/docs`}>{isEnglish ? "Docs" : "文档"}</Link>
             <Link href={`/${locale}/app`}>{isEnglish ? "Dashboard" : "控制台"}</Link>
             <Link href={`/${locale}/login`}>{isEnglish ? "Sign in" : "登录"}</Link>
-            <Suspense fallback={<span aria-label={isEnglish ? "Language" : "语言"}>{isEnglish ? "English" : "简体中文"}</span>}>
-              <LocaleSwitcher locale={locale} enabledLocales={locales} />
-            </Suspense>
           </nav>
+          <Suspense fallback={<span aria-label={isEnglish ? "Language" : "语言"}>{isEnglish ? "English" : "简体中文"}</span>}>
+            <LocaleSwitcher locale={locale} enabledLocales={locales} />
+          </Suspense>
         </div>
       </header>
       {children}
