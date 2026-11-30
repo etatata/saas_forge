@@ -12,8 +12,8 @@
 
 ## 3. 服务端文档语言
 
-- [ ] 3.1 为 locale 请求头解析、无 locale 路由默认值和根布局 HTML `lang` 编写失败优先的测试，确认英文和中文路径的初始文档语言断言在实现前按预期失败，并为本任务创建 Git commit
-- [ ] 3.2 在 `proxy.ts` 注入可信的 locale 请求头，并让根布局使用请求 locale 设置 HTML `lang`，运行 proxy、根布局和类型检查确认通过，并为本任务创建 Git commit
+- [x] 3.1 为 locale 请求头解析、无 locale 路由默认值和根布局 HTML `lang` 编写失败优先的测试，确认英文和中文路径的初始文档语言断言在实现前按预期失败，并为本任务创建 Git commit
+- [x] 3.2 在 `proxy.ts` 注入可信的 locale 请求头，并让根布局使用请求 locale 设置 HTML `lang`，运行 proxy、根布局和类型检查确认通过，并为本任务创建 Git commit
 
 ## 4. 集成验收
 
