@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -29,8 +29,10 @@ export function UserBoundary({ children }: { children: ReactNode }) {
   const defaults = useDefaultWorkspaceStore()
   const [guard] = useState(() => new SessionBoundary(teamAPI, () => { defaults?.clear(); clearBrowserActionRecovery() }, alignBrowserActionRecovery))
   const state = useSyncExternalStore(guard.subscribe, guard.snapshot, guard.snapshot)
+  const validate = useCallback(() => {
+    if (protectedRoute) void guard.check(path, path + window.location.search + window.location.hash)
+  }, [guard, path, protectedRoute])
   useEffect(() => {
-    const validate = () => { if (protectedRoute) void guard.check(path) }
     validate()
     const suspend = () => { if (protectedRoute) flushSync(() => guard.invalidate()) }
     const visibility = () => { if (document.visibilityState === "hidden") suspend(); else validate() }
@@ -51,7 +53,7 @@ export function UserBoundary({ children }: { children: ReactNode }) {
       window.removeEventListener("pageshow", restore)
       document.removeEventListener("visibilitychange", visibility)
     }
-  }, [guard, path, protectedRoute])
+  }, [guard, protectedRoute, validate])
   useEffect(() => {
     if (!protectedRoute || !state.destination) return
     if (state.destination === "reload") window.location.reload()
@@ -73,7 +75,7 @@ export function UserBoundary({ children }: { children: ReactNode }) {
       <h1 className="text-2xl font-semibold">{state.status === "checking" ? "正在核对访问权限…" : "当前页面无法继续访问"}</h1>
       <p role={state.status === "blocked" ? "alert" : "status"} className="text-sm text-muted-foreground">{state.error || "确认当前账号与空间权限后继续；原输入在核对期间保留。"}</p>
       {state.status === "blocked" && !state.destination && <>
-        <Button variant="outline" onClick={() => void guard.check(path)}>重新核对</Button>
+        <Button variant="outline" onClick={validate}>重新核对</Button>
         <a href={home} className="text-sm underline">返回控制台</a>
         <a href={login} className="text-sm underline">账号登录</a>
       </>}

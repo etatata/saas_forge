@@ -5,7 +5,7 @@ export interface BoundaryState {status:"checking"|"allowed"|"blocked";userId:str
 export function cacheScope(domain:string,userId:string,workspaceId?:string){return JSON.stringify([domain,userId,workspaceId??null])}
 function localeForPath(path:string){const match=/^\/([^/]+)\/app(?:\/|$)/.exec(path);if(!match)return null;return match[1]==="en-US"?"en-US":"zh-CN"}
 function workspaceFromPath(path:string){const locale=/^\/[^/]+\/app\/workspaces\/([^/]+)(?:\/|$)/.exec(path);return locale?decodeURIComponent(locale[1]):undefined}
-function loginDestination(path:string){const locale=localeForPath(path);return locale?`/${locale}/login?returnTo=${encodeURIComponent(path)}`:`/zh-CN/login?returnTo=${encodeURIComponent(path)}`}
+function loginDestination(path:string, returnTo: string){const locale=localeForPath(path);return locale?`/${locale}/login?returnTo=${encodeURIComponent(returnTo)}`:`/zh-CN/login?returnTo=${encodeURIComponent(returnTo)}`}
 function homeDestination(path:string){const locale=localeForPath(path);return locale?`/${locale}/app`:"/zh-CN/app"}
 export class SessionBoundary {
  private state:BoundaryState={status:"checking",userId:"",scope:"",treeScope:"",validatedPath:"",error:"",destination:null}
@@ -23,7 +23,7 @@ export class SessionBoundary {
  subscribe=(fn:()=>void)=>{this.listeners.add(fn);return()=>{this.listeners.delete(fn)}}
  private update(patch:Partial<BoundaryState>){this.state={...this.state,...patch};this.listeners.forEach(fn=>fn())}
  invalidate(discard=false){this.generation++;this.request?.abort();if(discard)this.accessLost();this.update({status:"checking",scope:"",error:"",destination:null,...(discard?{treeScope:"",userId:"",validatedPath:""}:{})})}
- async check(path:string){
+ async check(path:string, returnTo = path){
   this.invalidate();const generation=this.generation;this.request=new AbortController();const signal=this.request.signal
   try{
    const session=await this.api.session(signal);if(generation!==this.generation)return
@@ -39,7 +39,7 @@ export class SessionBoundary {
    this.user=session.userId;this.workspaceId=wid??"";this.workspaceRole=role
    this.scopeChecked(cacheScope("user",session.userId,wid))
    this.update({status:"allowed",userId:session.userId,scope:cacheScope("user",session.userId,wid),treeScope:cacheScope("user",session.userId,wid),validatedPath:path,error:"",destination:null})
-  }catch(error){if(generation!==this.generation)return;if(error instanceof AuthError&&["UNAUTHENTICATED","FORBIDDEN","NOT_FOUND","WORKSPACE_RESTRICTED","EMAIL_VERIFICATION_REQUIRED"].includes(error.code))this.accessLost();this.update({status:"blocked",treeScope:"",scope:"",userId:"",destination:error instanceof AuthError&&error.code==="UNAUTHENTICATED"?loginDestination(path):null,error:error instanceof AuthError?error.message:"无法核对当前访问权限，请重试。"})}
+  }catch(error){if(generation!==this.generation)return;if(error instanceof AuthError&&["UNAUTHENTICATED","FORBIDDEN","NOT_FOUND","WORKSPACE_RESTRICTED","EMAIL_VERIFICATION_REQUIRED"].includes(error.code))this.accessLost();this.update({status:"blocked",treeScope:"",scope:"",userId:"",destination:error instanceof AuthError&&error.code==="UNAUTHENTICATED"?loginDestination(path, returnTo):null,error:error instanceof AuthError?error.message:"无法核对当前访问权限，请重试。"})}
  }
  dispose(){this.generation++;this.request?.abort()}
 }

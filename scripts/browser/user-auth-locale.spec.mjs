@@ -101,3 +101,18 @@ for (const [label, target, expected] of [
     await expect(page).toHaveURL(origin + expected)
   })
 }
+
+test("an expired session on a workspace page returns through login to the full protected URL", async ({ page }) => {
+  await stubWorkspace(page)
+  let authenticated = false
+  await page.route("**/api/v1/auth/session", route => route.fulfill(authenticated ? { json: signedInFixture } : { status: 401, json: { code: "UNAUTHENTICATED" } }))
+  await page.route("**/api/v1/auth/login", route => { authenticated = true; return route.fulfill({ json: signedInFixture }) })
+  const path = "/en-US/app/workspaces/preferred/settings/team?tab=members&filter=a%2Bb#invites"
+  await page.goto(origin + path)
+  await expect(page).toHaveURL(url => url.pathname === "/en-US/login" && url.searchParams.get("returnTo") === path)
+  const form = page.locator("form").filter({ has: page.locator('input[name="password"]') }).first()
+  await form.locator('input[name="email"]').fill(signedInFixture.email)
+  await form.locator('input[name="password"]').fill("local-fixture")
+  await form.locator('[type="submit"]').click()
+  await expect(page).toHaveURL(origin + path)
+})
