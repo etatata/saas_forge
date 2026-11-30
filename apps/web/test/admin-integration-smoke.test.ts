@@ -83,4 +83,10 @@ test("Admin host rejects user sessions and filters navigation by stable permissi
   await admin.check()
   assert.equal(admin.snapshot().status, "allowed")
   assert.deepEqual(admin.snapshot().permissions, ["user.read"])
+
+  const sharedAdminSession = { async session() { return session("admin", ["user.read"]) } }
+  const english = new AdminSessionBoundary(sharedAdminSession, { locale: "en-US", pathname: "/admin/en-US/users" })
+  await english.check()
+  assert.equal(english.snapshot().status, "allowed")
+  assert.deepEqual(english.snapshot().permissions, ["user.read"])
 })
