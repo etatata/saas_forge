@@ -1,13 +1,10 @@
 "use client";
+import { transferWorkspaceFile } from "../../../../packages/api-client/src/workspace-file-transfer";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AuthError } from "../../../../packages/api-client/src/auth";
-import {
-  createWorkspaceFilesAPI,
-  putFileGrant,
-  type WorkspaceFile,
-} from "../../../../packages/api-client/src/workspace-files";
+import { createWorkspaceFilesAPI, type WorkspaceFile } from "../../../../packages/api-client/src/workspace-files";
 
 const copy = {
   "en-US": {
@@ -101,17 +98,7 @@ export function WorkspaceFiles({ workspaceId, locale }: { workspaceId: string; l
     setError("");
     setNotice("");
     try {
-      const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
-      const sha256 = Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, "0")).join("");
-      const receipt = await api.create(
-        { name: file.name, size: file.size, contentType: file.type || "application/octet-stream", sha256 },
-        crypto.randomUUID(),
-        controller.signal,
-      );
-      if (receipt.mode !== "single" || !receipt.grant) throw new Error("Invalid single upload");
-      await putFileGrant(receipt.grant, file, controller.signal);
-      await api.complete(receipt.id, [], controller.signal);
-      setProgress(100);
+      await transferWorkspaceFile(api, file, controller.signal, setProgress);
       setNotice(t.ready);
       setFile(null);
       if (fileInput.current) fileInput.current.value = "";
