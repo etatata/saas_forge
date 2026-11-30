@@ -25,7 +25,7 @@ func NewAdminAuthService(pool *pgxpool.Pool, cfg identity.Config) (identity.Admi
 	if pool == nil {
 		return nil, errors.New("admin authentication database required")
 	}
-	return identity.NewAdminAuth(cfg, adminAuthStore{pool}, func(ctx context.Context, fn func(identity.AuthStore) error) error {
+	return identity.NewAdminAuth(cfg, adminAuthStore{pool}, func(ctx context.Context, fn func(identity.AdminAuthStore) error) error {
 		return database.WithinPgxTx(ctx, pool, func(tx pgx.Tx) error { return fn(adminAuthStore{tx}) })
 	})
 }
@@ -164,4 +164,15 @@ func (s adminAuthStore) RevokeUserSessions(ctx context.Context, d identity.Domai
 	}
 	_, err := s.db.Exec(ctx, "UPDATE admin_sessions SET revoked_at=$2 WHERE admin_user_id=$1 AND revoked_at IS NULL", id, now)
 	return err
+}
+
+// The caller holds the account lock. An invitation can be reissued after an
+// expired link or permanently failed delivery. In-flight retries keep their link.
+func (s adminAuthStore) BeginAdminEnrollment(ctx context.Context, id string, now time.Time) (bool, error) {
+	tag, err := s.db.Exec(ctx, `UPDATE admin_users a SET activation_required=true WHERE a.id=$1
+ AND NOT EXISTS(SELECT 1 FROM admin_auth_challenges c
+ JOIN admin_auth_mail m ON m.token_hash=c.token_hash
+ WHERE c.admin_user_id=a.id AND c.purpose='activate_admin' AND c.consumed_at IS NULL
+ AND c.expires_at>$2 AND m.state <> 'failed')`, id, now)
+	return tag.RowsAffected() == 1, err
 }

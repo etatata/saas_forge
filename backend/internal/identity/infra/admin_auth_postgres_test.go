@@ -3,6 +3,9 @@ package infra
 import (
 	"context"
 	"crypto/rand"
+	"database/sql"
+	"testing/fstest"
+
 	"net/url"
 	"strings"
 	"testing"
@@ -12,8 +15,10 @@ import (
 	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
 	"github.com/stretchr/testify/require"
+	"saasforge.local/backend/internal/database"
 	"saasforge.local/backend/internal/identity"
 	"saasforge.local/backend/internal/testutil"
+	migrations "saasforge.local/backend/migrations-saasforge"
 )
 
 type adminMailbox struct{ link string }
@@ -26,16 +31,9 @@ func (m *adminMailbox) Send(_ context.Context, message identity.Message) error {
 func TestCanonicalAdminCredentialsPersistAndRevoke(t *testing.T) {
 	db := testutil.MigratedDatabase(t)
 	ctx := context.Background()
-	var schema string
-	require.NoError(t, db.QueryRowContext(ctx, "SELECT current_schema()").Scan(&schema))
-	config, err := pgxpool.ParseConfig(testutil.ReconnectURL(t, db))
-	require.NoError(t, err)
-	config.ConnConfig.RuntimeParams["search_path"] = schema
-	pool, err := pgxpool.NewWithConfig(ctx, config)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
+	pool := adminFixturePool(t, db)
 	key := make([]byte, 32)
-	_, err = rand.Read(key)
+	_, err := rand.Read(key)
 	require.NoError(t, err)
 	now := time.Now().UTC()
 	mailbox := &adminMailbox{}
@@ -100,4 +98,89 @@ func TestCanonicalAdminCredentialsPersistAndRevoke(t *testing.T) {
 	require.NoError(t, reopened.Logout(ctx, identity.Admin, token))
 	_, err = reopened.Authenticate(ctx, identity.Admin, token)
 	require.ErrorIs(t, err, identity.ErrUnauthenticated)
+}
+
+func adminFixturePool(t *testing.T, db *sql.DB) *pgxpool.Pool {
+	t.Helper()
+	ctx := context.Background()
+	var schema string
+	require.NoError(t, db.QueryRowContext(ctx, "SELECT current_schema()").Scan(&schema))
+	config, err := pgxpool.ParseConfig(testutil.ReconnectURL(t, db))
+	require.NoError(t, err)
+	config.ConnConfig.RuntimeParams["search_path"] = schema
+	pool, err := pgxpool.NewWithConfig(ctx, config)
+	require.NoError(t, err)
+	t.Cleanup(pool.Close)
+	return pool
+}
+
+func TestLegacyAdminUpgradesAndEnrollsOnce(t *testing.T) {
+	db := testutil.Database(t)
+	ctx := context.Background()
+	entries, err := migrations.Files.ReadDir(".")
+	require.NoError(t, err)
+	early := fstest.MapFS{}
+	for _, entry := range entries {
+		if entry.Name() >= "0025" {
+			continue
+		}
+		data, err := migrations.Files.ReadFile(entry.Name())
+		require.NoError(t, err)
+		early[entry.Name()] = &fstest.MapFile{Data: data, Mode: 0444}
+	}
+	require.NoError(t, database.Migrate(ctx, db, early))
+	const email = "legacy-operator@example.test"
+	var id string
+	require.NoError(t, db.QueryRowContext(ctx, `INSERT INTO admin_users(email,permissions) VALUES ($1,'["user.read"]') RETURNING id::text`, email).Scan(&id))
+	_, err = db.ExecContext(ctx, `INSERT INTO admin_users(email,enabled) VALUES ('disabled@example.test', false)`)
+	require.NoError(t, err)
+	require.NoError(t, database.Migrate(ctx, db, migrations.Files))
+	pool := adminFixturePool(t, db)
+	key := make([]byte, 32)
+	_, err = rand.Read(key)
+	require.NoError(t, err)
+	now := time.Now().UTC()
+	mailbox := &adminMailbox{}
+	cfg := identity.Config{Now: func() time.Time { return now }, Key: key, AdminOrigin: "https://admin.example.test", UserOrigin: "https://user.example.test", Sender: mailbox}
+	unauthorised, err := NewAdminAuthService(pool, cfg)
+	require.NoError(t, err)
+	require.ErrorIs(t, unauthorised.InviteLegacyAdmin(ctx, email), identity.ErrForbidden)
+	cfg.OperatorRef = "upgrade-operator"
+	service, err := NewAdminAuthService(pool, cfg)
+	require.NoError(t, err)
+	require.ErrorIs(t, service.InviteLegacyAdmin(ctx, "disabled@example.test"), identity.ErrConflict)
+	done := make(chan error, 2)
+	for range 2 {
+		go func() { done <- service.InviteLegacyAdmin(ctx, email) }()
+	}
+	first, second := <-done, <-done
+	if first != nil {
+		first, second = second, first
+	}
+	require.NoError(t, first)
+	require.ErrorIs(t, second, identity.ErrConflict)
+	var audits int
+	require.NoError(t, db.QueryRowContext(ctx, `SELECT COUNT(*) FROM identity_audit WHERE target_id=$1 AND action='admin_mfa_enrollment_invite' AND details->>'operatorRef'=$2`, id, cfg.OperatorRef).Scan(&audits))
+	require.Equal(t, 1, audits)
+	n, err := service.ProcessMailBatch(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, n)
+	u, err := url.Parse(mailbox.link)
+	require.NoError(t, err)
+	require.Equal(t, "/admin/zh-CN/activate", u.Path)
+	const password = "replacement-fixture-password"
+	token := u.Query().Get("token")
+	enrollment, err := service.StartAdminActivation(ctx, token)
+	require.NoError(t, err)
+	code, err := totp.GenerateCode(enrollment.Secret, now)
+	require.NoError(t, err)
+	require.NoError(t, service.CompleteAdminActivation(ctx, token, password, code, "source"))
+	require.ErrorIs(t, service.InviteLegacyAdmin(ctx, email), identity.ErrConflict)
+	now = now.Add(30 * time.Second)
+	code, err = totp.GenerateCode(enrollment.Secret, now)
+	require.NoError(t, err)
+	session, _, err := service.Login(ctx, identity.Admin, email, password, code, "source")
+	require.NoError(t, err)
+	require.Equal(t, id, session.UserID)
+	require.Equal(t, []string{"user.read"}, session.Permissions)
 }

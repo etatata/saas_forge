@@ -22,7 +22,14 @@ type AuthStore interface {
 	ActivateAdmin(context.Context, string, string, time.Time, int64) error
 }
 
+// AdminAuthStore extends credentials with the operator-only legacy enrollment transition.
+type AdminAuthStore interface {
+	AuthStore
+	BeginAdminEnrollment(context.Context, string, time.Time) (bool, error)
+}
+
 type AdminAuthService interface {
+	InviteLegacyAdmin(context.Context, string) error
 	AuthPort
 	NotificationPort
 	CSRFToken(Domain) string
@@ -34,7 +41,7 @@ type AdminAuthService interface {
 	ProvisionAdminPersisted(context.Context, string, string, []string, func(Enrollment) error) (Enrollment, error)
 }
 
-func NewAdminAuth(cfg Config, store AuthStore, transact func(context.Context, func(AuthStore) error) error) (AdminAuthService, error) {
+func NewAdminAuth(cfg Config, store AdminAuthStore, transact func(context.Context, func(AdminAuthStore) error) error) (AdminAuthService, error) {
 	if store == nil || transact == nil {
 		return nil, errors.New("admin identity persistence required")
 	}
@@ -55,7 +62,39 @@ func (s *Service) authStore() AuthStore {
 }
 func (s *Service) transactAuth(ctx context.Context, fn func(AuthStore) error) error {
 	if s.adminTransact != nil {
-		return s.adminTransact(ctx, fn)
+		return s.adminTransact(ctx, func(tx AdminAuthStore) error { return fn(tx) })
 	}
 	return s.transact(ctx, func(store Store) error { return fn(store) })
+}
+
+// InviteLegacyAdmin verifies the stored mailbox through the existing activation
+// flow. A repeated invocation cannot replace an enrolled authenticator.
+func (s *Service) InviteLegacyAdmin(ctx context.Context, email string) error {
+	if s.cfg.OperatorRef == "" || s.adminTransact == nil {
+		return ErrForbidden
+	}
+	email, err := normalizedEmail(email)
+	if err != nil {
+		return err
+	}
+	return s.adminTransact(ctx, func(tx AdminAuthStore) error {
+		account, err := tx.ReadAccount(ctx, Admin, "email", email, true)
+		if err != nil {
+			return err
+		}
+		if account.Status == "disabled" || (account.Status == "active" && len(account.MFACiphertext) > 0) || account.TOTPCounter >= 0 {
+			return ErrConflict
+		}
+		ok, err := tx.BeginAdminEnrollment(ctx, account.ID, s.cfg.Now())
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return ErrConflict
+		}
+		if err := s.queueEmailTx(ctx, tx, Admin, account.ID, "activate_admin"); err != nil {
+			return err
+		}
+		return tx.AppendAudit(ctx, AuditRecord{ID: NewID(), Domain: Admin, ActorRef: s.cfg.OperatorRef, TargetID: account.ID, Action: "admin_mfa_enrollment_invite"})
+	})
 }
