@@ -36,7 +36,7 @@
 ## 7. 集成验收
 
 - [x] 7.1 增加 Admin host 下登录、激活、重置、验证、概览、权限过滤、动态详情、查询参数和旧 URL 重定向的中英文 smoke 验证，确认 user session 不能进入 Admin 且 Admin session 不跨 locale 丢失，为本任务创建 Git commit
-- [ ] 7.2 在最终工作区运行后台聚焦测试、API client 测试、前端 lint、typecheck 和 `pnpm check`，记录基线、命令、起止时间、退出状态和失败项，确认所有场景通过后为本任务创建 Git commit
+- [x] 7.2 在最终工作区运行后台聚焦测试、API client 测试、前端 lint、typecheck 和 `pnpm check`，记录基线、命令、起止时间、退出状态和失败项，确认所有场景通过后为本任务创建 Git commit
 
 ## Workflow follow-up
 
