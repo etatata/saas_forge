@@ -41,4 +41,4 @@ SaaSForge 新迁移位于 `backend/migrations-saasforge`。`cmd/saasforge-migrat
 - Admin API 使用 `cmd/admin-api`，默认监听 `ADMIN_API_ADDR`。
 - Worker 使用 `cmd/saasforge-worker`，任务类型由 `internal/queue` 注册。
 - AI 供应商为 OpenRouter、Replicate 和 fal.ai。
-- 私有对象使用 workspace-scoped R2 key 和短期签名地址。
+- 空间私有文件使用稳定文件 ID 和短期签名地址。项目在平台配置中心选择 S3、R2 或 OSS，备份目标独立配置。切换与回退步骤见[平台配置运维指南](../development/platform-configuration.md)。
