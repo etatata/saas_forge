@@ -98,10 +98,10 @@ export function SearchBar({ placeholder, initial, onSearch, hint }: { placeholde
   }
   return (
     <form role="search" onSubmit={submit} className="space-y-1">
-      <div className="flex max-w-xl gap-2">
-        <Input name="q" defaultValue={initial} placeholder={placeholder} aria-label={placeholder} maxLength={254} />
-        <Button type="submit" variant="outline" className="h-10">{english ? "Search" : "查询"}</Button>
-        {initial && <Button type="button" variant="ghost" className="h-10" onClick={() => onSearch("")}>{english ? "Clear" : "清除"}</Button>}
+      <div className="flex max-w-xl flex-wrap items-center gap-2">
+        <Input key={initial} className="min-w-32 flex-1" name="q" defaultValue={initial} placeholder={placeholder} aria-label={placeholder} maxLength={254} />
+        <Button type="submit" variant="outline" size="field">{english ? "Search" : "查询"}</Button>
+        {initial && <Button type="button" variant="ghost" size="field" onClick={() => onSearch("")}>{english ? "Clear" : "清除"}</Button>}
       </div>
       <p className="text-xs text-muted-foreground">{hint}</p>
     </form>
