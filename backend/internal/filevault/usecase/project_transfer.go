@@ -199,6 +199,9 @@ func (s *ProjectService) publish(ctx context.Context, u Session, remote port.Pro
 			reader.Close()
 		} else if errors.Is(err, port.ErrMissing) {
 			if err = remote.CompleteMultipart(ctx, u.StagingKey(), u.CloudUpload, u.Parts); err != nil {
+				if errors.Is(err, port.ErrInvalidParts) {
+					return ErrIntegrity
+				}
 				return err
 			}
 		} else {

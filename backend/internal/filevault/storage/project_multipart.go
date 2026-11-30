@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/aliyun/alibabacloud-oss-go-sdk-v2/oss"
@@ -72,6 +73,13 @@ func (b *ProjectBackend) CompleteMultipart(ctx context.Context, key, id string, 
 			p[i] = types.CompletedPart{PartNumber: &part.Number, ETag: &part.ETag}
 		}
 		_, e = b.s3.CompleteMultipartUpload(ctx, &s3.CompleteMultipartUploadInput{Bucket: &l.Bucket, Key: &l.Key, UploadId: &id, IfNoneMatch: aws.String("*"), MultipartUpload: &types.CompletedMultipartUpload{Parts: p}})
+	}
+	var serviceError interface{ ErrorCode() string }
+	if errors.As(e, &serviceError) {
+		switch serviceError.ErrorCode() {
+		case "InvalidPart", "InvalidPartOrder", "EntityTooSmall":
+			return port.ErrInvalidParts
+		}
 	}
 	return projectError(e)
 }

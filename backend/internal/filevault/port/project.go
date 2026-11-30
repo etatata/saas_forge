@@ -15,6 +15,7 @@ var (
 	ErrExists        = errors.New("immutable storage object already exists")
 	ErrDenied        = errors.New("storage access denied")
 	ErrUnavailable   = errors.New("storage operation unavailable")
+	ErrInvalidParts  = errors.New("storage rejected multipart receipts")
 	ErrInvalidTarget = errors.New("invalid project storage configuration")
 )
 
