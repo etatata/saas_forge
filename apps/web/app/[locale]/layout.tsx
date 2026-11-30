@@ -52,7 +52,7 @@ export default async function LocaleLayout({
             <Link href={`/${locale}/app`}>{isEnglish ? "Dashboard" : "控制台"}</Link>
             <Link href={`/${locale}/login`}>{isEnglish ? "Sign in" : "登录"}</Link>
           </nav>
-          <Suspense fallback={<span aria-label={isEnglish ? "Language" : "语言"}>{isEnglish ? "English" : "简体中文"}</span>}>
+          <Suspense fallback={null}>
             <LocaleSwitcher locale={locale} enabledLocales={locales} />
           </Suspense>
         </div>

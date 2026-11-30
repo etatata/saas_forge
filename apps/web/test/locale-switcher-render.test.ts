@@ -37,6 +37,7 @@ function render(props: ViewProps) {
 test("locale switcher renders enabled languages with a localized label and active aria-current", () => {
   const html = render({ locale: "en-US", enabledLocales: ["zh-CN", "en-US"], pathname: "/en-US/pricing", searchParams: new URLSearchParams() })
   assert.match(html, /aria-label="Language"/)
+  assert.match(html, /<button[^>]*aria-expanded="false"/)
   assert.match(html, /href="\/zh-CN\/pricing"[^>]*aria-label="简体中文"/)
   assert.match(html, /href="\/en-US\/pricing"[^>]*aria-current="page"/)
   assert.match(html, />English</)
@@ -53,7 +54,7 @@ test("locale switcher keeps auth token and safe returnTo while retaining repeate
 
 test("locale switcher hides an unavailable locale and never interrupts an OAuth callback", () => {
   const single = render({ locale: "zh-CN", enabledLocales: ["zh-CN"], pathname: "/zh-CN", searchParams: new URLSearchParams() })
-  assert.match(single, /aria-label="语言"/)
+  assert.equal(single, "")
   assert.doesNotMatch(single, /en-US/)
 
   const callback = render({ locale: "en-US", enabledLocales: ["zh-CN", "en-US"], pathname: "/en-US/oauth/callback", searchParams: new URLSearchParams("code=one&state=two") })
