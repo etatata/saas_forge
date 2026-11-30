@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>配置中心与用户搜索 · 控件图稿</title>
+<style>
+:root{font:16px/1.5 Inter,system-ui,sans-serif;color-scheme:light dark}body{max-width:48rem;margin:auto;padding:2rem}
+section{padding:1.25rem;border:1px solid GrayText;border-radius:.75rem;margin:1rem 0}label,textarea{display:block}
+button,input,textarea{font:inherit;color:inherit;background:Canvas;border:1px solid GrayText;border-radius:.5rem;padding:0 .75rem}
+button{min-height:32px}input{height:40px;box-sizing:border-box}.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.row button{height:40px}.main{background:#ffd344;color:#392c00}.error{color:light-dark(#a52723,#ffa7a2)}textarea{box-sizing:border-box;width:100%;padding:.5rem;margin:.5rem 0}
+@media(pointer:coarse){button,.row button,input{min-height:44px;min-width:44px}}
+</style>
+<main><h1>用户搜索</h1><section><label for="query">用户邮箱</label><div class="row"><input id="query" type="search"><button>查询</button><button>清除</button></div></section>
+<h1>平台配置</h1><div class="row"><button aria-pressed="true" style="background:ButtonFace;font-weight:bold">存储 ✓</button><button aria-pressed="false">邮件</button></div><section><label for="config">配置 JSON</label><textarea id="config">{}</textarea><button class="main">保存草稿</button> <button>测试连接</button></section>
+<section><label for="invalid">配置 JSON</label><textarea id="invalid" aria-invalid="true" aria-describedby="message">{</textarea><p id="message" class="error">请输入有效的 JSON 对象。</p><button class="main">保存草稿</button></section>
+<section><label for="waiting">配置 JSON</label><textarea id="waiting" readonly>{}</textarea><button class="main" disabled>正在保存…</button></section><section><label for="view">当前配置（只读）</label><textarea readonly id="view">{}</textarea></section></main></html>
