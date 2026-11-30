@@ -12,9 +12,13 @@ export function localeForPathname(pathname: string): Locale {
   return resolveLocale(candidate ?? "zh-CN")
 }
 
+export function documentLocaleForPathname(pathname: string): Locale {
+  return localeForPathname(pathname)
+}
+
 export function requestHeadersForPathname(pathname: string, incoming?: Headers): Headers {
   const forwarded = new Headers(incoming)
-  forwarded.set(localeRequestHeader, localeForPathname(pathname))
+  forwarded.set(localeRequestHeader, documentLocaleForPathname(pathname))
   return forwarded
 }
 
