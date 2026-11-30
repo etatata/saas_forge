@@ -10,6 +10,7 @@ import (
 )
 
 type storageControl interface {
+	ChangeStorageMaintenance(context.Context, string, int64, int64, string, string, string) error
 	StorageStatus(context.Context, int64) (platformconfig.StorageCutoverStatus, error)
 	ProbeStorage(context.Context, int64, int64, string, string, string) (platformconfig.StorageProbe, error)
 }
@@ -56,22 +57,35 @@ func registerStorageControl(router *gin.Engine, deps Dependencies, authorize fun
 		}
 		respond(c, ctrl, rev)
 	})
-	router.POST(prefix+"/probe", func(c *gin.Context) {
-		ctrl, ok := get(c, true)
-		if !ok {
-			return
+	command := func(action string) gin.HandlerFunc {
+		return func(c *gin.Context) {
+			ctrl, ok := get(c, true)
+			if !ok {
+				return
+			}
+			var in storageCommand
+			key := c.GetHeader("Idempotency-Key")
+			if c.ShouldBindJSON(&in) != nil || in.Revision < 1 || in.ExpectedRevision < 0 || strings.TrimSpace(in.Reason) == "" || key == "" {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "storage_invalid_command"})
+				return
+			}
+			ctx := c.Request.Context()
+			actor := c.GetString("admin_actor_id")
+			var err error
+			if action == "probe" {
+				_, err = ctrl.ProbeStorage(ctx, in.Revision, in.ExpectedRevision, actor, in.Reason, key)
+			} else {
+				err = ctrl.ChangeStorageMaintenance(ctx, action, in.Revision, in.ExpectedRevision, actor, in.Reason, key)
+			}
+			if err != nil {
+				c.JSON(http.StatusConflict, gin.H{"error": "storage_" + action + "_failed"})
+				return
+			}
+			respond(c, ctrl, in.Revision)
 		}
-		var in storageCommand
-		key := c.GetHeader("Idempotency-Key")
-		if c.ShouldBindJSON(&in) != nil || in.Revision < 1 || in.ExpectedRevision < 0 || strings.TrimSpace(in.Reason) == "" || key == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "storage_invalid_command"})
-			return
-		}
-		_, err := ctrl.ProbeStorage(c.Request.Context(), in.Revision, in.ExpectedRevision, c.GetString("admin_actor_id"), in.Reason, key)
-		if err != nil {
-			c.JSON(http.StatusConflict, gin.H{"error": "storage_probe_failed"})
-			return
-		}
-		respond(c, ctrl, in.Revision)
-	})
+	}
+	router.POST(prefix+"/probe", command("probe"))
+	for _, action := range []string{"open", "cancel", "confirm"} {
+		router.POST(prefix+"/maintenance/"+action, command(action))
+	}
 }

@@ -393,6 +393,6 @@ func setCurrentAndAudit(ctx context.Context, tx pgx.Tx, version Version, actorID
 }
 
 func notifyRevision(ctx context.Context, tx pgx.Tx, namespace string, revision int64) error {
-	_, err := tx.Exec(ctx, `SELECT pg_notify('platform_config_revision', json_build_object('namespace', $1, 'revision', $2)::text)`, namespace, revision)
+	_, err := tx.Exec(ctx, `SELECT pg_notify('platform_config_revision', json_build_object('namespace', $1::text, 'revision', $2::bigint)::text)`, namespace, revision)
 	return err
 }

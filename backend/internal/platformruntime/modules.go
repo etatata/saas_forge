@@ -2,7 +2,9 @@ package platformruntime
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/url"
 	"os"
 	"strings"
@@ -53,6 +55,7 @@ type Modules struct {
 	PostgresContent       *contentstore.Store
 	PostgresAdmin         *adminstore.Store
 	PostgresPayment       paymentusecase.Repository
+	ProjectFileGate       port.ProjectGate
 	PlatformConfig        platformconfig.Manager
 	PaymentService        *paymentusecase.DurableService
 	SubscriptionService   *usecase.DurableService
@@ -131,7 +134,19 @@ func NewPersistentModules(pool *pgxpool.Pool) (Modules, error) {
 	modules.PostgresContent = components.Content
 	modules.PostgresAdmin = components.Admin
 	modules.PostgresPayment = components.Payment
-	modules.PlatformConfig = platformconfig.NewPostgresManager(pool, platformconfig.NewRegistry())
+	configManager := platformconfig.NewPostgresManager(pool, platformconfig.NewRegistry())
+	if encoded := strings.TrimSpace(os.Getenv("PLATFORM_CONFIG_ENCRYPTION_KEY")); encoded != "" {
+		key, err := base64.StdEncoding.DecodeString(encoded)
+		if err != nil || len(key) != 32 {
+			return Modules{}, fmt.Errorf("PLATFORM_CONFIG_ENCRYPTION_KEY must contain 32 bytes encoded in base64")
+		}
+		err = configManager.ConfigureStorage(func(c port.ProjectConfig) (port.ProjectStore, error) { return components.ProjectFiles(c) }, key)
+		if err != nil {
+			return Modules{}, err
+		}
+	}
+	modules.PlatformConfig = configManager
+	modules.ProjectFileGate = configManager
 	modules.PaymentService = components.PaymentService
 	modules.SubscriptionService = components.Subscription
 	modules.SubscriptionProvider = components.SubscriptionProvider

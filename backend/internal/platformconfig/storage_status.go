@@ -18,15 +18,15 @@ type StorageCutoverStatus struct {
 }
 
 func (m *PostgresManager) StorageStatus(ctx context.Context, revision int64) (StorageCutoverStatus, error) {
-	s := StorageCutoverStatus{Phase: "active"}
-	if err := m.db.QueryRow(ctx, `SELECT COALESCE((SELECT revision FROM platform_config_current WHERE namespace='storage'),0)`).Scan(&s.SourceRevision); err != nil {
+	s, err := storageDrainState(ctx, m.db)
+	if err != nil {
 		return s, err
 	}
 	if revision == 0 {
 		return s, nil
 	}
 	var p StorageProbe
-	err := m.db.QueryRow(ctx, `SELECT revision,CASE WHEN error_code='cleanup_failed' THEN error_code ELSE status END,created_at+interval '1 hour' FROM platform_config_probes WHERE namespace='storage' AND revision=$1`, revision).Scan(&p.Revision, &p.Status, &p.ExpiresAt)
+	err = m.db.QueryRow(ctx, `SELECT revision,CASE WHEN error_code='cleanup_failed' THEN error_code ELSE status END,created_at+interval '1 hour' FROM platform_config_probes WHERE namespace='storage' AND revision=$1`, revision).Scan(&p.Revision, &p.Status, &p.ExpiresAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return s, nil
 	}

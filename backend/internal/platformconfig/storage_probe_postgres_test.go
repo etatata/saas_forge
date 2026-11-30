@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
@@ -57,4 +58,54 @@ func TestStorageProbeBindsCredentialAndExpiry(t *testing.T) {
 	require.NoError(t, err)
 	_, err = manager.Publish(ctx, "storage", draft.Revision, 0, "", "changed credentials", "rotated")
 	require.ErrorIs(t, err, ErrStorageNotReady)
+}
+
+func TestStorageMaintenanceDrainsAdmissionsAcrossInstances(t *testing.T) {
+	ctx := context.Background()
+	pool := storageTestPool(t)
+	newManager := func() *PostgresManager {
+		m := NewPostgresManager(pool, NewRegistry())
+		require.NoError(t, m.ConfigureStorage(func(port.ProjectConfig) (port.ProjectStore, error) {
+			return &probeTarget{objects: map[string][]byte{}}, nil
+		}, bytes.Repeat([]byte{12}, 32)))
+		return m
+	}
+	m := newManager()
+	other := newManager()
+	create := func(bucket string, expected int64) Version {
+		v, err := m.SaveDraft(ctx, "storage", testStorageCandidate(bucket), "", "fixture", bucket)
+		require.NoError(t, err)
+		_, err = m.ProbeStorage(ctx, v.Revision, expected, "", "verify", "probe-"+bucket)
+		require.NoError(t, err)
+		return v
+	}
+	first := create("first-bucket", 0)
+	_, err := m.Publish(ctx, "storage", first.Revision, 0, "", "first", "first")
+	require.NoError(t, err)
+	second := create("second-bucket", first.Revision)
+	upload, err := other.BeginProjectOperation(ctx, first.Revision, "upload")
+	require.NoError(t, err)
+	sign, err := m.BeginProjectOperation(ctx, first.Revision, "sign")
+	require.NoError(t, err)
+	require.NoError(t, m.RegisterProjectSignature(ctx, sign.ID, time.Now().Add(time.Hour)))
+	require.NoError(t, m.FinishProjectOperation(ctx, sign.ID))
+	err = m.ChangeStorageMaintenance(ctx, "open", second.Revision, first.Revision, "", "drain", "open")
+	require.NoError(t, err)
+	state, err := other.StorageStatus(ctx, second.Revision)
+	require.NoError(t, err)
+	require.Equal(t, "draining", state.Phase)
+	require.EqualValues(t, 1, state.PendingUploads)
+	require.NotNil(t, state.LastSignedExpiry)
+	_, err = other.BeginProjectOperation(ctx, first.Revision, "read")
+	require.ErrorIs(t, err, ErrStorageNotReady)
+	require.ErrorIs(t, m.RegisterProjectSignature(ctx, upload.ID, time.Now().Add(time.Hour)), ErrStorageNotReady)
+	_, err = other.ResumeProjectUpload(ctx, upload.ID)
+	require.NoError(t, err)
+	require.NoError(t, other.FinishProjectOperation(ctx, upload.ID))
+	err = other.ChangeStorageMaintenance(ctx, "confirm", second.Revision, first.Revision, "", "confirm", "confirm")
+	require.ErrorIs(t, err, ErrStorageNotReady)
+	require.NoError(t, m.ChangeStorageMaintenance(ctx, "cancel", second.Revision, first.Revision, "", "cancel", "cancel"))
+	live, err := other.BeginProjectOperation(ctx, first.Revision, "read")
+	require.NoError(t, err)
+	require.NoError(t, other.FinishProjectOperation(ctx, live.ID))
 }
