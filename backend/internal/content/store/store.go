@@ -69,6 +69,37 @@ func (s *Store) SaveDraftIfVersion(ctx context.Context, entry content.Entry, bod
 	return nil
 }
 
+func (s *Store) Review(ctx context.Context, kind, locale, slug, action string) error {
+	if s == nil || s.q == nil {
+		return errors.New("content repository is required")
+	}
+	target := "review"
+	if action == "approve" {
+		target = "approved"
+	}
+	tag, err := s.q.Exec(ctx, `UPDATE content_entries SET review_status=$4, updated_at=now() WHERE kind=$1 AND locale=$2 AND slug=$3`, kind, locale, slug, target)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return errors.New("content entry not found")
+	}
+	return nil
+}
+func (s *Store) PublishKind(ctx context.Context, kind, slug string, locales []string) error {
+	if len(locales) != 2 {
+		return errors.New("both locales are required")
+	}
+	tag, err := s.q.Exec(ctx, `UPDATE content_entries SET status='published', published_at=now(), updated_at=now() WHERE kind=$1 AND slug=$2 AND locale = ANY($3) AND review_status='approved'`, kind, slug, locales)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 2 {
+		return errors.New("content locales are not approved")
+	}
+	return nil
+}
+
 func (s *Store) SubmitReview(ctx context.Context, locale, slug string) error {
 	return s.transition(ctx, locale, slug, "review")
 }
