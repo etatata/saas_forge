@@ -12,7 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	workspacestore "saasforge.local/backend/internal/workspace/store"
+	workspacestore "saasforge.local/backend/internal/workspace/repository"
 	"strings"
 	"testing"
 	"time"

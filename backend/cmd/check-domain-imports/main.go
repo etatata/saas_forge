@@ -77,7 +77,8 @@ func main() {
 			}
 			rel, _ := filepath.Rel(filepath.Join(repo, "backend", "internal"), path)
 			parts := strings.Split(filepath.ToSlash(rel), "/")
-			adapter := len(parts) > 2 && (parts[1] == "store" || parts[1] == "readmodel" || parts[1] == "catalogtest" || parts[1] == "catalog" && parts[2] == "store" || parts[1] == "execution" && parts[2] == "store")
+			canonicalWorkspaceRepo := len(parts) == 3 && domain == "workspace" && parts[1] == "repository"
+			adapter := canonicalWorkspaceRepo || len(parts) > 2 && (parts[1] == "store" || parts[1] == "readmodel" || parts[1] == "catalogtest" || parts[1] == "catalog" && parts[2] == "store" || parts[1] == "execution" && parts[2] == "store")
 			infrastructure := moduleClasses[domain] == "infrastructure" || domain == "identity" && len(parts) > 2 && parts[1] == "infra"
 			test := strings.HasSuffix(path, "_test.go")
 			business := moduleClasses[domain] == "domain" && !adapter && !infrastructure && !test
@@ -186,7 +187,7 @@ func main() {
 						return true
 					})
 				}
-				persistence := len(parts) > 2 && (parts[1] == "store" || parts[1] == "readmodel")
+				persistence := canonicalWorkspaceRepo || len(parts) > 2 && (parts[1] == "store" || parts[1] == "readmodel")
 				failed = checkSourceTables(file, path, domain, persistence) || failed
 			}
 			return nil

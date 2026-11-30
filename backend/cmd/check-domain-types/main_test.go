@@ -13,3 +13,10 @@ func TestContainsSQLFindsNestedDatabaseType(t *testing.T) {
 		t.Fatal("expected database/sql type to be rejected")
 	}
 }
+
+func TestWorkspaceRepositoryIsPersistence(t *testing.T) {
+	const root = "saasforge.local/backend/internal/workspace"
+	if businessPackage(root+"/repository") || !businessPackage(root) || !businessPackage(root+"/usecase") || !businessPackage(root+"/repository/policy") {
+		t.Fatal("only the canonical persistence package may expose the transaction")
+	}
+}

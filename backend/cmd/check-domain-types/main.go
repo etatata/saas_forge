@@ -128,6 +128,9 @@ func businessPackage(path string) bool {
 		return false
 	}
 	parts := strings.Split(strings.TrimPrefix(path, prefix), "/")
+	if len(parts) == 2 && parts[0] == "workspace" && parts[1] == "repository" {
+		return false
+	}
 	if len(parts) > 1 && parts[0] == "identity" && parts[1] == "infra" {
 		return false
 	}
