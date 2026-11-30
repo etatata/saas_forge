@@ -35,7 +35,7 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 	if metrics == nil {
 		metrics = &Metrics{}
 	}
-	r.Use(gin.Recovery(), requestID(), traceID(), accessLog(surface, metrics))
+	r.Use(gin.CustomRecoveryWithWriter(nil, reportHTTPPanic(slog.Default())), requestID(), traceID(), accessLog(surface, metrics))
 	r.GET("/api/v1/health/live", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "alive", "service": surface})
 	})
@@ -359,5 +359,12 @@ func accessLog(surface string, metrics *Metrics) gin.HandlerFunc {
 		c.Next()
 		metrics.ObserveRequest()
 		slog.New(slog.NewJSONHandler(os.Stderr, nil)).Info("http_request", "service", surface, "request_id", c.GetString("request_id"), "trace_id", c.GetString("trace_id"), "method", c.Request.Method, "path", c.Request.URL.Path, "status", c.Writer.Status(), "duration_ms", time.Since(started).Milliseconds())
+	}
+}
+
+func reportHTTPPanic(logger *slog.Logger) gin.RecoveryFunc {
+	return func(c *gin.Context, _ any) {
+		logger.ErrorContext(c.Request.Context(), "http handler panic", "request_id", c.GetString("request_id"), "route", c.FullPath())
+		c.AbortWithStatus(http.StatusInternalServerError)
 	}
 }

@@ -2,6 +2,10 @@ package platformruntime
 
 import (
 	"encoding/base64"
+	"github.com/gin-gonic/gin"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -23,5 +27,20 @@ func TestAdminAuthRuntimeConfiguration(t *testing.T) {
 	}
 	if len(cfg.Key) != 32 || cfg.UserOrigin != "https://user.example.test" || cfg.AdminOrigin != "https://admin.example.test" || cfg.OperatorRef != "local-test-operator" {
 		t.Fatal("the configured audience and operator must reach the identity service")
+	}
+}
+
+func TestRuntimeRecoveryUsesMinimalDiagnostics(t *testing.T) {
+	var loggerOutput strings.Builder
+	logger := slog.New(slog.NewJSONHandler(&loggerOutput, nil))
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest("GET", "/example?filter=test-query", nil)
+	c.Request.Header.Set("X-Test-Context", "private-test-field")
+	c.Set("request_id", "request-123")
+	reportHTTPPanic(logger)(c, "private-test-detail")
+	logged := loggerOutput.String()
+	if !strings.Contains(logged, "request-123") || strings.Contains(logged, "private-test") || strings.Contains(logged, "test-query") || recorder.Code != http.StatusInternalServerError {
+		t.Fatal("recovery must log request context only and return HTTP 500")
 	}
 }

@@ -14,6 +14,8 @@ go run ./cmd/saasforge-admin-provision -permissions user.read -enrollment-file /
 
 `-permissions` 只列出此账号应获得的权限。将文件路径换成受控目录内的新路径。命令将验证器登记 URI 写入权限为 `0600` 的新文件。操作者将它导入验证器并通过验证邮件完成账号开通。数据库提交回执不明确时，保留该文件并先核对账户状态。
 
+从迁移 0024 升级且尚未登记 MFA 的已启用账号，运维人员设置原 `ADMIN_PROVISION_EMAIL` 和 `ADMIN_OPERATOR_REF` 后运行 `go run ./cmd/saasforge-admin-provision invite-legacy`。系统向原邮箱发送激活链接，保留账号 ID 与权限。已完成 MFA 登记的账号继续使用原验证器。
+
 管理员从后台登录页输入密码和验证器中的当前验证码。验证邮件默认进入中文页面，可在页面上切换语言继续。管理员切换中英文时使用同一个后台会话。变更密码、注销或停用账号后，服务端按身份规则重新验证现有会话。
 
 ## 操作边界
@@ -29,5 +31,5 @@ go run ./cmd/saasforge-admin-provision -permissions user.read -enrollment-file /
 
 ## 权限与审计
 
-供应商配置需要 `provider.configure`，退款需要 `refund.approve` 或 `refund.process`，credits 调整需要 `credits.adjust`，失败任务处置需要 `jobs.retry`。内容发布仍由 `content.publish` 控制。原因为空、幂等键为空或资源不属于当前运营范围时，Admin API 拒绝请求并不写入操作记录。
+供应商配置需要 `provider.configure`，退款需要 `refund.approve` 或 `refund.process`，credits 调整需要 `credits.adjust`，失败任务处置需要 `jobs.retry`。订阅对账使用 `finance.configure` 并要求近期重新验证。内容发布仍由 `content.publish` 控制。原因为空、幂等键为空或资源不属于当前运营范围时，Admin API 拒绝请求并不写入操作记录。
 
