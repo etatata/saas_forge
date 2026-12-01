@@ -28,3 +28,12 @@ test("flat error and common keys resolve through the same lookup used by the pro
     assert.equal(getAdminMessage(locale, "common.retry"), getAdminMessages(locale).common.retry)
   }
 })
+
+test("localized content publishing copy exists in both supported locales", () => {
+  for (const locale of ["zh-CN", "en-US"] as const) {
+    assert.notEqual(getAdminMessage(locale, "business.content.locale"), "business.content.locale")
+    assert.notEqual(getAdminMessage(locale, "business.content.seoTitle"), "business.content.seoTitle")
+    assert.notEqual(getAdminMessage(locale, "business.content.publish"), "business.content.publish")
+    assert.notEqual(getAdminMessage(locale, "business.content.archive"), "business.content.archive")
+  }
+})
