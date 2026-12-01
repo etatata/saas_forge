@@ -5393,6 +5393,7 @@ paths:
     post:
       summary: 发布内容
       operationId: publishContent
+      description: 博客和产品文档使用 content.publish 权限直接发布单一语言的完整内容。请求包含 kind、locale、slug、title、body 和 seo， SEO 的 ogImage 只能引用受控的 /media/ 路径。省略 kind 时保留其他内容类型的旧兼容发布请求。
       security:
         - AdminSession: []
       requestBody:
@@ -5400,25 +5401,22 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required:
-                - locale
-                - slug
-              properties:
-                locale:
-                  type: string
-                  enum:
-                    - zh-CN
-                    - en-US
-                slug:
-                  type: string
+              oneOf:
+                - $ref: '#/components/schemas/AdminContentPublishRequest'
+                - $ref: '#/components/schemas/LegacyAdminContentPublishRequest'
       responses:
         '202':
           description: 内容已发布
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminContentPublishResponse'
         '400':
           description: 请求无效
         '403':
-          description: 权限不足
+          description: 权限不足、CSRF 无效或需要重新认证
+        '503':
+          description: 直接发布存储不可用
   /site-design:
     get:
       summary: 读取当前公开站点设计配置
@@ -10388,6 +10386,86 @@ components:
                   - untested
                   - failed
                   - passed
+    ContentSEO:
+      type: object
+      additionalProperties: true
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        ogTitle:
+          type: string
+        ogDescription:
+          type: string
+        ogImage:
+          type: string
+          pattern: ^/media/[^\\r\\n]+$
+    AdminContentPublishRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+        - locale
+        - slug
+        - title
+        - body
+        - seo
+      properties:
+        kind:
+          type: string
+          enum:
+            - blog_post
+            - documentation
+        locale:
+          type: string
+          enum:
+            - zh-CN
+            - en-US
+        slug:
+          type: string
+          minLength: 1
+        title:
+          type: string
+          minLength: 1
+        body:
+          type: object
+          additionalProperties: true
+        seo:
+          $ref: '#/components/schemas/ContentSEO'
+    LegacyAdminContentPublishRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - locale
+        - slug
+      properties:
+        locale:
+          type: string
+          enum:
+            - zh-CN
+            - en-US
+        slug:
+          type: string
+          minLength: 1
+    AdminContentPublishResponse:
+      type: object
+      required:
+        - status
+        - slug
+        - locale
+      properties:
+        status:
+          type: string
+          enum:
+            - published
+        slug:
+          type: string
+        locale:
+          type: string
+          enum:
+            - zh-CN
+            - en-US
     key:
       type: string
       pattern: ^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,127}$

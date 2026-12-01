@@ -1,4 +1,40 @@
 schemas:
+  ContentSEO:
+    type: object
+    additionalProperties: true
+    properties:
+      title: { type: string }
+      description: { type: string }
+      ogTitle: { type: string }
+      ogDescription: { type: string }
+      ogImage:
+        type: string
+        pattern: '^/media/[^\\r\\n]+$'
+  AdminContentPublishRequest:
+    type: object
+    additionalProperties: false
+    required: [kind, locale, slug, title, body, seo]
+    properties:
+      kind: { type: string, enum: [blog_post, documentation] }
+      locale: { type: string, enum: [zh-CN, en-US] }
+      slug: { type: string, minLength: 1 }
+      title: { type: string, minLength: 1 }
+      body: { type: object, additionalProperties: true }
+      seo: { $ref: '#/schemas/ContentSEO' }
+  LegacyAdminContentPublishRequest:
+    type: object
+    additionalProperties: false
+    required: [locale, slug]
+    properties:
+      locale: { type: string, enum: [zh-CN, en-US] }
+      slug: { type: string, minLength: 1 }
+  AdminContentPublishResponse:
+    type: object
+    required: [status, slug, locale]
+    properties:
+      status: { type: string, enum: [published] }
+      slug: { type: string }
+      locale: { type: string, enum: [zh-CN, en-US] }
   PublicContentEntry:
     type: object
     required: [kind, locale, slug, title, body, seo, updatedAt]

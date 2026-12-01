@@ -485,18 +485,27 @@ paths:
     post:
       summary: 发布内容
       operationId: publishContent
+      description: >-
+        博客和产品文档使用 content.publish 权限直接发布单一语言的完整内容。请求包含 kind、locale、slug、title、body 和 seo，
+        SEO 的 ogImage 只能引用受控的 /media/ 路径。省略 kind 时保留其他内容类型的旧兼容发布请求。
       security: [{ AdminSession: [] }]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [locale, slug]
-              properties:
-                locale: { type: string, enum: [zh-CN, en-US] }
-                slug: { type: string }
-      responses: { '202': { description: 内容已发布 }, '400': { description: 请求无效 }, '403': { description: 权限不足 } }
+              oneOf:
+                - $ref: ./components/content.yaml#/schemas/AdminContentPublishRequest
+                - $ref: ./components/content.yaml#/schemas/LegacyAdminContentPublishRequest
+      responses:
+        '202':
+          description: 内容已发布
+          content:
+            application/json:
+              schema: { $ref: ./components/content.yaml#/schemas/AdminContentPublishResponse }
+        '400': { description: 请求无效 }
+        '403': { description: 权限不足、CSRF 无效或需要重新认证 }
+        '503': { description: 直接发布存储不可用 }
   /site-design:
     get:
       summary: 读取当前公开站点设计配置

@@ -2813,7 +2813,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 发布内容 */
+        /**
+         * 发布内容
+         * @description 博客和产品文档使用 content.publish 权限直接发布单一语言的完整内容。请求包含 kind、locale、slug、title、body 和 seo， SEO 的 ogImage 只能引用受控的 /media/ 路径。省略 kind 时保留其他内容类型的旧兼容发布请求。
+         */
         post: operations["publishContent"];
         delete?: never;
         options?: never;
@@ -4555,6 +4558,39 @@ export interface components {
                 /** @enum {string} */
                 probeStatus: "untested" | "failed" | "passed";
             }[];
+        };
+        ContentSEO: {
+            title?: string;
+            description?: string;
+            ogTitle?: string;
+            ogDescription?: string;
+            ogImage?: string;
+        } & {
+            [key: string]: unknown;
+        };
+        AdminContentPublishRequest: {
+            /** @enum {string} */
+            kind: "blog_post" | "documentation";
+            /** @enum {string} */
+            locale: "zh-CN" | "en-US";
+            slug: string;
+            title: string;
+            body: {
+                [key: string]: unknown;
+            };
+            seo: components["schemas"]["ContentSEO"];
+        };
+        LegacyAdminContentPublishRequest: {
+            /** @enum {string} */
+            locale: "zh-CN" | "en-US";
+            slug: string;
+        };
+        AdminContentPublishResponse: {
+            /** @enum {string} */
+            status: "published";
+            slug: string;
+            /** @enum {string} */
+            locale: "zh-CN" | "en-US";
         };
         /** @description 同一总报价内唯一的计费单元键。 */
         key: string;
@@ -9807,11 +9843,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    /** @enum {string} */
-                    locale: "zh-CN" | "en-US";
-                    slug: string;
-                };
+                "application/json": components["schemas"]["AdminContentPublishRequest"] | components["schemas"]["LegacyAdminContentPublishRequest"];
             };
         };
         responses: {
@@ -9820,7 +9852,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminContentPublishResponse"];
+                };
             };
             /** @description 请求无效 */
             400: {
@@ -9829,8 +9863,15 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 权限不足 */
+            /** @description 权限不足、CSRF 无效或需要重新认证 */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 直接发布存储不可用 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
