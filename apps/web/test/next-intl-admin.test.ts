@@ -17,3 +17,9 @@ test("admin locale boundaries keep localized metadata and noindex behavior", () 
   assert.match(metadata, /robots: \{ index: false, follow: false \}/)
   assert.match(metadata, /adminLocalePath/)
 })
+
+test("next config registers the request locale loader", () => {
+  const config = read("next.config.ts")
+  assert.match(config, /createNextIntlPlugin/)
+  assert.match(config, /i18n\/request\.ts/)
+})

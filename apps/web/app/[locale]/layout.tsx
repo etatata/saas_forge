@@ -49,13 +49,13 @@ export default async function LocaleLayout({
       <div className="min-h-svh bg-background text-foreground">
       <header className="border-b">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 sm:px-6">
-          <Link href="/" className="font-semibold tracking-tight">{config.brandName}</Link>
+          <Link locale={locale} href="/" className="font-semibold tracking-tight">{config.brandName}</Link>
           <nav aria-label={t("ariaLabel")} className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-            <Link href="/pricing">{t("pricing")}</Link>
-            <Link href="/blog">{t("blog")}</Link>
-            <Link href="/docs">{t("docs")}</Link>
-            <Link href="/app">{t("dashboard")}</Link>
-            <Link href="/login">{t("signIn")}</Link>
+            <Link locale={locale} href="/pricing">{t("pricing")}</Link>
+            <Link locale={locale} href="/blog">{t("blog")}</Link>
+            <Link locale={locale} href="/docs">{t("docs")}</Link>
+            <Link locale={locale} href="/app">{t("dashboard")}</Link>
+            <Link locale={locale} href="/login">{t("signIn")}</Link>
           </nav>
           <Suspense fallback={null}>
             <LocaleSwitcher locale={locale} enabledLocales={locales} />

@@ -33,5 +33,6 @@ test("public locale pages do not embed fixed Chinese navigation copy", () => {
 test("public navigation uses the locale-aware link boundary", () => {
   const layout = read("app/[locale]/layout.tsx")
   assert.match(layout, /@\/i18n\/navigation/)
+  assert.match(layout, /locale=\{locale\}/)
   assert.doesNotMatch(layout, /href=\{`\/\$\{locale\}\//)
 })
