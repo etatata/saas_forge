@@ -14,7 +14,10 @@ export function adminLocaleMetadata(requestedLocale: string): Metadata {
     title: { default: title, template: `%s · ${title}` },
     description: english ? "SaaSForge administration console" : "SaaSForge 运营管理后台",
     robots: { index: false, follow: false },
-    alternates: { canonical: `/admin/${locale}` },
+    alternates: {
+      canonical: `/${locale}/admin`,
+      languages: { "zh-CN": "/zh-CN/admin", "en-US": "/en-US/admin" },
+    },
   }
 }
 

@@ -40,6 +40,10 @@ test("admin metadata is localized and always noindex", () => {
   assert.equal(zh.description, "SaaSForge 运营管理后台")
   assert.deepEqual(en.robots, { index: false, follow: false })
   assert.deepEqual(zh.robots, { index: false, follow: false })
+  assert.deepEqual(en.alternates, {
+    canonical: "/en-US/admin",
+    languages: { "zh-CN": "/zh-CN/admin", "en-US": "/en-US/admin" },
+  })
 })
 
 test("locale metadata and HTML language are wired through the request boundary", () => {
