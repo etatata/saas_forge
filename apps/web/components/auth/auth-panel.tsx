@@ -9,7 +9,6 @@ import { createOAuthVerifier, oauthStorageKey } from "@/lib/oauth"
 import { localeAuthPath, localeOAuthCallbackPath } from "@/lib/locale-auth"
 import { sameLocaleReturnTo } from "@/lib/default-workspace-navigation"
 import { useAfterUserSignIn } from "./default-workspace-context"
-import { adminAuthMessages } from "@/lib/admin-auth-messages"
 import { adminErrorMessage } from "@/lib/admin-messages"
 import { adminLocalePath, safeAdminReturnTo } from "@/lib/admin-locale"
 import { useTranslations } from "@/lib/intl-hooks"
@@ -32,17 +31,29 @@ function userAuthMessages(t: (key: string) => string) {
   }
 }
 
-function failureMessage(domain: Domain, locale: string | undefined, error: unknown, login = false, translate?: (key: string) => string) {
-  const copy = domain === "admin" ? adminAuthMessages(locale) : userAuthMessages(translate ?? (() => ""))
+function adminAuthMessages(t: (key: string) => string) {
+  return {
+    goToConsole: t("auth.goToConsole"), network: t("auth.network"), invalidLogin: t("auth.invalidLogin"), requestAccepted: t("auth.requestAccepted"), verified: t("auth.verified"),
+    passwordUpdated: t("auth.passwordUpdated"), reauthenticated: t("auth.reauthenticated"), newPassword: t("auth.newPassword"), working: t("auth.working"),
+    confirmEmail: t("auth.confirmEmail"), updatePassword: t("auth.updatePassword"), back: t("auth.back"), signedIn: t("auth.signedIn"), logout: t("auth.logout"),
+    security: t("auth.security"), currentPassword: t("auth.currentPassword"), freshCode: t("auth.freshCode"), reauth: t("auth.reauth"), changePassword: t("auth.changePassword"),
+    email: t("auth.email"), password: t("auth.password"), mfa: t("auth.mfa"), signingIn: t("auth.signingIn"), signIn: t("auth.signIn"), accountHelp: t("auth.accountHelp"),
+    accountEmail: t("auth.accountEmail"), requestLink: t("auth.requestLink"), recover: t("auth.recover"), requestEmail: t("auth.requestEmail"), verify: t("auth.verify"),
+  }
+}
+
+function failureMessage(domain: Domain, locale: string | undefined, error: unknown, login = false, translate?: (key: string) => string, adminTranslate?: (key: string) => string) {
+  const copy = domain === "admin" ? adminAuthMessages(adminTranslate ?? (() => "")) : userAuthMessages(translate ?? (() => ""))
   if (!(error instanceof AuthError)) return copy.network
   if (domain === "user") return translate?.(`error.${error.code}`) ?? copy.network
   if (login && error.code === "UNAUTHENTICATED") return copy.invalidLogin
-  return adminErrorMessage(locale ?? "zh-CN", error.code)
+  return adminTranslate?.(`errors.${error.code}`) ?? adminErrorMessage(locale ?? "zh-CN", error.code)
 }
 
 export function AuthPanel({ domain, mode = "login", locale, returnTo }: { domain: Domain; mode?: Mode; locale?: string; returnTo?: string }) {
   const t = useTranslations("auth")
-  const copy = domain === "admin" ? adminAuthMessages(locale) : userAuthMessages(t)
+  const adminT = useTranslations("admin")
+  const copy = domain === "admin" ? adminAuthMessages(adminT) : userAuthMessages(t)
   const returnTarget = domain === "admin" ? (safeAdminReturnTo(returnTo) ? returnTo : undefined) : sameLocaleReturnTo(returnTo, locale ?? "zh-CN") || undefined
   const login = domain === "user" && locale ? localeAuthPath(locale, "login") : domain === "admin" && locale ? adminLocalePath(locale, "login") : consoles[domain].login
   const home = domain === "user" && locale ? { href: returnTarget ?? `/${locale}/app`, label: copy.goToConsole } : domain === "admin" && locale ? { href: returnTarget ?? adminLocalePath(locale), label: copy.goToConsole } : consoles[domain].home
@@ -57,7 +68,7 @@ export function AuthPanel({ domain, mode = "login", locale, returnTo }: { domain
     if (mode !== "login") return
     let active = true
     getAuthSession(domain).then(value => { if (active) setSession(domain === "admin" && value.identityDomain !== "admin" ? null : value) }).catch(reason => {
-      if (active && !(reason instanceof AuthError && reason.code === "UNAUTHENTICATED")) setError(failureMessage(domain, locale, reason, false, t))
+      if (active && !(reason instanceof AuthError && reason.code === "UNAUTHENTICATED")) setError(failureMessage(domain, locale, reason, false, t, adminT))
     })
     return () => { active = false }
   }, [domain, mode, locale])
@@ -97,7 +108,7 @@ export function AuthPanel({ domain, mode = "login", locale, returnTo }: { domain
       }
     } catch (reason) {
       if (reason instanceof AuthError && reason.code === "UNAUTHENTICATED" && action !== "login") setSession(null)
-      setError(failureMessage(domain, locale, reason, action === "login", t))
+      setError(failureMessage(domain, locale, reason, action === "login", t, adminT))
     } finally { setPending(false) }
   }
   async function beginOAuth(provider: OAuthProvider) {

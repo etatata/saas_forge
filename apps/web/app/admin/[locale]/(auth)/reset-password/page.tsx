@@ -1,5 +1,5 @@
 import { adminPageMetadata } from "@/lib/admin-metadata"
-import { adminAuthMessages } from "@/lib/admin-auth-messages"
+import { getTranslations } from "next-intl/server"
 import { AdminAuthPage } from "@/components/admin/admin-auth-page"
 import { AuthPanel } from "@/components/auth/auth-panel"
 
@@ -8,6 +8,6 @@ export const generateMetadata = adminPageMetadata("reset", "reset-password")
 
 export default async function AdminResetPasswordPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
-  const copy = adminAuthMessages(locale)
-  return <AdminAuthPage locale={locale} title={copy.reset} description={copy.resetDescription}><AuthPanel domain="admin" locale={locale} mode="reset_password" /></AdminAuthPage>
+  const t = await getTranslations({ locale, namespace: "admin.auth" })
+  return <AdminAuthPage locale={locale} title={t("reset")} description={t("resetDescription")}><AuthPanel domain="admin" locale={locale} mode="reset_password" /></AdminAuthPage>
 }

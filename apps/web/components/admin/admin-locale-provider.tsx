@@ -13,6 +13,7 @@ import {
 } from "@/lib/admin-messages"
 
 type MessageParams = Record<string, string | number | boolean | null | undefined>
+type RuntimeAdminMessages = Record<string, unknown>
 
 export type AdminLocaleContextValue = {
   locale: Locale
@@ -36,8 +37,25 @@ export function createAdminLocaleValue(requestedLocale: string): AdminLocaleCont
   }
 }
 
-export function AdminLocaleProvider({ locale, children }: { locale: string; children: ReactNode }) {
-  const value = useMemo(() => createAdminLocaleValue(locale), [locale])
+export function AdminLocaleProvider({ locale, messages: runtimeMessages, children }: { locale: string; messages?: RuntimeAdminMessages; children: ReactNode }) {
+  const value = useMemo(() => {
+    const legacy = createAdminLocaleValue(locale)
+    const runtimeMessage = (key: string) => {
+      let current: unknown = runtimeMessages
+      for (const segment of key.split(".")) {
+        if (!current || typeof current !== "object" || Array.isArray(current)) return undefined
+        current = (current as Record<string, unknown>)[segment]
+      }
+      return typeof current === "string" ? current : undefined
+    }
+    const t = (key: string, params?: MessageParams) => formatAdminMessage(runtimeMessage(key) ?? legacy.t(key, params), params)
+    return {
+      ...legacy,
+      t: (key: AdminMessageKey | string, params?: MessageParams) => t(key, params),
+      error: (code: string, params?: MessageParams) => t(`errors.${code}`, params),
+      permission: (permission: string) => t(`permissions.${permission}`),
+    }
+  }, [locale, runtimeMessages])
   return createElement(AdminLocaleContext.Provider, { value }, children)
 }
 

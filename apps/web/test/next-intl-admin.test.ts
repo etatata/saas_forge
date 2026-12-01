@@ -8,8 +8,9 @@ test("admin locale layout provides next-intl messages without changing the admin
   const layout = read("app/admin/[locale]/layout.tsx")
   assert.match(layout, /NextIntlClientProvider/)
   assert.match(layout, /loadMessages/)
-  assert.match(layout, /getAdminMessages/)
+  assert.match(layout, /messages=\{messages\}/)
   assert.match(layout, /AdminLocaleProvider/)
+  assert.doesNotMatch(layout, /expandDottedKeys/)
 })
 
 test("admin locale boundaries keep localized metadata and noindex behavior", () => {

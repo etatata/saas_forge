@@ -1,8 +1,7 @@
 "use client"
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react"
 import { flushSync } from "react-dom"
-import { adminAuthMessages } from "@/lib/admin-auth-messages"
-import { adminErrorMessage } from "@/lib/admin-messages"
+import { useSafeTranslations } from "@/lib/intl-hooks"
 import { usePathname, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { getAuthSession } from "../../../../packages/api-client/src/auth"
@@ -22,7 +21,7 @@ export function AdminBoundary({ children, locale = "zh-CN" }: { children: (sessi
   const pathname = usePathname()
   const search = useSearchParams().toString()
   const path = pathname + (search ? `?${search}` : "")
-  const copy = adminAuthMessages(locale)
+  const t = useSafeTranslations("admin")
   const guard = useMemo(() => new AdminSessionBoundary({ session: () => getAuthSession("admin") }, { locale, pathname: path }), [locale, path])
   const state = useSyncExternalStore(guard.subscribe, guard.snapshot, guard.snapshot)
   useEffect(() => {
@@ -44,9 +43,9 @@ export function AdminBoundary({ children, locale = "zh-CN" }: { children: (sessi
   return <>
     <div key={state.userId || "none"} hidden={!allowed} inert={!allowed}>{state.userId ? <AdminSessionContext value={session}>{children(session)}</AdminSessionContext> : null}</div>
     {!allowed && <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center gap-5 p-8">
-      <h1 className="text-2xl font-semibold">{state.status === "checking" ? copy.checking : copy.blocked}</h1>
-      <p role={state.status === "blocked" ? "alert" : "status"} className="text-sm text-muted-foreground">{state.error === "SESSION_CHANGED" ? copy.changed : state.error ? adminErrorMessage(locale, state.error) : copy.checkHint}</p>
-      {state.status === "blocked" && !state.destination && <><Button variant="outline" onClick={() => void guard.check()}>{copy.retry}</Button><a href={locale ? `/admin/${locale}/login` : "/admin/login"} className="text-sm underline">{copy.adminLogin}</a></>}
+      <h1 className="text-2xl font-semibold">{state.status === "checking" ? t("auth.checking") : t("auth.blocked")}</h1>
+      <p role={state.status === "blocked" ? "alert" : "status"} className="text-sm text-muted-foreground">{state.error === "SESSION_CHANGED" ? t("auth.changed") : state.error ? t(`errors.${state.error}`) : t("auth.checkHint")}</p>
+      {state.status === "blocked" && !state.destination && <><Button variant="outline" onClick={() => void guard.check()}>{t("auth.retry")}</Button><a href={locale ? `/admin/${locale}/login` : "/admin/login"} className="text-sm underline">{t("auth.adminLogin")}</a></>}
     </main>}
   </>
 }

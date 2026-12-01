@@ -48,6 +48,17 @@ export type AdminCommonMessages = {
   accountSecurity: string
   forbidden: string
   loadMore: string
+  permissionRequired: string
+  search: string
+  clear: string
+  stepUpDescription: string
+  processing: string
+  cancel: string
+  noteOptional: string
+  reasonRequired: string
+  reasonExampleOptional: string
+  reasonExampleRequired: string
+  reauthenticationCancelled: string
 }
 
 export type AdminMessages = {
@@ -249,6 +260,17 @@ const common = {
     accountSecurity: "账号与安全",
     forbidden: "当前账号无权访问此页面。",
     loadMore: "加载更多",
+    permissionRequired: "需要“{permission}”（{code}）权限。如需开通，请联系持有 admin 账号管理权限的同事。",
+    search: "查询",
+    clear: "清除",
+    stepUpDescription: "高风险操作需要在 5 分钟内重新验证。请输入当前密码和新的 MFA 验证码，验证后将自动继续刚才的操作。",
+    processing: "处理中…",
+    cancel: "取消",
+    noteOptional: "备注（可选）",
+    reasonRequired: "操作原因（必填，将写入审计）",
+    reasonExampleOptional: "例如：成员未收到邮件",
+    reasonExampleRequired: "例如：核实违规内容后处置",
+    reauthenticationCancelled: "未完成重新验证，操作已取消。",
   },
   "en-US": {
     productName: "SaaSForge",
@@ -260,6 +282,17 @@ const common = {
     accountSecurity: "Account and security",
     forbidden: "This account cannot access this page.",
     loadMore: "Load more",
+    permissionRequired: "Requires “{permission}” ({code}).",
+    search: "Search",
+    clear: "Clear",
+    stepUpDescription: "High-risk actions require reauthentication within 5 minutes. Enter the current password and a new MFA code to continue.",
+    processing: "Processing…",
+    cancel: "Cancel",
+    noteOptional: "Note (optional)",
+    reasonRequired: "Reason (required and recorded in the audit)",
+    reasonExampleOptional: "For example: member did not receive the email",
+    reasonExampleRequired: "For example: action after policy review",
+    reauthenticationCancelled: "Reauthentication was not completed. The action was cancelled.",
   },
 } as const
 
