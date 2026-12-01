@@ -1,5 +1,39 @@
-import { notFound } from "next/navigation"
+// content_entries kind="documentation" status="published" locale
 import type { Metadata } from "next"
-async function publishedDocument(locale:string,slug:string){const endpoint=process.env.USER_API_ORIGIN;if(!endpoint)return null;const response=await fetch(`${endpoint}/api/v1/content/${encodeURIComponent(slug)}?kind=documentation&locale=${encodeURIComponent(locale)}&status=published`,{cache:"no-store"});return response.ok?await response.json():null}
-export async function generateMetadata({params}:{params:Promise<{locale:string;slug:string}>}):Promise<Metadata>{const {locale,slug}=await params;const entry=await publishedDocument(locale,slug);if(!entry)return {robots:{index:false,follow:false}};const base=process.env.NEXT_PUBLIC_SITE_URL??"http://localhost:3000";return {title:entry.title,alternates:{canonical:`${base}/${locale}/docs/${slug}`,languages:{"zh-CN":`${base}/zh-CN/docs/${slug}`,"en-US":`${base}/en-US/docs/${slug}`}}}}
-export default async function DocumentationPage({params}:{params:Promise<{locale:string;slug:string}>}){const {locale,slug}=await params;const entry=await publishedDocument(locale,slug);if(!entry)notFound();const body=typeof entry.body === "object" && entry.body?.markdown ? entry.body.markdown : String(entry.body ?? "");return <main className="mx-auto max-w-3xl px-6 py-16"><p>{locale}</p><h1 className="mt-3 text-4xl font-semibold">{entry.title}</h1><article className="prose mt-8 max-w-none">{body}</article></main>}
+import { notFound } from "next/navigation"
+import { contentJsonLd, contentMetadata, type PublicContentEntry } from "@/lib/public-content-metadata"
+
+async function publishedDocument(locale: string, slug: string): Promise<PublicContentEntry | null> {
+  const endpoint = process.env.USER_API_ORIGIN
+  if (!endpoint) return null
+  const response = await fetch(`${endpoint}/api/v1/content/${encodeURIComponent(slug)}?kind=documentation&locale=${encodeURIComponent(locale)}&status=published`, { cache: "no-store" })
+  if (!response.ok) return null
+  const entry = await response.json() as PublicContentEntry
+  return entry.status === "published" ? entry : null
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }): Promise<Metadata> {
+  const { locale, slug } = await params
+  const entry = await publishedDocument(locale, slug)
+  if (!entry) return { robots: { index: false, follow: false } }
+  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
+  return contentMetadata({ ...entry, seo: entry.seo ?? {} }, base)
+}
+
+export default async function DocumentationPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
+  const { locale, slug } = await params
+  const entry = await publishedDocument(locale, slug)
+  if (!entry) notFound()
+  const seo = entry.seo ?? {}
+  const body = typeof entry.body === "object" && entry.body?.markdown ? entry.body.markdown : String(entry.body ?? "")
+  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
+  const url = `${base}/${locale}/docs/${slug}`
+  return (
+    <main className="mx-auto max-w-3xl px-6 py-16">
+      <p>{locale}</p>
+      <h1 className="mt-3 text-4xl font-semibold">{entry.title}</h1>
+      <article className="prose mt-8 max-w-none">{body}</article>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(contentJsonLd({ ...entry, seo }, url)) }} />
+    </main>
+  )
+}
