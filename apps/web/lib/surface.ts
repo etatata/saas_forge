@@ -1,5 +1,6 @@
 import { consoleSectionDefinitions } from "../../../packages/api-client/src/admin-console.ts"
-import { isCanonicalAdminPath, legacyAdminRedirect } from "./admin-locale.ts"
+import { adminDefaultLocale, isCanonicalAdminPath, legacyAdminRedirect, resolveAdminLocale } from "./admin-locale.ts"
+import { supportedLocales } from "./i18n.ts"
 
 export type Surface = "user" | "admin"
 export type SurfaceHosts = { user: string; admin: string }
@@ -34,20 +35,27 @@ const legacyAdminRoots = new Set<string>([
 
 const within = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`)
 const shared = (path: string) => path.startsWith("/_next/") || path === "/favicon.ico"
+const localeFirstAdmin = (path: string) => supportedLocales.some(locale => within(path, `/${locale}/admin`))
+const legacyAdminPath = (path: string) => {
+  if (!within(path, "/admin")) return false
+  const second = path.split("/")[2]
+  if (second && resolveAdminLocale(second)) return true
+  const root = path.split("/").slice(0, 3).join("/").replace(/\/$/, "")
+  return legacyAdminRoots.has(root)
+}
 
 export function routeRequest(requestHost: string | null, path: string, hosts: SurfaceHosts, searchParams?: URLSearchParams): RouteDecision {
   const current = requestHost?.toLowerCase()
-  const adminPage = within(path, "/admin")
+  const adminPage = within(path, "/admin") || localeFirstAdmin(path)
   const adminAPI = within(path, "/api/v1/admin")
   const admin = adminPage || adminAPI
   if (current === hosts.user) return admin ? { kind: "reject" } : { kind: "allow", surface: "user" }
   if (current !== hosts.admin) return { kind: "reject" }
-  if (path === "/") return { kind: "redirect", location: "/admin/zh-CN" }
+  if (path === "/") return { kind: "redirect", location: `/${adminDefaultLocale}/admin` }
   if (adminAPI || shared(path)) return { kind: "allow", surface: "admin" }
   if (!adminPage) return { kind: "reject" }
   if (isCanonicalAdminPath(path)) return { kind: "allow", surface: "admin" }
-  const root = path.split("/").slice(0, 3).join("/").replace(/\/$/, "")
-  if (!legacyAdminRoots.has(root)) return { kind: "reject" }
+  if (!legacyAdminPath(path)) return { kind: "reject" }
   return { kind: "redirect", location: legacyAdminRedirect(path, searchParams).location }
 }
 

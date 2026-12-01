@@ -7,9 +7,9 @@ const hosts = surfaceHosts({ USER_ORIGIN: "https://user.example.test", ADMIN_ORI
 test("each host serves only its own console and API", () => {
   assert.deepEqual(routeRequest("user.example.test", "/w/abc/assets", hosts), { kind: "allow", surface: "user" })
   assert.deepEqual(routeRequest("user.example.test", "/api/v1/auth/session", hosts), { kind: "allow", surface: "user" })
-  assert.deepEqual(routeRequest("admin.example.test", "/admin/login", hosts), { kind: "redirect", location: "/admin/zh-CN/login" })
+  assert.deepEqual(routeRequest("admin.example.test", "/admin/login", hosts), { kind: "redirect", location: "/zh-CN/admin/login" })
   assert.deepEqual(routeRequest("admin.example.test", "/api/v1/admin/auth/session", hosts), { kind: "allow", surface: "admin" })
-  for (const path of ["/admin/zh-CN/workspaces", "/admin/en-US/users", "/admin/zh-CN/admins", "/admin/en-US/activate", "/api/v1/admin/workspaces", "/api/v1/admin/users/u1", "/api/v1/admin/admins"]) {
+  for (const path of ["/zh-CN/admin/workspaces", "/en-US/admin/users", "/zh-CN/admin/admins", "/en-US/admin/activate", "/api/v1/admin/workspaces", "/api/v1/admin/users/u1", "/api/v1/admin/admins"]) {
     assert.deepEqual(routeRequest("admin.example.test", path, hosts), { kind: "allow", surface: "admin" }, path)
   }
   for (const path of ["/admin", "/admin/login", "/admin/activate", "/admin/workspaces", "/api/v1/admin/auth/session", "/api/v1/admin", "/api/v1/admin/workspaces", "/api/v1/admin/users", "/api/v1/admin/admins"]) {
@@ -21,7 +21,7 @@ test("each host serves only its own console and API", () => {
 })
 
 test("admin root opens the admin console and shared build assets stay available", () => {
-  assert.deepEqual(routeRequest("admin.example.test", "/", hosts), { kind: "redirect", location: "/admin/zh-CN" })
+  assert.deepEqual(routeRequest("admin.example.test", "/", hosts), { kind: "redirect", location: "/zh-CN/admin" })
   assert.deepEqual(routeRequest("admin.example.test", "/_next/static/chunk.js", hosts), { kind: "allow", surface: "admin" })
   assert.deepEqual(routeRequest("user.example.test", "/favicon.ico", hosts), { kind: "allow", surface: "user" })
 })
@@ -36,7 +36,7 @@ test("unknown, missing or port-mismatched hosts are rejected", () => {
 test("local defaults use two loopback hostnames on one dev server", () => {
   const local = surfaceHosts({})
   assert.deepEqual(local, { user: "localhost:3000", admin: "admin.localhost:3000" })
-  assert.deepEqual(routeRequest("admin.localhost:3000", "/admin", local), { kind: "redirect", location: "/admin/zh-CN" })
+  assert.deepEqual(routeRequest("admin.localhost:3000", "/admin", local), { kind: "redirect", location: "/zh-CN/admin" })
 })
 
 test("origins sharing a hostname cannot be split by rewrites and are refused", () => {

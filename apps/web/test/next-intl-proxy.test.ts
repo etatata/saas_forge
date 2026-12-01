@@ -11,6 +11,8 @@ test("proxy composes next-intl middleware after host and API/static guards", () 
   assert.match(routing, /localeDetection\s*:\s*false/)
   assert.match(proxy, /startsWith\("\/api\/"\)/)
   assert.match(proxy, /startsWith\("\/_next\/"\)/)
+  assert.match(proxy, /routeRequest\(request\.headers\.get\("host"\)/)
+  assert.match(proxy, /decision\.kind === "redirect"/)
   assert.match(proxy, /decision\.surface\s*===\s*["']user["']/)
 })
 
