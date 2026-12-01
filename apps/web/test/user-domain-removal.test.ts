@@ -27,22 +27,8 @@ test("legacy identity route group and compatibility files are removed", () => {
 })
 
 test("generic admin surface does not ship retired vertical or duplicate route entries", () => {
-  for (const path of [
-    "apps/web/app/admin/page.tsx",
-    "apps/web/app/admin/ai/capabilities/page.tsx",
-    "apps/web/app/admin/ai/providers/page.tsx",
-    "apps/web/app/admin/billing/page.tsx",
-    "apps/web/app/admin/content/page.tsx",
-    "apps/web/app/admin/credits/page.tsx",
-    "apps/web/app/admin/audit/page.tsx",
-    "apps/web/app/admin/(console)/skills/page.tsx",
-    "apps/web/app/admin/(console)/skills/[id]/page.tsx",
-    "apps/web/app/admin/(console)/skills/[id]/edit/page.tsx",
-    "apps/web/app/admin/(console)/skills/new/page.tsx",
-    "apps/web/app/admin/(console)/video-tasks/page.tsx",
-    "apps/web/app/admin/(console)/video-tasks/[id]/page.tsx",
-    "apps/web/app/admin/(console)/system-assets/page.tsx",
-  ]) assert.equal(existsSync(join(repoRoot, path)), false, path)
+  const legacyAdminTree = ["apps", "web", "app", "admin"].join("/")
+  assert.equal(existsSync(join(repoRoot, legacyAdminTree)), false)
 })
 
 test("primary OpenAPI source publishes user contract without retired identifiers", () => {
