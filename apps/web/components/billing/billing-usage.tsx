@@ -13,15 +13,15 @@ import { SubscriptionSummary } from "@/components/user-console/user-console"
 import { useTranslations } from "next-intl"
 
 const kindLabels: Record<UserCreditUsage["items"][number]["kind"], string> = {
-  grant: "额度到账",
-  adjustment_debit: "额度调减",
-  generation_reserve: "生成预占",
-  generation_release: "生成预占释放",
-  generation_settle: "生成已扣除",
-  generation_refund: "消耗退回",
-  refund_reserve: "退款额度冻结",
-  refund_release: "退款额度解冻",
-  refund_commit: "退款额度回收",
+  grant: "kind.grant",
+  adjustment_debit: "kind.adjustmentDebit",
+  generation_reserve: "kind.generationReserve",
+  generation_release: "kind.generationRelease",
+  generation_settle: "kind.generationSettle",
+  generation_refund: "kind.generationRefund",
+  refund_reserve: "kind.refundReserve",
+  refund_release: "kind.refundRelease",
+  refund_commit: "kind.refundCommit",
 }
 
 function credits(value: string) {
@@ -74,22 +74,22 @@ function BillingUsageContent({ scope, workspaceId, locale }: { scope: string; wo
     <div className="min-h-svh bg-background text-foreground md:grid md:grid-cols-[220px_1fr]">
       <UserSidebar locale={locale} workspaceId={workspaceId} section="billing" />
       <main className="min-w-0 space-y-6 p-6 lg:p-10">
-        <h1 className="text-3xl font-semibold tracking-tight">用量与计费</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{t("usageTitle")}</h1>
         <SubscriptionSummary workspaceId={workspaceId} />
         {state.kind !== "denied" && (
           <form className="flex flex-wrap items-end gap-3" onSubmit={applyDates}>
-            <label className="grid gap-1 text-sm">起始日期<Input type="date" required value={dates.fromDate} onChange={event => setDates({ ...dates, fromDate: event.target.value })} /></label>
-            <label className="grid gap-1 text-sm">截止日期（不含）<Input type="date" required value={dates.beforeDate} onChange={event => setDates({ ...dates, beforeDate: event.target.value })} /></label>
-            <Button type="submit" variant="outline">筛选</Button>
-            <Button type="button" variant="ghost" onClick={() => { setDates({ fromDate: "", beforeDate: "" }); load(month) }}>本月</Button>
+            <label className="grid gap-1 text-sm">{t("fromDate")}<Input type="date" required value={dates.fromDate} onChange={event => setDates({ ...dates, fromDate: event.target.value })} /></label>
+            <label className="grid gap-1 text-sm">{t("beforeDate")}<Input type="date" required value={dates.beforeDate} onChange={event => setDates({ ...dates, beforeDate: event.target.value })} /></label>
+            <Button type="submit" variant="outline">{t("filter")}</Button>
+            <Button type="button" variant="ghost" onClick={() => { setDates({ fromDate: "", beforeDate: "" }); load(month) }}>{t("thisMonth")}</Button>
           </form>
         )}
-        {state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取用量…</p>}
-        {state.kind === "denied" && <p role="alert" className="text-sm text-destructive">当前会话无法读取此空间的用量。<a href={userAppPath(locale)} className="ml-2 underline">返回工作空间</a></p>}
+        {state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">{t("loadingUsage")}</p>}
+        {state.kind === "denied" && <p role="alert" className="text-sm text-destructive">{t("accessDenied")}<a href={userAppPath(locale)} className="ml-2 underline">{t("backToWorkspace")}</a></p>}
         {state.kind === "failed" && (
           <div role="alert" className="space-y-2 text-sm text-destructive">
-            <p>暂时无法读取用量。请检查起始日期与截止日期后再试。</p>
-            <Button variant="outline" onClick={() => load(query)}>重试</Button>
+            <p>{t("loadFailed")}</p>
+            <Button variant="outline" onClick={() => load(query)}>{t("retry")}</Button>
           </div>
         )}
         {state.kind === "loaded" && <UsageReport report={state.report} query={query} load={load} />}
@@ -99,16 +99,17 @@ function BillingUsageContent({ scope, workspaceId, locale }: { scope: string; wo
 }
 
 function UsageReport({ report, query, load }: { report: UserCreditUsage; query: Query; load: (next: Omit<Query, "revision">) => void }) {
-  const dateTime = new Intl.DateTimeFormat("zh-CN", { timeZone: report.timeZone, dateStyle: "medium", timeStyle: "short" })
+  const t = useTranslations("billing")
+  const dateTime = new Intl.DateTimeFormat(undefined, { timeZone: report.timeZone, dateStyle: "medium", timeStyle: "short" })
   const totals = [
-    { label: "可用余额", value: `${credits(report.wallet.available)} Credits`, icon: Coins },
-    { label: "期间净消耗", value: `${credits(report.summary.net)} Credits`, icon: Layers },
-    { label: "已结算任务数", value: report.summary.taskCount, icon: SquareCheck },
+    { label: t("availableBalance"), value: `${credits(report.wallet.available)} Credits`, icon: Coins },
+    { label: t("netUsage"), value: `${credits(report.summary.net)} Credits`, icon: Layers },
+    { label: t("settledTasks"), value: report.summary.taskCount, icon: SquareCheck },
   ]
   const period = { fromDate: report.fromDate, beforeDate: report.beforeDate }
   return (
     <>
-      <p className="text-sm text-muted-foreground">{report.fromDate} 至 {report.beforeDate}（不含） · {report.timeZone}</p>
+      <p className="text-sm text-muted-foreground">{t("period", { from: report.fromDate, before: report.beforeDate, timeZone: report.timeZone })}</p>
       <dl className="grid gap-3 sm:grid-cols-3">
         {totals.map(({ label, value, icon: Icon }) => (
           <div key={label} className="grid grid-cols-[auto_1fr] gap-x-3 rounded-xl border bg-card p-4">
@@ -119,33 +120,33 @@ function UsageReport({ report, query, load }: { report: UserCreditUsage; query: 
         ))}
       </dl>
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        <span>生成预占 {credits(report.wallet.reserved)}</span>
-        <span>退款额度冻结 {credits(report.wallet.refundReserved)}</span>
-        <span>期间扣除 {credits(report.summary.settled)}</span>
-        <span>期间退回 {credits(report.summary.returned)}</span>
+        <span>{t("reservedUsage", { value: credits(report.wallet.reserved) })}</span>
+        <span>{t("refundReserved", { value: credits(report.wallet.refundReserved) })}</span>
+        <span>{t("settledUsage", { value: credits(report.summary.settled) })}</span>
+        <span>{t("returnedUsage", { value: credits(report.summary.returned) })}</span>
       </p>
       <section className="space-y-4 rounded-xl border bg-card p-4" aria-labelledby="usage-postings">
-        <h2 id="usage-postings" className="text-lg font-semibold">用量记录</h2>
-        {report.items.length === 0 ? <p className="text-sm text-muted-foreground">此期间暂无流水。</p> : (
+        <h2 id="usage-postings" className="text-lg font-semibold">{t("usageRecords")}</h2>
+        {report.items.length === 0 ? <p className="text-sm text-muted-foreground">{t("emptyUsage")}</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-muted text-muted-foreground"><tr>
-                <th scope="col" className="px-3 py-2">入账时间</th>
-                <th scope="col" className="px-3 py-2">类型</th>
+                <th scope="col" className="px-3 py-2">{t("postedAt")}</th>
+                <th scope="col" className="px-3 py-2">{t("kindLabel")}</th>
                 <th scope="col" className="px-3 py-2 text-right">Credits</th>
-                <th scope="col" className="px-3 py-2">流水</th>
+                <th scope="col" className="px-3 py-2">{t("ledger")}</th>
               </tr></thead>
               <tbody>{report.items.map(entry => (
                 <tr key={entry.id} className="border-t">
                   <td className="whitespace-nowrap px-3 py-2"><time dateTime={entry.postedAt}>{dateTime.format(new Date(entry.postedAt))}</time></td>
-                  <td className="min-w-28 px-3 py-2">{kindLabels[entry.kind]}</td>
+                  <td className="min-w-28 px-3 py-2">{t(kindLabels[entry.kind])}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{credits(entry.amount)}</td>
                   <td className="px-3 py-2">
-                    <details><summary className="cursor-pointer text-primary">流水编号</summary>
+                    <details><summary className="cursor-pointer text-primary">{t("ledgerId")}</summary>
                       <p className="break-all">{entry.id}</p>
                       {entry.originalEntryId && entry.originalPostedAt && entry.originalAmount && (
                         <div className="mt-1 space-y-1">
-                          <p>原扣除 {credits(entry.originalAmount)} Credits · <time dateTime={entry.originalPostedAt}>{dateTime.format(new Date(entry.originalPostedAt))}</time></p>
+                          <p>{t("originalDebit", { value: credits(entry.originalAmount) })} · <time dateTime={entry.originalPostedAt}>{dateTime.format(new Date(entry.originalPostedAt))}</time></p>
                           <p className="break-all">{entry.originalEntryId}</p>
                         </div>
                       )}
@@ -157,8 +158,8 @@ function UsageReport({ report, query, load }: { report: UserCreditUsage; query: 
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          {query.cursor && <Button variant="outline" onClick={() => load({ ...period, cursor: "" })}>返回第一页</Button>}
-          {report.nextCursor && <Button variant="outline" onClick={() => load({ ...period, cursor: report.nextCursor ?? "" })}>下一页</Button>}
+          {query.cursor && <Button variant="outline" onClick={() => load({ ...period, cursor: "" })}>{t("firstPage")}</Button>}
+          {report.nextCursor && <Button variant="outline" onClick={() => load({ ...period, cursor: report.nextCursor ?? "" })}>{t("nextPage")}</Button>}
         </div>
       </section>
     </>

@@ -12,6 +12,7 @@ import { resolveLocale } from "@/lib/i18n"
 import { userAppPath } from "@/lib/user-surface"
 import { DefaultWorkspaceScope, useDefaultWorkspaceStore } from "./default-workspace-context"
 import { UserSessionScope } from "./user-session-context"
+import { useTranslations } from "next-intl"
 
 function localeFromPath(path: string) {
   return resolveLocale(path.split("/")[1] ?? "")
@@ -24,6 +25,7 @@ function workspacePath(path: string) {
 
 export function UserBoundary({ children }: { children: ReactNode }) {
   const path = usePathname()
+  const t = useTranslations("userConsole")
   const locale = localeFromPath(path)
   const protectedRoute = /^\/[^/]+\/app(?:\/|$)/.test(path)
   const defaults = useDefaultWorkspaceStore()
@@ -72,12 +74,12 @@ export function UserBoundary({ children }: { children: ReactNode }) {
       </UserSessionScope.Provider>
     </div>
     {!allowed && <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center gap-5 p-8">
-      <h1 className="text-2xl font-semibold">{state.status === "checking" ? "正在核对访问权限…" : "当前页面无法继续访问"}</h1>
-      <p role={state.status === "blocked" ? "alert" : "status"} className="text-sm text-muted-foreground">{state.error || "确认当前账号与空间权限后继续；原输入在核对期间保留。"}</p>
+      <h1 className="text-2xl font-semibold">{state.status === "checking" ? t("checkingAccess") : t("accessUnavailable")}</h1>
+      <p role={state.status === "blocked" ? "alert" : "status"} className="text-sm text-muted-foreground">{state.error || t("accessHint")}</p>
       {state.status === "blocked" && !state.destination && <>
-        <Button variant="outline" onClick={validate}>重新核对</Button>
-        <a href={home} className="text-sm underline">返回控制台</a>
-        <a href={login} className="text-sm underline">账号登录</a>
+        <Button variant="outline" onClick={validate}>{t("recheck")}</Button>
+        <a href={home} className="text-sm underline">{t("backToConsole")}</a>
+        <a href={login} className="text-sm underline">{t("signIn")}</a>
       </>}
     </main>}
   </>

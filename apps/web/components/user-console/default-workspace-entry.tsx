@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation"
 import { useDefaultWorkspace } from "@/components/auth/default-workspace-context"
 import { Button } from "@/components/ui/button"
 import { userWorkspacePath } from "@/lib/user-surface"
+import { useTranslations } from "next-intl"
 
 type Section = "ai" | "ai/runs" | "credits" | "billing"
 
 export function DefaultWorkspaceEntry({ locale, section }: { locale: string; section: Section }) {
   const { status, workspace, retry } = useDefaultWorkspace()
   const router = useRouter()
-  const english = locale === "en-US"
+  const t = useTranslations("userConsole")
 
   useEffect(() => {
     if (status === "ready" && workspace) {
@@ -21,8 +22,8 @@ export function DefaultWorkspaceEntry({ locale, section }: { locale: string; sec
 
   return <main className="mx-auto grid max-w-lg gap-3 px-6 py-12">
     {status === "error" ? <>
-      <p role="alert">{english ? "Your default workspace could not be opened." : "暂时无法打开默认空间。"}</p>
-      <Button className="w-fit" variant="outline" onClick={retry}>{english ? "Retry" : "重试"}</Button>
-    </> : <p role="status">{english ? "Opening your workspace…" : "正在打开工作空间…"}</p>}
+      <p role="alert">{t("defaultWorkspaceFailed")}</p>
+      <Button className="w-fit" variant="outline" onClick={retry}>{t("retry")}</Button>
+    </> : <p role="status">{t("openingWorkspace")}</p>}
   </main>
 }
