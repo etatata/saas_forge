@@ -11,3 +11,26 @@ func TestMetadataIncludesCanonicalAlternatesAndJSONLD(t *testing.T) {
 		t.Fatalf("incomplete metadata: %#v", metadata)
 	}
 }
+
+func TestNormalizeSEOUsesStableFallbacks(t *testing.T) {
+	seo, err := NormalizeSEO("产品更新", map[string]any{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]string{
+		"title": "产品更新", "description": "产品更新", "ogTitle": "产品更新", "ogDescription": "产品更新",
+	} {
+		if seo[key] != want {
+			t.Fatalf("seo[%q] = %#v, want %q", key, seo[key], want)
+		}
+	}
+}
+
+func TestNormalizeSEORejectsInvalidFieldsAndUnsafeImage(t *testing.T) {
+	if _, err := NormalizeSEO("标题", map[string]any{"description": 12}); err == nil {
+		t.Fatal("expected description type validation")
+	}
+	if _, err := NormalizeSEO("标题", map[string]any{"ogImage": "https://outside.example/image.png"}); err == nil {
+		t.Fatal("expected unsafe image validation")
+	}
+}

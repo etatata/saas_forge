@@ -1,6 +1,11 @@
 package content
 
-import "time"
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+)
 
 type Entry struct {
 	Kind         string
@@ -23,6 +28,57 @@ type SEO struct {
 	Canonical   string
 	Alternate   map[string]string
 	JSONLD      map[string]any
+}
+
+func NormalizeSEO(contentTitle string, input map[string]any) (map[string]any, error) {
+	result := make(map[string]any, len(input)+4)
+	for key, value := range input {
+		result[key] = value
+	}
+	textField := func(key, fallback string) (string, error) {
+		value, ok := input[key]
+		if !ok || value == nil {
+			return fallback, nil
+		}
+		text, ok := value.(string)
+		if !ok {
+			return "", fmt.Errorf("seo.%s must be a string", key)
+		}
+		text = strings.TrimSpace(text)
+		if text == "" {
+			return fallback, nil
+		}
+		return text, nil
+	}
+
+	title, err := textField("title", strings.TrimSpace(contentTitle))
+	if err != nil {
+		return nil, err
+	}
+	description, err := textField("description", title)
+	if err != nil {
+		return nil, err
+	}
+	ogTitle, err := textField("ogTitle", title)
+	if err != nil {
+		return nil, err
+	}
+	ogDescription, err := textField("ogDescription", description)
+	if err != nil {
+		return nil, err
+	}
+	result["title"] = title
+	result["description"] = description
+	result["ogTitle"] = ogTitle
+	result["ogDescription"] = ogDescription
+	if image, ok := input["ogImage"]; ok && image != nil {
+		value, ok := image.(string)
+		if !ok || !strings.HasPrefix(value, "/media/") || strings.ContainsAny(value, "\r\n") {
+			return nil, errors.New("seo.ogImage must reference a controlled media path")
+		}
+		result["ogImage"] = value
+	}
+	return result, nil
 }
 
 func Metadata(entry Entry, siteURL string, locales []string) SEO {
