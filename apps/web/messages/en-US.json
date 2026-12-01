@@ -126,7 +126,8 @@
     "accessUnavailable": "This page cannot be opened",
     "accessHint": "Confirm the current account and workspace permissions to continue. Your input is preserved while access is checked.",
     "backToConsole": "Back to console",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "recheck": "Check again"
   },
   "workspace": {
     "title": "Workspace",

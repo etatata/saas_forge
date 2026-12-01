@@ -126,7 +126,8 @@
     "accessUnavailable": "当前页面无法继续访问",
     "accessHint": "确认当前账号与空间权限后继续；原输入在核对期间保留。",
     "backToConsole": "返回控制台",
-    "signIn": "账号登录"
+    "signIn": "账号登录",
+    "recheck": "重新核对"
   },
   "workspace": {
     "title": "工作空间",
