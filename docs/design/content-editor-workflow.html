@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><title>内容编辑与发布流程</title><style>body{font:16px system-ui;max-width:980px;margin:40px auto;padding:0 24px;color:#17202a}section{border:1px solid #ccd3da;border-radius:12px;padding:20px;margin:18px 0}h1{font-size:32px}h2{font-size:20px}code{background:#eef2f5;padding:2px 5px;border-radius:4px}.flow{display:flex;gap:10px;flex-wrap:wrap}.step{padding:14px 16px;border:1px solid #97a6b2;border-radius:8px;background:#f7f9fa}.arrow{padding:14px 0}</style></head>
 <body>
 <h1>博客与产品文档编辑流程</h1>
-<section><h2>后台入口</h2><div class="flow"><div class="step">博客列表<br><code>/admin/[locale]/blog</code></div><div class="arrow">→</div><div class="step">共享编辑器<br>标题、摘要、Markdown、SEO</div><div class="arrow">→</div><div class="step">预览<br>使用公开渲染规则</div></div></section>
+<section><h2>后台入口</h2><div class="flow"><div class="step">博客列表<br><code>/[locale]/admin/blog</code></div><div class="arrow">→</div><div class="step">共享编辑器<br>标题、摘要、Markdown、SEO</div><div class="arrow">→</div><div class="step">预览<br>使用公开渲染规则</div></div></section>
 <section><h2>单版本状态流</h2><div class="flow"><div class="step">草稿</div><div class="arrow">→</div><div class="step">提交审核</div><div class="arrow">→</div><div class="step">审核通过</div><div class="arrow">→</div><div class="step">发布</div><div class="arrow">→</div><div class="step">线上</div></div><p>已发布内容编辑时先保留线上版本。确认“转为草稿”后，该语言下线并进入审核流程。放弃或取消不改变线上内容。</p></section>
 <section><h2>发布门禁</h2><p>博客和产品文档首次发布及后续替换必须同时存在 <code>zh-CN</code> 与 <code>en-US</code> 的审核通过内容。任一语言缺失、审核过期或更新时间冲突都会阻止原子发布。</p></section>
 <section><h2>冲突反馈</h2><p>服务端使用 <code>updated_at</code> 条件更新。冲突返回 409，编辑器保留当前输入，并提供重新加载和重新提交入口。</p></section>
