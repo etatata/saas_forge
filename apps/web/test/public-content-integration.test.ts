@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs"
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
 
-const blogList = read("app/[locale]/blog/page.tsx")
-const blogDetail = read("app/[locale]/blog/[slug]/page.tsx")
-const docsList = read("app/[locale]/docs/page.tsx")
-const docsDetail = read("app/[locale]/docs/[slug]/page.tsx")
+const blogList = read("app/[locale]/(public)/blog/page.tsx")
+const blogDetail = read("app/[locale]/(public)/blog/[slug]/page.tsx")
+const docsList = read("app/[locale]/(public)/docs/page.tsx")
+const docsDetail = read("app/[locale]/(public)/docs/[slug]/page.tsx")
 const metadata = read("lib/public-content-metadata.ts")
 const sitemap = read("app/sitemap.ts")
 const llms = read("app/llms.txt/route.ts")
@@ -62,6 +62,7 @@ test("sitemap includes only published public content and excludes private surfac
   assert.match(sitemap, /status[\s=]+["']published["']/)
   assert.match(sitemap, /blog_post|documentation/)
   assert.doesNotMatch(sitemap, /admin|login|app\//)
+  assert.doesNotMatch(sitemap, /(?:zh-CN|en-US)\/admin/)
 })
 
 test("llms index lists published docs and blogs while excluding drafts and private routes", () => {

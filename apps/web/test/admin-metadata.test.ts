@@ -48,6 +48,7 @@ test("admin metadata is localized and always noindex", () => {
 
 test("locale metadata and HTML language are wired through the request boundary", () => {
   const root = read("app/layout.tsx")
+  const robots = read("app/robots.ts")
   const proxy = read("proxy.ts")
   const adminLayout = read("app/[locale]/(admin)/admin/layout.tsx")
   assert.match(root, /localeRequestHeader/)
@@ -55,4 +56,6 @@ test("locale metadata and HTML language are wired through the request boundary",
   assert.match(proxy, /requestHeadersForPathname/)
   assert.match(adminLayout, /generateMetadata/)
   assert.match(adminLayout, /adminLocaleMetadata/)
+  assert.match(robots, /zh-CN\/admin/)
+  assert.match(robots, /en-US\/admin/)
 })
