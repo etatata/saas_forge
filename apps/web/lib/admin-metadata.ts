@@ -30,6 +30,12 @@ export function adminPageMetadata(page: AdminPage, suffix: string) {
     const title = page === "login" || page === "activate" || page === "verify" || page === "reset" || page === "callDetail"
       ? adminAuthMessages(locale)[page] : titles[page]
     const pathname = id ? suffix.replace("[id]", encodeURIComponent(id)) : suffix
-    return { title, alternates: { canonical: adminLocalePath(locale, pathname) } }
+    return {
+      title,
+      alternates: {
+        canonical: adminLocalePath(locale, pathname),
+        languages: { "zh-CN": adminLocalePath("zh-CN", pathname), "en-US": adminLocalePath("en-US", pathname) },
+      },
+    }
   }
 }

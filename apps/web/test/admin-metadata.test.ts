@@ -8,7 +8,7 @@ import {
   requestHeadersForPathname,
   resolveDocumentLocale,
 } from "../lib/i18n.ts"
-import { adminLocaleMetadata } from "../lib/admin-metadata.ts"
+import { adminLocaleMetadata, adminPageMetadata } from "../lib/admin-metadata.ts"
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
 
@@ -58,4 +58,12 @@ test("locale metadata and HTML language are wired through the request boundary",
   assert.match(adminLayout, /adminLocaleMetadata/)
   assert.match(robots, /zh-CN\/admin/)
   assert.match(robots, /en-US\/admin/)
+})
+
+test("admin page metadata keeps locale alternates on deep routes", async () => {
+  const metadata = await adminPageMetadata("users", "users")({ params: Promise.resolve({ locale: "en-US" }) })
+  assert.deepEqual(metadata.alternates, {
+    canonical: "/en-US/admin/users",
+    languages: { "zh-CN": "/zh-CN/admin/users", "en-US": "/en-US/admin/users" },
+  })
 })
