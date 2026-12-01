@@ -2,11 +2,13 @@ package user
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"saasforge.local/backend/internal/content"
 )
 
 type publicContentFake struct{}
@@ -39,4 +41,22 @@ func TestPublicContentRoutesRejectPrivateQueries(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, request)
 	require.Equal(t, http.StatusBadRequest, recorder.Code)
+}
+
+type archivedContentFake struct{}
+
+func (archivedContentFake) ListPublishedContent(context.Context, string, string) ([]map[string]any, error) {
+	return nil, nil
+}
+
+func (archivedContentFake) GetPublishedContent(context.Context, string, string, string) (map[string]any, error) {
+	return nil, errors.Join(content.ErrNotFound, errors.New("archived"))
+}
+
+func TestPublicContentRoutesDoNotExposeArchivedEntries(t *testing.T) {
+	router := NewRouter(Dependencies{Content: archivedContentFake{}})
+	request := httptest.NewRequest(http.MethodGet, "/api/v1/content/guide?kind=documentation&locale=en-US&status=published", nil)
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	require.Equal(t, http.StatusNotFound, recorder.Code)
 }
