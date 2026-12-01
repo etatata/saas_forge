@@ -7,6 +7,8 @@ const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.ur
 const blogList = read("app/[locale]/blog/page.tsx")
 const blogDetail = read("app/[locale]/blog/[slug]/page.tsx")
 const docsList = read("app/[locale]/docs/page.tsx")
+const docsDetail = read("app/[locale]/docs/[slug]/page.tsx")
+const metadata = read("lib/public-content-metadata.ts")
 const sitemap = read("app/sitemap.ts")
 const llms = read("app/llms.txt/route.ts")
 
@@ -33,9 +35,26 @@ test("public docs have an independent published document collection", () => {
 
 test("published content metadata is localized and exposes canonical and alternate links", () => {
   assert.match(blogDetail, /generateMetadata/)
-  assert.match(blogDetail, /canonical/)
-  assert.match(blogDetail, /hreflang|alternates/)
-  assert.match(blogDetail, /openGraph|json-ld|application\/ld\+json/)
+  assert.match(metadata, /canonical/)
+  assert.match(metadata, /alternates|languages/)
+  assert.match(metadata, /openGraph/)
+  assert.match(blogDetail, /application\/ld\+json/)
+})
+
+test("blog and documentation metadata consume normalized SEO fields with fallbacks", () => {
+  for (const detail of [blogDetail, docsDetail]) {
+    assert.match(detail, /entry\.seo/)
+    assert.match(detail, /contentMetadata/)
+    assert.match(detail, /application\/ld\+json/)
+    assert.match(detail, /robots.*index.*false|index:\s*false/)
+  }
+  assert.match(metadata, /description/)
+  assert.match(metadata, /ogTitle|openGraph/)
+})
+
+test("blog list uses SEO description as its summary fallback", () => {
+  assert.match(blogList, /contentSummary/)
+  assert.match(metadata, /seo\.description|description/)
 })
 
 test("sitemap includes only published public content and excludes private surfaces", () => {
