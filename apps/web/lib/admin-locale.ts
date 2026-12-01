@@ -62,8 +62,8 @@ function copySafeQuery(searchParams: URLSearchParams | undefined) {
   for (const [key, value] of searchParams.entries()) {
     if (key === "returnTo") {
       if (!safeAdminReturnTo(value)) continue
-      const localized = /^\/(zh-CN|en-US)\/admin/.exec(value)?.[1]
-      const legacyLocalized = /^\/admin\/(zh-CN|en-US)\//.exec(value)?.[1]
+      const localized = /^\/(zh-CN|en-US)\/admin(?=[/?#]|$)/.exec(value)?.[1]
+      const legacyLocalized = /^\/admin\/(zh-CN|en-US)(?=[/?#]|$)/.exec(value)?.[1]
       copied.append(key, localizedAdminHref(localized ?? legacyLocalized ?? adminDefaultLocale, value))
       continue
     }

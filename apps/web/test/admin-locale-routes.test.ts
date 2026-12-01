@@ -29,6 +29,11 @@ test("legacy admin paths use zh-CN and preserve safe query parameters", () => {
   )
 })
 
+test("legacy returnTo keeps the locale when the old target is the localized admin root", () => {
+  const query = new URLSearchParams([["returnTo", "/admin/en-US"]])
+  assert.equal(legacyAdminPath("/admin/login", query), "/zh-CN/admin/login?returnTo=%2Fen-US%2Fadmin")
+})
+
 test("legacy admin paths drop unsafe returnTo values and keep token encoding", () => {
   const query = new URLSearchParams([
     ["token", "a+b/c"],
