@@ -6,6 +6,8 @@ import { supportedLocales, type Locale } from "@/lib/i18n"
 import { resolveSiteConfig } from "@/lib/site-config"
 import { DefaultWorkspaceSession } from "@/components/auth/default-workspace-context"
 import { LocaleSwitcher } from "@/components/locale-switcher"
+import { NextIntlClientProvider } from "next-intl"
+import { loadMessages } from "@/i18n/request"
 
 const locales = resolveSiteConfig().locales
 
@@ -40,8 +42,10 @@ export default async function LocaleLayout({
   const locale = requireLocale(requestedLocale)
   const config = resolveSiteConfig()
   const isEnglish = locale === "en-US"
+  const messages = await loadMessages(locale)
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <div className="min-h-svh bg-background text-foreground">
       <header className="border-b">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 sm:px-6">
           <Link href={`/${locale}`} className="font-semibold tracking-tight">{config.brandName}</Link>
@@ -58,6 +62,7 @@ export default async function LocaleLayout({
         </div>
       </header>
       <DefaultWorkspaceSession>{children}</DefaultWorkspaceSession>
-    </div>
+      </div>
+    </NextIntlClientProvider>
   )
 }
