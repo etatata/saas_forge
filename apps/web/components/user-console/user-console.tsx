@@ -33,7 +33,7 @@ export function SubscriptionSummary({ workspaceId }: { workspaceId: string }) {
       if (!controller.signal.aborted) setState(error instanceof AuthError && error.code === "NOT_FOUND" ? { kind: "empty" } : { kind: "error", message: t("loadFailed") })
     })
     return () => controller.abort()
-  }, [scope, workspaceId])
+  }, [scope, t, workspaceId])
   return <section className="space-y-3 rounded-xl border bg-card p-5" aria-labelledby="subscription-summary"><h2 id="subscription-summary" className="text-lg font-semibold">{t("subscription")}</h2>{state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">{t("loading")}</p>}{state.kind === "error" && <p role="alert" className="text-sm text-destructive">{state.message}</p>}{state.kind === "empty" && <p className="text-sm text-muted-foreground">{t("noSubscription")}</p>}{state.kind === "loaded" && <dl className="grid gap-3 sm:grid-cols-3"><div><dt className="text-sm text-muted-foreground">{t("plan")}</dt><dd className="font-medium">{state.value.planKey}</dd></div><div><dt className="text-sm text-muted-foreground">{t("status")}</dt><dd className="font-medium">{state.value.status}</dd></div><div><dt className="text-sm text-muted-foreground">{t("periodEnd")}</dt><dd className="font-medium">{state.value.periodEnd ? new Date(state.value.periodEnd).toLocaleDateString("zh-CN") : "—"}</dd></div></dl>}</section>
 }
 
@@ -61,7 +61,7 @@ function useWorkspacePage<T extends { items: unknown[] }>(
       if (!controller.signal.aborted) setResult({ query, state: { kind: "error", message: errorMessage(error, t) } })
     })
     return () => controller.abort()
-  }, [query, readPage, showEmptySummary])
+  }, [query, readPage, showEmptySummary, t])
 
   const state: LoadState<T> = result?.query === query ? result.state : { kind: "loading" }
   const load = (cursor: string) => setQuery({ scope, workspaceId, cursor })
