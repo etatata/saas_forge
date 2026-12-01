@@ -2,9 +2,9 @@
 
 ## 当前 route tree
 
-- 旧后台页面位于 `apps/web/app/admin/[locale]/`，包含 `(auth)`、`(console)`、`layout.tsx` 和 `apps/web/app/admin/layout.tsx` 兼容入口。
-- 用户和公开页面位于 `apps/web/app/[locale]/`，当前公共 layout 同时包裹用户默认空间上下文和公开导航。
-- 无 locale 的 `apps/web/app/admin/(auth)` 与 `apps/web/app/admin/(console)` 页面仍作为旧入口存在。
+- 后台页面已迁移到 `apps/web/app/[locale]/(admin)/admin/`，包含 `(auth)`、`(console)` 和 Admin layout。
+- 公开页面位于 `apps/web/app/[locale]/(public)/`，用户控制台位于 `apps/web/app/[locale]/(user)/`。
+- 旧的 `apps/web/app/admin/**` 页面树已删除。旧 URL 只由 `surface.ts` 进入 308 重定向。
 
 ## 代码引用范围
 
@@ -17,7 +17,9 @@ apps/web/components/admin/admin-shell.tsx
 apps/web/components/admin/admin-language-switcher.tsx
 apps/web/components/admin/admin-boundary.tsx
 apps/web/components/auth/auth-panel.tsx
-apps/web/app/admin/**
+apps/web/app/[locale]/(admin)/admin/**
+apps/web/app/[locale]/(public)/**
+apps/web/app/[locale]/(user)/**
 apps/web/test/admin-*.test.ts
 apps/web/test/surface.test.ts
 apps/web/test/locale-*.test.ts
@@ -27,7 +29,7 @@ apps/web/test/locale-*.test.ts
 
 ## 迁移边界
 
-- 新 canonical 页面路径使用 `/{locale}/admin/...`。
+- 新 canonical 页面路径使用 `/{locale}/admin/...`，公开和用户页面使用 `/{locale}/...`。
 - 旧 `/admin/{locale}/...`、无 locale `/admin/...` 和 Admin Host 根入口由 Proxy 返回 308。
 - User Host 拒绝 `/{locale}/admin/**`，Admin Host 保留 `/api/v1/admin/**` 和共享静态资源访问。
 - Admin session、CSRF、MFA、step-up、权限、审计和 API URL 不改变。

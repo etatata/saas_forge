@@ -25,5 +25,8 @@ test("locale-first Admin pages stay isolated from the User Host", () => {
 })
 
 test("Admin metadata uses locale-first canonical URLs", () => {
-  assert.deepEqual(adminLocaleMetadata("en-US").alternates, { canonical: "/en-US/admin" })
+  assert.deepEqual(adminLocaleMetadata("en-US").alternates, {
+    canonical: "/en-US/admin",
+    languages: { "zh-CN": "/zh-CN/admin", "en-US": "/en-US/admin" },
+  })
 })
