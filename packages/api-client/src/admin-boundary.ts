@@ -5,7 +5,7 @@ export interface AdminBoundaryState {status:"checking"|"allowed"|"blocked";userI
 export type AdminBoundaryOptions = { locale?: string; pathname?: string }
 function loginPath(options: AdminBoundaryOptions) {
  const locale = options.locale === "zh-CN" || options.locale === "en-US" ? options.locale : ""
- const path = locale ? `/admin/${locale}/login` : "/admin/login"
+ const path = locale ? `/${locale}/admin/login` : "/zh-CN/admin/login"
  const returnTo = safeAdminReturnTo(options.pathname) ? options.pathname : ""
  return returnTo ? `${path}?returnTo=${encodeURIComponent(returnTo)}` : path
 }

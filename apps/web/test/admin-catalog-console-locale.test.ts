@@ -78,7 +78,7 @@ for (const locale of ["zh-CN", "en-US"] as const) {
     const draft = { capabilityName: "Text", tierName: "Basic", models: [], creditsPerUnit: "1500", unit: "request" }
     responses.set("true", [{ id: "release", tierId: "tier", state: "draft", draft, margin: null, missing: [] }])
     const html = render(locale, createElement(CapabilitiesConsole))
-    assert.ok(html.includes(`href="/admin/${locale}/providers"`))
+    assert.ok(html.includes(`href="/${locale}/admin/providers"`))
     assert.ok(html.includes("1,500"))
     assert.ok(html.includes(locale === "en-US" ? "Draft price" : "草稿单价"))
   })
@@ -99,7 +99,7 @@ for (const locale of ["zh-CN", "en-US"] as const) {
         const html = render(locale, createElement(ProvidersConsole))
         for (const provider of ["openrouter", "replicate", "fal.ai"]) {
           assert.ok(html.toLowerCase().includes(provider))
-          assert.equal(html.includes(`href="/admin/${locale}/platform-config?provider=${provider}"`), configRead)
+          assert.equal(html.includes(`href="/${locale}/admin/platform-config?provider=${provider}"`), configRead)
         }
         assert.match(html, /17/)
       }

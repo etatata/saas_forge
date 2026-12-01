@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { useSafeTranslations } from "@/lib/intl-hooks"
+import { adminLocalePath } from "@/lib/admin-locale"
 import { usePathname, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { getAuthSession } from "../../../../packages/api-client/src/auth"
@@ -45,7 +46,7 @@ export function AdminBoundary({ children, locale = "zh-CN" }: { children: (sessi
     {!allowed && <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center gap-5 p-8">
       <h1 className="text-2xl font-semibold">{state.status === "checking" ? t("auth.checking") : t("auth.blocked")}</h1>
       <p role={state.status === "blocked" ? "alert" : "status"} className="text-sm text-muted-foreground">{state.error === "SESSION_CHANGED" ? t("auth.changed") : state.error ? t(`errors.${state.error}`) : t("auth.checkHint")}</p>
-      {state.status === "blocked" && !state.destination && <><Button variant="outline" onClick={() => void guard.check()}>{t("auth.retry")}</Button><a href={locale ? `/admin/${locale}/login` : "/admin/login"} className="text-sm underline">{t("auth.adminLogin")}</a></>}
+      {state.status === "blocked" && !state.destination && <><Button variant="outline" onClick={() => void guard.check()}>{t("auth.retry")}</Button><a href={adminLocalePath(locale, "login")} className="text-sm underline">{t("auth.adminLogin")}</a></>}
     </main>}
   </>
 }

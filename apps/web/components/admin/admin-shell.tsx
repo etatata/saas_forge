@@ -22,7 +22,7 @@ export function AdminShell({ email, permissions, locale = "zh-CN", children }: {
   const renderItem = ({ href, id, available }: ConsoleSection) => {
     const Icon = icons[href] ?? LayoutDashboard
     const localizedHref = localizedAdminHref(resolvedLocale, href)
-    const current = localizedHref === "/admin/" + resolvedLocale ? path === localizedHref : path === localizedHref || path.startsWith(`${localizedHref}/`)
+    const current = path === localizedHref || path.startsWith(`${localizedHref}/`)
     const content = <><Icon className="size-4 shrink-0" /><span>{t(`navigation.sections.${id}`)}</span></>
     if (available === false) return <div key={href} aria-disabled="true" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground">{content}<span className="ml-auto text-xs">{t("auth.unavailable")}</span></div>
     return <a key={href} href={localizedHref} aria-current={current ? "page" : undefined} className={cn("flex items-center gap-2 rounded-lg px-3 py-2 text-sm", current ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/60")}>{content}</a>
@@ -42,7 +42,7 @@ export function AdminShell({ email, permissions, locale = "zh-CN", children }: {
             <div className="space-y-1">{group.items.map(renderItem)}</div>
           </section>)}
         </nav>
-        <a href={`/admin/${resolvedLocale}/login`} className="flex items-center gap-2 border-t px-5 py-4 text-sm hover:bg-sidebar-accent/60" title={t("common.accountSecurity")}>
+        <a href={localizedAdminHref(resolvedLocale, "/admin/login")} className="flex items-center gap-2 border-t px-5 py-4 text-sm hover:bg-sidebar-accent/60" title={t("common.accountSecurity")}>
           <UserRound className="size-4" /><span className="truncate">{email}</span>
         </a>
       </aside>

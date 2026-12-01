@@ -17,7 +17,7 @@ type Mode = "login" | "verify_email" | "reset_password"
 type Domain = "user" | "admin"
 const consoles: Record<Domain, { login: string; home: { href: string; label: string } }> = {
   user: { login: "/zh-CN/login", home: { href: "/zh-CN/app", label: "进入工作空间" } },
-  admin: { login: "/admin/login", home: { href: "/admin", label: "进入运营后台" } },
+  admin: { login: "/zh-CN/admin/login", home: { href: "/zh-CN/admin", label: "进入运营后台" } },
 }
 
 function userAuthMessages(t: (key: string) => string) {

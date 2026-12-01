@@ -9,20 +9,20 @@ test("admin console opens only for an admin session",async()=>{
 })
 test("user session or signed-out state is sent to the admin login",async()=>{
  const user=new AdminSessionBoundary({async session(){return session("one","user")}});await user.check()
- assert.equal(user.snapshot().status,"blocked");assert.equal(user.snapshot().destination,"/admin/login")
+ assert.equal(user.snapshot().status,"blocked");assert.equal(user.snapshot().destination,"/zh-CN/admin/login")
  const signedOut=new AdminSessionBoundary({async session(){throw new AuthError("UNAUTHENTICATED")}});await signedOut.check()
- assert.equal(signedOut.snapshot().destination,"/admin/login");assert.equal(signedOut.snapshot().email,"")
+ assert.equal(signedOut.snapshot().destination,"/zh-CN/admin/login");assert.equal(signedOut.snapshot().email,"")
 })
 test("localized admin boundary preserves a safe locale return path", async () => {
- const guard=new AdminSessionBoundary({async session(){throw new AuthError("UNAUTHENTICATED")}}, {locale:"en-US", pathname:"/admin/en-US/users?status=active"})
+ const guard=new AdminSessionBoundary({async session(){throw new AuthError("UNAUTHENTICATED")}}, {locale:"en-US", pathname:"/en-US/admin/users?status=active"})
  await guard.check()
- assert.equal(guard.snapshot().destination,"/admin/en-US/login?returnTo=%2Fadmin%2Fen-US%2Fusers%3Fstatus%3Dactive")
+ assert.equal(guard.snapshot().destination,"/en-US/admin/login?returnTo=%2Fen-US%2Fadmin%2Fusers%3Fstatus%3Dactive")
 })
 test("localized admin boundary drops unsafe return paths and preserves admin audience", async () => {
  const user=new AdminSessionBoundary({async session(){return session("one","user")}}, {locale:"en-US", pathname:"https://evil.example"})
  await user.check()
- assert.equal(user.snapshot().destination,"/admin/en-US/login")
- const admin=new AdminSessionBoundary({async session(){return session("one","admin")}}, {locale:"en-US", pathname:"/admin/en-US/users?token=a%2Bb"})
+ assert.equal(user.snapshot().destination,"/en-US/admin/login")
+ const admin=new AdminSessionBoundary({async session(){return session("one","admin")}}, {locale:"en-US", pathname:"/en-US/admin/users?token=a%2Bb"})
  await admin.check()
  assert.equal(admin.snapshot().status,"allowed")
 })
@@ -34,7 +34,7 @@ test("late validation cannot restore a console cleared by logout",async()=>{
  let release:(s:AuthSession)=>void=()=>{};const api={session:()=>new Promise<AuthSession>(resolve=>{release=resolve})}
  const guard=new AdminSessionBoundary(api);const old=guard.check()
  api.session=async()=>{throw new AuthError("UNAUTHENTICATED")};await guard.check();release(session());await old
- assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().destination,"/admin/login")
+ assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().destination,"/zh-CN/admin/login")
 })
 test("service failure keeps the console hidden without redirecting",async()=>{
  const guard=new AdminSessionBoundary({async session(){throw new TypeError("offline")}});await guard.check()
