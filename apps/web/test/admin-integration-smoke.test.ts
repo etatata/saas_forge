@@ -92,6 +92,7 @@ test("Admin host rejects user sessions and filters navigation by stable permissi
 })
 
 test("retired admin consoles have no routes or navigation entries", () => {
+  assert.equal(existsSync(new URL("app/admin", root)), false)
   const links = consoleSections(["content.read", "content.configure", "operation.read"]).map(section => section.href)
   assert.ok(links.includes("/admin/design"))
   for (const slug of ["templates", "explore-content", "operating-parameters"]) {
