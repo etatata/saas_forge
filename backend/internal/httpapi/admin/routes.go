@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	adminusecase "saasforge.local/backend/internal/admin/usecase"
+	contentmodel "saasforge.local/backend/internal/content"
 	identityfacts "saasforge.local/backend/internal/identity/facts"
 	"saasforge.local/backend/internal/kernel"
 	"saasforge.local/backend/internal/platformconfig"
@@ -29,6 +30,10 @@ type SubscriptionReconciler interface {
 
 type ContentPublisher interface {
 	Publish(context.Context, string, string) error
+}
+
+type ContentDirectPublisher interface {
+	PublishDirect(context.Context, string, string, string, string, map[string]any, map[string]any) error
 }
 
 type ContentWorkflow interface {
@@ -707,15 +712,43 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusAccepted, gin.H{"subscription_id": c.Param("subscription"), "status": "queued"})
 	})
 	router.POST("/api/v1/admin/content/publish", func(c *gin.Context) {
-		if !authorized(c, "content.publish", true) {
-			return
-		}
 		var input struct {
-			Locale string `json:"locale"`
-			Slug   string `json:"slug"`
+			Kind, Locale, Slug, Title string
+			Body, SEO                 map[string]any
 		}
 		if err := c.ShouldBindJSON(&input); err != nil || input.Locale == "" || input.Slug == "" || deps.Content == nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_content_publish"})
+			return
+		}
+		if input.Kind != "" {
+			if input.Kind != "blog_post" && input.Kind != "documentation" || input.Title == "" {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_content_publish"})
+				return
+			}
+			if !permissionAuthorized(c, "content.publish", true) {
+				return
+			}
+			direct, ok := deps.Content.(ContentDirectPublisher)
+			if !ok {
+				c.JSON(http.StatusServiceUnavailable, gin.H{"error": "content_direct_publish_unavailable"})
+				return
+			}
+			seo, err := contentmodel.NormalizeSEO(input.Title, input.SEO)
+			if err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_content_seo"})
+				return
+			}
+			if err := direct.PublishDirect(c.Request.Context(), input.Kind, input.Locale, input.Slug, input.Title, input.Body, seo); err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "content_publish_failed"})
+				return
+			}
+			if !recordAudit(c, deps, "content.publish", "content_entry", input.Kind+":"+input.Locale+":"+input.Slug) {
+				return
+			}
+			c.JSON(http.StatusAccepted, gin.H{"status": "published", "slug": input.Slug, "locale": input.Locale})
+			return
+		}
+		if !authorized(c, "content.publish", true) {
 			return
 		}
 		if err := deps.Content.Publish(c.Request.Context(), input.Locale, input.Slug); err != nil {
@@ -745,6 +778,10 @@ func Register(router *gin.Engine, deps Dependencies) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_content_draft"})
 			return
 		}
+		if input.Kind == "blog_post" || input.Kind == "documentation" {
+			c.JSON(http.StatusGone, gin.H{"error": "content_editorial_workflow_removed"})
+			return
+		}
 		if err := workflow.SaveContentDraft(c.Request.Context(), input.Kind, input.Locale, input.Slug, input.Title, input.Body, input.SEO, input.UpdatedAt); err != nil {
 			c.JSON(http.StatusConflict, gin.H{"error": "content_draft_conflict"})
 			return
@@ -766,6 +803,10 @@ func Register(router *gin.Engine, deps Dependencies) {
 		var input struct{ Kind, Locale, Slug, Action string }
 		if c.ShouldBindJSON(&input) != nil || input.Kind == "" || input.Locale == "" || input.Slug == "" || (input.Action != "review" && input.Action != "approve") {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_content_review"})
+			return
+		}
+		if input.Kind == "blog_post" || input.Kind == "documentation" {
+			c.JSON(http.StatusGone, gin.H{"error": "content_editorial_workflow_removed"})
 			return
 		}
 		if err := workflow.Review(c.Request.Context(), input.Kind, input.Locale, input.Slug, input.Action); err != nil {
@@ -792,6 +833,10 @@ func Register(router *gin.Engine, deps Dependencies) {
 		}
 		if c.ShouldBindJSON(&input) != nil || input.Kind == "" || input.Slug == "" || len(input.Locales) != 2 {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_content_publish"})
+			return
+		}
+		if input.Kind == "blog_post" || input.Kind == "documentation" {
+			c.JSON(http.StatusGone, gin.H{"error": "content_editorial_workflow_removed"})
 			return
 		}
 		if err := workflow.PublishKind(c.Request.Context(), input.Kind, input.Slug, input.Locales); err != nil {
