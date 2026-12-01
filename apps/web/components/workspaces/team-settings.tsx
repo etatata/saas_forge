@@ -12,6 +12,7 @@ import { teamAPI, type TeamMember, type TeamRole } from "../../../../packages/ap
 import { MemberFeeSettings } from "./member-fee-settings"
 import { userAppPath, userWorkspacePath } from "@/lib/user-surface"
 import { localeAuthPath } from "@/lib/locale-auth"
+import { useTranslations } from "next-intl"
 
 const labels:Record<TeamRole,string>={owner:"所有者",admin:"管理员",member:"成员"}
 const roles:TeamRole[]=["owner","admin","member"]
@@ -21,6 +22,7 @@ function Verification({store}:{store:TeamStore}) {
  return <form onSubmit={submit} className="space-y-3 rounded-lg border bg-muted/20 p-4"><p className="text-sm">验证当前账号密码后，在五分钟内再次提交管理操作。</p><label className="grid gap-2 text-sm">当前账号密码<Input type="password" name="currentPassword" autoComplete="current-password" required disabled={state.pending}/></label><Button type="submit" variant="outline" disabled={state.pending}>重新验证身份</Button></form>
 }
 export function TeamSettings({workspaceId, locale}:{workspaceId:string; locale?:string}){
+ const t=useTranslations("workspace")
  const [store]=useState(()=>new TeamStore(teamAPI))
  const state=useSyncExternalStore(store.subscribe,store.snapshot,store.snapshot)
  const [tab,setTab]=useState<"joined"|"pending">("joined")

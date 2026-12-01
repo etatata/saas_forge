@@ -10,6 +10,7 @@ import { readUserCreditUsage, type UserCreditUsage } from "../../../../packages/
 import { userAccessLost, notifyUserSessionLoss } from "../../../../packages/api-client/src/user-errors"
 import { userAppPath } from "@/lib/user-surface"
 import { SubscriptionSummary } from "@/components/user-console/user-console"
+import { useTranslations } from "next-intl"
 
 const kindLabels: Record<UserCreditUsage["items"][number]["kind"], string> = {
   grant: "额度到账",
@@ -37,6 +38,7 @@ export function BillingUsagePage({ workspaceId, locale }: { workspaceId: string;
 }
 
 function BillingUsageContent({ scope, workspaceId, locale }: { scope: string; workspaceId: string; locale: string }) {
+  const t = useTranslations("billing")
   const [query, setQuery] = useState(month)
   const [state, setState] = useState<State>({ kind: "loading" })
   const [dates, setDates] = useState({ fromDate: "", beforeDate: "" })

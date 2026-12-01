@@ -6,6 +6,7 @@ import { listUserAIRuns, listUserCatalogSkills, readUserCredits, getUserSubscrip
 import { useUserSessionScope } from "@/components/auth/user-session-context"
 import { UserSidebar } from "@/components/user-sidebar"
 import { Button } from "@/components/ui/button"
+import { useTranslations } from "next-intl"
 
 type Section = "ai" | "credits" | "billing"
 type LoadState<T> = { kind: "loading" } | { kind: "error"; message: string } | { kind: "empty" } | { kind: "loaded"; value: T }
@@ -20,6 +21,7 @@ function formatCredits(value: string) {
 }
 
 export function SubscriptionSummary({ workspaceId }: { workspaceId: string }) {
+  const t = useTranslations("billing")
   const scope = useUserSessionScope()
   const [state, setState] = useState<LoadState<UserSubscription>>({ kind: "loading" })
   useEffect(() => {
@@ -32,7 +34,7 @@ export function SubscriptionSummary({ workspaceId }: { workspaceId: string }) {
     })
     return () => controller.abort()
   }, [scope, workspaceId])
-  return <section className="space-y-3 rounded-xl border bg-card p-5" aria-labelledby="subscription-summary"><h2 id="subscription-summary" className="text-lg font-semibold">当前订阅</h2>{state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">正在读取订阅…</p>}{state.kind === "error" && <p role="alert" className="text-sm text-destructive">{state.message}</p>}{state.kind === "empty" && <p className="text-sm text-muted-foreground">当前空间暂无有效订阅。</p>}{state.kind === "loaded" && <dl className="grid gap-3 sm:grid-cols-3"><div><dt className="text-sm text-muted-foreground">计划</dt><dd className="font-medium">{state.value.planKey}</dd></div><div><dt className="text-sm text-muted-foreground">状态</dt><dd className="font-medium">{state.value.status}</dd></div><div><dt className="text-sm text-muted-foreground">周期结束</dt><dd className="font-medium">{state.value.periodEnd ? new Date(state.value.periodEnd).toLocaleDateString("zh-CN") : "—"}</dd></div></dl>}</section>
+  return <section className="space-y-3 rounded-xl border bg-card p-5" aria-labelledby="subscription-summary"><h2 id="subscription-summary" className="text-lg font-semibold">{t("subscription")}</h2>{state.kind === "loading" && <p role="status" className="text-sm text-muted-foreground">{t("loading")}</p>}{state.kind === "error" && <p role="alert" className="text-sm text-destructive">{state.message}</p>}{state.kind === "empty" && <p className="text-sm text-muted-foreground">{t("noSubscription")}</p>}{state.kind === "loaded" && <dl className="grid gap-3 sm:grid-cols-3"><div><dt className="text-sm text-muted-foreground">{t("plan")}</dt><dd className="font-medium">{state.value.planKey}</dd></div><div><dt className="text-sm text-muted-foreground">{t("status")}</dt><dd className="font-medium">{state.value.status}</dd></div><div><dt className="text-sm text-muted-foreground">{t("periodEnd")}</dt><dd className="font-medium">{state.value.periodEnd ? new Date(state.value.periodEnd).toLocaleDateString("zh-CN") : "—"}</dd></div></dl>}</section>
 }
 
 function useWorkspacePage<T extends { items: unknown[] }>(

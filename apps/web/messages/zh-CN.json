@@ -1,8 +1,8 @@
 {
   "common": { "productName": "SaaSForge", "loading": "正在加载…", "retry": "重试" },
   "public": { "navigation": { "pricing": "定价", "blog": "博客", "docs": "文档", "dashboard": "控制台", "signIn": "登录" }, "language": "语言" },
-  "auth": { "signIn": "登录", "signOut": "退出登录", "invalid": "请检查输入内容。", "serviceUnavailable": "服务暂不可用，请稍后重试。" },
-  "userConsole": { "title": "控制台", "ai": "AI 目录与运行", "credits": "Credits", "notifications": "通知", "billing": "订阅与账单", "account": "账号与安全", "loading": "正在读取…", "empty": "暂无记录。", "retry": "重试" },
+  "auth": { "signIn": "登录", "signOut": "退出登录", "invalid": "请检查输入内容。", "serviceUnavailable": "服务暂不可用，请稍后重试。", "otherMethods": "或使用其他方式登录", "magicLink": "使用魔法链接登录" },
+  "userConsole": { "title": "控制台", "ai": "AI 目录与运行", "credits": "Credits", "notifications": "通知", "billing": "订阅与账单", "account": "账号与安全", "settings": "空间设置", "mainNavigation": "主导航", "accountNavigation": "账号导航", "legacyNotice": "旧业务入口已下线，请使用新版用户控制台。", "backToWorkspace": "返回工作空间", "loading": "正在读取…", "empty": "暂无记录。", "retry": "重试" },
   "workspace": { "title": "工作空间", "settings": "空间设置", "members": "成员", "role": "角色", "remove": "移除", "joined": "已加入" },
   "billing": { "title": "账单", "subscription": "当前订阅", "plan": "计划", "status": "状态", "periodEnd": "周期结束", "noSubscription": "当前空间暂无有效订阅。" },
   "notifications": { "title": "通知", "empty": "暂无通知。", "markRead": "标记为已读" },

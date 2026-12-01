@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { userAccessLost, notifyUserSessionLoss } from "../../../../packages/api-client/src/user-errors"
 import { listUserNotifications, markUserNotificationRead, type UserNotification, type UserNotificationPage } from "../../../../packages/api-client/src/notifications"
 import { userAppPath, userWorkspacePath } from "@/lib/user-surface"
+import { useTranslations } from "next-intl"
 
 const notificationLabels: Record<UserNotification["kind"], string> = {
   completed: "制作已完成",
@@ -28,6 +29,7 @@ export function NotificationInbox({ workspaceId, locale }: { workspaceId: string
 }
 
 function InboxContent({ workspaceId, scope, locale }: { workspaceId: string; scope: string; locale: string }) {
+  const t = useTranslations("notifications")
   const [query, setQuery] = useState({ cursor: "", revision: 0 })
   const [state, setState] = useState<LoadState>({ kind: "loading" })
   const [marking, setMarking] = useState("")

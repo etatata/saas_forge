@@ -12,6 +12,7 @@ import { useAfterUserSignIn } from "./default-workspace-context"
 import { adminAuthMessages } from "@/lib/admin-auth-messages"
 import { adminErrorMessage } from "@/lib/admin-messages"
 import { adminLocalePath, safeAdminReturnTo } from "@/lib/admin-locale"
+import { useTranslations } from "next-intl"
 
 type Mode = "login" | "verify_email" | "reset_password"
 type Domain = "user" | "admin"
@@ -29,6 +30,7 @@ function failureMessage(domain: Domain, locale: string | undefined, error: unkno
 }
 
 export function AuthPanel({ domain, mode = "login", locale, returnTo }: { domain: Domain; mode?: Mode; locale?: string; returnTo?: string }) {
+  const t = useTranslations("auth")
   const copy = adminAuthMessages(domain === "admin" ? locale : "zh-CN")
   const returnTarget = domain === "admin" ? (safeAdminReturnTo(returnTo) ? returnTo : undefined) : sameLocaleReturnTo(returnTo, locale ?? "zh-CN") || undefined
   const login = domain === "user" && locale ? localeAuthPath(locale, "login") : domain === "admin" && locale ? adminLocalePath(locale, "login") : consoles[domain].login
@@ -146,12 +148,12 @@ export function AuthPanel({ domain, mode = "login", locale, returnTo }: { domain
           </form>
         </details>
         {domain === "user" && locale && <div className="space-y-3 border-t pt-5">
-          <p className="text-sm text-muted-foreground">或使用其他方式登录</p>
+          <p className="text-sm text-muted-foreground">{t("otherMethods")}</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <Button type="button" variant="outline" disabled={pending} onClick={() => void beginOAuth("google")}>Google</Button>
             <Button type="button" variant="outline" disabled={pending} onClick={() => void beginOAuth("github")}>GitHub</Button>
           </div>
-          <a href={localeAuthPath(locale, "magic-link")} className="block text-sm underline">使用魔法链接登录</a>
+          <a href={localeAuthPath(locale, "magic-link")} className="block text-sm underline">{t("magicLink")}</a>
         </div>}
       </>}
     </div>
