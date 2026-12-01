@@ -8,25 +8,25 @@ const session = { identityDomain: "admin", userId: "test-admin", email: "admin@e
 test("a legacy token stays on the admin host through both languages", async ({ page, request }) => {
   const response = await request.get(admin + "/admin/activate?token=a%2Bb", { maxRedirects: 0 })
   expect(response.status()).toBe(308)
-  expect(new URL(response.headers().location, admin).href).toBe(admin + "/admin/zh-CN/activate?token=a%2Bb")
-  await page.goto(admin + "/admin/zh-CN/activate?token=a%2Bb")
+  expect(new URL(response.headers().location, admin).href).toBe(admin + "/zh-CN/admin/activate?token=a%2Bb")
+  await page.goto(admin + "/zh-CN/admin/activate?token=a%2Bb")
   await chooseLanguage(page, "English")
-  await expect(page).toHaveURL(admin + "/admin/en-US/activate?token=a%2Bb")
+  await expect(page).toHaveURL(admin + "/en-US/admin/activate?token=a%2Bb")
   await expect(page.getByRole("button", { name: "Start activation" })).toBeVisible()
   await expect(page.locator("html")).toHaveAttribute("lang", "en-US")
   await expect(page).toHaveTitle(/Activate/)
-  await expect(page.locator('link[rel="canonical"]')).toHaveJSProperty("href", admin + "/admin/en-US/activate")
+  await expect(page.locator('link[rel="canonical"]')).toHaveJSProperty("href", admin + "/en-US/admin/activate")
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/)
-  expect((await request.get(user + "/admin/en-US/login")).status()).toBe(404)
+  expect((await request.get(user + "/en-US/admin/login")).status()).toBe(404)
 })
 
 test("reset and email verification retain the token and render localized forms", async ({ page }) => {
   for (const [route, button] of [["reset-password", "Update password"], ["verify-email", "Verify email"]]) {
-    await page.goto(admin + "/admin/zh-CN/" + route + "?token=link%2B1")
+    await page.goto(admin + "/zh-CN/admin/" + route + "?token=link%2B1")
     await chooseLanguage(page, "English")
-    await expect(page).toHaveURL(admin + "/admin/en-US/" + route + "?token=link%2B1")
+    await expect(page).toHaveURL(admin + "/en-US/admin/" + route + "?token=link%2B1")
     await expect(page.getByRole("button", { name: button, exact: true })).toBeVisible()
-    await expect(page.getByRole("link", { name: "Back to sign in" })).toHaveAttribute("href", "/admin/en-US/login")
+    await expect(page.getByRole("link", { name: "Back to sign in" })).toHaveAttribute("href", "/en-US/admin/login")
   }
 })
 
@@ -41,9 +41,9 @@ test("admin sign-in returns to the deep resource and preserves permission-filter
     return route.fulfill({ json: session })
   })
   const query = "?callWorkspaceId=space-1"
-  const resource = "/admin/en-US/ai-calls/attempt-1" + query
+  const resource = "/en-US/admin/ai-calls/attempt-1" + query
   await page.goto(admin + resource)
-  await expect(page).toHaveURL(admin + "/admin/en-US/login?returnTo=" + encodeURIComponent(resource))
+  await expect(page).toHaveURL(admin + "/en-US/admin/login?returnTo=" + encodeURIComponent(resource))
   await page.locator('input[name="email"]').first().fill(session.email)
   await page.locator('input[name="password"]').first().fill("local-only-passphrase")
   await page.locator('input[name="code"]').first().fill("123456")
@@ -54,13 +54,13 @@ test("admin sign-in returns to the deep resource and preserves permission-filter
   await expect(nav.getByRole("link", { name: "AI calls" })).toHaveCount(0)
   await chooseLanguage(page, "简体中文")
   await expect(page).toHaveURL(admin + resource.replace("en-US", "zh-CN"))
-  await page.locator('nav a[href="/admin/zh-CN"]').click()
-  await expect(page.getByRole("main").getByRole("link", { name: "用户空间" })).toHaveAttribute("href", "/admin/zh-CN/workspaces")
+  await page.locator('nav a[href="/zh-CN/admin"]').click()
+  await expect(page.getByRole("main").getByRole("link", { name: "用户空间" })).toHaveAttribute("href", "/zh-CN/admin/workspaces")
 })
 
 test("direct requests receive localized initial HTML before hydration", async ({ request }) => {
   for (const [locale, title] of [["en-US", "AI providers"], ["zh-CN", "AI 供应商"]]) {
-    const response = await request.get(admin + "/admin/" + locale + "/providers")
+    const response = await request.get(admin + "/" + locale + "/admin/providers")
     expect(response.status()).toBe(200)
     const html = await response.text()
     expect(html).toContain('<html lang="' + locale + '"')
@@ -74,10 +74,10 @@ test("the proxy redirects legacy AI call lists and details and rejects unknown l
   for (const suffix of ["/ai-calls", "/ai-calls/attempt%2B1"]) {
     const response = await request.get(admin + "/admin" + suffix + query, { maxRedirects: 0 })
     expect(response.status()).toBe(308)
-    expect(new URL(response.headers().location, admin).href).toBe(admin + "/admin/zh-CN" + suffix + query)
+    expect(new URL(response.headers().location, admin).href).toBe(admin + "/zh-CN/admin" + suffix + query)
   }
   for (const locale of ["fr", "fr-FR"]) {
-    const response = await request.get(admin + "/admin/" + locale + "/ai-calls", { maxRedirects: 0 })
+    const response = await request.get(admin + "/" + locale + "/admin/ai-calls", { maxRedirects: 0 })
     expect(response.status()).toBe(404)
   }
 })
@@ -98,15 +98,15 @@ test("a permitted admin switches the same workspace-scoped AI call detail betwee
     locales.add(new URL(request.frame().url()).pathname.split("/")[2])
     return route.fulfill({ json: { attempt, taskId: null, evidence: { items: [], nextSequence: null } } })
   })
-  await page.goto(admin + "/admin" + suffix)
+  await page.goto(admin + "/zh-CN/admin" + suffix)
   for (const [locale, title, back] of [["zh-CN", "AI 调用详情", "返回 AI 调用列表"], ["en-US", "AI call details", "Back to AI calls"]]) {
     if (locale === "en-US") await chooseLanguage(page, "English")
-    await expect(page).toHaveURL(admin + "/admin/" + locale + suffix)
+    await expect(page).toHaveURL(admin + "/" + locale + "/admin" + suffix)
     await expect(page.getByRole("heading", { name: title })).toBeVisible()
     for (const value of [attempt.id, attempt.workspaceId, attempt.jobId, "OpenRouter · model-42"]) {
       await expect(page.getByText(value, { exact: true })).toBeVisible()
     }
-    await expect(page.getByRole("link", { name: back })).toHaveAttribute("href", "/admin/" + locale + "/ai-calls?jobId=" + attempt.jobId)
+    await expect(page.getByRole("link", { name: back })).toHaveAttribute("href", "/" + locale + "/admin/ai-calls?jobId=" + attempt.jobId)
   }
   expect([...locales]).toEqual(["zh-CN", "en-US"])
 })

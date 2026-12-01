@@ -40,7 +40,7 @@ async function checkAdminLocale(page, context) {
   const englishMail = async (link, route) => {
     await page.goto(link)
     await chooseLanguage(page, "English")
-    await page.waitForURL(url => url.pathname === "/admin/en-US/" + route && url.search === new URL(link).search)
+    await page.waitForURL(url => url.pathname === "/en-US/admin/" + route && url.search === new URL(link).search)
   }
   stage = "verify email"
   await englishMail(fixture.verify, "verify-email")
@@ -69,13 +69,13 @@ async function checkAdminLocale(page, context) {
   assert.equal((await login.json()).identityDomain, "user")
   assert.ok((await context.cookies(user)).some(c => c.name === "saasforge_session" && c.httpOnly))
   assert.equal((await context.request.get(admin + "/api/v1/admin/auth/session", {headers:{origin:admin}})).status(), 401)
-  assert.equal((await context.request.get(user + "/admin/en-US/login")).status(), 404)
+  assert.equal((await context.request.get(user + "/en-US/admin/login")).status(), 404)
   assert.equal((await context.request.get(admin + "/api/v1/admin/platform-config/storage/cutover?revision=0", { headers: { origin: admin } })).status(), 401)
 
   stage = "MFA deep-link login"
-  const resource = "/admin/en-US/ai-calls/test-attempt?callWorkspaceId=test-space"
+  const resource = "/en-US/admin/ai-calls/test-attempt?callWorkspaceId=test-space"
   await page.goto(admin + resource)
-  await page.waitForURL(admin + "/admin/en-US/login?returnTo=" + encodeURIComponent(resource))
+  await page.waitForURL(admin + "/en-US/admin/login?returnTo=" + encodeURIComponent(resource))
   await page.locator('input[name="email"]').first().fill(fixture.email)
   await page.locator('input[name="password"]').first().fill(fixture.password)
   while (Math.floor(Date.now() / 30000) <= activationCounter) await delay(500)
@@ -93,7 +93,7 @@ async function checkAdminLocale(page, context) {
   stage = "language switch and session continuity"
   await chooseLanguage(page, "简体中文")
   await page.waitForURL(admin + resource.replace("en-US", "zh-CN"))
-  await page.locator('nav a[href="/admin/zh-CN"]').click()
+  await page.locator('nav a[href="/zh-CN/admin"]').click()
   await page.getByRole("main").getByRole("link", { name: "用户空间" }).waitFor()
   const session = await context.request.get(admin + "/api/v1/admin/auth/session", {headers:{origin:admin}})
   assert.equal(session.status(), 200)
@@ -119,7 +119,7 @@ async function checkAdminLocale(page, context) {
   }
   assert.ok((await context.cookies(admin)).some(c => c.name === adminCookie.name && c.value === adminCookie.value))
   stage = "sign out"
-  await page.goto(admin + "/admin/en-US/login")
+  await page.goto(admin + "/en-US/admin/login")
   await page.getByRole("button", { name: "Sign out", exact: true }).click()
   await page.getByRole("button", { name: "Sign in", exact: true }).waitFor()
   assert.equal((await context.request.get(admin + "/api/v1/admin/auth/session", { headers: { origin: admin } })).status(), 401)
