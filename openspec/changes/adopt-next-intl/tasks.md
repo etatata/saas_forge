@@ -20,7 +20,7 @@
 - [x] 3.3 迁移用户端固定文案、API 错误 code、空状态、表单反馈和格式化调用，验证用户端代表路径在两种 locale 下无中文残留且保留现有会话和权限行为，提交该任务独立 Git commit。
 - [x] 3.4 迁移公开站点固定文案和适用 metadata，保留 `site-config.ts`、CMS locale 字段、canonical、hreflang、sitemap、robots 和 JSON-LD 数据边界，运行公开页面测试验证英文页面和 SEO 输出，提交该任务独立 Git commit。
 - [x] 3.5 将用户端普通链接逐步迁移到 locale-aware navigation，并保留 `localeSwitchPath` 的认证参数 allowlist、内部 `returnTo` 转换和 OAuth callback 边界，验证 workspace 深链接、筛选参数、登录回跳和外部跳转拒绝测试通过，提交该任务独立 Git commit。
-- [ ] 3.6 为 `/[locale]/app/account` 补齐 `account` namespace 的中英文固定文案，接入现有 locale 下拉切换并覆盖错误 code、异步反馈、查询参数保留和会话保持测试；保持 profile `uiLocale` 后端契约不变，提交该任务独立 Git commit。
+- [x] 3.6 为 `/[locale]/app/account` 补齐 `account` namespace 的中英文固定文案，接入现有 locale 下拉切换并覆盖错误 code、异步反馈、查询参数保留和会话保持测试；保持 profile `uiLocale` 后端契约不变，提交该任务独立 Git commit。
 
 ## 4. Admin 消息迁移与 URL 兼容
 
