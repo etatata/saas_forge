@@ -31,3 +31,4 @@ test("both locale catalogs contain the complete admin namespace", () => {
     assert.ok(en.admin?.[key], `en-US admin.${key}`)
   }
 })
+

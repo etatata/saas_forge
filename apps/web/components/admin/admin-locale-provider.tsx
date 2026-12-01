@@ -42,9 +42,13 @@ export function AdminLocaleProvider({ locale, messages: runtimeMessages, childre
     const legacy = createAdminLocaleValue(locale)
     const runtimeMessage = (key: string) => {
       let current: unknown = runtimeMessages
-      for (const segment of key.split(".")) {
+      const segments = key.split(".")
+      for (const [index, segment] of segments.entries()) {
         if (!current || typeof current !== "object" || Array.isArray(current)) return undefined
-        current = (current as Record<string, unknown>)[segment]
+        const object = current as Record<string, unknown>
+        const remaining = segments.slice(index).join(".")
+        if (typeof object[remaining] === "string") return object[remaining]
+        current = object[segment]
       }
       return typeof current === "string" ? current : undefined
     }
