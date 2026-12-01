@@ -16,10 +16,10 @@ export async function checkStorageAdmin({
     .getByRole("navigation")
     .getByRole("link", { name: "平台配置", exact: true })
     .click();
-  await page.waitForURL(admin + "/admin/zh-CN/platform-config");
+  await page.waitForURL(admin + "/zh-CN/admin/platform-config");
   await page.getByRole("heading", { name: "项目文件存储" }).waitFor();
   await chooseLanguage(page, "English");
-  await page.waitForURL(admin + "/admin/en-US/platform-config");
+  await page.waitForURL(admin + "/en-US/admin/platform-config");
   await page.getByRole("button", { name: "Read", exact: true }).click();
   const panel = page.getByRole("region", { name: "Project file storage" });
   const candidate = panel.getByRole("combobox");
@@ -65,12 +65,12 @@ export async function checkStorageAdmin({
 
   stage("storage return navigation");
   await chooseLanguage(page, "简体中文");
-  await page.waitForURL(admin + "/admin/zh-CN/platform-config");
+  await page.waitForURL(admin + "/zh-CN/admin/platform-config");
   await page.getByRole("button", { name: "读取", exact: true }).click();
   const chinese = page.getByRole("region", { name: "项目文件存储" });
   await chinese.getByText("运行中", { exact: true }).waitFor();
-  await page.locator('nav a[href="/admin/zh-CN"]').click();
-  await page.waitForURL(admin + "/admin/zh-CN");
+  await page.locator('nav a[href="/zh-CN/admin"]').click();
+  await page.waitForURL(admin + "/zh-CN/admin");
 }
 
 export async function checkWorkspaceFileTransfers({context, fixture, user, stage}) {
