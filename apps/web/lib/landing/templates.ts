@@ -9,6 +9,7 @@ export type LandingTemplateContext = {
   locale: SupportedLocale
   preview?: boolean
   config?: SiteConfig
+  copy?: { items: string[]; headline: string; start: string; pricing: string }
 }
 
 export type LandingTemplateManifest = {
@@ -19,20 +20,19 @@ export type LandingTemplateManifest = {
   render: (context: LandingTemplateContext) => ReactNode
 }
 
-function DefaultLandingTemplate({ locale, config: providedConfig }: LandingTemplateContext) {
+function DefaultLandingTemplate({ locale, config: providedConfig, copy: providedCopy }: LandingTemplateContext) {
   const config = providedConfig ?? resolveSiteConfig()
-  const isEnglish = locale === "en-US"
-  const items = isEnglish ? ["Identity", "Billing", "AI credits", "Operations"] : ["用户认证", "订阅支付", "AI credits", "运营后台"]
+  const copy = providedCopy ?? { items: ["Identity", "Billing", "AI credits", "Operations"], headline: "Build your SaaS product on a reliable foundation.", start: "Start building", pricing: "View pricing" }
   return createElement("main", { className: "mx-auto flex max-w-6xl flex-col gap-16 px-6 py-20" },
     createElement("section", { className: "max-w-3xl space-y-6" },
       createElement("p", { className: "text-sm font-medium text-primary" }, config.brandName),
-      createElement("h1", { className: "text-4xl font-semibold tracking-tight sm:text-6xl" }, isEnglish ? "Build your SaaS product on a reliable foundation." : "基于可靠基础，快速构建 SaaS 产品。"),
+      createElement("h1", { className: "text-4xl font-semibold tracking-tight sm:text-6xl" }, copy.headline),
       createElement("p", { className: "text-lg text-muted-foreground" }, config.seo.description[locale]),
       createElement("div", { className: "flex flex-wrap gap-3" },
-        createElement("a", { href: `/${locale}/register`, className: "rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" }, isEnglish ? "Start building" : "开始构建"),
-        createElement("a", { href: `/${locale}/pricing`, className: "rounded-md border px-4 py-2 text-sm font-medium" }, isEnglish ? "View pricing" : "查看定价")),
+        createElement("a", { href: `/${locale}/register`, className: "rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" }, copy.start),
+        createElement("a", { href: `/${locale}/pricing`, className: "rounded-md border px-4 py-2 text-sm font-medium" }, copy.pricing)),
     ),
-    createElement("section", { className: "grid gap-4 sm:grid-cols-2 lg:grid-cols-4" }, items.map((item) => createElement("div", { key: item, className: "rounded-xl border bg-card p-5 shadow-sm" }, createElement("h2", { className: "font-medium" }, item)))),
+    createElement("section", { className: "grid gap-4 sm:grid-cols-2 lg:grid-cols-4" }, copy.items.map((item) => createElement("div", { key: item, className: "rounded-xl border bg-card p-5 shadow-sm" }, createElement("h2", { className: "font-medium" }, item)))),
   )
 }
 

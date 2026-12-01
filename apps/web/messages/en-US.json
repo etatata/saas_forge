@@ -10,9 +10,25 @@
       "blog": "Blog",
       "docs": "Docs",
       "dashboard": "Dashboard",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "ariaLabel": "Site navigation"
     },
-    "language": "Language"
+    "language": "Language",
+    "pricingTitle": "Simple plans",
+    "blogTitle": "{brandName} blog",
+    "docsTitle": "Documentation",
+    "docsDescription": "Learn how to configure and run {brandName}.",
+    "landing": {
+      "items": [
+        "Identity",
+        "Billing",
+        "AI credits",
+        "Operations"
+      ],
+      "headline": "Build your SaaS product on a reliable foundation.",
+      "start": "Start building",
+      "pricing": "View pricing"
+    }
   },
   "auth": {
     "signIn": "Sign in",
@@ -20,7 +36,17 @@
     "invalid": "Check the submitted values.",
     "serviceUnavailable": "The service is unavailable. Try again later.",
     "otherMethods": "Or use another sign-in method",
-    "magicLink": "Sign in with a magic link"
+    "magicLink": "Sign in with a magic link",
+    "signInDescription": "Use email, Google, GitHub, or a magic link.",
+    "magicLinkTitle": "Magic link",
+    "magicLinkDescription": "We will email a secure one-time link.",
+    "oauthTitle": "Completing sign in",
+    "oauthDescription": "Please wait while we verify the OAuth callback.",
+    "registerTitle": "Create your {brandName} account",
+    "invitedDescription": "Complete the invitation to join your workspace.",
+    "registerDescription": "Sign up with your email and verify it before signing in.",
+    "verifyEmailTitle": "Verify email",
+    "resetPasswordTitle": "Reset password"
   },
   "userConsole": {
     "title": "Dashboard",
@@ -129,7 +155,8 @@
     "changeRoleConfirm": "Change {email} to {role}.",
     "removeConfirm": "Remove {email} from this workspace. The account and workspace resources remain.",
     "ownerPolicy": "Owners can manage members and confirm fees. Check the recipient before continuing.",
-    "confirmChange": "Confirm change"
+    "confirmChange": "Confirm change",
+    "joinTitle": "Join workspace"
   },
   "billing": {
     "title": "Billing",

@@ -10,9 +10,25 @@
       "blog": "博客",
       "docs": "文档",
       "dashboard": "控制台",
-      "signIn": "登录"
+      "signIn": "登录",
+      "ariaLabel": "站点导航"
     },
-    "language": "语言"
+    "language": "语言",
+    "pricingTitle": "清晰的计划",
+    "blogTitle": "{brandName} 博客",
+    "docsTitle": "产品文档",
+    "docsDescription": "了解如何配置和运行 {brandName}。",
+    "landing": {
+      "items": [
+        "用户认证",
+        "订阅支付",
+        "AI credits",
+        "运营后台"
+      ],
+      "headline": "基于可靠基础，快速构建 SaaS 产品。",
+      "start": "开始构建",
+      "pricing": "查看定价"
+    }
   },
   "auth": {
     "signIn": "登录",
@@ -20,7 +36,17 @@
     "invalid": "请检查输入内容。",
     "serviceUnavailable": "服务暂不可用，请稍后重试。",
     "otherMethods": "或使用其他方式登录",
-    "magicLink": "使用魔法链接登录"
+    "magicLink": "使用魔法链接登录",
+    "signInDescription": "支持邮箱、Google、GitHub 或魔法链接。",
+    "magicLinkTitle": "魔法链接",
+    "magicLinkDescription": "我们会发送一次性安全登录链接。",
+    "oauthTitle": "正在完成登录",
+    "oauthDescription": "请稍候，系统正在校验 OAuth 回调。",
+    "registerTitle": "创建 {brandName} 账户",
+    "invitedDescription": "完成邀请后加入工作空间。",
+    "registerDescription": "使用邮箱注册，并在登录前完成验证。",
+    "verifyEmailTitle": "验证邮箱",
+    "resetPasswordTitle": "重设密码"
   },
   "userConsole": {
     "title": "控制台",
@@ -129,7 +155,8 @@
     "changeRoleConfirm": "将 {email} 的角色变更为「{role}」。",
     "removeConfirm": "将 {email} 移出当前空间。账号及空间资源保留。",
     "ownerPolicy": "所有者可管理成员并确认费用，请核对授予对象。",
-    "confirmChange": "确认变更"
+    "confirmChange": "确认变更",
+    "joinTitle": "加入空间"
   },
   "billing": {
     "title": "账单",
