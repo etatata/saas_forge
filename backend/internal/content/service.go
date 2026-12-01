@@ -1,6 +1,9 @@
 package content
 
-import "errors"
+import (
+	"errors"
+	"time"
+)
 
 var ErrConflict = errors.New("content entry has changed")
 var ErrNotFound = errors.New("content entry not found")
@@ -20,6 +23,42 @@ func (s *Service) SaveDraft(entry Entry) error {
 	entry.ReviewStatus = "draft"
 	entry.Version++
 	s.entries[entry.Kind+":"+entry.Locale+":"+entry.Slug] = entry
+	return nil
+}
+
+func (s *Service) PublishDirect(entry Entry) error {
+	if entry.Kind != "blog_post" && entry.Kind != "documentation" {
+		return errors.New("direct publishing is limited to blog posts and documentation")
+	}
+	if entry.Locale != "zh-CN" && entry.Locale != "en-US" {
+		return errors.New("content locale is unsupported")
+	}
+	if entry.Slug == "" || entry.Title == "" {
+		return errors.New("content fields are required")
+	}
+	key := entry.Kind + ":" + entry.Locale + ":" + entry.Slug
+	if current, ok := s.entries[key]; ok {
+		entry.Version = current.Version + 1
+	}
+	entry.Status = "published"
+	entry.ReviewStatus = "approved"
+	entry.PublishedAt = time.Now()
+	s.entries[key] = entry
+	return nil
+}
+
+func (s *Service) Archive(kind, locale, slug string) error {
+	if kind != "blog_post" && kind != "documentation" {
+		return errors.New("only blog posts and documentation can be archived")
+	}
+	key := kind + ":" + locale + ":" + slug
+	entry, ok := s.entries[key]
+	if !ok {
+		return ErrNotFound
+	}
+	entry.Status = "archived"
+	entry.ReviewStatus = "approved"
+	s.entries[key] = entry
 	return nil
 }
 

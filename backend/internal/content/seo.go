@@ -7,11 +7,14 @@ type Entry struct {
 	Slug         string
 	Locale       string
 	Title        string
+	Body         map[string]any
+	SEO          map[string]any
 	Status       string
 	Canonical    string
 	Version      int
 	ReviewStatus string
 	UpdatedAt    time.Time
+	PublishedAt  time.Time
 }
 
 type SEO struct {

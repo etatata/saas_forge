@@ -158,6 +158,64 @@ func TestContentAndAdminWritesRollbackAtomically(t *testing.T) {
 	}
 }
 
+func TestDirectPublishPersistsOneCurrentEntryPerLocaleAndArchivesSelectedLocale(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL is required")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	testDSN, cleanup := isolatedDatabase(t, dsn)
+	defer cleanup()
+	sqlDB, err := sql.Open("pgx", testDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sqlDB.Close()
+	if err := database.Migrate(ctx, sqlDB, migrations.Files); err != nil {
+		t.Fatal(err)
+	}
+
+	poll, err := pgxpool.New(ctx, testDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer poll.Close()
+	repo := New(poll)
+	if err := repo.PublishDirect(ctx, "blog_post", "zh-CN", "guide", "指南", map[string]any{"markdown": "中文"}, map[string]any{"title": "指南"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.PublishDirect(ctx, "blog_post", "en-US", "guide", "Guide", map[string]any{"markdown": "English"}, map[string]any{"title": "Guide"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.PublishDirect(ctx, "blog_post", "zh-CN", "guide", "更新后的指南", map[string]any{"markdown": "更新"}, map[string]any{"title": "更新后的指南"}); err != nil {
+		t.Fatal(err)
+	}
+
+	var title, status string
+	if err := poll.QueryRow(ctx, `SELECT title, status FROM content_entries WHERE kind='blog_post' AND locale='zh-CN' AND slug='guide'`).Scan(&title, &status); err != nil {
+		t.Fatal(err)
+	}
+	if title != "更新后的指南" || status != "published" {
+		t.Fatalf("zh entry title=%q status=%q", title, status)
+	}
+	if err := repo.Withdraw(ctx, "blog_post", "zh-CN", "guide"); err != nil {
+		t.Fatal(err)
+	}
+	if err := poll.QueryRow(ctx, `SELECT status FROM content_entries WHERE kind='blog_post' AND locale='zh-CN' AND slug='guide'`).Scan(&status); err != nil {
+		t.Fatal(err)
+	}
+	if status != "archived" {
+		t.Fatalf("archived status=%q", status)
+	}
+	if err := poll.QueryRow(ctx, `SELECT status FROM content_entries WHERE kind='blog_post' AND locale='en-US' AND slug='guide'`).Scan(&status); err != nil {
+		t.Fatal(err)
+	}
+	if status != "published" {
+		t.Fatalf("en status=%q", status)
+	}
+}
+
 func isolatedDatabase(t *testing.T, dsn string) (string, func()) {
 	t.Helper()
 	parsed, err := url.Parse(dsn)

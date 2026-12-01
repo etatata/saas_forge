@@ -59,6 +59,37 @@ func (s *Store) SaveContentDraft(ctx context.Context, kindName, locale, slug, ti
 	return s.SaveDraftIfVersion(ctx, entry, body, seo, expected)
 }
 
+func (s *Store) PublishDirect(ctx context.Context, kindName, locale, slug, title string, body, seo map[string]any) error {
+	if s == nil || s.q == nil {
+		return errors.New("content repository is required")
+	}
+	if kindName != "blog_post" && kindName != "documentation" {
+		return errors.New("direct publishing is limited to blog posts and documentation")
+	}
+	if locale != "zh-CN" && locale != "en-US" {
+		return errors.New("content locale is unsupported")
+	}
+	if slug == "" || title == "" {
+		return errors.New("content fields are required")
+	}
+	rawBody, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+	rawSEO, err := json.Marshal(seo)
+	if err != nil {
+		return err
+	}
+	_, err = s.q.Exec(ctx, `
+		INSERT INTO content_entries (slug, kind, status, locale, title, body, seo, review_status, published_at)
+		VALUES ($1, $2, 'published', $3, $4, $5::jsonb, $6::jsonb, 'approved', now())
+		ON CONFLICT (kind, locale, slug) DO UPDATE SET title = EXCLUDED.title,
+			body = EXCLUDED.body, seo = EXCLUDED.seo, status = 'published',
+			review_status = 'approved', published_at = now(), updated_at = now()`,
+		slug, kindName, locale, title, rawBody, rawSEO)
+	return err
+}
+
 func (s *Store) SaveDraftIfVersion(ctx context.Context, entry content.Entry, body, seo map[string]any, expected time.Time) error {
 	if expected.IsZero() {
 		return s.SaveDraft(ctx, entry, body, seo)
@@ -123,7 +154,11 @@ func (s *Store) Withdraw(ctx context.Context, kind, locale, slug string) error {
 	if s == nil || s.q == nil {
 		return errors.New("content repository is required")
 	}
-	tag, err := s.q.Exec(ctx, `UPDATE content_entries SET status='draft', review_status='draft', published_at=NULL, updated_at=now() WHERE kind=$1 AND locale=$2 AND slug=$3`, kind, locale, slug)
+	status := "draft"
+	if kind == "blog_post" || kind == "documentation" {
+		status = "archived"
+	}
+	tag, err := s.q.Exec(ctx, `UPDATE content_entries SET status=$4, review_status='approved', published_at=NULL, updated_at=now() WHERE kind=$1 AND locale=$2 AND slug=$3`, kind, locale, slug, status)
 	if err != nil {
 		return err
 	}
