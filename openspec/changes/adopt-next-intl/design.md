@@ -2,7 +2,7 @@
 
 ## Context
 
-当前用户端位于 `apps/web/app/[locale]`，后台位于 `apps/web/app/admin/[locale]`。`apps/web/proxy.ts` 同时负责 Host 路由、CSP nonce 和 locale 请求头，`apps/web/lib/i18n.ts` 解析 `zh-CN` 与 `en-US`，`locale-auth.ts` 负责认证参数和 `returnTo` 安全处理。用户端仍有组件硬编码文案，后台使用独立的 typed message catalog。
+当前用户端位于 `apps/web/app/[locale]`，后台位于 `apps/web/app/admin/[locale]`。`apps/web/proxy.ts` 同时负责 Host 路由、CSP nonce 和 locale 请求头，`apps/web/lib/i18n.ts` 解析 `zh-CN` 与 `en-US`，`locale-auth.ts` 负责认证参数和 `returnTo` 安全处理。用户端仍有组件硬编码文案，`/app/account` 的主体内容仍固定为中文且语言按钮禁用，后台使用独立的 typed message catalog。
 
 本变更需要引入新的 Web 依赖，同时兼容 Next.js 16 App Router、Server Component、Client Component、现有 locale URL、Admin session、认证回跳和后台独立 Host。
 
@@ -16,11 +16,13 @@
 - 为 Server Component、Client Component、metadata 和错误码提供统一 locale 消费入口。
 - 让两种 locale 的 namespace 和 message key 在测试或构建阶段可校验。
 - 允许用户端、公开站点和后台按阶段迁移，降低一次性替换风险。
+- 让 `/[locale]/app/account` 在两种 locale 下显示完整固定文案，并通过既有 locale 下拉组件切换当前页面语言。
 
 **Non-Goals:**
 
 - 不把后台 URL 改为 `/{locale}/admin/...`。
 - 不增加用户或 workspace 的语言偏好字段、Cookie 或新的 API。
+- 不把账户页的 URL 切换写入现有 profile `uiLocale` 字段。跨会话语言偏好需要另一个变更扩展 User API 契约。
 - 不把 CMS 正文、用户输入、AI 输出或结构化站点配置复制到静态消息目录。
 - 不在本变更中引入翻译管理平台、在线编辑器或自动翻译服务。
 - 不修改 User API、Admin API、Worker、数据库 schema、邮件 outbox 或邮件模板数据模型。
@@ -72,6 +74,12 @@ namespace 按 `common`、`public`、`auth`、`userConsole`、`workspace`、`bill
 
 后台继续使用 `adminLocalePath`、`localizedAdminHref` 和 `adminSwitchPath`。这些工具负责 `/admin/{locale}` 路径拓扑和后台认证回跳，不能由用户端 navigation API 直接替代。
 
+### Enable the account page locale switch
+
+`apps/web/components/account/personal-account.tsx` 使用 `userConsole` namespace 渲染标题、资料表单、头像提示、安全操作、异步反馈、错误 code 和辅助文本。页面通过现有 `LocaleSwitcher` 与 `LanguageDropdown` 提供语言下拉，切换目标由当前 pathname 和 `localeSwitchPath` 计算，保留 `/[locale]/app/account` 路径、允许的查询参数和同源 `returnTo`。
+
+语言切换只改变当前 URL locale，不调用 profile PATCH，也不改变会话、昵称、头像或后端 `uiLocale`。`PersonalAccount` 继续把 profile 保存请求发送为当前后端契约允许的 `zh-CN`。需要跨会话保存英文偏好的需求必须单独修改 OpenAPI、生成类型、Go 校验和 profile 测试。
+
 ### Validate catalog completeness
 
 为消息目录建立静态结构检查，验证 `zh-CN` 和 `en-US` 的必需 namespace、key 集合和参数占位符一致。测试必须在两种 locale 下渲染代表性的用户端、公开站点和后台页面，并把缺失 key 作为可定位失败。
@@ -98,7 +106,7 @@ namespace 按 `common`、`public`、`auth`、`userConsole`、`workspace`、`bill
 1. 盘点用户端、公开站点和 Admin 的固定文案、现有消息入口、格式化调用和页面测试。
 2. 安装并锁定兼容版本，创建 request config、routing、navigation、消息目录和 Provider 测试工具。
 3. 组合用户端 next-intl middleware 与现有 Proxy，保持 `always` 前缀、关闭隐式检测，并验证旧 URL、Host、CSP 和 API 绕过。
-4. 迁移用户端共享 layout、Header、Sidebar、认证、workspace、billing、notification 和 account 页面。
+4. 迁移用户端共享 layout、Header、Sidebar、认证、workspace、billing、notification 和 account 页面。账户页补齐 `userConsole.account` 双语消息，并接入 URL 驱动的语言下拉。
 5. 迁移公开站点固定文案和 metadata，保留 site-config 与 CMS locale 字段。
 6. 为 Admin 增加兼容 Provider，按 auth、shell、navigation、console-kit 和业务域迁移 catalog 与组件。
 7. 运行两种 locale 的组件、路由、认证回跳、格式化、Admin 深链接和页面 smoke 测试。

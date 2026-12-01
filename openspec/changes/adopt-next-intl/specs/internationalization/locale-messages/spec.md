@@ -14,6 +14,10 @@
 - **WHEN** 用户访问 `/en-US` 下的公开页面或用户页面
 - **THEN** 页面可见固定文案、页面标题和辅助文本使用英文资源
 
+#### Scenario: Render the English personal account page
+- **WHEN** 用户访问 `/en-US/app/account`
+- **THEN** 个人账号页的标题、资料表单、安全操作、异步反馈、错误提示和辅助文本使用英文资源
+
 #### Scenario: Render an English admin page
 - **WHEN** 管理员访问 `/admin/en-US` 下的后台页面
 - **THEN** 页面可见固定文案和 HTML `lang` 使用英文资源
@@ -57,6 +61,11 @@
 #### Scenario: Preserve a user deep link
 - **WHEN** 用户从 `/zh-CN/app/workspaces/{workspaceId}/ai` 切换到英文
 - **THEN** 系统导航到对应的 `/en-US/app/workspaces/{workspaceId}/ai`，并保留允许的查询参数
+
+#### Scenario: Switch the personal account page language
+- **WHEN** 用户在 `/en-US/app/account` 的语言下拉选择简体中文
+- **THEN** 系统导航到 `/zh-CN/app/account`，保留当前用户会话、页面路径和允许的查询参数
+- **AND** 语言切换不调用 profile 更新接口，也不改变昵称、头像或现有 `uiLocale` 后端字段
 
 #### Scenario: Preserve an admin deep link
 - **WHEN** 管理员从 `/admin/zh-CN/workspaces` 切换到英文
