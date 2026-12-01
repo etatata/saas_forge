@@ -30,8 +30,8 @@
 
 ## 5. 收敛与集成验收
 
-- [ ] 5.1 删除已无引用的 `lib/messages.ts`、重复 locale 读取和用户端旧翻译入口，运行 `rg`、TypeScript 检查和 lint 验证没有残留导入，提交该任务独立 Git commit。
-- [ ] 5.2 运行用户端、公开站点、Admin、Proxy、认证回跳和消息完整性聚焦测试，验证两种 locale 下页面、导航、格式化和错误码展示通过，提交该任务独立 Git commit。
+- [x] 5.1 删除已无引用的 `lib/messages.ts`、重复 locale 读取和用户端旧翻译入口，运行 `rg`、TypeScript 检查和 lint 验证没有残留导入，提交该任务独立 Git commit。
+- [x] 5.2 运行用户端、公开站点、Admin、Proxy、认证回跳和消息完整性聚焦测试，验证两种 locale 下页面、导航、格式化和错误码展示通过，提交该任务独立 Git commit。
 - [ ] 5.3 使用真实登录流程验收 `/zh-CN/app/workspaces/{id}/ai`、`/en-US/app/workspaces/{id}/ai`、`/admin/zh-CN` 和 `/admin/en-US`，确认英文页面不出现用户端或后台固定中文残留，并保存验证证据，提交该任务独立 Git commit。
 - [ ] 5.4 在稳定最终基线上运行 `pnpm check`、OpenSpec 严格校验和适用的前端构建检查，确认失败项已关闭并记录命令、基线、环境和结果，提交该任务独立 Git commit。
 
