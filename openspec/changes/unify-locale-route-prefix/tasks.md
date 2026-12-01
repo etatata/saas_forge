@@ -8,24 +8,24 @@
 
 ## 2. Route Tree 与布局边界
 
-- [ ] 2.1 创建 `app/[locale]/(public)`、`app/[locale]/(user)` 和 `app/[locale]/(admin)/admin` route groups，验证公开、用户和后台页面的 URL 与预期一致，提交该任务独立 Git commit。
-- [ ] 2.2 将用户 session、workspace Provider、用户 Header 和用户导航下移到 `(user)/layout.tsx`，验证 Admin 页面不再读取 User session 或 workspace 上下文，提交该任务独立 Git commit。
-- [ ] 2.3 将 Admin auth、console、Admin session、权限边界、AdminShell 和 noindex layout 迁移到 locale-first route tree，验证认证页、控制台列表和详情页在两种 locale 下可渲染，提交该任务独立 Git commit。
-- [ ] 2.4 更新 locale layout 的 `generateStaticParams`、HTML `lang`、metadata 和 Provider 边界，运行用户与后台 layout 测试验证首屏语言和上下文隔离，提交该任务独立 Git commit。
+- [x] 2.1 创建 `app/[locale]/(public)`、`app/[locale]/(user)` 和 `app/[locale]/(admin)/admin` route groups，验证公开、用户和后台页面的 URL 与预期一致，提交该任务独立 Git commit。
+- [x] 2.2 将用户 session、workspace Provider、用户 Header 和用户导航下移到 `(user)/layout.tsx`，验证 Admin 页面不再读取 User session 或 workspace 上下文，提交该任务独立 Git commit。
+- [x] 2.3 将 Admin auth、console、Admin session、权限边界、AdminShell 和 noindex layout 迁移到 locale-first route tree，验证认证页、控制台列表和详情页在两种 locale 下可渲染，提交该任务独立 Git commit。
+- [x] 2.4 更新 locale layout 的 `generateStaticParams`、HTML `lang`、metadata 和 Provider 边界，运行用户与后台 layout 测试验证首屏语言和上下文隔离，提交该任务独立 Git commit。
 
 ## 3. Proxy、Surface 与旧 URL 迁移
 
-- [ ] 3.1 更新 `surface.ts` 和 `proxy.ts` 识别 `/{locale}/admin/**`，保持 User Host、Admin Host、User API、Admin API、静态资源和 CSP 行为，运行 surface 与 Proxy 测试验证跨 surface 请求被拒绝，提交该任务独立 Git commit。
-- [ ] 3.2 实现 `/admin/{locale}/...`、无 locale `/admin/...` 和 Admin Host 根入口到 locale-first canonical URL 的 308 重定向，验证默认 locale、状态码、查询参数和循环重定向测试通过，提交该任务独立 Git commit。
-- [ ] 3.3 迁移 `returnTo` 和查询参数规范化，保留允许的 token、筛选参数和同源路径，拒绝外部 origin、协议相对路径和未允许认证参数，运行安全回归测试，提交该任务独立 Git commit。
-- [ ] 3.4 删除旧 Admin route tree 被调用前的渲染入口，验证旧路径只能返回 308，API 路径不会进入页面 locale 重定向，提交该任务独立 Git commit。
+- [x] 3.1 更新 `surface.ts` 和 `proxy.ts` 识别 `/{locale}/admin/**`，保持 User Host、Admin Host、User API、Admin API、静态资源和 CSP 行为，运行 surface 与 Proxy 测试验证跨 surface 请求被拒绝，提交该任务独立 Git commit。
+- [x] 3.2 实现 `/admin/{locale}/...`、无 locale `/admin/...` 和 Admin Host 根入口到 locale-first canonical URL 的 308 重定向，验证默认 locale、状态码、查询参数和循环重定向测试通过，提交该任务独立 Git commit。
+- [x] 3.3 迁移 `returnTo` 和查询参数规范化，保留允许的 token、筛选参数和同源路径，拒绝外部 origin、协议相对路径和未允许认证参数，运行安全回归测试，提交该任务独立 Git commit。
+- [x] 3.4 删除旧 Admin route tree 被调用前的渲染入口，验证旧路径只能返回 308，API 路径不会进入页面 locale 重定向，提交该任务独立 Git commit。
 
 ## 4. 导航、认证、邮件与 SEO
 
-- [ ] 4.1 将 AdminShell、AdminBoundary、AdminAuthPage、Admin language switcher 和业务组件中的后台链接改为 `/{locale}/admin/...`，运行导航、权限过滤和深链接测试，提交该任务独立 Git commit。
-- [ ] 4.2 更新登录、激活、验证邮箱、重置密码、step-up、邮件模板链接、OAuth redirect URI 和回调白名单，运行 token、state、code、sessionStorage 和真实登录测试，提交该任务独立 Git commit。
-- [ ] 4.3 更新 Admin metadata、canonical、hreflang、noindex、sitemap 排除和 revalidation 路径，运行 metadata、缓存和公开索引测试，提交该任务独立 Git commit。
-- [ ] 4.4 核对并更新适用 page-plan、路由引用和验证证据，运行链接检查和页面映射检查，提交该任务独立 Git commit。
+- [x] 4.1 将 AdminShell、AdminBoundary、AdminAuthPage、Admin language switcher 和业务组件中的后台链接改为 `/{locale}/admin/...`，运行导航、权限过滤和深链接测试，提交该任务独立 Git commit。
+- [x] 4.2 更新登录、激活、验证邮箱、重置密码、step-up、邮件模板链接、OAuth redirect URI 和回调白名单，运行 token、state、code、sessionStorage 和真实登录测试，提交该任务独立 Git commit。
+- [x] 4.3 更新 Admin metadata、canonical、hreflang、noindex、sitemap 排除和 revalidation 路径，运行 metadata、缓存和公开索引测试，提交该任务独立 Git commit。
+- [x] 4.4 核对并更新适用 page-plan、路由引用和验证证据，运行链接检查和页面映射检查，提交该任务独立 Git commit。
 
 ## 5. 切换、清理与集成验收
 
