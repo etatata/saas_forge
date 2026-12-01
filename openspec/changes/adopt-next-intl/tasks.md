@@ -26,7 +26,7 @@
 - [x] 4.1 先为 `/admin/{locale}` 的消息 Provider 适配、metadata、HTML `lang`、后台语言切换和旧 `/admin/**` 入口编写失败测试，确认现有 Admin session、权限、CSRF、MFA 和 step-up 边界未被改变，提交该任务独立 Git commit。
 - [x] 4.2 建立 `admin` namespace 兼容 Provider，将旧 `AdminMessages` 按域映射到 `next-intl`，验证认证页、AdminShell、AdminBoundary、导航和错误映射在两种 locale 下渲染，提交该任务独立 Git commit。
 - [x] 4.3 按 auth、shell、navigation、console-kit 和业务域迁移 Admin 固定文案，保留 `adminLocalePath`、`localizedAdminHref`、`adminSwitchPath` 和 noindex，验证后台深链接、查询参数、权限过滤和资源 ID 不变，提交该任务独立 Git commit。
-- [ ] 4.4 删除已迁移且无引用的旧 Admin catalog 和 Provider，运行 Admin locale、metadata、认证回跳和完整消息目录测试，提交该任务独立 Git commit。
+- [x] 4.4 删除已迁移且无引用的旧 Admin catalog 和 Provider，运行 Admin locale、metadata、认证回跳和完整消息目录测试，提交该任务独立 Git commit。
 
 ## 5. 收敛与集成验收
 
