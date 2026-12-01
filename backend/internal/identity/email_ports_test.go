@@ -38,7 +38,7 @@ func TestAdminEmailLinksUseDefaultChineseLocale(t *testing.T) {
 		t.Fatal(err)
 	}
 	message := decryptMailMessage(t, s, p.mail)
-	if !strings.Contains(message.Text, "https://admin.test/admin/zh-CN/reset-password?token=") {
+	if !strings.Contains(message.Text, "https://admin.test/zh-CN/admin/reset-password?token=") {
 		t.Fatalf("admin reset link = %q", message.Text)
 	}
 
@@ -47,7 +47,7 @@ func TestAdminEmailLinksUseDefaultChineseLocale(t *testing.T) {
 		t.Fatal(err)
 	}
 	message = decryptMailMessage(t, s, p.mail)
-	if !strings.Contains(message.Text, "https://admin.test/admin/zh-CN/activate?token=") {
+	if !strings.Contains(message.Text, "https://admin.test/zh-CN/admin/activate?token=") {
 		t.Fatalf("admin activation link = %q", message.Text)
 	}
 }

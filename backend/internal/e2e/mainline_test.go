@@ -333,7 +333,7 @@ func testLocaleBrowser(t *testing.T, surface string) {
 			return
 		}
 		fields := strings.Fields(delivery.Text)
-		if len(fields) == 0 || !strings.HasPrefix(fields[len(fields)-1], os.Getenv("ADMIN_ORIGIN")+"/admin/zh-CN/") {
+		if len(fields) == 0 || !strings.HasPrefix(fields[len(fields)-1], os.Getenv("ADMIN_ORIGIN")+"/zh-CN/admin/") {
 			w.WriteHeader(400)
 			return
 		}
@@ -376,7 +376,7 @@ func testLocaleBrowser(t *testing.T, surface string) {
 			select {
 			case raw := <-mailbox:
 				link, err := url.Parse(raw)
-				require.True(t, err == nil && link.Path == "/admin/zh-CN/"+path && link.Query().Get("token") != "", "expected localized test mail")
+			require.True(t, err == nil && link.Path == "/zh-CN/admin/"+path && link.Query().Get("token") != "", "expected localized test mail")
 				return link
 			case <-time.After(3 * time.Second):
 				t.Fatal("local mail sink did not receive message")

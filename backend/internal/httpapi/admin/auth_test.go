@@ -111,7 +111,7 @@ func TestAdminHTTPOriginCSRFSessionAndCookieContract(t *testing.T) {
 	require.Equal(t, 403, rec.Code)
 	require.Contains(t, rec.Body.String(), "CSRF_REJECTED")
 	req := httptest.NewRequest("GET", base+"/csrf", nil)
-	req.Header.Set("Referer", origin+"/admin/en-US/login")
+	req.Header.Set("Referer", origin+"/en-US/admin/login")
 	rec = httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
 	require.Equal(t, 200, rec.Code)
