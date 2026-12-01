@@ -16,6 +16,7 @@ const { registerHooks } = moduleAPI as typeof moduleAPI & { registerHooks(hooks:
 registerHooks({
   resolve(specifier: string, context: ResolveContext, nextResolve: NextResolve) {
     if (!context.parentURL || context.parentURL.includes("/node_modules/")) return nextResolve(specifier, context)
+    if (specifier === "next-intl") return { url: pathToFileURL(fileURLToPath(new URL("./test/next-intl-stub.ts", appRoot))).href, shortCircuit: true }
     if (specifier === "next/navigation") return { url: pathToFileURL(fileURLToPath(new URL("./test/next-navigation-stub.ts", appRoot))).href, shortCircuit: true }
     if (["@/components/ui/button", "@/components/ui/input"].includes(specifier)) return { url: pathToFileURL(fileURLToPath(new URL("./test/admin-ui-stub.ts", appRoot))).href, shortCircuit: true }
     let candidate = specifier.startsWith("@/") ? new URL(specifier.slice(2), appRoot) : specifier.startsWith(".") && context.parentURL ? new URL(specifier, context.parentURL) : null

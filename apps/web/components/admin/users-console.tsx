@@ -1,11 +1,10 @@
 "use client"
 import { useState } from "react"
-import { accountEnumLabel } from "@/lib/admin-account-messages"
 import { formatNumber } from "@/lib/format"
 import { Button } from "@/components/ui/button"
 import { adminConsoleAPI, type UserDetail, type UserPage } from "../../../../packages/api-client/src/admin-console"
 import { useAdminSession } from "./admin-boundary"
-import { Badge, Detail, Empty, errorMessage, Forbidden, formatTime, LoadState, ReasonAction, SearchBar, useAdminCopy, useConsoleLoad, useStepUp } from "./console-kit"
+import { accountEnumLabel, Badge, Detail, Empty, errorMessage, Forbidden, formatTime, LoadState, ReasonAction, SearchBar, useAdminCopy, useConsoleLoad, useStepUp } from "./console-kit"
 
 
 export function UsersConsole() {
@@ -25,7 +24,7 @@ export function UsersConsole() {
     try {
       const next = await adminConsoleAPI.users(query, cursor)
       setMore(current => ({ items: [...current.items, ...next.items], cursor: next.pageInfo.nextCursor, error: "" }))
-    } catch (error) { setMore(current => ({ ...current, error: errorMessage(error, locale) })) }
+    } catch (error) { setMore(current => ({ ...current, error: errorMessage(error, locale, t) })) }
   }
   function search(value: string) { setQuery(value); setMore({ items: [], cursor: null, error: "" }); setSelected(null) }
   return (

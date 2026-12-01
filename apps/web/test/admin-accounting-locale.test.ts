@@ -5,7 +5,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import "./admin-render-hooks.ts"
 
-const { AdminLocaleContext, createAdminLocaleValue } = await import("../components/admin/admin-locale-provider.tsx")
+const { withAdminIntl } = await import("./admin-intl-provider.ts")
 const { ExpenseDetail, ExpenseTotals } = await import("../components/admin/ai-call-costs.tsx")
 
 const entry = {
@@ -21,7 +21,7 @@ for (const [locale, labels] of [
   ["zh-CN", ["流水类型", "可用额度变动", "预占额度变动", "退款冻结额度变动", "交易组", "分配记录"]],
 ] as const) {
   test(`ledger details and totals identify balance movements in ${locale} without losing precision`, () => {
-    const html = renderToStaticMarkup(createElement(AdminLocaleContext.Provider, { value: createAdminLocaleValue(locale) },
+    const html = renderToStaticMarkup(withAdminIntl(locale as "zh-CN" | "en-US",
       createElement(ExpenseTotals, { totals: [entry] }), createElement(ExpenseDetail, { expense: entry })))
     for (const label of labels) assert.ok(html.includes(label), label)
     assert.ok(html.includes("-9,007,199,254,740,993"))
@@ -44,7 +44,7 @@ test("order and refund details display the contract unit and localized status", 
   }
   const refund = { id: "refund", orderId: "order", status: "partial" as const, amountMinor: 299, requestedAt: order.createdAt }
   for (const locale of ["en-US", "zh-CN"]) {
-    const html = renderToStaticMarkup(createElement(AdminLocaleContext.Provider, { value: createAdminLocaleValue(locale) },
+    const html = renderToStaticMarkup(withAdminIntl(locale as "zh-CN" | "en-US",
       createElement(payments.OrderDetails, { order, permissions: [] }), createElement(payments.RefundDetails, { refund, permissions: [] })))
     for (const label of [new Intl.NumberFormat(locale, { style: "currency", currency: "USD" }).format(12.99),
       ...(locale === "en-US" ? ["Paid", "Partially refunded", "Amount (minor units)"] : ["已支付", "部分退款", "金额（最小货币单位）"])]) {
@@ -59,7 +59,7 @@ test("credit confirmations keep the sign and exact localized magnitude", async (
     for (const sign of ["-", "+"]) {
       const input = { workspaceId: "workspace", businessRef: "adjustment", kind: "adjustment" as const, credits: (sign === "-" ? "-" : "") + entry.amount,
         sourceLotId: "lot", reason: "correction", evidenceRef: "record" }
-      const html = renderToStaticMarkup(createElement(AdminLocaleContext.Provider, { value: createAdminLocaleValue(locale) },
+      const html = renderToStaticMarkup(withAdminIntl(locale as "zh-CN" | "en-US",
         createElement(CreditConfirmation, { input, onCancel() {}, onConfirm() {} })))
       assert.ok(html.includes(sign + "9,007,199,254,740,993"))
     }
@@ -69,7 +69,7 @@ test("credit confirmations keep the sign and exact localized magnitude", async (
 test("platform configuration versions display revision and state in the selected language", async () => {
   const { PlatformConfigVersionLabel } = await import("../components/admin/platform-config-console.tsx")
   for (const [locale, text] of [["en-US", "Published"], ["zh-CN", "已发布"]]) {
-    const html = renderToStaticMarkup(createElement(AdminLocaleContext.Provider, { value: createAdminLocaleValue(locale) },
+    const html = renderToStaticMarkup(withAdminIntl(locale as "zh-CN" | "en-US",
       createElement(PlatformConfigVersionLabel, { version: { revision: 2000, state: "published", reason: "audit record" } })))
     for (const expected of [text, "2,000", "audit record"]) assert.ok(html.includes(expected), expected)
   }

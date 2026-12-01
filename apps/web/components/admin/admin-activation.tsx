@@ -22,7 +22,7 @@ export function AdminActivation({ locale = "zh-CN" }: { locale?: string }) {
   async function start() {
     if (pending || !token) return
     setPending(true); setError("")
-    try { setEnrollment(await startAdminActivation(token)) } catch (reason) { setError(errorMessage(reason, locale)) } finally { setPending(false) }
+    try { setEnrollment(await startAdminActivation(token)) } catch (reason) { setError(errorMessage(reason, locale, t)) } finally { setPending(false) }
   }
   async function complete(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -36,7 +36,7 @@ export function AdminActivation({ locale = "zh-CN" }: { locale?: string }) {
       await completeAdminActivation(token, password, String(data.get("code") ?? ""))
       setEnrollment(null); setDone(true)
       window.history.replaceState(null, "", window.location.pathname)
-    } catch (reason) { setError(errorMessage(reason, locale)) } finally { setPending(false) }
+    } catch (reason) { setError(errorMessage(reason, locale, t)) } finally { setPending(false) }
   }
   if (token === null) return <p role="status" className="text-sm text-muted-foreground">{t("auth.reading")}</p>
   if (done) return (

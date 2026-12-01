@@ -1,39 +1,51 @@
 "use client"
-import { useCallback, useContext, useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { AuthError, authRequest } from "../../../../packages/api-client/src/auth"
 import { runWithStepUp } from "../../../../packages/api-client/src/admin-console"
-import { AdminLocaleContext } from "./admin-locale-provider"
-import { adminErrorMessage, formatAdminMessage, getAdminMessages } from "@/lib/admin-messages"
+import { useSafeTranslations } from "@/lib/intl-hooks"
+import { useLocale } from "next-intl"
 
-export function errorMessage(error: unknown, locale = "zh-CN") {
-  return error instanceof AuthError ? adminErrorMessage(locale, error.code) : adminErrorMessage(locale, "SERVICE_UNAVAILABLE")
+type Translate = (key: string) => string
+type MessageParams = Record<string, string | number | boolean | null | undefined>
+
+export function errorMessage(error: unknown, _locale = "zh-CN", translate?: Translate) {
+  const code = error instanceof AuthError ? error.code : "SERVICE_UNAVAILABLE"
+  return translate?.(`errors.${code}`) ?? `errors.${code}`
 }
 export function formatTime(value: string | null | undefined, locale = "zh-CN") {
   return value ? new Date(value).toLocaleString(locale, { hour12: false }) : "—"
 }
-export function permissionLabel(permission: string, localeOrIndex: string | number = "zh-CN") {
-  const locale = typeof localeOrIndex === "string" ? localeOrIndex : "zh-CN"
-  const messages = getAdminMessages(locale)
-  return messages.permissions[permission as keyof typeof messages.permissions] ?? permission
+export function permissionLabel(permission: string, _localeOrIndex: string | number = "zh-CN", translate?: Translate) {
+  const translated = translate?.(`permissions.${permission}`)
+  return translated && translated !== `permissions.${permission}` ? translated : permission
+}
+
+export function accountEnumLabel(group: "role" | "invitationStatus" | "invitationKind" | "ledger" | "audit", value: string, translate: Translate) {
+  const key = `accounts.${group}.${value}`
+  const translated = translate(key)
+  return translated === key || translated === `business.${key}` ? value : translated
 }
 
 export function useAdminCopy(requestedLocale?: string) {
-  const value = useContext(AdminLocaleContext)
-  const locale = value?.locale ?? requestedLocale ?? "zh-CN"
-  const messages = getAdminMessages(locale)
-  const translate = (key: string, params?: Record<string, string | number | boolean | null | undefined>) => value?.t(key, params) ?? formatAdminMessage(key, params)
-  const t = (key: string, params?: Record<string, string | number | boolean | null | undefined>) => value?.t(`business.${key}`, params) ?? formatAdminMessage(messages.business[key] ?? key, params)
-  const common = (key: string, params?: Record<string, string | number | boolean | null | undefined>) => value?.t(`common.${key}`, params) ?? formatAdminMessage(messages.common[key as keyof typeof messages.common] ?? key, params)
-  const auth = (key: string, params?: Record<string, string | number | boolean | null | undefined>) => translate(`auth.${key}`, params)
-  return { locale, t, common, auth }
+  const activeLocale = useLocale()
+  const locale = requestedLocale ?? activeLocale
+  const nextT = useSafeTranslations("admin")
+  const translate = (key: string, params?: MessageParams) => nextT(key, params as Record<string, string | number | Date> | undefined)
+  const t = (key: string, params?: MessageParams) => {
+    const namespace = /^(auth|common|errors|navigation|permissions)\./.test(key) ? key : `business.${key}`
+    return translate(namespace, params)
+  }
+  const common = (key: string, params?: MessageParams) => translate(`common.${key}`, params)
+  const auth = (key: string, params?: MessageParams) => translate(`auth.${key}`, params)
+  return { locale, t, common, auth, translate }
 }
 
 type Load<T> = { status: "loading" } | { status: "ready"; data: T } | { status: "error"; message: string } | { status: "forbidden" }
 
 export function useConsoleLoad<T>(load: ((signal: AbortSignal) => Promise<T>) | null, key: string) {
-  const { locale } = useAdminCopy()
+  const { locale, translate } = useAdminCopy()
   const [round, setRound] = useState(0)
   const [result, setResult] = useState<{ token: string; value: Load<T> } | null>(null)
   const token = `${key}#${round}`
@@ -41,7 +53,7 @@ export function useConsoleLoad<T>(load: ((signal: AbortSignal) => Promise<T>) | 
   const start = useEffectEvent((token: string, signal: AbortSignal) => {
     load?.(signal).then(data => { if (!signal.aborted) setResult({ token, value: { status: "ready", data } }) }, error => {
       if (signal.aborted) return
-      setResult({ token, value: error instanceof AuthError && error.code === "FORBIDDEN" ? { status: "forbidden" } : { status: "error", message: errorMessage(error, locale) } })
+      setResult({ token, value: error instanceof AuthError && error.code === "FORBIDDEN" ? { status: "forbidden" } : { status: "error", message: errorMessage(error, locale, translate) } })
     })
   })
   useEffect(() => {
@@ -57,21 +69,17 @@ export function useConsoleLoad<T>(load: ((signal: AbortSignal) => Promise<T>) | 
 }
 
 export function Forbidden({ permission, locale: requestedLocale }: { permission: string; locale?: string }) {
-  const context = useContext(AdminLocaleContext)
-  const locale = requestedLocale ?? context?.locale ?? "zh-CN"
-  const { common } = useAdminCopy(requestedLocale)
+  const { locale, common, t } = useAdminCopy(requestedLocale)
   return (
     <div role="alert" className="max-w-xl space-y-2 rounded-xl border p-6">
       <h2 className="font-semibold">{common("forbidden")}</h2>
-      <p className="text-sm leading-6 text-muted-foreground">{common("permissionRequired", { permission: permissionLabel(permission, locale), code: permission })}</p>
+      <p className="text-sm leading-6 text-muted-foreground">{common("permissionRequired", { permission: permissionLabel(permission, locale, t), code: permission })}</p>
     </div>
   )
 }
 
 export function LoadState<T>({ state, permission, locale: requestedLocale, onRetry, children }: { state: Load<T>; permission: string; locale?: string; onRetry: () => void; children: (data: T) => ReactNode }) {
-  const context = useContext(AdminLocaleContext)
-  const locale = requestedLocale ?? context?.locale ?? "zh-CN"
-  const { common } = useAdminCopy(requestedLocale)
+  const { locale, common } = useAdminCopy(requestedLocale)
   if (state.status === "loading") return <p role="status" className="text-sm text-muted-foreground">{common("loading")}</p>
   if (state.status === "forbidden") return <Forbidden permission={permission} locale={locale} />
   if (state.status === "error") return (
@@ -114,7 +122,7 @@ export function SearchBar({ placeholder, initial, onSearch, hint }: { placeholde
 }
 
 function StepUpDialog({ onDone }: { onDone: (ok: boolean) => void }) {
-  const { locale, common, auth } = useAdminCopy()
+  const { locale, common, auth, translate } = useAdminCopy()
   const dialog = useRef<HTMLDialogElement>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
@@ -127,7 +135,7 @@ function StepUpDialog({ onDone }: { onDone: (ok: boolean) => void }) {
     try {
       await authRequest("admin", "reauth", { password: String(data.get("password") ?? ""), code: String(data.get("code") ?? "") })
       onDone(true)
-    } catch (reason) { setError(errorMessage(reason, locale)); setPending(false) }
+    } catch (reason) { setError(errorMessage(reason, locale, translate)); setPending(false) }
   }
   return (
     <dialog ref={dialog} aria-labelledby="step-up-title" onCancel={event => { event.preventDefault(); if (!pending) onDone(false) }} className="m-auto w-full max-w-sm rounded-xl border bg-card p-6 text-card-foreground shadow-lg backdrop:bg-black/40">
@@ -167,7 +175,7 @@ export function ReasonAction({ label, confirmLabel, description, destructive, op
   label: string; confirmLabel: string; description: string; destructive?: boolean; optionalReason?: boolean
   run: <T>(action: () => Promise<T>) => Promise<T>; onSubmit: (reason: string) => Promise<void>
 }) {
-  const { locale, common } = useAdminCopy()
+  const { locale, common, translate } = useAdminCopy()
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
@@ -177,7 +185,7 @@ export function ReasonAction({ label, confirmLabel, description, destructive, op
     const reason = String(new FormData(event.currentTarget).get("reason") ?? "").trim()
     setPending(true); setError("")
     try { await run(() => onSubmit(reason)); setOpen(false) } catch (reason) {
-      if (!(reason instanceof AuthError && reason.code === "REAUTHENTICATION_REQUIRED")) setError(errorMessage(reason, locale))
+      if (!(reason instanceof AuthError && reason.code === "REAUTHENTICATION_REQUIRED")) setError(errorMessage(reason, locale, translate))
       else setError(common("reauthenticationCancelled"))
     } finally { setPending(false) }
   }

@@ -55,7 +55,7 @@ function CreditWorkspace({ workspaceId, canAdjust, onLock }: { workspaceId: stri
         const next = await creditOperationsAPI.sources(workspaceId, cursor)
         setSourcesMore(current => ({ ...next, items: [...current?.items ?? [], ...next.items] }))
       }
-    } catch (reason) { setError(errorMessage(reason, locale)) } finally { setLoading(false) }
+    } catch (reason) { setError(errorMessage(reason, locale, t)) } finally { setLoading(false) }
   }
   async function refresh() {
     if (data.state.status !== "ready") { data.reload(); return }
@@ -64,7 +64,7 @@ function CreditWorkspace({ workspaceId, canAdjust, onLock }: { workspaceId: stri
     try {
       const [history, sources] = await Promise.all([creditOperationsAPI.history(workspaceId, null), creditOperationsAPI.sources(workspaceId, null)])
       setHistoryMore(null); setSourcesMore(null); data.replace({ history, sources })
-    } catch (reason) { setError(errorMessage(reason, locale)) } finally { setLoading(false) }
+    } catch (reason) { setError(errorMessage(reason, locale, t)) } finally { setLoading(false) }
   }
   return <LoadState state={data.state} permission="credits.read" onRetry={refresh}>{result => {
     const history = [...result.history.items, ...historyMore?.items ?? []]
@@ -117,7 +117,7 @@ function CreditAction({ workspaceId, sources, onLock, onChanged }: { workspaceId
     setReview(false); setPending(true); setError(""); setRejected(false)
     try { const result = await run(() => creditOperationsAPI.adjust(original)); setReceipt(result); onChanged() }
     catch (reason) {
-      setError(reason instanceof AuthError && reason.code === "INSUFFICIENT_CREDITS" ? t("credits.insufficient") : errorMessage(reason, locale))
+      setError(reason instanceof AuthError && reason.code === "INSUFFICIENT_CREDITS" ? t("credits.insufficient") : errorMessage(reason, locale, t))
       const recovery = creditFailureRecovery(uncertain.current, reason)
       uncertain.current = recovery.uncertain
       setRejected(recovery.canEdit)

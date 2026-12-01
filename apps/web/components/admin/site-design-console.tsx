@@ -25,7 +25,7 @@ export function SiteDesignConsole() {
     try {
       const response = await adminSiteDesignAction(action, { ...input, idempotency_key: idempotencyKey })
       setInput((current) => ({ ...current, idempotency_key: idempotencyKey })); setStatus(response.status)
-    } catch (cause) { setError(errorMessage(cause, locale)) } finally { setBusy(false) }
+    } catch (cause) { setError(errorMessage(cause, locale, t)) } finally { setBusy(false) }
   }
   return <section aria-labelledby="site-design-title" className="space-y-6">
     <div><h1 id="site-design-title" className="text-3xl font-semibold">{t("design.title")}</h1><p className="mt-2 text-muted-foreground">{t("design.description")}</p></div>

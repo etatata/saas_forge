@@ -42,7 +42,7 @@ function ConnectionEditor({provider,canWrite}: {provider:AIProviderKey;canWrite:
     if(busy)return
     setBusy(true);setMessage("")
     try { await step.run(fn);setMessage(notice);info.reload() }
-    catch(reason){setMessage(errorMessage(reason,locale))}
+    catch(reason){setMessage(errorMessage(reason,locale,t))}
     finally{setBusy(false)}
   }
   return <LoadState state={info.state} permission="platform-config.read" onRetry={info.reload}>{({versions,current})=><div className="space-y-4">

@@ -43,10 +43,10 @@ const { responses } = await import("./admin-catalog-load-fixture.ts")
 const { UsersConsole } = await import("../components/admin/users-console.tsx")
 const { WorkspacesConsole } = await import("../components/admin/workspaces-console.tsx")
 const { AdminsConsole } = await import("../components/admin/admins-console.tsx")
-const { AdminLocaleContext, createAdminLocaleValue } = await import("../components/admin/admin-locale-provider.tsx")
+const { withAdminIntl, adminTranslate } = await import("./admin-intl-provider.ts")
 
 function render(locale: string, child: ReactNode) {
-  return renderToStaticMarkup(createElement(AdminLocaleContext.Provider, { value: createAdminLocaleValue(locale) }, child))
+  return renderToStaticMarkup(withAdminIntl(locale as "zh-CN" | "en-US", child))
 }
 
 for (const locale of ["zh-CN", "en-US"] as const) {
@@ -74,10 +74,9 @@ for (const locale of ["zh-CN", "en-US"] as const) {
 }
 
 test("account role, invitation, ledger and audit labels resolve stable API codes", async () => {
-  const { accountEnumLabel } = await import("../lib/admin-account-messages.ts")
+  const { accountEnumLabel } = await import("../components/admin/console-kit.tsx")
   for (const locale of ["zh-CN", "en-US"] as const) {
-    const context = createAdminLocaleValue(locale)
-    const translate = (key: string) => context.t(`business.${key}`)
+    const translate = (key: string) => adminTranslate(locale, `business.${key}`)
     for (const [group, code, zh, en] of [
       ["role", "owner", "所有者", "Owner"],
       ["invitationKind", "workspace", "空间邀请", "Workspace invitation"],

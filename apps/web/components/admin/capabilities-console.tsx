@@ -46,7 +46,7 @@ function TierDetail({ release, canConfigure, canPublish, canFinance, onChanged }
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (pending) return; const reason = String(new FormData(event.currentTarget).get("reason") ?? "").trim()
     setPending(true); setError("")
-    try { await api.publish(release, reason); onChanged() } catch (e) { if (e instanceof MarginBlockedError) setMargin(e.check); setError(errorMessage(e, locale)) } finally { setPending(false) }
+    try { await api.publish(release, reason); onChanged() } catch (e) { if (e instanceof MarginBlockedError) setMargin(e.check); setError(errorMessage(e, locale, t)) } finally { setPending(false) }
   }
   if (editing) return <TierEditor initial={release} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); onChanged() }} />
   return <section className="space-y-4 rounded-xl border p-5"><div className="flex flex-wrap justify-between gap-2"><div><h2 className="text-lg font-semibold">{release.draft.capabilityName} · {release.draft.tierName}</h2><p className="font-mono text-xs text-muted-foreground">{release.draft.capabilityCode} / {release.draft.tierCode}</p></div>{canConfigure && <Button variant="outline" onClick={() => setEditing(true)}>{t("capabilities.edit")}</Button>}</div>
@@ -76,7 +76,7 @@ function TierEditor({ initial, onClose, onSaved }: { initial?: TierRelease; onCl
       const next = { ...draft, capabilitySpec: JSON.parse(String(data.get("capabilitySpec"))), tierSpec: JSON.parse(String(data.get("tierSpec"))) }
       const r = initial ? await api.save(initial.tierId, initial.revision, next) : await api.create(next)
       onSaved(r)
-    } catch (e) { setError(e instanceof SyntaxError ? t("capabilities.jsonError") : errorMessage(e, locale)) } finally { setPending(false) }
+    } catch (e) { setError(e instanceof SyntaxError ? t("capabilities.jsonError") : errorMessage(e, locale, t)) } finally { setPending(false) }
   }
   return <form onSubmit={save} className="space-y-4 rounded-xl border p-5"><h2 className="text-lg font-semibold">{initial ? t("capabilities.editTitle") : t("capabilities.create")}</h2>
     <div className="grid gap-3 sm:grid-cols-2">{[["capabilityCode", t("capabilities.capabilityCode")], ["capabilityName", t("capabilities.capabilityName")], ["tierCode", t("capabilities.tierCode")], ["tierName", t("capabilities.tierName")], ["unit", t("capabilities.unit")], ["creditsPerUnit", t("capabilities.creditPrice")]].map(([key, label]) => <label key={key} className="grid gap-2 text-sm">{label}<Input value={String(draft[key as keyof TierDraft])} onChange={e => set(key as keyof TierDraft, e.target.value)} required disabled={pending || (!!initial && (key === "capabilityCode" || key === "tierCode"))} pattern={key === "creditsPerUnit" ? "[1-9][0-9]*" : undefined} maxLength={100} /></label>)}</div>

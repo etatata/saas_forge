@@ -1,6 +1,5 @@
 "use client"
 import type { ReactNode } from "react"
-import { useContext } from "react"
 import { usePathname } from "next/navigation"
 import { Building2, Boxes, KeyRound, LayoutDashboard, UserRound, UsersRound } from "lucide-react"
 import { AdminLanguageSwitcher } from "./admin-language-switcher"
@@ -8,17 +7,13 @@ import { localizedAdminHref } from "@/lib/admin-locale"
 import { cn } from "@/lib/utils"
 import { useSafeTranslations } from "@/lib/intl-hooks"
 import { consoleSections, consoleNavigationGroups, type ConsoleSection } from "../../../../packages/api-client/src/admin-console"
-import { AdminLocaleContext, createAdminLocaleValue } from "./admin-locale-provider"
 
 const icons: Record<string, typeof LayoutDashboard> = { "/admin": LayoutDashboard, "/admin/workspaces": Building2, "/admin/users": UsersRound, "/admin/admins": KeyRound, "/admin/capabilities": Boxes, "/admin/providers": Boxes, "/admin/design": Boxes, "/admin/orders": Boxes, "/admin/refunds": Boxes }
 
 export function AdminShell({ email, permissions, locale = "zh-CN", children }: { email: string; permissions: readonly string[]; locale?: string; children: ReactNode }) {
   const path = usePathname()
-  const context = useContext(AdminLocaleContext)
-  const fallback = createAdminLocaleValue(locale)
-  const nextT = useSafeTranslations("admin")
-  const resolvedLocale = context?.locale ?? fallback.locale
-  const t = context?.t ?? (context ? nextT as typeof fallback.t : (key: string, params?: Parameters<typeof fallback.t>[1]) => key === "navigation.ariaLabel" ? fallback.messages.navigation.ariaLabel : fallback.t(key, params))
+  const resolvedLocale = locale
+  const t = useSafeTranslations("admin")
   const renderItem = ({ href, id, available }: ConsoleSection) => {
     const Icon = icons[href] ?? LayoutDashboard
     const localizedHref = localizedAdminHref(resolvedLocale, href)

@@ -20,7 +20,7 @@ const causes: Record<AdminTicketAttributionInput["cause"], string> = {
 }
 
 function useTicketSubmission() {
-  const { locale } = useAdminCopy()
+  const { locale, t } = useAdminCopy()
   const attempt = useRef<{ fingerprint: string; key: string } | null>(null)
   const running = useRef(false)
   const [pending, setPending] = useState(false)
@@ -36,7 +36,7 @@ function useTicketSubmission() {
       const text = await send(attempt.current.key)
       setFeedback({ text, failed: false })
     } catch (error) {
-      setFeedback({ text: errorMessage(error, locale), failed: true })
+      setFeedback({ text: errorMessage(error, locale, t), failed: true })
     } finally {
       running.current = false
       setPending(false)

@@ -1,18 +1,17 @@
 "use client"
 import { useState, type FormEvent } from "react"
-import { accountEnumLabel } from "@/lib/admin-account-messages"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { AuthError } from "../../../../packages/api-client/src/auth"
 import { adminConsoleAPI, adminPermissionDefinitions, type AdminAccount, type AdminAccountDetail, type AdminAccountPage, type AdminPermission } from "../../../../packages/api-client/src/admin-console"
 import { useAdminSession } from "./admin-boundary"
-import { Badge, Detail, Empty, errorMessage, Forbidden, formatTime, LoadState, permissionLabel, ReasonAction, useAdminCopy, useConsoleLoad, useStepUp } from "./console-kit"
+import { accountEnumLabel, Badge, Detail, Empty, errorMessage, Forbidden, formatTime, LoadState, permissionLabel, ReasonAction, useAdminCopy, useConsoleLoad, useStepUp } from "./console-kit"
 
 const states: Record<string, { tone: "default" | "warning" | "muted" }> = { active: { tone: "muted" }, pending: { tone: "default" }, disabled: { tone: "warning" } }
 type Translate = (key: string, params?: Record<string, string | number | boolean | null | undefined>) => string
 
-function permissionsText(permissions: readonly string[], locale: string) {
-  return new Intl.ListFormat(locale).format(permissions.map(permission => permissionLabel(permission, locale)))
+function permissionsText(permissions: readonly string[], locale: string, translate: Translate) {
+  return new Intl.ListFormat(locale).format(permissions.map(permission => permissionLabel(permission, locale, translate)))
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -21,7 +20,7 @@ function StatusBadge({ status }: { status: string }) {
   return <Badge tone={state.tone}>{Object.hasOwn(states, status) ? t(`admins.${status}`) : status}</Badge>
 }
 
-function PermissionPicker({ held, selected, onChange, disabled, locale, legend, unavailable }: { held: readonly string[]; selected: readonly string[]; onChange: (next: AdminPermission[]) => void; disabled?: boolean; locale: string; legend: string; unavailable: string }) {
+function PermissionPicker({ held, selected, onChange, disabled, locale, legend, unavailable, translate }: { held: readonly string[]; selected: readonly string[]; onChange: (next: AdminPermission[]) => void; disabled?: boolean; locale: string; legend: string; unavailable: string; translate: Translate }) {
   return (
     <fieldset className="grid gap-2 sm:grid-cols-2" disabled={disabled}>
       <legend className="mb-2 text-sm">{legend}</legend>
@@ -30,7 +29,7 @@ function PermissionPicker({ held, selected, onChange, disabled, locale, legend, 
         return (
           <label key={permission} className={`flex items-center gap-2 text-sm ${allowed ? "" : "text-muted-foreground"}`} title={allowed ? undefined : unavailable}>
             <input type="checkbox" checked={selected.includes(permission)} disabled={!allowed} onChange={event => onChange((event.target.checked ? [...selected, permission] : selected.filter(item => item !== permission)) as AdminPermission[])} />
-            {permissionLabel(permission, locale)}<span className="font-mono text-xs text-muted-foreground">{permission}</span>
+            {permissionLabel(permission, locale, translate)}<span className="font-mono text-xs text-muted-foreground">{permission}</span>
           </label>
         )
       })}
@@ -56,7 +55,7 @@ export function AdminsConsole() {
     try {
       const next = await adminConsoleAPI.admins(cursor)
       setMore(current => ({ items: [...current.items, ...next.items], cursor: next.pageInfo.nextCursor, error: "" }))
-    } catch (error) { setMore(current => ({ ...current, error: errorMessage(error, locale) })) }
+    } catch (error) { setMore(current => ({ ...current, error: errorMessage(error, locale, t) })) }
   }
   return (
     <div className="space-y-6">
@@ -81,7 +80,7 @@ export function AdminsConsole() {
                     <button type="button" onClick={() => setSelected(item.id)} aria-current={selected === item.id ? "true" : undefined} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/60 aria-[current=true]:bg-muted">
                       <span className="min-w-0 space-y-1">
                         <span className="block truncate font-medium">{item.email}{item.id === session.userId && <span className="ml-2 text-xs text-muted-foreground">{t("admins.current")}</span>}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{item.permissions.length ? permissionsText(item.permissions, locale) : t("admins.noPermission")}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{item.permissions.length ? permissionsText(item.permissions, locale, t) : t("admins.noPermission")}</span>
                       </span>
                       <StatusBadge status={item.status} />
                     </button>
@@ -115,7 +114,7 @@ function ProvisionForm({ held, run, locale, t, onClose, onCreated }: { held: rea
     try {
       onCreated(await run(() => adminConsoleAPI.provision(String(data.get("email") ?? "").trim(), permissions, String(data.get("reason") ?? "").trim())))
     } catch (reason) {
-      setError(reason instanceof AuthError && reason.code === "REAUTHENTICATION_REQUIRED" ? t("admins.notCreated") : errorMessage(reason, locale))
+      setError(reason instanceof AuthError && reason.code === "REAUTHENTICATION_REQUIRED" ? t("admins.notCreated") : errorMessage(reason, locale, t))
     } finally { setPending(false) }
   }
   return (
@@ -123,7 +122,7 @@ function ProvisionForm({ held, run, locale, t, onClose, onCreated }: { held: rea
       <h2 className="text-lg font-semibold">{t("admins.newTitle")}</h2>
       <p className="text-sm leading-6 text-muted-foreground">{t("admins.newDescription")}</p>
       <label className="grid gap-2 text-sm">{t("admins.email")}<Input name="email" type="email" required maxLength={254} autoComplete="off" disabled={pending} /></label>
-      <PermissionPicker held={held} selected={permissions} onChange={setPermissions} disabled={pending} locale={locale} legend={t("admins.permissionLegend")} unavailable={t("admins.permissionUnavailable")} />
+  <PermissionPicker held={held} selected={permissions} onChange={setPermissions} disabled={pending} locale={locale} legend={t("admins.permissionLegend")} unavailable={t("admins.permissionUnavailable")} translate={t} />
       <label className="grid gap-2 text-sm">{t("admins.reason")}<Input name="reason" required maxLength={200} disabled={pending} /></label>
       {error && <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">{error}</p>}
       <div className="flex gap-2">
@@ -171,8 +170,8 @@ function AdminDetail({ id, self, held, locale, t, run, onChanged }: { id: string
                 <p>{accountEnumLabel("audit", entry.action, t)}<span className="text-muted-foreground"> · {entry.actorEmail ?? t("admins.system")} · {formatTime(entry.occurredAt, locale)}</span></p>
                 {entry.reason && <p className="text-xs text-muted-foreground">{t("accounts.reason", { reason: entry.reason })}</p>}
                 {entry.permissionsAfter && <p className="text-xs text-muted-foreground">{t("admins.auditPermissions", {
-                  before: permissionsText(entry.permissionsBefore ?? [], locale) || t("admins.none"),
-                  after: permissionsText(entry.permissionsAfter, locale) || t("admins.none"),
+                  before: permissionsText(entry.permissionsBefore ?? [], locale, t) || t("admins.none"),
+                  after: permissionsText(entry.permissionsAfter, locale, t) || t("admins.none"),
                 })}</p>}
               </li>
             ))}</ul>
@@ -188,7 +187,7 @@ function PermissionEditor({ account, held, locale, t, run, onSaved }: { account:
   const changed = [...permissions].sort().join(",") !== [...account.permissions].sort().join(",")
   return (
     <div className="space-y-3 rounded-lg border p-4">
-      <PermissionPicker held={held} selected={permissions} onChange={setPermissions} locale={locale} legend={t("admins.permissionLegend")} unavailable={t("admins.permissionUnavailable")} />
+      <PermissionPicker held={held} selected={permissions} onChange={setPermissions} locale={locale} legend={t("admins.permissionLegend")} unavailable={t("admins.permissionUnavailable")} translate={t} />
       {changed && <ReasonAction label={t("admins.savePermissions")} confirmLabel={t("admins.confirmSave")} description={t("admins.saveDescription")} run={run} onSubmit={async reason => { await adminConsoleAPI.setPermissions(account.id, permissions, reason); onSaved() }} />}
     </div>
   )

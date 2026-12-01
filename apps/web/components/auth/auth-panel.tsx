@@ -9,7 +9,6 @@ import { createOAuthVerifier, oauthStorageKey } from "@/lib/oauth"
 import { localeAuthPath, localeOAuthCallbackPath } from "@/lib/locale-auth"
 import { sameLocaleReturnTo } from "@/lib/default-workspace-navigation"
 import { useAfterUserSignIn } from "./default-workspace-context"
-import { adminErrorMessage } from "@/lib/admin-messages"
 import { adminLocalePath, safeAdminReturnTo } from "@/lib/admin-locale"
 import { useTranslations } from "@/lib/intl-hooks"
 
@@ -47,7 +46,7 @@ function failureMessage(domain: Domain, locale: string | undefined, error: unkno
   if (!(error instanceof AuthError)) return copy.network
   if (domain === "user") return translate?.(`error.${error.code}`) ?? copy.network
   if (login && error.code === "UNAUTHENTICATED") return copy.invalidLogin
-  return adminTranslate?.(`errors.${error.code}`) ?? adminErrorMessage(locale ?? "zh-CN", error.code)
+  return adminTranslate?.(`errors.${error.code}`) ?? copy.network
 }
 
 export function AuthPanel({ domain, mode = "login", locale, returnTo }: { domain: Domain; mode?: Mode; locale?: string; returnTo?: string }) {

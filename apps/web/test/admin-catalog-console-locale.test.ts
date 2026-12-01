@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import ts from "typescript"
 import { createElement, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
+import "./admin-render-hooks.ts"
 
 import type { MarginCheck } from "../../../packages/api-client/src/tier-pricing.ts"
 
@@ -38,14 +39,14 @@ registerHooks({
   },
 })
 
-const { AdminLocaleContext, createAdminLocaleValue } = await import("../components/admin/admin-locale-provider.tsx")
 const { responses } = await import("./admin-catalog-load-fixture.ts")
+const { withAdminIntl } = await import("./admin-intl-provider.ts")
 const { ProvidersConsole } = await import("../components/admin/providers-console.tsx")
 const { CapabilitiesConsole, MarginSummary } = await import("../components/admin/capabilities-console.tsx")
 const { SiteDesignConsole } = await import("../components/admin/site-design-console.tsx")
 
 function render(locale: string, child: ReactNode) {
-  return renderToStaticMarkup(createElement(AdminLocaleContext.Provider, { value: createAdminLocaleValue(locale) }, child))
+  return renderToStaticMarkup(withAdminIntl(locale as "zh-CN" | "en-US", child))
 }
 
 const margin: MarginCheck = {
