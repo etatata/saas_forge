@@ -13,20 +13,20 @@ test("public and auth user routes remain available under both locales", () => {
   for (const locale of ["zh-CN", "en-US"] as const) {
     for (const route of userLocaleSmokePaths.public) assert.match(route(locale), new RegExp(`^/${locale}(?:/|$)`))
   }
-  assert.ok(existsSync(new URL("../app/[locale]/page.tsx", import.meta.url)))
-  assert.ok(existsSync(new URL("../app/[locale]/pricing/page.tsx", import.meta.url)))
-  assert.ok(existsSync(new URL("../app/[locale]/blog/[slug]/page.tsx", import.meta.url)))
-  assert.ok(existsSync(new URL("../app/[locale]/login/page.tsx", import.meta.url)))
-  assert.ok(existsSync(new URL("../app/[locale]/register/page.tsx", import.meta.url)))
-  assert.ok(existsSync(new URL("../app/[locale]/magic-link/page.tsx", import.meta.url)))
+  assert.ok(existsSync(new URL("../app/[locale]/(public)/page.tsx", import.meta.url)))
+  assert.ok(existsSync(new URL("../app/[locale]/(public)/pricing/page.tsx", import.meta.url)))
+  assert.ok(existsSync(new URL("../app/[locale]/(public)/blog/[slug]/page.tsx", import.meta.url)))
+  assert.ok(existsSync(new URL("../app/[locale]/(public)/login/page.tsx", import.meta.url)))
+  assert.ok(existsSync(new URL("../app/[locale]/(public)/register/page.tsx", import.meta.url)))
+  assert.ok(existsSync(new URL("../app/[locale]/(public)/magic-link/page.tsx", import.meta.url)))
 
-  assert.match(read("app/[locale]/page.tsx"), /resolveLandingTemplate[\s\S]*design\.locale/)
-  assert.match(read("app/[locale]/pricing/page.tsx"), /siteConfigForLocale/)
-  assert.match(read("app/[locale]/blog/[slug]/page.tsx"), /locale, slug/)
-  assert.match(read("app/[locale]/login/page.tsx"), /AuthPanel domain="user" locale=\{locale\}/)
-  assert.match(read("app/[locale]/register/page.tsx"), /searchParams[\s\S]*token/)
-  assert.match(read("app/[locale]/register/page.tsx"), /InvitedRegistration locale=\{config\.locale\}/)
-  assert.match(read("app/[locale]/magic-link/page.tsx"), /MagicLinkForm locale=/)
+  assert.match(read("app/[locale]/(public)/page.tsx"), /resolveLandingTemplate[\s\S]*design\.locale/)
+  assert.match(read("app/[locale]/(public)/pricing/page.tsx"), /siteConfigForLocale/)
+  assert.match(read("app/[locale]/(public)/blog/[slug]/page.tsx"), /locale, slug/)
+  assert.match(read("app/[locale]/(public)/login/page.tsx"), /AuthPanel domain="user" locale=\{locale\}/)
+  assert.match(read("app/[locale]/(public)/register/page.tsx"), /searchParams[\s\S]*token/)
+  assert.match(read("app/[locale]/(public)/register/page.tsx"), /InvitedRegistration locale=\{config\.locale\}/)
+  assert.match(read("app/[locale]/(public)/magic-link/page.tsx"), /MagicLinkForm locale=/)
 })
 
 test("protected user console and workspace paths preserve locale, session and resource context", () => {
@@ -39,16 +39,16 @@ test("protected user console and workspace paths preserve locale, session and re
     assert.equal(localeSwitchPath(`/${locale}/app/workspaces/acme/settings/team`, locale === "en-US" ? "zh-CN" : "en-US", new URLSearchParams()), `/${locale === "en-US" ? "zh-CN" : "en-US"}/app/workspaces/acme/settings/team`)
   }
 
-  assert.match(read("app/[locale]/app/layout.tsx"), /UserBoundary/)
-  assert.match(read("app/[locale]/app/page.tsx"), /requireUserSession\(locale, "", searchParams\)/)
-  assert.match(read("app/[locale]/app/workspaces/[wid]/settings/team/page.tsx"), /locale.*wid|wid.*locale/)
+  assert.match(read("app/[locale]/(user)/app/layout.tsx"), /UserBoundary/)
+  assert.match(read("app/[locale]/(user)/app/page.tsx"), /requireUserSession\(locale, "", searchParams\)/)
+  assert.match(read("app/[locale]/(user)/app/workspaces/[wid]/settings/team/page.tsx"), /locale.*wid|wid.*locale/)
   assert.match(read("components/auth/user-boundary.tsx"), /SessionBoundary|onSessionChange\("user"\)/)
   assert.match(read("lib/session.ts"), /redirect\(userConsoleLoginPath\(locale, section, await searchParams\)\)/)
 })
 
 test("the shared locale layout exposes the switcher while keeping callback and user routes separate", () => {
-  const layout = read("app/[locale]/layout.tsx")
+  const layout = read("app/[locale]/(public)/layout.tsx")
   assert.match(layout, /LocaleSwitcher/)
   assert.match(layout, /Suspense/)
-  assert.match(read("app/[locale]/oauth/callback/page.tsx"), /AuthPanel|OAuth|callback/i)
+  assert.match(read("app/[locale]/(public)/oauth/callback/page.tsx"), /AuthPanel|OAuth|callback/i)
 })

@@ -47,6 +47,6 @@ test("settings and sidebar hide the team entry while the protected direct route 
   assert.ok(!paths("settings").some(path => path.endsWith("/settings/team")))
   const settings = readFileSync(new URL("../components/workspaces/workspace-settings.tsx", import.meta.url), "utf8")
   assert.doesNotMatch(settings, /href=\{userWorkspacePath\([^}]*"settings\/team"/)
-  const route = readFileSync(new URL("../app/[locale]/app/workspaces/[wid]/settings/team/page.tsx", import.meta.url), "utf8")
+  const route = readFileSync(new URL("../app/[locale]/(user)/app/workspaces/[wid]/settings/team/page.tsx", import.meta.url), "utf8")
   assert.match(route, /TeamSettings/)
 })

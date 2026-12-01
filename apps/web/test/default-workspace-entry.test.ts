@@ -4,7 +4,7 @@ import test from "node:test"
 
 test("all unscoped console routes enter the corresponding section through the default workspace", () => {
   for (const [path, section] of [["", "ai"], ["ai/", "ai"], ["ai/runs/", "ai/runs"], ["credits/", "credits"], ["billing/", "billing"]]) {
-    const source = readFileSync(new URL(`../app/[locale]/app/${path}page.tsx`, import.meta.url), "utf8")
+    const source = readFileSync(new URL(`../app/[locale]/(user)/app/${path}page.tsx`, import.meta.url), "utf8")
     assert.ok(source.includes(`requireUserSession(locale, "${path.replace(/\/$/, "")}", searchParams)`), path)
     assert.ok(source.includes(`<DefaultWorkspaceEntry locale={locale} section="${section}"`), path)
   }

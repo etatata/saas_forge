@@ -8,11 +8,11 @@ function read(path: string) {
 
 test("public locale pages consume next-intl messages", () => {
   for (const path of [
-    "app/[locale]/layout.tsx",
-    "app/[locale]/pricing/page.tsx",
-    "app/[locale]/blog/page.tsx",
-    "app/[locale]/docs/page.tsx",
-    "app/[locale]/login/page.tsx",
+    "app/[locale]/(public)/layout.tsx",
+    "app/[locale]/(public)/pricing/page.tsx",
+    "app/[locale]/(public)/blog/page.tsx",
+    "app/[locale]/(public)/docs/page.tsx",
+    "app/[locale]/(public)/login/page.tsx",
   ]) {
     assert.match(read(path), /getTranslations|useTranslations/, path)
   }
@@ -20,18 +20,18 @@ test("public locale pages consume next-intl messages", () => {
 
 test("public locale pages do not embed fixed Chinese navigation copy", () => {
   for (const path of [
-    "app/[locale]/layout.tsx",
-    "app/[locale]/pricing/page.tsx",
-    "app/[locale]/blog/page.tsx",
-    "app/[locale]/docs/page.tsx",
-    "app/[locale]/login/page.tsx",
+    "app/[locale]/(public)/layout.tsx",
+    "app/[locale]/(public)/pricing/page.tsx",
+    "app/[locale]/(public)/blog/page.tsx",
+    "app/[locale]/(public)/docs/page.tsx",
+    "app/[locale]/(public)/login/page.tsx",
   ]) {
     assert.doesNotMatch(read(path), /(?:定价|博客|文档|控制台|登录|产品文档|站点导航)/, path)
   }
 })
 
 test("public navigation uses the locale-aware link boundary", () => {
-  const layout = read("app/[locale]/layout.tsx")
+  const layout = read("app/[locale]/(public)/layout.tsx")
   assert.match(layout, /@\/i18n\/navigation/)
   assert.match(layout, /locale=\{locale\}/)
   assert.doesNotMatch(layout, /href=\{`\/\$\{locale\}\//)

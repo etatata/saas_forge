@@ -13,7 +13,7 @@ test("AdminShell renders English navigation and locale-aware account link", () =
   const html = renderToStaticMarkup(createElement(AdminShell as unknown as (props: { email: string; permissions: readonly string[]; locale?: string }) => ReactNode, { email: "admin@example.test", permissions: ["user.read"], locale: "en-US" }, createElement("p", null, "content")))
   assert.match(html, /Admin navigation/)
   assert.match(html, /Workspaces/)
-  assert.match(html, /\/admin\/en-US\/login/)
+  assert.match(html, /\/en-US\/admin\/login/)
 })
 
 test("console kit maps admin errors, permissions and common states by locale", () => {
