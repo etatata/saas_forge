@@ -1,0 +1,12 @@
+{
+  "common": { "productName": "SaaSForge", "loading": "正在加载…", "retry": "重试" },
+  "public": { "navigation": { "pricing": "定价", "blog": "博客", "docs": "文档", "dashboard": "控制台", "signIn": "登录" } },
+  "auth": { "signIn": "登录", "signOut": "退出登录" },
+  "userConsole": { "title": "控制台" },
+  "workspace": { "title": "工作空间" },
+  "billing": { "title": "账单" },
+  "notifications": { "title": "通知" },
+  "errors": { "serviceUnavailable": "服务暂不可用，请稍后重试。" },
+  "admin": { "title": "运营后台" },
+  "metadata": { "siteTitle": "SaaSForge" }
+}
