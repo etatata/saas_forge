@@ -76,7 +76,7 @@ namespace 按 `common`、`public`、`auth`、`userConsole`、`workspace`、`bill
 
 ### Enable the account page locale switch
 
-`apps/web/components/account/personal-account.tsx` 使用 `userConsole` namespace 渲染标题、资料表单、头像提示、安全操作、异步反馈、错误 code 和辅助文本。页面通过现有 `LocaleSwitcher` 与 `LanguageDropdown` 提供语言下拉，切换目标由当前 pathname 和 `localeSwitchPath` 计算，保留 `/[locale]/app/account` 路径、允许的查询参数和同源 `returnTo`。
+`apps/web/components/account/personal-account.tsx` 使用 `account` namespace 渲染标题、资料表单、头像提示、安全操作、异步反馈、错误 code 和辅助文本。页面通过现有 `LocaleSwitcher` 与 `LanguageDropdown` 提供语言下拉，切换目标由当前 pathname 和 `localeSwitchPath` 计算，保留 `/[locale]/app/account` 路径、允许的查询参数和同源 `returnTo`。
 
 语言切换只改变当前 URL locale，不调用 profile PATCH，也不改变会话、昵称、头像或后端 `uiLocale`。`PersonalAccount` 继续把 profile 保存请求发送为当前后端契约允许的 `zh-CN`。需要跨会话保存英文偏好的需求必须单独修改 OpenAPI、生成类型、Go 校验和 profile 测试。
 
