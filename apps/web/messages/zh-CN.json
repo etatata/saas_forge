@@ -1,11 +1,11 @@
 {
   "common": { "productName": "SaaSForge", "loading": "正在加载…", "retry": "重试" },
-  "public": { "navigation": { "pricing": "定价", "blog": "博客", "docs": "文档", "dashboard": "控制台", "signIn": "登录" } },
-  "auth": { "signIn": "登录", "signOut": "退出登录" },
-  "userConsole": { "title": "控制台" },
-  "workspace": { "title": "工作空间" },
-  "billing": { "title": "账单" },
-  "notifications": { "title": "通知" },
+  "public": { "navigation": { "pricing": "定价", "blog": "博客", "docs": "文档", "dashboard": "控制台", "signIn": "登录" }, "language": "语言" },
+  "auth": { "signIn": "登录", "signOut": "退出登录", "invalid": "请检查输入内容。", "serviceUnavailable": "服务暂不可用，请稍后重试。" },
+  "userConsole": { "title": "控制台", "ai": "AI 目录与运行", "credits": "Credits", "notifications": "通知", "billing": "订阅与账单", "account": "账号与安全", "loading": "正在读取…", "empty": "暂无记录。", "retry": "重试" },
+  "workspace": { "title": "工作空间", "settings": "空间设置", "members": "成员", "role": "角色", "remove": "移除", "joined": "已加入" },
+  "billing": { "title": "账单", "subscription": "当前订阅", "plan": "计划", "status": "状态", "periodEnd": "周期结束", "noSubscription": "当前空间暂无有效订阅。" },
+  "notifications": { "title": "通知", "empty": "暂无通知。", "markRead": "标记为已读" },
   "errors": { "serviceUnavailable": "服务暂不可用，请稍后重试。" },
   "admin": { "title": "运营后台" },
   "metadata": { "siteTitle": "SaaSForge" }

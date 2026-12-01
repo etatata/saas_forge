@@ -1,11 +1,11 @@
 {
   "common": { "productName": "SaaSForge", "loading": "Loading…", "retry": "Retry" },
-  "public": { "navigation": { "pricing": "Pricing", "blog": "Blog", "docs": "Docs", "dashboard": "Dashboard", "signIn": "Sign in" } },
-  "auth": { "signIn": "Sign in", "signOut": "Sign out" },
-  "userConsole": { "title": "Dashboard" },
-  "workspace": { "title": "Workspace" },
-  "billing": { "title": "Billing" },
-  "notifications": { "title": "Notifications" },
+  "public": { "navigation": { "pricing": "Pricing", "blog": "Blog", "docs": "Docs", "dashboard": "Dashboard", "signIn": "Sign in" }, "language": "Language" },
+  "auth": { "signIn": "Sign in", "signOut": "Sign out", "invalid": "Check the submitted values.", "serviceUnavailable": "The service is unavailable. Try again later." },
+  "userConsole": { "title": "Dashboard", "ai": "AI catalog and runs", "credits": "Credits", "notifications": "Notifications", "billing": "Subscription and billing", "account": "Account and security", "loading": "Loading…", "empty": "No records.", "retry": "Retry" },
+  "workspace": { "title": "Workspace", "settings": "Workspace settings", "members": "Members", "role": "Role", "remove": "Remove", "joined": "Joined" },
+  "billing": { "title": "Billing", "subscription": "Current subscription", "plan": "Plan", "status": "Status", "periodEnd": "Period end", "noSubscription": "This workspace has no active subscription." },
+  "notifications": { "title": "Notifications", "empty": "No notifications.", "markRead": "Mark as read" },
   "errors": { "serviceUnavailable": "The service is unavailable. Try again later." },
   "admin": { "title": "Admin console" },
   "metadata": { "siteTitle": "SaaSForge" }

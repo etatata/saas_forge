@@ -37,3 +37,19 @@ test("message namespaces, keys and ICU placeholders stay aligned", async () => {
   assert.deepEqual([...zhKeys.keys()].sort(), [...enKeys.keys()].sort())
   for (const [key, value] of zhKeys) assert.deepEqual(placeholders(value), placeholders(enKeys.get(key) ?? ""), key)
 })
+
+test("the initial user-facing namespace has stable navigation and console keys", async () => {
+  const zh = await loadMessages("zh-CN") as any
+  const en = await loadMessages("en-US") as any
+  for (const key of ["public.navigation.blog", "userConsole.ai", "workspace.settings", "billing.subscription", "notifications.empty"]) {
+    const [namespace, ...rest] = key.split(".")
+    let zhValue = zh[namespace]
+    let enValue = en[namespace]
+    for (const segment of rest) {
+      zhValue = zhValue?.[segment]
+      enValue = enValue?.[segment]
+    }
+    assert.equal(typeof zhValue, "string", `zh-CN is missing ${key}`)
+    assert.equal(typeof enValue, "string", `en-US is missing ${key}`)
+  }
+})
