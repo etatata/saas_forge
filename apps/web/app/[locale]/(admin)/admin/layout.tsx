@@ -1,5 +1,4 @@
 import { AdminLocaleProvider } from "@/components/admin/admin-locale-provider"
-import { NextIntlClientProvider } from "next-intl"
 import { notFound } from "next/navigation"
 
 import { supportedLocales, type Locale } from "@/lib/i18n"
@@ -25,5 +24,5 @@ export default async function AdminLocaleLayout({
 }: Readonly<{ children: React.ReactNode; params: Promise<{ locale: string }> }>) {
   const locale = requireAdminLocale((await params).locale)
   const messages = await loadMessages(locale)
-  return <NextIntlClientProvider locale={locale} messages={messages}><AdminLocaleProvider locale={locale} messages={messages.admin as Record<string, unknown>}>{children}</AdminLocaleProvider></NextIntlClientProvider>
+  return <AdminLocaleProvider locale={locale} messages={messages.admin as Record<string, unknown>}>{children}</AdminLocaleProvider>
 }

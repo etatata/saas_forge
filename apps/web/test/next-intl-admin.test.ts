@@ -4,13 +4,15 @@ import test from "node:test"
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
 
-test("admin locale layout provides next-intl messages without changing the admin URL shape", () => {
-  const layout = read("app/admin/[locale]/layout.tsx")
-  assert.match(layout, /NextIntlClientProvider/)
+test("locale layout provides next-intl messages and the admin layout preserves its provider boundary", () => {
+  const localeLayout = read("app/[locale]/layout.tsx")
+  const layout = read("app/[locale]/(admin)/admin/layout.tsx")
+  assert.match(localeLayout, /NextIntlClientProvider/)
   assert.match(layout, /loadMessages/)
-  assert.match(layout, /messages=\{messages\}/)
+  assert.match(layout, /messages\.admin/)
   assert.match(layout, /AdminLocaleProvider/)
-  assert.doesNotMatch(layout, /expandDottedKeys/)
+  assert.doesNotMatch(localeLayout, /DefaultWorkspaceSession/)
+  assert.doesNotMatch(layout, /DefaultWorkspaceSession|UserBoundary/)
 })
 
 test("admin locale boundaries keep localized metadata and noindex behavior", () => {

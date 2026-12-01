@@ -14,14 +14,14 @@ const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.ur
 
 test("request locale parsing covers user and admin canonical paths", () => {
   assert.equal(localeForPathname("/en-US/pricing"), "en-US")
-  assert.equal(localeForPathname("/admin/en-US/users"), "en-US")
-  assert.equal(localeForPathname("/admin/zh-CN/users"), "zh-CN")
+  assert.equal(localeForPathname("/en-US/admin/users"), "en-US")
+  assert.equal(localeForPathname("/zh-CN/admin/users"), "zh-CN")
   assert.equal(localeForPathname("/login"), "zh-CN")
 })
 
 test("proxy request headers overwrite client locale values with the path locale", () => {
   const incoming = new Headers([[localeRequestHeader, "en-US"]])
-  const forwarded = requestHeadersForPathname("/admin/zh-CN/users", incoming)
+  const forwarded = requestHeadersForPathname("/zh-CN/admin/users", incoming)
   assert.equal(forwarded.get(localeRequestHeader), "zh-CN")
 })
 
@@ -45,7 +45,7 @@ test("admin metadata is localized and always noindex", () => {
 test("locale metadata and HTML language are wired through the request boundary", () => {
   const root = read("app/layout.tsx")
   const proxy = read("proxy.ts")
-  const adminLayout = read("app/admin/[locale]/layout.tsx")
+  const adminLayout = read("app/[locale]/(admin)/admin/layout.tsx")
   assert.match(root, /localeRequestHeader/)
   assert.match(root, /lang=\{locale\}/)
   assert.match(proxy, /requestHeadersForPathname/)

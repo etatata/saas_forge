@@ -10,7 +10,7 @@ test("document locale follows a user pathname and defaults without a locale", ()
   assert.equal(documentLocaleForPathname("/en-US/pricing"), "en-US")
   assert.equal(documentLocaleForPathname("/zh-CN/blog/launch"), "zh-CN")
   assert.equal(documentLocaleForPathname("/pricing"), "zh-CN")
-  assert.equal(documentLocaleForPathname("/admin/en-US/users"), "en-US")
+  assert.equal(documentLocaleForPathname("/en-US/admin/users"), "en-US")
   assert.equal(documentLocaleForPathname("/fr-FR/pricing"), "zh-CN")
 })
 

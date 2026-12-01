@@ -1,5 +1,5 @@
 export function usePathname() {
-  return "/admin/en-US/users"
+  return "/en-US/admin/users"
 }
 
 export function useSearchParams() {

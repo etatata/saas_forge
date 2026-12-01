@@ -5,10 +5,10 @@ import { readFileSync } from "node:fs"
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
 
 test("localized admin auth pages pass the current locale to auth components", () => {
-  const login = read("app/admin/[locale]/(auth)/login/page.tsx")
-  const activate = read("app/admin/[locale]/(auth)/activate/page.tsx")
-  const reset = read("app/admin/[locale]/(auth)/reset-password/page.tsx")
-  const verify = read("app/admin/[locale]/(auth)/verify-email/page.tsx")
+  const login = read("app/[locale]/(admin)/admin/(auth)/login/page.tsx")
+  const activate = read("app/[locale]/(admin)/admin/(auth)/activate/page.tsx")
+  const reset = read("app/[locale]/(admin)/admin/(auth)/reset-password/page.tsx")
+  const verify = read("app/[locale]/(admin)/admin/(auth)/verify-email/page.tsx")
   for (const source of [login, activate, reset, verify]) assert.match(source, /params|locale/)
   assert.match(login, /locale/)
   assert.match(activate, /locale/)
