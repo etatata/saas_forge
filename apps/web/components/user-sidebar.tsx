@@ -3,7 +3,7 @@
 import { Bell, Boxes, Coins, Compass, Settings, UserRound } from "lucide-react"
 import { useDefaultWorkspace } from "@/components/auth/default-workspace-context"
 import { userAppPath, userWorkspacePath } from "@/lib/user-surface"
-import { useTranslations } from "next-intl"
+import { useTranslations } from "@/lib/intl-hooks"
 
 type Section = "settings" | "team" | "account" | "billing" | "notifications" | "ai" | "credits"
 export function UserSidebar({ workspaceId, section, beforeNavigate, locale }: {

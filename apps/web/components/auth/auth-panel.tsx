@@ -12,7 +12,7 @@ import { useAfterUserSignIn } from "./default-workspace-context"
 import { adminAuthMessages } from "@/lib/admin-auth-messages"
 import { adminErrorMessage } from "@/lib/admin-messages"
 import { adminLocalePath, safeAdminReturnTo } from "@/lib/admin-locale"
-import { useTranslations } from "next-intl"
+import { useTranslations } from "@/lib/intl-hooks"
 
 type Mode = "login" | "verify_email" | "reset_password"
 type Domain = "user" | "admin"
