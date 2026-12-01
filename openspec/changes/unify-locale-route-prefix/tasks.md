@@ -29,8 +29,8 @@
 
 ## 5. 切换、清理与集成验收
 
-- [ ] 5.1 在兼容窗口中运行用户端、后台、API、旧 URL 308、locale 切换、认证回跳和 Host 隔离 smoke，确认新路径成为唯一页面 canonical，提交该任务独立 Git commit。
-- [ ] 5.2 更新所有内部链接、测试 fixture 和部署配置后删除旧 `app/admin/**` 页面、旧 locale 解析和重复路径辅助函数，运行 `rg` 和类型检查确认无残留引用，提交该任务独立 Git commit。
+- [x] 5.1 在兼容窗口中运行用户端、后台、API、旧 URL 308、locale 切换、认证回跳和 Host 隔离 smoke，确认新路径成为唯一页面 canonical，提交该任务独立 Git commit。
+- [x] 5.2 更新所有内部链接、测试 fixture 和部署配置后删除旧 `app/admin/**` 页面、旧 locale 解析和重复路径辅助函数，运行 `rg` 和类型检查确认无残留引用，提交该任务独立 Git commit。
 - [ ] 5.3 使用真实登录流程验收 `/zh-CN/admin`、`/en-US/admin`、后台深层页面和旧 `/admin/{locale}` 地址，确认 Admin session、权限、CSRF、MFA、step-up、资源 ID 和 returnTo 均保持正确，保存验证证据并提交该任务独立 Git commit。
 - [ ] 5.4 在稳定最终基线上运行 `pnpm check`、OpenSpec 严格校验、前端构建和适用的缓存回归检查，确认失败项已关闭并记录命令、基线、环境和结果，提交该任务独立 Git commit。
 
