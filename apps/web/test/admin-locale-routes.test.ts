@@ -51,6 +51,11 @@ test("admin surface redirects legacy pages but keeps API and canonical locale bo
 
 test("admin host root and legacy pages redirect permanently to the canonical locale", () => {
   assert.deepEqual(routeRequest("admin.example.test", "/", hosts), { kind: "redirect", location: "/zh-CN/admin" })
+  assert.deepEqual(routeRequest("admin.example.test", "/admin", hosts), { kind: "redirect", location: "/zh-CN/admin" })
+  assert.deepEqual(routeRequest("admin.example.test", "/admin/en-US/users", hosts, new URLSearchParams("filter=active")), {
+    kind: "redirect",
+    location: "/en-US/admin/users?filter=active",
+  })
   assert.deepEqual(legacyAdminRedirect("/admin/login", new URLSearchParams("token=invite-1&returnTo=%2Fadmin%2Fusers")), {
     status: 308,
     location: "/zh-CN/admin/login?token=invite-1&returnTo=%2Fzh-CN%2Fadmin%2Fusers",
