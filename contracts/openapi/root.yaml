@@ -99,6 +99,8 @@ paths:
     $ref: ./paths/identity.yaml#/~1admin~1auth~1activation~1complete
   /admin/admins:
     $ref: ./paths/platform-admin.yaml#/~1admin~1admins
+  /admin/overview:
+    $ref: ./paths/platform-admin.yaml#/~1admin~1overview
   /admin/admins/{adminId}:
     $ref: ./paths/platform-admin.yaml#/~1admin~1admins~1%7BadminId%7D
   /admin/admins/{adminId}/permissions:

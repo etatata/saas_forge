@@ -1,3 +1,29 @@
+/admin/overview:
+  get:
+    operationId: getAdminOverview
+    summary: 查看 Admin 运营总览
+    tags:
+      - PlatformAdmin
+    description: >-
+      需要有效的 admin 会话。响应按当前账号权限过滤，只返回受控 section key 和摘要状态，不返回任意 URL 或未授权业务域的敏感计数。后台主机来源与 admin 会话；响应 no-store。
+    security:
+      - AdminSession: []
+    responses:
+      '200':
+        description: 运营总览读取成功。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/platform-admin.yaml#/schemas/AdminOverview
+      '401':
+        $ref: ../components/shared.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/shared.yaml#/responses/Forbidden
+      '500':
+        $ref: ../components/shared.yaml#/responses/InternalError
+      '503':
+        $ref: ../components/shared.yaml#/responses/Unavailable
+
 /admin/admins:
   get:
     operationId: listAdminAccounts

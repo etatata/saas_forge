@@ -28,6 +28,85 @@ parameters:
       type: string
       maxLength: 254
 schemas:
+  AdminOverviewStatus:
+    type: string
+    enum:
+      - ready
+      - empty
+      - unavailable
+      - error
+    description: 总览摘要的可观察状态。
+  AdminOverviewSectionKey:
+    type: string
+    enum:
+      - workspaces
+      - users
+      - admins
+      - capabilities
+      - providers
+      - platformConfig
+      - design
+      - blog
+      - docs
+      - creditAdjustments
+      - orders
+      - refunds
+      - modelCosts
+      - aiCalls
+      - tickets
+    description: 由服务端控制、由客户端映射为当前 locale Admin 路径的模块标识。
+  AdminOverviewItem:
+    type: object
+    additionalProperties: false
+    required:
+      - key
+      - status
+    properties:
+      key:
+        type: string
+        minLength: 1
+        maxLength: 80
+      status:
+        $ref: ../components/platform-admin.yaml#/schemas/AdminOverviewStatus
+      count:
+        type: integer
+        minimum: 0
+      updatedAt:
+        type:
+          - string
+          - 'null'
+        format: date-time
+      summaryParams:
+        type: object
+        additionalProperties:
+          type: string
+      sectionKey:
+        $ref: ../components/platform-admin.yaml#/schemas/AdminOverviewSectionKey
+  AdminOverview:
+    type: object
+    additionalProperties: false
+    required:
+      - attention
+      - health
+      - recent
+      - destinations
+    properties:
+      attention:
+        type: array
+        items:
+          $ref: ../components/platform-admin.yaml#/schemas/AdminOverviewItem
+      health:
+        type: array
+        items:
+          $ref: ../components/platform-admin.yaml#/schemas/AdminOverviewItem
+      recent:
+        type: array
+        items:
+          $ref: ../components/platform-admin.yaml#/schemas/AdminOverviewItem
+      destinations:
+        type: array
+        items:
+          $ref: ../components/platform-admin.yaml#/schemas/AdminOverviewItem
   AdminPermission:
     type: string
     enum:
