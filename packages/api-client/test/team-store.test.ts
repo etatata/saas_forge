@@ -21,7 +21,7 @@ function fixture(){
 }
 test("ordinary team member can read roster without retaining private invitations",async()=>{
  const {api,state}=fixture();state.role="member";state.members[0].role="member";const store=new TeamStore(api);await store.load("space")
- assert.equal(store.snapshot().workspace?.role,"member");assert.equal(store.snapshot().members.length,2);assert.deepEqual(store.snapshot().invitations,[]);assert.equal(store.snapshot().error,"")
+ assert.equal(store.snapshot().workspace?.role,"member");assert.equal(store.snapshot().members.length,2);assert.deepEqual(store.snapshot().invitations,[]);assert.equal(store.snapshot().error,null)
 })
 test("self-demotion reloads current role and clears manager-only invitation data",async()=>{
  const {api}=fixture();const store=new TeamStore(api);await store.load("space");assert.equal(store.snapshot().invitations.length,1)

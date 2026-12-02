@@ -1,13 +1,16 @@
 import { AuthError } from "./auth.ts"
+import type { UiMessage } from "./ui-message.ts"
 import type { TeamAPI, TeamMember, TeamRole, TeamInvitation } from "./team.ts"
 import type { Workspace } from "./workspaces.ts"
 export interface TeamState {
  workspace:Workspace|null;userId:string;members:TeamMember[];invitations:TeamInvitation[]
- memberCursor:string|null;inviteCursor:string|null;search:string;pending:boolean;error:string;notice:string;needsReauth:boolean;authRequired:boolean
+ memberCursor:string|null;inviteCursor:string|null;search:string;pending:boolean;error:UiMessage|null;notice:UiMessage|null;needsReauth:boolean;authRequired:boolean
 }
 const manages=(w:Workspace|null)=>!!w&&(w.role==="owner"||w.role==="admin")
 const uniqueMembers=(items:TeamMember[])=>Array.from(new Map(items.map(x=>[x.userId,x])).values())
 const uniqueInvitations=(items:TeamInvitation[])=>Array.from(new Map(items.map(x=>[x.id,x])).values())
+const errorKeys:Record<string,string>={CONFLICT:"errors.conflict",FORBIDDEN:"errors.forbidden",INVALID_INPUT:"errors.invalidInput",NOT_FOUND:"errors.notFound",REAUTHENTICATION_REQUIRED:"errors.reauthenticationRequired",UNAUTHENTICATED:"errors.unauthenticated",LAST_OWNER_REQUIRED:"errors.lastOwnerRequired"}
+const errorMessage=(error:unknown):UiMessage=>error instanceof AuthError?{key:errorKeys[error.code]??"errors.generic"}:{key:"errors.connection"}
 export class TeamStore {
  private api:TeamAPI
  private scope=""
@@ -15,18 +18,18 @@ export class TeamStore {
  private request?:AbortController
  private listeners=new Set<()=>void>()
  private intent:{scope:string,email:string,role:TeamRole,key:string}|null=null
- private state:TeamState={workspace:null,userId:"",members:[],invitations:[],memberCursor:null,inviteCursor:null,search:"",pending:false,error:"",notice:"",needsReauth:false,authRequired:false}
+ private state:TeamState={workspace:null,userId:"",members:[],invitations:[],memberCursor:null,inviteCursor:null,search:"",pending:false,error:null,notice:null,needsReauth:false,authRequired:false}
  constructor(api:TeamAPI){this.api=api}
  snapshot=()=>this.state
  subscribe=(listener:()=>void)=>{this.listeners.add(listener);return()=>{this.listeners.delete(listener)}}
  private update(patch:Partial<TeamState>){this.state={...this.state,...patch};this.listeners.forEach(fn=>fn())}
- private begin(){this.request?.abort();this.request=new AbortController();const generation=++this.generation;this.update({pending:true,error:"",notice:""});return {generation,signal:this.request.signal}}
+ private begin(){this.request?.abort();this.request=new AbortController();const generation=++this.generation;this.update({pending:true,error:null,notice:null});return {generation,signal:this.request.signal}}
  private finish(generation:number){if(generation===this.generation)this.update({pending:false})}
  private fail(generation:number,error:unknown){
   if(generation!==this.generation)return
   const code=error instanceof AuthError?error.code:""
   if(code==="UNAUTHENTICATED"||code==="FORBIDDEN"||code==="NOT_FOUND")this.update({workspace:null,members:[],invitations:[],memberCursor:null,inviteCursor:null,authRequired:code==="UNAUTHENTICATED"})
-  this.update({error:error instanceof AuthError?error.message:"连接失败，请保留输入并重试。",needsReauth:code==="REAUTHENTICATION_REQUIRED"||this.state.needsReauth})
+  this.update({error:error instanceof AuthError&&code==="UNAUTHENTICATED"?{key:"errors.authRequired"}:errorMessage(error),needsReauth:code==="REAUTHENTICATION_REQUIRED"||this.state.needsReauth})
  }
  private async read(id:string,search:string,generation:number,signal:AbortSignal){
   const workspace=await this.api.workspace(id,signal)
@@ -44,13 +47,13 @@ export class TeamStore {
   const {generation,signal}=this.begin()
   try{await this.read(id,search,generation,signal)}catch(error){this.fail(generation,error)}finally{this.finish(generation)}
  }
- private async mutate(action:(id:string,signal:AbortSignal)=>Promise<unknown>,notice:string){
+ private async mutate(action:(id:string,signal:AbortSignal)=>Promise<unknown>,notice:UiMessage){
   if(this.state.pending||!this.state.workspace)return false
   const id=this.state.workspace.id,{generation,signal}=this.begin()
   try{
    await action(id,signal)
    if(generation!==this.generation)return false
-   try{await this.read(id,this.state.search,generation,signal)}catch(error){this.fail(generation,error);if(generation===this.generation)this.update({notice:"操作已提交，列表读取失败，请刷新或从空间列表确认当前权限。"});return generation===this.generation}
+   try{await this.read(id,this.state.search,generation,signal)}catch(error){this.fail(generation,error);if(generation===this.generation)this.update({notice:{key:"notices.submittedRefreshFailed"}});return generation===this.generation}
    if(generation!==this.generation)return false
    this.update({notice});return true
   }catch(error){this.fail(generation,error);return false}finally{this.finish(generation)}
@@ -60,23 +63,23 @@ export class TeamStore {
   email=email.trim().toLowerCase();const scope=this.state.workspace.id+":"+this.state.userId
   if(!this.intent||this.intent.scope!==scope||this.intent.email!==email||this.intent.role!==role)this.intent={scope,email,role,key:crypto.randomUUID()}
   const intent=this.intent
-  const success=await this.mutate((id,signal)=>this.api.invite(id,email,role,intent.key,signal),"邀请已提交，接受前不会获得访问权限。")
+  const success=await this.mutate((id,signal)=>this.api.invite(id,email,role,intent.key,signal),{key:"notices.invited"})
   if(success&&this.intent===intent)this.intent=null
   return success
  }
- async changeRole(member:TeamMember,role:TeamRole){return this.mutate((id,signal)=>this.api.role(id,member,role,signal),"成员角色已更新。")}
- async remove(member:TeamMember){return this.mutate((id,signal)=>this.api.remove(id,member,signal),"成员已移除，空间资源保留。")}
- async revoke(id:string){return this.mutate((wid,signal)=>this.api.revoke(wid,id,signal),"邀请已撤销，旧链接不再授予访问。")}
+ async changeRole(member:TeamMember,role:TeamRole){return this.mutate((id,signal)=>this.api.role(id,member,role,signal),{key:"notices.roleChanged"})}
+ async remove(member:TeamMember){return this.mutate((id,signal)=>this.api.remove(id,member,signal),{key:"notices.memberRemoved"})}
+ async revoke(id:string){return this.mutate((wid,signal)=>this.api.revoke(wid,id,signal),{key:"notices.invitationRevoked"})}
  async verify(password:string){
   if(this.state.pending)return false
   const {generation,signal}=this.begin()
-  try{await this.api.verify(password,signal);if(generation!==this.generation)return false;this.update({needsReauth:false,notice:"身份已重新验证，请再次确认并提交管理操作。"});return true}catch(error){this.fail(generation,error);return false}finally{this.finish(generation)}
+  try{await this.api.verify(password,signal);if(generation!==this.generation)return false;this.update({needsReauth:false,notice:{key:"notices.reauthenticated"}});return true}catch(error){this.fail(generation,error);return false}finally{this.finish(generation)}
  }
  async moreMembers(){
   if(this.state.pending||!this.state.workspace||!this.state.memberCursor)return
   const id=this.state.workspace.id,cursor=this.state.memberCursor,search=this.state.search,{generation,signal}=this.begin()
   try{const [workspace,session,page]=await Promise.all([this.api.workspace(id,signal),this.api.session(signal),this.api.members(id,search,cursor,signal)]);if(generation!==this.generation)return
-   if(session.userId!==this.state.userId){this.update({workspace:null,members:[],invitations:[],memberCursor:null,inviteCursor:null,error:"登录账号已变化，请重新读取团队信息。"});return}
+   if(session.userId!==this.state.userId){this.update({workspace:null,members:[],invitations:[],memberCursor:null,inviteCursor:null,error:{key:"errors.sessionChanged"}});return}
    this.update({workspace,members:uniqueMembers([...this.state.members,...page.items]),memberCursor:page.pageInfo.nextCursor,...(!manages(workspace)?{invitations:[],inviteCursor:null}:{})})
   }catch(error){this.fail(generation,error)}finally{this.finish(generation)}
  }
