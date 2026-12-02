@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { AuthError } from "../../../../packages/api-client/src/auth"
 import { listUserAIRuns, listUserCatalogSkills, readUserCredits, getUserSubscription, type UserSubscription } from "../../../../packages/api-client/src/user-console"
 import { useUserSessionScope } from "@/components/auth/user-session-context"
@@ -44,27 +44,32 @@ function useWorkspacePage<T extends { items: unknown[] }>(
 ) {
   const t = useTranslations("errors")
   const scope = useUserSessionScope()
-  const [query, setQuery] = useState({ scope, workspaceId, cursor: "" })
-  const [result, setResult] = useState<{ query: typeof query; state: LoadState<T> }>()
-  if (query.scope !== scope || query.workspaceId !== workspaceId) {
-    setQuery({ scope, workspaceId, cursor: "" })
-  }
+  const [query, setQuery] = useState({ scope, workspaceId, cursor: "", revision: 0 })
+  const [result, setResult] = useState<{ key: string; state: LoadState<T> }>()
+  const queryKey = `${query.scope}|${query.workspaceId}|${query.cursor}|${query.revision}`
+  const latestQueryKey = useRef(queryKey)
+  latestQueryKey.current = queryKey
 
   useEffect(() => {
-    if (!query.scope) return
+    if (query.scope === scope && query.workspaceId === workspaceId) return
+    setQuery({ scope, workspaceId, cursor: "", revision: query.revision + 1 })
+  }, [query.revision, query.scope, query.workspaceId, scope, workspaceId])
+
+  useEffect(() => {
+    if (!query.scope || query.scope !== scope || query.workspaceId !== workspaceId) return
     const controller = new AbortController()
     void readPage(query.workspaceId, query.cursor, controller.signal).then(value => {
-      if (controller.signal.aborted) return
+      if (controller.signal.aborted || latestQueryKey.current !== queryKey) return
       const state: LoadState<T> = showEmptySummary || value.items.length ? { kind: "loaded", value } : { kind: "empty" }
-      setResult({ query, state })
+      setResult({ key: queryKey, state })
     }).catch(error => {
-      if (!controller.signal.aborted) setResult({ query, state: { kind: "error", message: errorMessage(error, t) } })
+      if (!controller.signal.aborted && latestQueryKey.current === queryKey) setResult({ key: queryKey, state: { kind: "error", message: errorMessage(error, t) } })
     })
     return () => controller.abort()
-  }, [query, readPage, showEmptySummary, t])
+  }, [query, queryKey, readPage, scope, showEmptySummary, t, workspaceId])
 
-  const state: LoadState<T> = result?.query === query ? result.state : { kind: "loading" }
-  const load = (cursor: string) => setQuery({ scope, workspaceId, cursor })
+  const state: LoadState<T> = result?.key === queryKey ? result.state : { kind: "loading" }
+  const load = (cursor: string) => setQuery(current => ({ scope, workspaceId, cursor, revision: current.revision + 1 }))
   return { state, load }
 }
 
