@@ -1,0 +1,20 @@
+node_modules/
+.pnpm-store/
+.next/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+!.env.*.example
+.DS_Store
+.local-backups/
+.agents/
+.codex/
+.github/agents/
+.github/hooks/
+.github/skills/
+
+# Local process logs and PID files.
+.local/
