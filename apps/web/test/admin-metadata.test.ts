@@ -16,7 +16,7 @@ test("request locale parsing covers user and admin canonical paths", () => {
   assert.equal(localeForPathname("/en-US/pricing"), "en-US")
   assert.equal(localeForPathname("/en-US/admin/users"), "en-US")
   assert.equal(localeForPathname("/zh-CN/admin/users"), "zh-CN")
-  assert.equal(localeForPathname("/login"), "zh-CN")
+  assert.equal(localeForPathname("/login"), "en-US")
 })
 
 test("proxy request headers overwrite client locale values with the path locale", () => {
@@ -25,10 +25,10 @@ test("proxy request headers overwrite client locale values with the path locale"
   assert.equal(forwarded.get(localeRequestHeader), "zh-CN")
 })
 
-test("document locale accepts trusted values and falls back to zh-CN", () => {
+test("document locale accepts trusted values and falls back to en-US", () => {
   assert.equal(resolveDocumentLocale("en-US"), "en-US")
-  assert.equal(resolveDocumentLocale("fr-FR"), "zh-CN")
-  assert.equal(resolveDocumentLocale(null), "zh-CN")
+  assert.equal(resolveDocumentLocale("fr-FR"), "en-US")
+  assert.equal(resolveDocumentLocale(null), "en-US")
 })
 
 test("admin metadata is localized and always noindex", () => {
