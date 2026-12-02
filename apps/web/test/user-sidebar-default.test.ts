@@ -13,6 +13,7 @@ const { registerHooks } = moduleAPI as typeof moduleAPI & {
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === "lucide-react") return nextResolve(specifier, { ...context, parentURL: new URL("../node_modules/react/package.json", import.meta.url).href })
+    if (specifier === "next/link") return nextResolve("next/link.js", { ...context, parentURL: new URL("../node_modules/react/package.json", import.meta.url).href })
     if (specifier === "@/components/auth/default-workspace-context") return {
       url: 'data:text/javascript,export function useDefaultWorkspace(){return {status:"ready",workspace:{id:"preferred"}}}',
       shortCircuit: true,
