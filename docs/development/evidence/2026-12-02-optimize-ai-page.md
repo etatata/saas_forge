@@ -11,3 +11,9 @@
 - 静态主题检查覆盖 `saasforge-default`、`saasforge-midnight`、light、dark、system、focus-visible、disabled 和 reduced-motion。主题 registry 通过既有可访问性元数据校验。
 
 当前可用浏览器未提供主题 registry 的运行时切换控件，也未提供视口和系统 reduced-motion 的手工覆盖入口。`saasforge-midnight`、system 和 reduced-motion 使用静态 registry/CSS 断言覆盖，未伪造浏览器运行时结果。
+
+## 聚焦门禁
+
+- AI 页面、侧边栏和路径专项测试 12 项通过。
+- `./node_modules/.bin/tsc --noEmit --incremental false --pretty false --project apps/web/tsconfig.json` 通过。
+- 在 `apps/web` 目录运行 `./node_modules/.bin/eslint components/user-console/user-console.tsx components/user-sidebar.tsx` 通过。

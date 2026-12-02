@@ -44,16 +44,14 @@ function useWorkspacePage<T extends { items: unknown[] }>(
 ) {
   const t = useTranslations("errors")
   const scope = useUserSessionScope()
-  const [query, setQuery] = useState({ scope, workspaceId, cursor: "", revision: 0 })
+  const [request, setRequest] = useState({ scope, workspaceId, cursor: "", revision: 0 })
+  const query = request.scope === scope && request.workspaceId === workspaceId
+    ? request
+    : { scope, workspaceId, cursor: "", revision: 0 }
   const [result, setResult] = useState<{ key: string; state: LoadState<T> }>()
   const queryKey = `${query.scope}|${query.workspaceId}|${query.cursor}|${query.revision}`
   const latestQueryKey = useRef(queryKey)
-  latestQueryKey.current = queryKey
-
-  useEffect(() => {
-    if (query.scope === scope && query.workspaceId === workspaceId) return
-    setQuery({ scope, workspaceId, cursor: "", revision: query.revision + 1 })
-  }, [query.revision, query.scope, query.workspaceId, scope, workspaceId])
+  useEffect(() => { latestQueryKey.current = queryKey }, [queryKey])
 
   useEffect(() => {
     if (!query.scope || query.scope !== scope || query.workspaceId !== workspaceId) return
@@ -66,10 +64,10 @@ function useWorkspacePage<T extends { items: unknown[] }>(
       if (!controller.signal.aborted && latestQueryKey.current === queryKey) setResult({ key: queryKey, state: { kind: "error", message: errorMessage(error, t) } })
     })
     return () => controller.abort()
-  }, [query, queryKey, readPage, scope, showEmptySummary, t, workspaceId])
+  }, [query.cursor, query.revision, query.scope, query.workspaceId, queryKey, readPage, scope, showEmptySummary, t, workspaceId])
 
   const state: LoadState<T> = result?.key === queryKey ? result.state : { kind: "loading" }
-  const load = (cursor: string) => setQuery(current => ({ scope, workspaceId, cursor, revision: current.revision + 1 }))
+  const load = (cursor: string) => setRequest(current => ({ scope, workspaceId, cursor, revision: current.revision + 1 }))
   return { state, load }
 }
 
