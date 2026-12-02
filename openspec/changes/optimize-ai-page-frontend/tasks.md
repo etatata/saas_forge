@@ -10,7 +10,7 @@
 
 - [x] 2.1 盘点 AI 目录、运行记录、侧边栏、分页和重试中的颜色与状态 class，增加 light、dark、system、品牌主题、focus-visible、disabled 和 reduced-motion 的失败测试或静态断言，验证当前实现缺少的主题边界。
 - [x] 2.2 将页面状态、链接、卡片、表格、错误反馈和控件样式收敛到现有主题 registry 的语义 token，补齐 hover、active、focus-visible、disabled 和错误反馈，并通过主题相关测试与目标文件 lint。
-- [ ] 2.3 在可用浏览器中验证 `saasforge-default`、`saasforge-midnight`、light、dark 和 system 组合，检查文本、边框、焦点环和禁用状态可读且无 hydration 或强制动画回归，记录验证结果。
+- [x] 2.3 在可用浏览器中验证 `saasforge-default`、`saasforge-midnight`、light、dark 和 system 组合，检查文本、边框、焦点环和禁用状态可读且无 hydration 或强制动画回归，记录验证结果。
 
 ## 3. 响应式布局与触屏操作
 
