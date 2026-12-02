@@ -119,3 +119,10 @@ test("restricted workspace and fee limit states use the shared locale catalog", 
     assert.match(memberFee, new RegExp(`t\\("${key}"`), key)
   }
 })
+
+test("team invitation dates use the active locale formatter", () => {
+  const source = readFileSync(resolve(process.cwd(), "components/workspaces/team-settings.tsx"), "utf8")
+  assert.match(source, /useFormatter\(\)/u)
+  assert.match(source, /format\.dateTime\(new Date\(invitation\.expiresAt\)/u)
+  assert.doesNotMatch(source, /toLocaleString\(\)/u)
+})
