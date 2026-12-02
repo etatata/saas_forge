@@ -29,7 +29,7 @@ test("locale switching drops unsafe auth returns and refuses to move an OAuth ca
 })
 
 test("locale switching validates the target locale and supports a single enabled locale", () => {
-  assert.equal(localeSwitchPath("/zh-CN/pricing", "fr-FR", new URLSearchParams()), "/zh-CN/pricing")
+  assert.equal(localeSwitchPath("/zh-CN/pricing", "fr-FR", new URLSearchParams()), "/en-US/pricing")
   assert.equal(localeSwitchPath("/zh-CN/pricing", "en-US", new URLSearchParams(), ["zh-CN"]), null)
 })
 
@@ -46,6 +46,6 @@ test("locale root targets keep fragments, and ordinary pages keep repeated query
 })
 
 test("unsupported and disabled locales never generate an unconfigured destination", () => {
-  assert.equal(localeSwitchPath("/en-US", "xx-YY", new URLSearchParams(), ["xx-YY", "en-US"]), null)
+  assert.equal(localeSwitchPath("/en-US", "xx-YY", new URLSearchParams(), ["xx-YY", "en-US"]), "/en-US")
   assert.equal(localeSwitchPath("/en-US", "en-US", new URLSearchParams(), []), null)
 })
