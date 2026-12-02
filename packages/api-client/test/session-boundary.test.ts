@@ -26,7 +26,7 @@ test("account switch clears identity and workspace cache scope before navigation
 })
 test("logout and late validation responses cannot restore cleared content",async()=>{
  const {api}=fixture();const guard=new SessionBoundary(api);await guard.check("/account")
- let release:(s:AuthSession)=>void=()=>{};api.session=()=>new Promise(resolve=>{release=resolve});const old=guard.check("/account");api.session=async()=>{throw new AuthError("UNAUTHENTICATED")};await guard.check("/account");release(session());await old;assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().destination,"/zh-CN/login?returnTo=%2Faccount");assert.equal(guard.snapshot().scope,"")
+ let release:(s:AuthSession)=>void=()=>{};api.session=()=>new Promise(resolve=>{release=resolve});const old=guard.check("/account");api.session=async()=>{throw new AuthError("UNAUTHENTICATED")};await guard.check("/account");release(session());await old;assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().destination,"/en-US/login?returnTo=%2Faccount");assert.equal(guard.snapshot().scope,"")
 })
 test("identity change during workspace validation never exposes mixed account data",async()=>{
  const {api}=fixture();let reads=0;api.session=async()=>session(++reads===1?"one":"two");const guard=new SessionBoundary(api);await guard.check("/zh-CN/app/workspaces/space/settings");assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().scope,"")

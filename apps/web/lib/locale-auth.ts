@@ -1,4 +1,4 @@
-import { resolveLocale, supportedLocales, type Locale } from "./i18n.ts"
+import { defaultLocale, resolveLocale, supportedLocales, type Locale } from "./i18n.ts"
 
 export type LocaleAuthMode = "login" | "register" | "reset-password" | "verify-email" | "magic-link"
 
@@ -67,7 +67,7 @@ export function localeOAuthCallbackPath(requestedLocale: string, returnTo?: stri
 }
 
 export function legacyLocalePath(mode: LocaleAuthMode | "join" | "app", query: Record<string, string | string[] | undefined> = {}) {
-  const locale = "zh-CN"
+  const locale = defaultLocale
   const path = mode === "app" ? `/${locale}/app` : `/${locale}/${mode}`
   const params = new URLSearchParams()
   for (const key of ["token", "returnTo"]) {

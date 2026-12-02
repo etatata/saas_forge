@@ -1,12 +1,13 @@
 import {AuthError,type AuthSession} from "./auth.ts"
+import {defaultLocale, resolveLocale} from "./locale.ts"
 import type { Workspace } from "./workspaces.ts"
 export interface BoundaryAPI {session(signal:AbortSignal):Promise<AuthSession>;workspace(id:string,signal:AbortSignal):Promise<Workspace>}
 export interface BoundaryState {status:"checking"|"allowed"|"blocked";userId:string;scope:string;treeScope:string;validatedPath:string;error:string;errorCode:string;destination:string|null}
 export function cacheScope(domain:string,userId:string,workspaceId?:string){return JSON.stringify([domain,userId,workspaceId??null])}
-function localeForPath(path:string){const match=/^\/([^/]+)\/app(?:\/|$)/.exec(path);if(!match)return null;return match[1]==="en-US"?"en-US":"zh-CN"}
+function localeForPath(path:string){const match=/^\/([^/]+)\/app(?:\/|$)/.exec(path);return match?resolveLocale(match[1]):null}
 function workspaceFromPath(path:string){const locale=/^\/[^/]+\/app\/workspaces\/([^/]+)(?:\/|$)/.exec(path);return locale?decodeURIComponent(locale[1]):undefined}
-function loginDestination(path:string, returnTo: string){const locale=localeForPath(path);return locale?`/${locale}/login?returnTo=${encodeURIComponent(returnTo)}`:`/zh-CN/login?returnTo=${encodeURIComponent(returnTo)}`}
-function homeDestination(path:string){const locale=localeForPath(path);return locale?`/${locale}/app`:"/zh-CN/app"}
+function loginDestination(path:string, returnTo: string){const locale=localeForPath(path) ?? defaultLocale;return `/${locale}/login?returnTo=${encodeURIComponent(returnTo)}`}
+function homeDestination(path:string){const locale=localeForPath(path) ?? defaultLocale;return `/${locale}/app`}
 export class SessionBoundary {
  private state:BoundaryState={status:"checking",userId:"",scope:"",treeScope:"",validatedPath:"",error:"",errorCode:"",destination:null}
  private listeners=new Set<()=>void>()
