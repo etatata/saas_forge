@@ -90,3 +90,8 @@ test("clean creation and switching after saving both persist the selected prefer
  await store.create("new workspace")
  assert.deepEqual(steps.slice(3), ["default c", "navigate c"])
 })
+
+test("workspace store exposes stable message descriptors for the UI", async () => {
+ const {api}=fixture();const store=new WorkspaceStore(api);await store.start("missing")
+ assert.equal(store.snapshot().error?.key,"errors.notFound")
+})

@@ -50,3 +50,9 @@ test("confirmed loss of manager role clears private data even when roster refres
  state.role="member";api.members=async()=>{throw new Error("offline")};await store.load("space")
  assert.equal(store.snapshot().workspace?.role,"member");assert.deepEqual(store.snapshot().invitations,[]);assert.equal(store.snapshot().inviteCursor,null);assert.ok(store.snapshot().error)
 })
+
+test("team store exposes stable message descriptors for the UI", async () => {
+ const {api}=fixture();const store=new TeamStore(api);await store.load("space");
+ assert.equal(await store.invite("new@example.test","member"),false)
+ assert.equal(store.snapshot().error?.key,"errors.reauthenticationRequired")
+})
