@@ -58,7 +58,7 @@ const requiredKeys = [
   "files.title",
   "restriction.description",
   "memberFee.title",
-  "team.invitationExpiresAt",
+  "expiresAt",
 ]
 
 function valueAt(messages: Record<string, unknown>, path: string) {
