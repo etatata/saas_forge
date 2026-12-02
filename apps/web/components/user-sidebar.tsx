@@ -17,7 +17,7 @@ export function UserSidebar({ workspaceId, section, beforeNavigate, locale }: {
   const { workspace } = useDefaultWorkspace()
   const defaultId = locale ? workspace?.id : workspaceId
   const base = defaultId ? userWorkspacePath(locale ?? "zh-CN", defaultId) : null
-  const linkClass = (active: boolean) => `flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${active ? "bg-primary/10 font-medium text-primary" : "hover:bg-muted"}`
+  const linkClass = (active: boolean) => `flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted ${active ? "bg-primary/10 font-medium text-primary" : "hover:bg-muted"}`
   const home = userAppPath(locale ?? "zh-CN")
   const dashboard = base && locale ? `${base}/ai` : home
   const settingsId = (section === "settings" || section === "team") && workspaceId ? workspaceId : defaultId
