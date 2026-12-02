@@ -2,7 +2,7 @@
 
 ## 1. 查询生命周期与客户端导航
 
-- [ ] 1.1 在用户端测试中先覆盖 workspace 切换、分页、重试、请求取消和过期响应丢弃，验证新增断言在当前实现下能够暴露 render-phase 更新或旧结果覆盖问题。
+- [x] 1.1 在用户端测试中先覆盖 workspace 切换、分页、重试、请求取消和过期响应丢弃，验证新增断言在当前实现下能够暴露 render-phase 更新或旧结果覆盖问题。
 - [x] 1.2 重构 `useWorkspacePage` 的查询派生、请求 key、AbortController 和结果提交边界，保留加载、空状态、错误、重试和分页行为，并通过 1.1 的测试。
 - [x] 1.3 将 `UserSidebar` 的内部页面地址迁移到客户端导航原语，保留 `beforeNavigate`、`aria-current`、locale 和 workspace 路径生成规则，并通过用户侧边栏测试、类型检查和目标文件 lint。
 
