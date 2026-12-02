@@ -109,3 +109,13 @@ test("workspace file operations use the shared locale catalog", () => {
     assert.match(source, new RegExp(`t\\("${key}"\\)`), key)
   }
 })
+
+test("restricted workspace and fee limit states use the shared locale catalog", () => {
+  const restriction = readFileSync(resolve(process.cwd(), "components/workspaces/restriction-notice.tsx"), "utf8")
+  const memberFee = readFileSync(resolve(process.cwd(), "components/workspaces/member-fee-settings.tsx"), "utf8")
+  assert.match(restriction, /useTranslations\("workspace\.restriction"\)/u)
+  assert.match(memberFee, /useTranslations\("workspace\.memberFee"\)/u)
+  for (const key of ["title", "loadFailed", "reauthenticationRequired", "conflict", "saveFailed", "resultPending", "hint", "single", "monthly", "reason", "retryOperation", "save", "loading", "reload", "close"]) {
+    assert.match(memberFee, new RegExp(`t\\("${key}"`), key)
+  }
+})

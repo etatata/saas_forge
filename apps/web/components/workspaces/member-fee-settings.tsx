@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react"
+import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { AuthError } from "../../../../packages/api-client/src/auth"
@@ -18,6 +19,7 @@ export function MemberFeeSettings({ workspaceId, member, onClose, verification }
   onClose: () => void
   verification: ReactNode
 }) {
+  const t = useTranslations("workspace.memberFee")
   const [limits, setLimits] = useState<MemberFeeLimit | null>(null)
   const [draft, setDraft] = useState(empty)
   const [pending, setPending] = useState<{ input: MemberFeeLimitInput; key: string } | null>(null)
@@ -34,10 +36,10 @@ export function MemberFeeSettings({ workspaceId, member, onClose, verification }
       setDraft({ single: next.single ?? "", monthly: next.monthly ?? "", reason: "" })
       setError("")
     }).catch(() => {
-      if (!request.signal.aborted) setError("暂时无法读取此成员的费用上限。")
+      if (!request.signal.aborted) setError(t("loadFailed"))
     })
     return () => request.abort()
-  }, [workspaceId, member.userId, revision])
+  }, [workspaceId, member.userId, revision, t])
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -55,12 +57,12 @@ export function MemberFeeSettings({ workspaceId, member, onClose, verification }
     } catch (error) {
       if (error instanceof AuthError && error.code === "REAUTHENTICATION_REQUIRED") {
         setReauth(true)
-        setError("请重新验证身份，再提交原操作。")
+        setError(t("reauthenticationRequired"))
       } else if (error instanceof AuthError && ["INVALID_INPUT", "CONFLICT", "FORBIDDEN", "NOT_FOUND"].includes(error.code)) {
         setPending(null)
-        setError(error.code === "CONFLICT" ? "成员或上限已有变更，请重新读取后核对。" : "无法保存此成员的费用上限。")
+        setError(error.code === "CONFLICT" ? t("conflict") : t("saveFailed"))
       } else {
-        setError("保存结果待核对，请重试原操作。")
+        setError(t("resultPending"))
       }
     } finally {
       setBusy(false)
@@ -70,21 +72,21 @@ export function MemberFeeSettings({ workspaceId, member, onClose, verification }
   const canSubmit = limits && valid(draft.single) && valid(draft.monthly) && draft.reason.trim()
   return (
     <section aria-labelledby="member-fee-title" className="space-y-3 rounded-xl border p-5">
-      <h2 id="member-fee-title" className="font-semibold">{member.nickname || member.email} 的费用上限</h2>
+      <h2 id="member-fee-title" className="font-semibold">{t("title", { member: member.nickname || member.email })}</h2>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {reauth && verification}
       {limits ? <form onSubmit={save} className="space-y-3">
-        <p className="text-sm text-muted-foreground">留空沿用平台默认值。填写 0 将暂停该成员确认新费用。</p>
+        <p className="text-sm text-muted-foreground">{t("hint")}</p>
         <fieldset disabled={busy || !!pending} className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-2 text-sm">单次积分上限<Input inputMode="numeric" maxLength={19} value={draft.single} onChange={event => setDraft({ ...draft, single: event.target.value })} /></label>
-          <label className="grid gap-2 text-sm">每月积分上限<Input inputMode="numeric" maxLength={19} value={draft.monthly} onChange={event => setDraft({ ...draft, monthly: event.target.value })} /></label>
-          <label className="grid gap-2 text-sm sm:col-span-2">调整原因<Input required maxLength={500} value={draft.reason} onChange={event => setDraft({ ...draft, reason: event.target.value })} /></label>
+          <label className="grid gap-2 text-sm">{t("single")}<Input inputMode="numeric" maxLength={19} value={draft.single} onChange={event => setDraft({ ...draft, single: event.target.value })} /></label>
+          <label className="grid gap-2 text-sm">{t("monthly")}<Input inputMode="numeric" maxLength={19} value={draft.monthly} onChange={event => setDraft({ ...draft, monthly: event.target.value })} /></label>
+          <label className="grid gap-2 text-sm sm:col-span-2">{t("reason")}<Input required maxLength={500} value={draft.reason} onChange={event => setDraft({ ...draft, reason: event.target.value })} /></label>
         </fieldset>
-        <Button type="submit" disabled={!canSubmit || busy}>{pending ? "重试原操作" : "保存费用上限"}</Button>
-      </form> : !error && <p role="status" className="text-sm">正在读取费用上限…</p>}
+        <Button type="submit" disabled={!canSubmit || busy}>{pending ? t("retryOperation") : t("save")}</Button>
+      </form> : !error && <p role="status" className="text-sm">{t("loading")}</p>}
       <div className="flex gap-2">
-        {error && !pending && <Button variant="outline" disabled={busy} onClick={() => reload(value => value + 1)}>重新读取</Button>}
-        <Button variant="outline" disabled={busy} onClick={onClose}>关闭</Button>
+        {error && !pending && <Button variant="outline" disabled={busy} onClick={() => reload(value => value + 1)}>{t("reload")}</Button>}
+        <Button variant="outline" disabled={busy} onClick={onClose}>{t("close")}</Button>
       </div>
     </section>
   )
