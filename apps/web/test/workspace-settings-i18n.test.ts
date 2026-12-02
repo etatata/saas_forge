@@ -92,3 +92,12 @@ test("workspace settings components do not embed locale-specific Chinese UI copy
     assert.doesNotMatch(source, /[\u4e00-\u9fff]/u, path)
   }
 })
+
+test("workspace pages translate Store message descriptors at the UI boundary", () => {
+  const settings = readFileSync(resolve(process.cwd(), "components/workspaces/workspace-settings.tsx"), "utf8")
+  const team = readFileSync(resolve(process.cwd(), "components/workspaces/team-settings.tsx"), "utf8")
+  assert.match(settings, /messageText\(state\.error\)/u)
+  assert.match(settings, /messageText\(state\.notice\)/u)
+  assert.match(team, /messageText\(state\.error\)/u)
+  assert.match(team, /messageText\(state\.notice\)/u)
+})

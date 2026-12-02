@@ -9,12 +9,12 @@
 
 - [x] 2.1 修改 `WorkspaceStore` 使错误、成功提示、名称校验和未保存切换提示携带稳定 key 或 code，保留请求并发、幂等键、默认空间更新和权限行为，运行 `packages/api-client/test/workspace-store.test.ts` 通过，并创建该任务独立 Git commit。
 - [x] 2.2 修改 `TeamStore` 使团队读取、邀请、角色、移除、撤销、重新验证和列表读取失败状态携带稳定 key 或 code，保留成员权限与重试行为，运行 `packages/api-client/test/team-store.test.ts` 通过，并创建该任务独立 Git commit。
-- [ ] 2.3 更新 Store 类型和现有引用，确认没有页面继续直接显示 Store 的本地化展示字符串，运行 `rg -n "state\\.(error|notice)|errorMessage" apps/web/components/workspaces packages/api-client/src` 和 TypeScript 检查通过，并创建该任务独立 Git commit。
+- [x] 2.3 更新 Store 类型和现有引用，确认没有页面继续直接显示 Store 的本地化展示字符串，运行 `rg -n "state\\.(error|notice)|errorMessage" apps/web/components/workspaces packages/api-client/src` 和 TypeScript 检查通过，并创建该任务独立 Git commit。
 
 ## 3. 主工作空间设置页面
 
-- [ ] 3.1 将 `WorkspaceSettings` 的标题、空间切换、角色、空间列表、详情表单、创建空间和未保存修改对话框迁移到 `workspace` 消息 namespace，覆盖 `aria-label`、`sr-only`、表格标签和状态提示，运行两种 locale 的组件渲染测试通过，并创建该任务独立 Git commit。
-- [ ] 3.2 接入 Store 稳定消息描述的 locale 映射，覆盖加载、未登录、读取失败、保存失败、创建中、保存成功、重试和切换确认路径，运行英文页面无目标目录中文残留扫描和状态测试通过，并创建该任务独立 Git commit。
+- [x] 3.1 将 `WorkspaceSettings` 的标题、空间切换、角色、空间列表、详情表单、创建空间和未保存修改对话框迁移到 `workspace` 消息 namespace，覆盖 `aria-label`、`sr-only`、表格标签和状态提示，运行两种 locale 的组件渲染测试通过，并创建该任务独立 Git commit。
+- [x] 3.2 接入 Store 稳定消息描述的 locale 映射，覆盖加载、未登录、读取失败、保存失败、创建中、保存成功、重试和切换确认路径，运行英文页面无目标目录中文残留扫描和状态测试通过，并创建该任务独立 Git commit。
 - [ ] 3.3 保持 WDN-004 路由、默认空间更新、空间切换和当前输入保留行为，运行 `apps/web/test` 中相关路由与导航专项测试通过，并创建该任务独立 Git commit。
 
 ## 4. 关联工作空间组件
