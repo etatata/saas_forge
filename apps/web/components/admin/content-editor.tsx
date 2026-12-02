@@ -74,7 +74,7 @@ export function ContentEditor({ locale, kind }: { locale: string; kind: ContentK
 
       <div className="grid gap-4">
         <label className="grid gap-2">
-          {t("content.locale")}
+          {t("content.localeLabel")}
           <NativeSelect value={selectedLocale} onChange={event => setSelectedLocale(event.target.value)}>
             <NativeSelectOption value="zh-CN">{t("content.locale.zhCN")}</NativeSelectOption>
             <NativeSelectOption value="en-US">{t("content.locale.enUS")}</NativeSelectOption>

@@ -56,7 +56,7 @@ export function AICallsPage({ filters }: { filters: string }) {
         <div className="overflow-x-auto rounded-xl border">
           <table className="w-full min-w-[64rem] text-left text-sm">
             <thead className="border-b bg-muted/40 text-muted-foreground"><tr>
-              {[t("aiCalls.jobAttempt"), t("aiCalls.providerModel"), t("aiCalls.accountConfig"), t("aiCalls.externalId"), t("aiCalls.transportTime"), t("aiCalls.status"), t("aiCalls.usage"), t("aiCalls.cost")].map(label =>
+              {[t("aiCalls.jobAttempt"), t("aiCalls.providerModel"), t("aiCalls.accountConfig"), t("aiCalls.externalId"), t("aiCalls.transportTime"), t("aiCalls.statusLabel"), t("aiCalls.usageLabel"), t("aiCalls.cost")].map(label =>
                 <th key={label} scope="col" className="px-4 py-3 font-medium">{label}</th>
               )}
             </tr></thead>

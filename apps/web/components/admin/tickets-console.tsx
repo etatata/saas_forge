@@ -96,7 +96,7 @@ export function TicketsConsole({ workspaceId, taskId, failureRevision }: { works
           <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Detail label={t("tickets.workspaceId")}>{ticket.workspaceId}</Detail>
             <Detail label={t("tickets.taskId")}>{ticket.taskId || "—"}</Detail>
-            <Detail label={t("tickets.kind")}>{ticket.kind === "quality" ? t("tickets.kind.quality") : t("tickets.kind.operations")}</Detail>
+            <Detail label={t("tickets.kindLabel")}>{ticket.kind === "quality" ? t("tickets.kind.quality") : t("tickets.kind.operations")}</Detail>
             <Detail label={t("tickets.ownerId")}>{ticket.ownerId}</Detail>
             <Detail label={t("tickets.nextStep")}>{ticket.nextStep}</Detail>
             <Detail label={t("tickets.dueAt")}>{formatTime(ticket.dueAt, locale)}</Detail>
@@ -134,7 +134,7 @@ function CreateTicket({ workspaceId, taskId, reload }: { workspaceId: string; ta
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <label className="grid gap-1 text-sm">{t("tickets.relatedWorkspace")}<Input name="workspace" required defaultValue={workspaceId} /></label>
       <label className="grid gap-1 text-sm">{t("tickets.relatedTask")}<Input name="task" defaultValue={taskId} /></label>
-      <label className="grid gap-1 text-sm">{t("tickets.kind")}<NativeSelect name="kind"><option value="operations">{t("tickets.kind.operations")}</option><option value="quality">{t("tickets.kind.quality")}</option></NativeSelect></label>
+      <label className="grid gap-1 text-sm">{t("tickets.kindLabel")}<NativeSelect name="kind"><option value="operations">{t("tickets.kind.operations")}</option><option value="quality">{t("tickets.kind.quality")}</option></NativeSelect></label>
       <label className="grid gap-1 text-sm">{t("tickets.ticketTitle")}<Input name="title" required maxLength={120} /></label>
       <label className="grid gap-1 text-sm">{t("tickets.nextStep")}<Input name="nextStep" required maxLength={240} /></label>
       <label className="grid gap-1 text-sm">{t("tickets.dueAt")}<Input type="datetime-local" name="dueAt" required /></label>
@@ -176,7 +176,7 @@ function TicketAttribution({ ticket, failureRevision, canAttribute }: { ticket: 
     {canAttribute && <form onSubmit={onSubmit} className="mt-3 space-y-3">
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="grid gap-1 text-sm">{t("tickets.revision")}<Input name="revision" pattern="[1-9][0-9]{0,18}" required defaultValue={failureRevision} /></label>
-        <label className="grid gap-1 text-sm">{t("tickets.cause")}<NativeSelect name="cause" required defaultValue="">
+        <label className="grid gap-1 text-sm">{t("tickets.causeLabel")}<NativeSelect name="cause" required defaultValue="">
           <option value="" disabled>{t("tickets.selectCause")}</option>
           {Object.entries(causes).map(([value, label]) => <option value={value} key={value}>{t(label)}</option>)}
         </NativeSelect></label>

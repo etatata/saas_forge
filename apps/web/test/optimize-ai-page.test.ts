@@ -5,6 +5,7 @@ import { resolveAppearance, themeRegistry } from "../lib/design-system/theme-reg
 
 const consoleSource = readFileSync(new URL("../components/user-console/user-console.tsx", import.meta.url), "utf8")
 const sidebarSource = readFileSync(new URL("../components/user-sidebar.tsx", import.meta.url), "utf8")
+const buttonSource = readFileSync(new URL("../components/ui/button.tsx", import.meta.url), "utf8")
 const globalsSource = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8")
 
 test("workspace page queries avoid render-phase synchronization and guard stale responses", () => {
@@ -37,4 +38,22 @@ test("AI surface styles use semantic states across registered themes", () => {
   assert.match(globalsSource, /prefers-reduced-motion/)
   assert.match(globalsSource, /:focus-visible/)
   assert.match(globalsSource, /:disabled/)
+})
+
+test("AI surface layout contains long content and keeps table scroll local", () => {
+  assert.match(consoleSource, /min-w-0/)
+  assert.match(consoleSource, /overflow-x-clip/)
+  assert.match(consoleSource, /sm:grid-cols-2/)
+  assert.match(consoleSource, /break-words/)
+  assert.match(consoleSource, /overflow-x-auto/)
+  assert.match(consoleSource, /break-all/)
+  assert.match(consoleSource, /min-w-\[38rem\]/)
+})
+
+test("AI surface controls expose touch targets and keyboard focus", () => {
+  assert.match(sidebarSource, /min-h-11/)
+  assert.match(sidebarSource, /focus-visible:ring-3/)
+  assert.match(consoleSource, /<Button[^>]+variant="outline"/)
+  assert.match(buttonSource, /pointer-coarse:min-h-11/)
+  assert.match(buttonSource, /focus-visible:ring-3/)
 })

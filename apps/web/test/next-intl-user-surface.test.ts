@@ -24,6 +24,11 @@ test("user API error codes are translated at the page boundary", () => {
   assert.match(read("components/auth/auth-panel.tsx"), /AuthError|errors\./)
 })
 
+test("login treats AUTH_REQUIRED as an expected signed-out session", () => {
+  const source = read("components/auth/auth-panel.tsx")
+  assert.match(source, /reason\.code === "UNAUTHENTICATED" \|\| reason\.code === "AUTH_REQUIRED"/)
+})
+
 test("representative user surfaces do not embed locale-specific UI copy", () => {
   for (const path of [
     "components/user-console/user-console.tsx",

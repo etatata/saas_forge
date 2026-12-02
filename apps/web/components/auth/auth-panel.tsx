@@ -67,7 +67,7 @@ export function AuthPanel({ domain, mode = "login", locale, returnTo }: { domain
     if (mode !== "login") return
     let active = true
     getAuthSession(domain).then(value => { if (active) setSession(domain === "admin" && value.identityDomain !== "admin" ? null : value) }).catch(reason => {
-      if (active && !(reason instanceof AuthError && reason.code === "UNAUTHENTICATED")) setError(failureMessage(domain, locale, reason, false, t, adminT))
+      if (active && !(reason instanceof AuthError && (reason.code === "UNAUTHENTICATED" || reason.code === "AUTH_REQUIRED"))) setError(failureMessage(domain, locale, reason, false, t, adminT))
     })
     return () => { active = false }
   }, [domain, mode, locale])
@@ -106,7 +106,7 @@ export function AuthPanel({ domain, mode = "login", locale, returnTo }: { domain
         form.reset(); setSession(null); window.location.replace(login)
       }
     } catch (reason) {
-      if (reason instanceof AuthError && reason.code === "UNAUTHENTICATED" && action !== "login") setSession(null)
+      if (reason instanceof AuthError && (reason.code === "UNAUTHENTICATED" || reason.code === "AUTH_REQUIRED") && action !== "login") setSession(null)
       setError(failureMessage(domain, locale, reason, action === "login", t, adminT))
     } finally { setPending(false) }
   }
