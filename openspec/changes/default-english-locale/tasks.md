@@ -14,7 +14,7 @@
 
 ## 3. 公开站点与 API 默认值
 
-- [ ] 3.1 为公开站点设计解析、站点设计客户端缺省参数和 User API 省略或非法 locale 的行为增加失败测试，验证当前默认中文路径会被捕获。
+- [x] 3.1 为公开站点设计解析、站点设计客户端缺省参数和 User API 省略或非法 locale 的行为增加失败测试，验证当前默认中文路径会被捕获。
 - [ ] 3.2 将 default site config、site design、public content locale fallback 和 `readPublicSiteDesign` 缺省参数切换到 `en-US`，通过公开站点、metadata、canonical 和站点设计读取测试。
 - [ ] 3.3 修改 OpenAPI 源契约中公开 `site-design` locale 参数的默认值，运行 `pnpm contracts:generate` 和 `pnpm contracts:check`，验证 bundle、生成 schema 和 API client 与源契约一致。
 - [ ] 3.4 核对 profile `uiLocale`、历史 profile、邮件通知、CMS 内容和用户生成内容仍沿用既有语言契约，通过契约测试和后端相关测试确认没有隐式迁移。

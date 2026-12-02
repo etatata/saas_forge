@@ -18,3 +18,8 @@ test("published site design isolates scope and rejects unknown theme keys", () =
   assert.match(siteDesignCacheTag(config), /workspace:workspace-a:en-US:v1/)
   assert.deepEqual(publicSiteDesign("en-US", config), { locale: "en-US", themeKey: config.themeKey, templateKey: "default", version: 1 })
 })
+
+test("published site design defaults to the English locale", () => {
+  assert.equal(resolvePublishedSiteDesign("").locale, "en-US")
+  assert.equal(publicSiteDesign("").locale, "en-US")
+})
