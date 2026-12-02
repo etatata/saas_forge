@@ -13,11 +13,17 @@ node --experimental-strip-types --test apps/web/test/workspace-settings-i18n.tes
 node --experimental-strip-types --test packages/api-client/test/workspace-store.test.ts packages/api-client/test/team-store.test.ts packages/api-client/test/session-boundary.test.ts
 ./node_modules/.bin/tsc --noEmit --incremental false --pretty false --project apps/web/tsconfig.json
 git diff --check
+bash scripts/check.sh
+pnpm --dir apps/web build --webpack
+openspec validate localize-workspace-settings --strict
 ```
 
 - 工作空间消息完整性、中文残留、Store 消息边界、文件区、受限状态、费用上限和日期格式测试通过。
 - `workspace-store.test.ts`、`team-store.test.ts` 和 `session-boundary.test.ts` 共 26 项通过。
 - Web TypeScript 检查通过，差异空白检查通过。
+- `bash scripts/check.sh` 通过，完整 Web 测试 180 项通过。输出保留仓库已有的两个 OpenAPI 警告，不影响退出状态。
+- `pnpm --dir apps/web build --webpack` 通过，生成 81 个页面。
+- `openspec validate localize-workspace-settings --strict` 通过。
 - `pnpm` 入口因 Corepack 无法验证 `pnpm@10.33.0` 的 registry signature，使用仓库已有 `node_modules/.bin/tsc` 完成等价 TypeScript 检查。
 
 ## 浏览器验收

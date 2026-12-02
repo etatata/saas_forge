@@ -27,7 +27,7 @@
 
 - [x] 5.1 运行工作空间组件消息完整性测试、Store 单元测试、TypeScript 检查和目标组件中文扫描，确认 `zh-CN` 与 `en-US` 的正常和异常状态均满足规范，并创建该任务独立 Git commit。
 - [x] 5.2 使用真实登录流程验收 `/zh-CN/app/workspaces/{wid}/settings`、`/en-US/app/workspaces/{wid}/settings`、两种 locale 的 `/team` 和受限/权限不足状态，保存页面、locale、权限和错误状态证据，并创建该任务独立 Git commit。
-- [ ] 5.3 在稳定最终基线上运行 `pnpm check`、`openspec validate localize-workspace-settings --strict` 和适用的前端构建检查，记录基线、环境、命令、起止时间和结果，并创建该任务独立 Git commit。
+- [x] 5.3 在稳定最终基线上运行 `pnpm check`、`openspec validate localize-workspace-settings --strict` 和适用的前端构建检查，记录基线、环境、命令、起止时间和结果，并创建该任务独立 Git commit。
 
 ## Workflow follow-up
 
