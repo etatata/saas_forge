@@ -101,3 +101,11 @@ test("workspace pages translate Store message descriptors at the UI boundary", (
   assert.match(team, /messageText\(state\.error\)/u)
   assert.match(team, /messageText\(state\.notice\)/u)
 })
+
+test("workspace file operations use the shared locale catalog", () => {
+  const source = readFileSync(resolve(process.cwd(), "components/workspaces/workspace-files.tsx"), "utf8")
+  assert.match(source, /useTranslations\("workspace\.files"\)/u)
+  for (const key of ["title", "select", "upload", "cancel", "refresh", "empty", "preview", "play", "download", "remove", "confirm", "close", "missing", "maintenance", "failure", "integrity", "ready", "load"]) {
+    assert.match(source, new RegExp(`t\\("${key}"\\)`), key)
+  }
+})

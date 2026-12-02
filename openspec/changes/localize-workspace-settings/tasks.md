@@ -19,7 +19,7 @@
 
 ## 4. 关联工作空间组件
 
-- [ ] 4.1 将 `WorkspaceFiles` 的组件内双语常量迁移到消息 catalog，保持上传、预览、下载、删除、取消和存储错误行为，运行文件区两种 locale 测试通过，并创建该任务独立 Git commit。
+- [x] 4.1 将 `WorkspaceFiles` 的组件内双语常量迁移到消息 catalog，保持上传、预览、下载、删除、取消和存储错误行为，运行文件区两种 locale 测试通过，并创建该任务独立 Git commit。
 - [ ] 4.2 将 `RestrictionNotice` 和 `MemberFeeSettings` 的固定文案、错误、重新验证、重试、保存和关闭状态迁移到消息 catalog，运行受限空间和费用上限状态测试通过，并创建该任务独立 Git commit。
 - [ ] 4.3 将 `TeamSettings` 的邀请有效期改为显式使用当前 route locale 的 formatter，运行 `en-US` 与 `zh-CN` 日期格式测试通过，并创建该任务独立 Git commit。
 
