@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	adminoverview "saasforge.local/backend/internal/admin/overview"
 	adminapi "saasforge.local/backend/internal/httpapi/admin"
 	callbackapi "saasforge.local/backend/internal/httpapi/callbacks"
 	userapi "saasforge.local/backend/internal/httpapi/user"
@@ -129,6 +130,12 @@ func newRouter(surface string, runtime *Runtime, metrics *Metrics, modules Modul
 				return err == nil && allowed
 			}
 		}
+		adminDeps.Overview = adminoverview.NewService(func(ctx context.Context, actor, permission string) bool {
+			if adminDeps.CheckPermission == nil {
+				return false
+			}
+			return adminDeps.CheckPermission(ctx, actor, permission)
+		})
 		if surface, ok := modules.Identity.(adminapi.UserAdminSurface); ok {
 			adminDeps.UserAdmin = surface
 		}

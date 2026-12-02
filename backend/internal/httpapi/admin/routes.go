@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	adminoverview "saasforge.local/backend/internal/admin/overview"
 	adminusecase "saasforge.local/backend/internal/admin/usecase"
 	contentmodel "saasforge.local/backend/internal/content"
 	identityfacts "saasforge.local/backend/internal/identity/facts"
@@ -92,6 +93,7 @@ type Dependencies struct {
 	CheckPermission       PlatformConfigPermissionChecker
 	UserAdmin             UserAdminSurface
 	WorkspaceAdmin        WorkspaceAdminSurface
+	Overview              adminoverview.Reader
 	FreshAdminSession     FreshAdminSessionVerifier
 }
 
@@ -132,7 +134,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 				return false
 			}
 		}
-		if deps.CheckPermission != nil && !deps.CheckPermission(c.Request.Context(), c.GetString("admin_actor_id"), permission) {
+		if permission != "" && deps.CheckPermission != nil && !deps.CheckPermission(c.Request.Context(), c.GetString("admin_actor_id"), permission) {
 			c.JSON(http.StatusForbidden, gin.H{"error": "permission_required"})
 			return false
 		}
@@ -196,6 +198,20 @@ func Register(router *gin.Engine, deps Dependencies) {
 	}
 	noStore := func(c *gin.Context) {
 		c.Header("Cache-Control", "private, no-store")
+	}
+	if deps.Overview != nil {
+		router.GET("/api/v1/admin/overview", func(c *gin.Context) {
+			if !authorized(c, "", false) {
+				return
+			}
+			result, err := deps.Overview.Read(c.Request.Context(), c.GetString("admin_actor_id"))
+			if err != nil {
+				adminError(c, err, "overview_read_failed")
+				return
+			}
+			noStore(c)
+			c.JSON(http.StatusOK, result)
+		})
 	}
 	if deps.UserAdmin != nil {
 		router.GET("/api/v1/admin/users", func(c *gin.Context) {
