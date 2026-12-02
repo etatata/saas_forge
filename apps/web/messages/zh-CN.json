@@ -294,7 +294,8 @@
       "reauthenticationRequired": "请先重新验证身份，再重试此操作。",
       "workspaceRestricted": "空间已被平台限制，暂不能进行付费或生成操作。",
       "lastOwnerRequired": "空间必须至少保留一名所有者。",
-      "sessionChanged": "登录账号已变化，请重新读取团队信息。"
+      "sessionChanged": "登录账号已变化，请重新读取团队信息。",
+      "roleChanged": "空间角色已变化，请重新读取页面。"
     },
     "notices": {
       "nameSaved": "空间名称已保存。",

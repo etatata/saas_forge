@@ -294,7 +294,8 @@
       "reauthenticationRequired": "Verify your identity before trying this operation again.",
       "workspaceRestricted": "This workspace is restricted and cannot perform paid or generated operations.",
       "lastOwnerRequired": "At least one workspace owner must remain.",
-      "sessionChanged": "The signed-in account changed. Reload the team information."
+      "sessionChanged": "The signed-in account changed. Reload the team information.",
+      "roleChanged": "Your workspace role changed. Reload the page to continue."
     },
     "notices": {
       "nameSaved": "Workspace name saved.",

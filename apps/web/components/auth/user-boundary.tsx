@@ -26,6 +26,7 @@ function workspacePath(path: string) {
 export function UserBoundary({ children }: { children: ReactNode }) {
   const path = usePathname()
   const t = useTranslations("userConsole")
+  const workspaceT = useTranslations("workspace")
   const locale = localeFromPath(path)
   const protectedRoute = /^\/[^/]+\/app(?:\/|$)/.test(path)
   const defaults = useDefaultWorkspaceStore()
@@ -67,6 +68,11 @@ export function UserBoundary({ children }: { children: ReactNode }) {
   const allowed = !protectedRoute || (state.status === "allowed" && sameRoute)
   const login = `${userAppPath(locale).replace(/\/app$/, "/login")}?returnTo=${encodeURIComponent(path)}`
   const home = userAppPath(locale)
+  const boundaryError = state.errorCode === "SESSION_CHANGED" ? workspaceT("errors.sessionChanged" as never)
+    : state.errorCode === "ROLE_CHANGED" ? workspaceT("errors.roleChanged" as never)
+      : state.errorCode === "UNKNOWN" ? workspaceT("errors.connection" as never)
+        : state.errorCode ? workspaceT((`errors.${({ NOT_FOUND: "notFound", FORBIDDEN: "forbidden", UNAUTHENTICATED: "unauthenticated", WORKSPACE_RESTRICTED: "workspaceRestricted", EMAIL_VERIFICATION_REQUIRED: "authRequired" } as Record<string, string>)[state.errorCode] ?? "generic"}`) as never)
+          : state.error || t("accessHint")
   return <>
     <div key={protectedRoute ? state.treeScope : "public"} hidden={!allowed} inert={!allowed}>
       <UserSessionScope.Provider value={protectedRoute ? state.treeScope || (wid ? cacheScope("user", state.userId, wid) : "") : ""}>
@@ -75,7 +81,7 @@ export function UserBoundary({ children }: { children: ReactNode }) {
     </div>
     {!allowed && <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center gap-5 p-8">
       <h1 className="text-2xl font-semibold">{state.status === "checking" ? t("checkingAccess") : t("accessUnavailable")}</h1>
-      <p role={state.status === "blocked" ? "alert" : "status"} className="text-sm text-muted-foreground">{state.error || t("accessHint")}</p>
+      <p role={state.status === "blocked" ? "alert" : "status"} className="text-sm text-muted-foreground">{boundaryError}</p>
       {state.status === "blocked" && !state.destination && <>
         <Button variant="outline" onClick={validate}>{t("recheck")}</Button>
         <a href={home} className="text-sm underline">{t("backToConsole")}</a>
