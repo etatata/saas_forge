@@ -97,7 +97,7 @@ function AdminOverviewDestinations({ items }: { items: AdminOverviewItem[] }) {
       const href = overviewDestinationHref(locale, item)
       if (!href) return null
       const Icon = destinationIcons[item.key] ?? Boxes
-      return <a key={item.key} href={href} className="group flex min-h-11 items-center justify-between gap-3 rounded-lg border p-3 text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      return <a key={item.key} href={href} className="group flex min-h-11 items-center justify-between gap-3 rounded-lg border p-3 text-sm motion-safe:transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <span className="flex min-w-0 items-center gap-2"><Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="truncate">{overviewDestinationLabel(item.key, t)}</span></span>
         <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
       </a>
