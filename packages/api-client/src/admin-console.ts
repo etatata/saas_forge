@@ -20,6 +20,8 @@ export type AdminCostPeriod = paths["/admin/model-costs"]["get"]["responses"][20
 export type AdminTicket = Schemas["AdminTicket"]
 export type AdminTicketInput = Schemas["AdminTicketInput"]
 export type AdminTicketAttributionInput = Schemas["AdminTicketAttributionInput"]
+export type AdminOverview = Schemas["AdminOverview"]
+export type AdminOverviewItem = Schemas["AdminOverviewItem"]
 
 export type AdminPaymentOrder = Schemas["AdminPaymentOrder"]
 export type AdminPaymentReceipt = Schemas["AdminPaymentReceipt"]
@@ -98,6 +100,7 @@ const get = async <T>(path: string, signal?: AbortSignal) => await siteJSON("adm
 const post = async <T>(path: string, body: unknown, signal?: AbortSignal) => await siteJSON("admin", path, "POST", body, {}, signal) as T
 
 export const adminConsoleAPI = {
+  overview: (signal?: AbortSignal) => get<AdminOverview>(`${base}/overview`, signal),
   content: (signal?: AbortSignal) => get<{ items: unknown[] }>(`${base}/catalog/templates`, signal),
   admins: (cursor: string | null, signal?: AbortSignal) => get<AdminAccountPage>(page("admins", "", cursor), signal),
   admin: (adminId: string, signal?: AbortSignal) => get<AdminAccountDetail>(`${base}/admins/${id(adminId)}`, signal),
