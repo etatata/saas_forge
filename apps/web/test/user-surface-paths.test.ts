@@ -4,7 +4,7 @@ import { userAppPath, userWorkspacePath } from "../lib/user-surface.ts"
 
 test("userAppPath keeps supported locale in the console entry", () => {
   assert.equal(userAppPath("en-US"), "/en-US/app")
-  assert.equal(userAppPath("fr-FR"), "/zh-CN/app")
+  assert.equal(userAppPath("fr-FR"), "/en-US/app")
 })
 
 test("userWorkspacePath encodes workspace identifiers under the locale console", () => {

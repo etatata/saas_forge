@@ -6,12 +6,12 @@ test("localeAuthPath keeps supported locale and return path", () => {
   assert.equal(localeAuthPath("en-US", "login", "/en-US/app"), "/en-US/login?returnTo=%2Fen-US%2Fapp")
 })
 
-test("localeAuthPath falls back to zh-CN and drops unsafe return path", () => {
-  assert.equal(localeAuthPath("fr-FR", "register", "https://evil.example"), "/zh-CN/register")
+test("localeAuthPath falls back to English and drops unsafe return path", () => {
+  assert.equal(localeAuthPath("fr-FR", "register", "https://evil.example"), "/en-US/register")
 })
 
 test("legacyLocalePath preserves invitation token and safe return path", () => {
-  assert.equal(legacyLocalePath("register", { token: "invite-1", returnTo: "/zh-CN/app" }), "/zh-CN/register?token=invite-1&returnTo=%2Fzh-CN%2Fapp")
+  assert.equal(legacyLocalePath("register", { token: "invite-1", returnTo: "/zh-CN/app" }), "/en-US/register?token=invite-1&returnTo=%2Fzh-CN%2Fapp")
 })
 
 test("localeOAuthCallbackPath keeps a safe return path", () => {

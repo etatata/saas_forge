@@ -6,12 +6,12 @@ import { documentLocaleForPathname, localeRequestHeader, requestHeadersForPathna
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
 
-test("document locale follows a user pathname and defaults without a locale", () => {
+test("document locale follows a user pathname and defaults to English without a locale", () => {
   assert.equal(documentLocaleForPathname("/en-US/pricing"), "en-US")
   assert.equal(documentLocaleForPathname("/zh-CN/blog/launch"), "zh-CN")
-  assert.equal(documentLocaleForPathname("/pricing"), "zh-CN")
+  assert.equal(documentLocaleForPathname("/pricing"), "en-US")
   assert.equal(documentLocaleForPathname("/en-US/admin/users"), "en-US")
-  assert.equal(documentLocaleForPathname("/fr-FR/pricing"), "zh-CN")
+  assert.equal(documentLocaleForPathname("/fr-FR/pricing"), "en-US")
 })
 
 test("request locale header is derived from the path and root layout uses it for HTML lang", () => {
