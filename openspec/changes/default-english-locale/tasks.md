@@ -3,7 +3,7 @@
 ## 1. 默认 locale 配置与用户端回退
 
 - [x] 1.1 为共享默认 locale、next-intl routing、消息请求配置、非法 locale、文档语言和用户端路径辅助函数增加失败测试，验证当前 `zh-CN` fallback 在预期场景中暴露出来。
-- [ ] 1.2 建立单一 `defaultLocale = "en-US"` 配置来源，接入 routing、request config、通用 locale 解析、文档 `lang`、site config locale fallback 和 landing template locale 解析，并通过 locale 与消息加载测试。
+- [x] 1.2 建立单一 `defaultLocale = "en-US"` 配置来源，接入 routing、request config、通用 locale 解析、文档 `lang`、site config locale fallback 和 landing template locale 解析，并通过 locale 与消息加载测试。
 - [ ] 1.3 将用户端 legacy auth path、用户会话边界和登录回跳的缺省目标切换到 `/en-US`，保留显式 locale、token、`returnTo` 和查询参数 allowlist，并通过认证路径与 session boundary 测试。
 
 ## 2. Admin 默认入口与兼容跳转

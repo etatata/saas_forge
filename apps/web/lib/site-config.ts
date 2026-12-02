@@ -1,4 +1,5 @@
 import type { SupportedLocale } from "./landing/templates.ts"
+import { defaultLocale } from "./i18n.ts"
 
 export type SitePlanConfig = {
   key: string
@@ -91,6 +92,6 @@ export function resolveSiteConfig(input: SiteConfigInput = {}): SiteConfig {
 
 export function siteConfigForLocale(locale: SupportedLocale | string, input: SiteConfigInput = {}): SiteConfig & { locale: SupportedLocale } {
   const config = resolveSiteConfig(input)
-  const resolvedLocale = config.locales.includes(locale as SupportedLocale) ? locale as SupportedLocale : config.locales[0] ?? "zh-CN"
+  const resolvedLocale = config.locales.includes(locale as SupportedLocale) ? locale as SupportedLocale : config.locales.includes(defaultLocale) ? defaultLocale : config.locales[0] ?? defaultLocale
   return { ...config, locale: resolvedLocale }
 }

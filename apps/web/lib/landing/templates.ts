@@ -1,6 +1,7 @@
 import { createElement } from "react"
 import type { ReactNode } from "react"
 import { defaultSiteConfig, resolveSiteConfig, type SiteConfig } from "../site-config.ts"
+import { defaultLocale } from "../i18n.ts"
 
 export type SupportedLocale = "zh-CN" | "en-US"
 export type LandingTemplateKey = "default"
@@ -49,7 +50,7 @@ export const landingTemplateRegistry: Readonly<Record<LandingTemplateKey, Landin
 }
 
 export function resolveLocale(value: string): SupportedLocale {
-  return value === "en-US" ? "en-US" : "zh-CN"
+  return value === "zh-CN" ? "zh-CN" : defaultLocale
 }
 
 export function resolveLandingTemplate(key: unknown, locale: string): LandingTemplateManifest {

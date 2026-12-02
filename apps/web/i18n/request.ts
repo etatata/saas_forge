@@ -1,11 +1,12 @@
 import { createRequire } from "node:module"
 import { getRequestConfig } from "next-intl/server"
+import { defaultLocale as sharedDefaultLocale, supportedLocales as sharedSupportedLocales, type Locale } from "../lib/i18n.ts"
 
 const require = createRequire(import.meta.url)
 
-export const supportedLocales = ["zh-CN", "en-US"] as const
+export const supportedLocales = sharedSupportedLocales
 export type AppLocale = (typeof supportedLocales)[number]
-export const defaultLocale: AppLocale = "zh-CN"
+export const defaultLocale: AppLocale = sharedDefaultLocale
 
 export type AppMessages = Record<string, unknown>
 
@@ -65,7 +66,7 @@ const zhCN = normalizeMessageCatalog(require("../messages/zh-CN.json"))
 const enUS = normalizeMessageCatalog(require("../messages/en-US.json"))
 
 export function isAppLocale(value: string | undefined): value is AppLocale {
-  return value === "zh-CN" || value === "en-US"
+  return sharedSupportedLocales.includes(value as Locale)
 }
 
 export async function loadMessages(locale: string): Promise<AppMessages> {
