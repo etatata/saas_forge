@@ -5430,7 +5430,7 @@ paths:
             enum:
               - zh-CN
               - en-US
-            default: zh-CN
+            default: en-US
       responses:
         '200':
           description: 已发布站点设计最小字段

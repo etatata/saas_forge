@@ -514,7 +514,7 @@ paths:
         - name: locale
           in: query
           required: false
-          schema: { type: string, enum: [zh-CN, en-US], default: zh-CN }
+          schema: { type: string, enum: [zh-CN, en-US], default: en-US }
       responses:
         '200':
           description: 已发布站点设计最小字段
