@@ -6,7 +6,7 @@ const session=(id="one"):AuthSession=>({userId:id,email:`${id}@example.test`,ide
 function fixture(){const data={user:"one",member:true};const api:BoundaryAPI={async session(){return session(data.user)},async workspace(id){if(!data.member)throw new AuthError("NOT_FOUND");return {id,name:"test",role:"member",revision:"0",memberCount:2,canConfirmFees:false,restricted:false}}};return {api,data}}
 test("removed member cannot resume old workspace content",async()=>{
  const {api,data}=fixture();const guard=new SessionBoundary(api);await guard.check("/zh-CN/app/workspaces/space/settings");assert.equal(guard.snapshot().status,"allowed")
- data.member=false;const checking=guard.check("/zh-CN/app/workspaces/space/settings");assert.equal(guard.snapshot().status,"checking");await checking;assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().scope,"")
+ data.member=false;const checking=guard.check("/zh-CN/app/workspaces/space/settings");assert.equal(guard.snapshot().status,"checking");await checking;assert.equal(guard.snapshot().status,"blocked");assert.equal(guard.snapshot().scope,"");assert.equal(guard.snapshot().errorCode,"NOT_FOUND")
 })
 test("locale workspace paths are revalidated with a locale return destination",async()=>{
  const {api}=fixture();let requested="";api.workspace=async(id)=>{requested=id;return {id,name:"test",role:"member",revision:"0",memberCount:2,canConfirmFees:false,restricted:false}}
