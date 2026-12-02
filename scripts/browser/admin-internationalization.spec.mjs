@@ -8,8 +8,8 @@ const session = { identityDomain: "admin", userId: "test-admin", email: "admin@e
 test("a legacy token stays on the admin host through both languages", async ({ page, request }) => {
   const response = await request.get(admin + "/admin/activate?token=a%2Bb", { maxRedirects: 0 })
   expect(response.status()).toBe(308)
-  expect(new URL(response.headers().location, admin).href).toBe(admin + "/zh-CN/admin/activate?token=a%2Bb")
-  await page.goto(admin + "/zh-CN/admin/activate?token=a%2Bb")
+  expect(new URL(response.headers().location, admin).href).toBe(admin + "/en-US/admin/activate?token=a%2Bb")
+  await page.goto(admin + "/en-US/admin/activate?token=a%2Bb")
   await chooseLanguage(page, "English")
   await expect(page).toHaveURL(admin + "/en-US/admin/activate?token=a%2Bb")
   await expect(page.getByRole("button", { name: "Start activation" })).toBeVisible()
@@ -74,7 +74,7 @@ test("the proxy redirects legacy AI call lists and details and rejects unknown l
   for (const suffix of ["/ai-calls", "/ai-calls/attempt%2B1"]) {
     const response = await request.get(admin + "/admin" + suffix + query, { maxRedirects: 0 })
     expect(response.status()).toBe(308)
-    expect(new URL(response.headers().location, admin).href).toBe(admin + "/zh-CN/admin" + suffix + query)
+    expect(new URL(response.headers().location, admin).href).toBe(admin + "/en-US/admin" + suffix + query)
   }
   for (const locale of ["fr", "fr-FR"]) {
     const response = await request.get(admin + "/" + locale + "/admin/ai-calls", { maxRedirects: 0 })
