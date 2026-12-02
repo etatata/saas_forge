@@ -23,7 +23,7 @@
 
 - [x] 4.1 运行用户端 locale、认证回跳、Admin locale、surface、metadata、site-design 和 API client 聚焦测试，验证所有显式 locale 与默认回退场景通过。
 - [x] 4.2 使用真实用户 Host 和 Admin Host 验收 `/`、`/login`、`/app`、`/admin`、非法 locale、`/zh-CN/**` 和 `/en-US/**`，记录重定向、HTML `lang`、消息语言、metadata、query 参数和返回路径证据。
-- [ ] 4.3 在聚焦检查通过后运行 `pnpm check`，记录基线、环境、起止时间、退出状态和失败项，修复失败后先局部复验再更新任务状态。
+- [x] 4.3 在聚焦检查通过后运行 `pnpm check`，记录基线、环境、起止时间、退出状态和失败项，修复失败后先局部复验再更新任务状态。
 
 ## Workflow follow-up
 
