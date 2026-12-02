@@ -15,6 +15,9 @@ test("AdminShell renders English navigation and locale-aware account link", () =
   assert.match(html, /Admin navigation/)
   assert.match(html, /Workspaces/)
   assert.match(html, /\/en-US\/admin\/login/)
+  assert.match(html, /aria-controls="admin-mobile-navigation"/)
+  assert.match(html, /aria-expanded="false"/)
+  assert.doesNotMatch(html, /max-h-40/)
 })
 
 test("console kit maps admin errors, permissions and common states by locale", () => {
