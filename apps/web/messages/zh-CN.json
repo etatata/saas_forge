@@ -233,7 +233,122 @@
     "removeConfirm": "将 {email} 移出当前空间。账号及空间资源保留。",
     "ownerPolicy": "所有者可管理成员并确认费用，请核对授予对象。",
     "confirmChange": "确认变更",
-    "joinTitle": "加入空间"
+    "joinTitle": "加入空间",
+    "settingsPage": {
+      "title": "空间设置",
+      "description": "管理你的工作空间。",
+      "switchWorkspace": "切换空间",
+      "selectWorkspace": "切换工作空间",
+      "selectWorkspacePlaceholder": "请选择空间",
+      "roles": { "owner": "所有者", "admin": "管理员", "member": "成员" },
+      "addWorkspace": "添加空间",
+      "loading": "正在读取工作空间…",
+      "authRequired": "使用受邀账号登录后进入工作空间。",
+      "goToLogin": "前往登录",
+      "reload": "重新读取",
+      "listLabel": "工作空间列表",
+      "list": {
+        "workspace": "工作空间",
+        "members": "成员",
+        "role": "我的角色",
+        "actions": "操作",
+        "current": "当前空间",
+        "switch": "切换",
+        "loadMore": "加载更多空间"
+      },
+      "details": {
+        "title": "当前空间信息",
+        "description": "资源与 Credits 归属于当前空间，仅所有者可以确认费用。",
+        "name": "空间名称",
+        "nameHelp": "去除首尾空白后 1–80 字（当前 {count} 字）。",
+        "saveName": "保存名称",
+        "refresh": "刷新信息并保留输入"
+      },
+      "create": {
+        "title": "添加空间",
+        "description": "创建后你将成为该空间的所有者。",
+        "name": "新空间名称",
+        "nameHelp": "去除首尾空白后 1–80 字。",
+        "submitting": "创建中…",
+        "submit": "创建空间",
+        "cancel": "取消"
+      },
+      "switchDialog": {
+        "title": "当前空间有未保存修改",
+        "description": "请选择如何处理，再切换工作空间。",
+        "save": "保存并切换",
+        "discard": "放弃修改并切换",
+        "cancel": "取消切换"
+      }
+    },
+    "errors": {
+      "generic": "操作失败，请重试。",
+      "connection": "连接失败，原空间和输入已保留，请重试。",
+      "authRequired": "请先登录受邀账号。",
+      "unauthenticated": "登录已失效，请重新登录。",
+      "notFound": "空间不存在或你已无权访问。",
+      "forbidden": "当前账号没有此操作权限。",
+      "conflict": "空间已发生变化，请保留输入，重新读取后核对。",
+      "invalidInput": "请检查输入后重试。",
+      "invalidName": "名称去首尾空白后须为 1–80 字，不能包含控制字符。",
+      "reauthenticationRequired": "请先重新验证身份，再重试此操作。",
+      "workspaceRestricted": "空间已被平台限制，暂不能进行付费或生成操作。",
+      "lastOwnerRequired": "空间必须至少保留一名所有者。",
+      "sessionChanged": "登录账号已变化，请重新读取团队信息。"
+    },
+    "notices": {
+      "nameSaved": "空间名称已保存。",
+      "refreshed": "空间信息已刷新。",
+      "refreshedWithDraft": "已读取最新信息并保留本地输入，请核对后再保存。",
+      "created": "空间已创建。",
+      "createdWithDraft": "空间已创建，请先处理当前未保存修改再切换。",
+      "invited": "邀请已提交，接受前不会获得访问权限。",
+      "roleChanged": "成员角色已更新。",
+      "memberRemoved": "成员已移除，空间资源保留。",
+      "invitationRevoked": "邀请已撤销，旧链接不再授予访问。",
+      "reauthenticated": "身份已重新验证，请再次确认并提交管理操作。",
+      "submittedRefreshFailed": "操作已提交，但列表读取失败，请刷新或从空间列表确认当前权限。"
+    },
+    "files": {
+      "title": "空间文件",
+      "select": "选择文件",
+      "upload": "上传",
+      "cancel": "取消上传",
+      "refresh": "刷新",
+      "empty": "暂无文件。",
+      "preview": "预览",
+      "play": "播放",
+      "download": "下载",
+      "remove": "删除",
+      "confirm": "确认删除此文件？",
+      "close": "关闭预览",
+      "missing": "当前存储缺少此文件，请在管理员补齐后重试。",
+      "maintenance": "文件存储维护中，请稍后重试。",
+      "failure": "文件操作失败，请重试。",
+      "integrity": "文件校验失败，请选择原文件重试。",
+      "ready": "上传完成。",
+      "load": "正在读取文件…"
+    },
+    "restriction": {
+      "description": "该空间已被平台限制，暂不能新建上传等付费或生成操作；已有内容仍可查看和导出。如有疑问请联系平台客服。"
+    },
+    "memberFee": {
+      "title": "{member} 的费用上限",
+      "loadFailed": "暂时无法读取此成员的费用上限。",
+      "reauthenticationRequired": "请重新验证身份，再提交原操作。",
+      "conflict": "成员或上限已有变更，请重新读取后核对。",
+      "saveFailed": "无法保存此成员的费用上限。",
+      "resultPending": "保存结果待核对，请重试原操作。",
+      "hint": "留空沿用平台默认值。填写 0 将暂停该成员确认新费用。",
+      "single": "单次积分上限",
+      "monthly": "每月积分上限",
+      "reason": "调整原因",
+      "retryOperation": "重试原操作",
+      "save": "保存费用上限",
+      "loading": "正在读取费用上限…",
+      "reload": "重新读取",
+      "close": "关闭"
+    }
   },
   "billing": {
     "title": "账单",

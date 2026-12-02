@@ -233,7 +233,122 @@
     "removeConfirm": "Remove {email} from this workspace. The account and workspace resources remain.",
     "ownerPolicy": "Owners can manage members and confirm fees. Check the recipient before continuing.",
     "confirmChange": "Confirm change",
-    "joinTitle": "Join workspace"
+    "joinTitle": "Join workspace",
+    "settingsPage": {
+      "title": "Workspace settings",
+      "description": "Manage your workspace.",
+      "switchWorkspace": "Switch workspace",
+      "selectWorkspace": "Switch workspace",
+      "selectWorkspacePlaceholder": "Select a workspace",
+      "roles": { "owner": "Owner", "admin": "Admin", "member": "Member" },
+      "addWorkspace": "Add workspace",
+      "loading": "Loading workspace…",
+      "authRequired": "Sign in with an invited account to enter this workspace.",
+      "goToLogin": "Go to sign in",
+      "reload": "Reload",
+      "listLabel": "Workspace list",
+      "list": {
+        "workspace": "Workspace",
+        "members": "Members",
+        "role": "My role",
+        "actions": "Actions",
+        "current": "Current workspace",
+        "switch": "Switch",
+        "loadMore": "Load more workspaces"
+      },
+      "details": {
+        "title": "Current workspace information",
+        "description": "Resources and Credits belong to the current workspace. Only owners can confirm charges.",
+        "name": "Workspace name",
+        "nameHelp": "Trimmed to 1–80 characters. Current count: {count}.",
+        "saveName": "Save name",
+        "refresh": "Refresh information and keep input"
+      },
+      "create": {
+        "title": "Add workspace",
+        "description": "You will become the owner of the workspace after creating it.",
+        "name": "New workspace name",
+        "nameHelp": "Trimmed to 1–80 characters.",
+        "submitting": "Creating…",
+        "submit": "Create workspace",
+        "cancel": "Cancel"
+      },
+      "switchDialog": {
+        "title": "The current workspace has unsaved changes",
+        "description": "Choose how to handle them before switching workspaces.",
+        "save": "Save and switch",
+        "discard": "Discard changes and switch",
+        "cancel": "Cancel switch"
+      }
+    },
+    "errors": {
+      "generic": "The operation failed. Try again.",
+      "connection": "The connection failed. Your current workspace and input were kept. Try again.",
+      "authRequired": "Sign in with an invited account first.",
+      "unauthenticated": "Your session has expired. Sign in again.",
+      "notFound": "The workspace does not exist or you no longer have access.",
+      "forbidden": "Your account cannot perform this operation.",
+      "conflict": "The workspace changed elsewhere. Keep your input, reload, and review it.",
+      "invalidInput": "Check the input and try again.",
+      "invalidName": "Trimmed workspace names must be 1–80 characters and cannot contain control characters.",
+      "reauthenticationRequired": "Verify your identity before trying this operation again.",
+      "workspaceRestricted": "This workspace is restricted and cannot perform paid or generated operations.",
+      "lastOwnerRequired": "At least one workspace owner must remain.",
+      "sessionChanged": "The signed-in account changed. Reload the team information."
+    },
+    "notices": {
+      "nameSaved": "Workspace name saved.",
+      "refreshed": "Workspace information refreshed.",
+      "refreshedWithDraft": "Latest information loaded. Your local input was kept for review.",
+      "created": "Workspace created.",
+      "createdWithDraft": "Workspace created. Resolve the current unsaved changes before switching.",
+      "invited": "Invitation submitted. The recipient has no access until accepting it.",
+      "roleChanged": "Member role updated.",
+      "memberRemoved": "Member removed. Workspace resources remain.",
+      "invitationRevoked": "Invitation revoked. The old link no longer grants access.",
+      "reauthenticated": "Identity verified. Confirm and submit the management action again.",
+      "submittedRefreshFailed": "The operation was submitted, but the list could not be refreshed. Reload or verify access from the workspace list."
+    },
+    "files": {
+      "title": "Workspace files",
+      "select": "Choose file",
+      "upload": "Upload",
+      "cancel": "Cancel upload",
+      "refresh": "Refresh",
+      "empty": "No files yet.",
+      "preview": "Preview",
+      "play": "Play",
+      "download": "Download",
+      "remove": "Delete",
+      "confirm": "Delete this file?",
+      "close": "Close preview",
+      "missing": "This file is missing from the current storage. Retry after it has been restored.",
+      "maintenance": "File storage is under maintenance. Try again later.",
+      "failure": "The file operation failed. Try again.",
+      "integrity": "File verification failed. Select the original file and try again.",
+      "ready": "Upload complete.",
+      "load": "Loading files…"
+    },
+    "restriction": {
+      "description": "This workspace is restricted by the platform. Paid or generated operations are unavailable. Existing content can still be viewed and exported. Contact platform support if you need help."
+    },
+    "memberFee": {
+      "title": "Fee limit for {member}",
+      "loadFailed": "This member's fee limit could not be loaded.",
+      "reauthenticationRequired": "Verify your identity again before submitting the original operation.",
+      "conflict": "The member or fee limit changed. Reload and review it.",
+      "saveFailed": "This member's fee limit could not be saved.",
+      "resultPending": "The save result could not be confirmed. Retry the original operation.",
+      "hint": "Leave a field empty to use the platform default. Enter 0 to pause this member's new charge confirmations.",
+      "single": "Per-operation Credits limit",
+      "monthly": "Monthly Credits limit",
+      "reason": "Reason for adjustment",
+      "retryOperation": "Retry original operation",
+      "save": "Save fee limit",
+      "loading": "Loading fee limit…",
+      "reload": "Reload",
+      "close": "Close"
+    }
   },
   "billing": {
     "title": "Billing",
