@@ -9,8 +9,8 @@ const overview = await import("../components/admin/admin-overview.tsx")
 
 test("overview metadata keeps destinations permission-scoped and locale-aware", () => {
   assert.deepEqual(overview.overviewSectionKeys, ["attention", "health", "recent"])
-  assert.equal(overview.overviewDestinationHref("en-US", { key: "users", status: "ready", sectionKey: "users" }), "/en-US/admin/users")
-  assert.equal(overview.overviewDestinationHref("zh-CN", { key: "users", status: "unavailable", sectionKey: "users" }), null)
+  assert.equal(overview.overviewDestinationHref("en-US", { status: "ready", sectionKey: "users" }), "/en-US/admin/users")
+  assert.equal(overview.overviewDestinationHref("zh-CN", { status: "unavailable", sectionKey: "users" }), null)
   assert.equal(overview.overviewDestinationLabel("users", (key: string) => adminTranslate("en-US", key)), "User accounts")
 })
 
