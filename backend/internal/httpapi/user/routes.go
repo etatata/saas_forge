@@ -332,10 +332,10 @@ func Register(router *gin.Engine, deps Dependencies) {
 	router.GET("/api/v1/site-design", func(c *gin.Context) {
 		locale := c.Query("locale")
 		if locale == "" {
-			locale = "zh-CN"
+			locale = "en-US"
 		}
 		if locale != "zh-CN" && locale != "en-US" {
-			locale = "zh-CN"
+			locale = "en-US"
 		}
 		request := PublicSiteDesignRequest{Environment: "development", ScopeType: "global", ScopeID: "global", Locale: locale}
 		if deps.SiteDesign != nil {

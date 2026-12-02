@@ -1,4 +1,5 @@
 import { DEFAULT_THEME_KEY, resolveTheme, type ThemeKey } from "./design-system/theme-registry.ts"
+import { defaultLocale } from "./i18n.ts"
 import { resolveLandingTemplate, resolveLocale, type LandingTemplateKey, type SupportedLocale } from "./landing/templates.ts"
 
 export type SiteDesignConfig = {
@@ -12,7 +13,7 @@ export type SiteDesignConfig = {
   status: "published"
 }
 
-const DEFAULT_CONFIG: SiteDesignConfig = { environment: process.env.NODE_ENV ?? "development", scopeType: "global", scopeId: "global", locale: "zh-CN", themeKey: DEFAULT_THEME_KEY, templateKey: "default", version: 1, status: "published" }
+const DEFAULT_CONFIG: SiteDesignConfig = { environment: process.env.NODE_ENV ?? "development", scopeType: "global", scopeId: "global", locale: defaultLocale, themeKey: DEFAULT_THEME_KEY, templateKey: "default", version: 1, status: "published" }
 
 export function resolvePublishedSiteDesign(locale: string, input?: Partial<SiteDesignConfig>): SiteDesignConfig {
   const normalizedLocale = resolveLocale(locale)
