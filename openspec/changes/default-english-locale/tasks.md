@@ -8,7 +8,7 @@
 
 ## 2. Admin 默认入口与兼容跳转
 
-- [ ] 2.1 为 Admin Host 根路径、无 locale 旧路径、Admin locale 辅助函数和 Admin 会话登录回跳增加失败测试，验证默认目标应为 `/en-US/admin`。
+- [x] 2.1 为 Admin Host 根路径、无 locale 旧路径、Admin locale 辅助函数和 Admin 会话登录回跳增加失败测试，验证默认目标应为 `/en-US/admin`。
 - [ ] 2.2 将 `adminDefaultLocale` 接入共享英文默认值，更新 Admin legacy redirect、Admin metadata fallback 和 Admin boundary 登录路径，验证显式 `/zh-CN/admin/**` 与 `/en-US/admin/**` 行为保持独立。
 - [ ] 2.3 检查并更新 Admin 认证、语言切换和 `returnTo` 测试，验证外部地址、非法路径和未允许参数仍被拒绝或过滤，并通过目标文件 lint 和类型检查。
 

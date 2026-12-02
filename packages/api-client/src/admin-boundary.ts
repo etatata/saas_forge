@@ -1,11 +1,12 @@
 import { safeAdminReturnTo } from "./admin-return-path.ts"
 import {AuthError,type AuthSession} from "./auth.ts"
+import {defaultLocale} from "./locale.ts"
 export interface AdminBoundaryAPI {session(signal:AbortSignal):Promise<AuthSession>}
 export interface AdminBoundaryState {status:"checking"|"allowed"|"blocked";userId:string;email:string;permissions:string[];error:string;destination:string|null}
 export type AdminBoundaryOptions = { locale?: string; pathname?: string }
 function loginPath(options: AdminBoundaryOptions) {
  const locale = options.locale === "zh-CN" || options.locale === "en-US" ? options.locale : ""
- const path = locale ? `/${locale}/admin/login` : "/zh-CN/admin/login"
+ const path = locale ? `/${locale}/admin/login` : `/${defaultLocale}/admin/login`
  const returnTo = safeAdminReturnTo(options.pathname) ? options.pathname : ""
  return returnTo ? `${path}?returnTo=${encodeURIComponent(returnTo)}` : path
 }

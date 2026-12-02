@@ -49,11 +49,11 @@ test("Admin smoke keeps deep query context and permanently redirects legacy URLs
   ])
   assert.deepEqual(legacyAdminRedirect("/admin/login", query), {
     status: 308,
-    location: "/zh-CN/admin/login?token=invite+1&returnTo=%2Fen-US%2Fadmin%2Fai-calls%2Fattempt-1%3FcallWorkspaceId%3Dw1&status=active&status=pending",
+    location: "/en-US/admin/login?token=invite+1&returnTo=%2Fen-US%2Fadmin%2Fai-calls%2Fattempt-1%3FcallWorkspaceId%3Dw1&status=active&status=pending",
   })
   assert.deepEqual(legacyAdminRedirect("/admin/activate", new URLSearchParams("token=a%2Bb%2Fc&returnTo=https%3A%2F%2Fevil.example")), {
     status: 308,
-    location: "/zh-CN/admin/activate?token=a%2Bb%2Fc",
+    location: "/en-US/admin/activate?token=a%2Bb%2Fc",
   })
 
   const detail = read("app/[locale]/(admin)/admin/(console)/ai-calls/[id]/page.tsx")

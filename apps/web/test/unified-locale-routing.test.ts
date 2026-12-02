@@ -14,7 +14,7 @@ test("Admin helpers use a locale-first canonical path", () => {
 
 test("legacy Admin paths redirect to locale-first URLs with safe query parameters", () => {
   const query = new URLSearchParams({ token: "invite-1", returnTo: "/admin/en-US/users", filter: "active" })
-  assert.equal(legacyAdminPath("/admin/login", query), "/zh-CN/admin/login?token=invite-1&returnTo=%2Fen-US%2Fadmin%2Fusers&filter=active")
+  assert.equal(legacyAdminPath("/admin/login", query), "/en-US/admin/login?token=invite-1&returnTo=%2Fen-US%2Fadmin%2Fusers&filter=active")
   assert.deepEqual(routeRequest("admin.example.test", "/admin/en-US/users", hosts), { kind: "redirect", location: "/en-US/admin/users" })
   assert.deepEqual(routeRequest("admin.example.test", "/en-US/admin/users", hosts), { kind: "allow", surface: "admin" })
 })

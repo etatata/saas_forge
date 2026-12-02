@@ -16,7 +16,7 @@ test("admin locale paths accept supported locales and preserve deep routes", () 
   assert.equal(parseAdminLocalePath("/fr-FR/admin/users"), null)
 })
 
-test("legacy admin paths use zh-CN and preserve safe query parameters", () => {
+test("legacy admin paths use en-US and preserve safe query parameters", () => {
   const query = new URLSearchParams([
     ["token", "invite 1"],
     ["returnTo", "/zh-CN/admin/users?status=active"],
@@ -25,13 +25,13 @@ test("legacy admin paths use zh-CN and preserve safe query parameters", () => {
   ])
   assert.equal(
     legacyAdminPath("/admin/login", query),
-    "/zh-CN/admin/login?token=invite+1&returnTo=%2Fzh-CN%2Fadmin%2Fusers%3Fstatus%3Dactive&filter=pending&filter=needs-review",
+    "/en-US/admin/login?token=invite+1&returnTo=%2Fzh-CN%2Fadmin%2Fusers%3Fstatus%3Dactive&filter=pending&filter=needs-review",
   )
 })
 
 test("legacy returnTo keeps the locale when the old target is the localized admin root", () => {
   const query = new URLSearchParams([["returnTo", "/admin/en-US"]])
-  assert.equal(legacyAdminPath("/admin/login", query), "/zh-CN/admin/login?returnTo=%2Fen-US%2Fadmin")
+  assert.equal(legacyAdminPath("/admin/login", query), "/en-US/admin/login?returnTo=%2Fen-US%2Fadmin")
 })
 
 test("legacy admin paths drop unsafe returnTo values and keep token encoding", () => {
@@ -40,13 +40,13 @@ test("legacy admin paths drop unsafe returnTo values and keep token encoding", (
     ["returnTo", "https://evil.example/admin"],
     ["returnTo", "//evil.example/admin"],
   ])
-  assert.equal(legacyAdminPath("/admin/activate", query), "/zh-CN/admin/activate?token=a%2Bb%2Fc")
+  assert.equal(legacyAdminPath("/admin/activate", query), "/en-US/admin/activate?token=a%2Bb%2Fc")
 })
 
 test("admin surface redirects legacy pages but keeps API and canonical locale boundaries", () => {
   assert.deepEqual(routeRequest("admin.example.test", "/admin/login", hosts, new URLSearchParams("token=t1&returnTo=%2Fadmin%2Fusers")), {
     kind: "redirect",
-    location: "/zh-CN/admin/login?token=t1&returnTo=%2Fzh-CN%2Fadmin%2Fusers",
+    location: "/en-US/admin/login?token=t1&returnTo=%2Fen-US%2Fadmin%2Fusers",
   })
   assert.deepEqual(routeRequest("admin.example.test", "/en-US/admin/users", hosts), { kind: "allow", surface: "admin" })
   assert.deepEqual(routeRequest("admin.example.test", "/admin/fr-FR/users", hosts), { kind: "reject" })
@@ -55,22 +55,22 @@ test("admin surface redirects legacy pages but keeps API and canonical locale bo
 })
 
 test("admin host root and legacy pages redirect permanently to the canonical locale", () => {
-  assert.deepEqual(routeRequest("admin.example.test", "/", hosts), { kind: "redirect", location: "/zh-CN/admin" })
-  assert.deepEqual(routeRequest("admin.example.test", "/admin", hosts), { kind: "redirect", location: "/zh-CN/admin" })
+  assert.deepEqual(routeRequest("admin.example.test", "/", hosts), { kind: "redirect", location: "/en-US/admin" })
+  assert.deepEqual(routeRequest("admin.example.test", "/admin", hosts), { kind: "redirect", location: "/en-US/admin" })
   assert.deepEqual(routeRequest("admin.example.test", "/admin/en-US/users", hosts, new URLSearchParams("filter=active")), {
     kind: "redirect",
     location: "/en-US/admin/users?filter=active",
   })
   assert.deepEqual(legacyAdminRedirect("/admin/login", new URLSearchParams("token=invite-1&returnTo=%2Fadmin%2Fusers")), {
     status: 308,
-    location: "/zh-CN/admin/login?token=invite-1&returnTo=%2Fzh-CN%2Fadmin%2Fusers",
+    location: "/en-US/admin/login?token=invite-1&returnTo=%2Fen-US%2Fadmin%2Fusers",
   })
 })
 
 test("return paths stay inside the admin UI, including after URL normalization", () => {
   for (const target of ["/en-US/app", "/api/v1/admin/auth/session", "/admin/../elsewhere"]) {
     const path = legacyAdminPath("/admin/login", new URLSearchParams({ returnTo: target }))
-    assert.equal(path, "/zh-CN/admin/login")
+    assert.equal(path, "/en-US/admin/login")
   }
 })
 
@@ -82,7 +82,7 @@ test("every canonical App Router page accepts locale-first URLs and redirects le
       const suffix = file.replace(/(?:^|\/)page\.tsx$/, "").replace("[id]", "attempt%2B1")
       const path = suffix ? `/admin/${suffix}` : "/admin"
       const query = new URLSearchParams("filter=one&filter=two&callWorkspaceId=space-1")
-      const location = adminLocalePath("zh-CN", suffix) + "?" + query
+      const location = adminLocalePath("en-US", suffix) + "?" + query
       assert.deepEqual(routeRequest(hosts.admin, path, hosts, query), { kind: "redirect", location }, path)
       assert.deepEqual(routeRequest(hosts.user, path, hosts, query), { kind: "reject" }, path)
       assert.deepEqual(routeRequest(hosts.admin, adminLocalePath("zh-CN", suffix), hosts), { kind: "allow", surface: "admin" })

@@ -1,7 +1,7 @@
 import { safeAdminReturnTo } from "../../../packages/api-client/src/admin-return-path.ts"
-import { supportedLocales, type Locale } from "./i18n.ts"
+import { defaultLocale, supportedLocales, type Locale } from "./i18n.ts"
 
-export const adminDefaultLocale = "zh-CN" as const
+export const adminDefaultLocale = defaultLocale
 export type AdminLocale = Locale
 
 const adminSegment = "/admin"

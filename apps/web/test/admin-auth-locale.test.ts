@@ -25,6 +25,6 @@ test("admin auth component links use the locale-aware route helper", () => {
 
 test("admin auth fallback links use the locale-first route", () => {
   const auth = read("components/auth/auth-panel.tsx")
-  assert.match(auth, /login: "\/zh-CN\/admin\/login"/)
-  assert.match(auth, /href: "\/zh-CN\/admin"/)
+  assert.match(auth, /login: "\/en-US\/admin\/login"/)
+  assert.match(auth, /href: "\/en-US\/admin"/)
 })
