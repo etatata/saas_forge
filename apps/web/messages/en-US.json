@@ -430,6 +430,31 @@
   },
   "admin": {
     "title": "Admin console",
+    "overview": {
+      "eyebrow": "Operations overview",
+      "description": "Review attention items, system health, recent activity, and the modules available to this account.",
+      "sections": {
+        "attention": "Needs attention",
+        "health": "System health",
+        "recent": "Recent activity"
+      },
+      "destinations": "Available modules",
+      "empty": "No items to show.",
+      "itemCount": "{count, plural, =0 {No items} one {# item} other {# items}}",
+      "count": "{count, plural, one {# record} other {# records}}",
+      "updatedAt": "Updated {time}",
+      "status": {
+        "ready": "Ready",
+        "empty": "No data",
+        "unavailable": "Unavailable",
+        "error": "Could not load"
+      },
+      "items": {
+        "operations": "Operating parameters",
+        "audit": "Audit activity",
+        "ai-calls": "AI calls"
+      }
+    },
     "navigation": {
       "groups": {
         "content": "Content operations",
@@ -458,7 +483,9 @@
         "aiCalls": "AI calls",
         "tickets": "Tickets"
       },
-      "ariaLabel": "Admin navigation"
+      "ariaLabel": "Admin navigation",
+      "open": "Open navigation",
+      "close": "Close navigation"
     },
     "permissions": {
       "admin": {

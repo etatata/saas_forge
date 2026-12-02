@@ -430,6 +430,31 @@
   },
   "admin": {
     "title": "运营后台",
+    "overview": {
+      "eyebrow": "运营总览",
+      "description": "集中查看待处理事项、系统健康、最近活动和当前账号可访问的业务模块。",
+      "sections": {
+        "attention": "待处理事项",
+        "health": "系统健康",
+        "recent": "最近活动"
+      },
+      "destinations": "可访问模块",
+      "empty": "暂无需要展示的事项。",
+      "itemCount": "{count, plural, =0 {暂无事项} other {# 项}}",
+      "count": "{count, plural, =0 {暂无记录} other {# 条记录}}",
+      "updatedAt": "更新于 {time}",
+      "status": {
+        "ready": "可用",
+        "empty": "暂无数据",
+        "unavailable": "暂不可用",
+        "error": "读取失败"
+      },
+      "items": {
+        "operations": "运营参数",
+        "audit": "审计活动",
+        "ai-calls": "AI 调用"
+      }
+    },
     "navigation": {
       "groups": {
         "content": "内容运营",
@@ -458,7 +483,9 @@
         "aiCalls": "AI 调用",
         "tickets": "工单"
       },
-      "ariaLabel": "后台导航"
+      "ariaLabel": "后台导航",
+      "open": "打开导航",
+      "close": "关闭导航"
     },
     "permissions": {
       "admin": {
