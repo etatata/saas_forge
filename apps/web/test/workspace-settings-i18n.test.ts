@@ -1,0 +1,94 @@
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
+import { test } from "node:test"
+import { loadMessages } from "../i18n/request.ts"
+
+const requiredKeys = [
+  "settingsPage.title",
+  "settingsPage.description",
+  "settingsPage.switchWorkspace",
+  "settingsPage.selectWorkspace",
+  "settingsPage.selectWorkspacePlaceholder",
+  "settingsPage.roles.owner",
+  "settingsPage.roles.admin",
+  "settingsPage.roles.member",
+  "settingsPage.addWorkspace",
+  "settingsPage.loading",
+  "settingsPage.authRequired",
+  "settingsPage.goToLogin",
+  "settingsPage.reload",
+  "settingsPage.listLabel",
+  "settingsPage.list.workspace",
+  "settingsPage.list.members",
+  "settingsPage.list.role",
+  "settingsPage.list.actions",
+  "settingsPage.list.current",
+  "settingsPage.list.switch",
+  "settingsPage.list.loadMore",
+  "settingsPage.details.title",
+  "settingsPage.details.description",
+  "settingsPage.details.name",
+  "settingsPage.details.nameHelp",
+  "settingsPage.details.saveName",
+  "settingsPage.details.refresh",
+  "settingsPage.create.title",
+  "settingsPage.create.description",
+  "settingsPage.create.name",
+  "settingsPage.create.nameHelp",
+  "settingsPage.create.submitting",
+  "settingsPage.create.submit",
+  "settingsPage.create.cancel",
+  "settingsPage.switchDialog.title",
+  "settingsPage.switchDialog.description",
+  "settingsPage.switchDialog.save",
+  "settingsPage.switchDialog.discard",
+  "settingsPage.switchDialog.cancel",
+  "errors.connection",
+  "errors.unauthenticated",
+  "errors.notFound",
+  "errors.forbidden",
+  "errors.conflict",
+  "errors.invalidName",
+  "notices.nameSaved",
+  "notices.refreshed",
+  "notices.refreshedWithDraft",
+  "notices.created",
+  "notices.createdWithDraft",
+  "files.title",
+  "restriction.description",
+  "memberFee.title",
+  "team.invitationExpiresAt",
+]
+
+function valueAt(messages: Record<string, unknown>, path: string) {
+  return path.split(".").reduce<unknown>((value, segment) => {
+    if (!value || typeof value !== "object") return undefined
+    return (value as Record<string, unknown>)[segment]
+  }, messages)
+}
+
+test("workspace settings message keys and ICU placeholders match", async () => {
+  const zh = await loadMessages("zh-CN") as Record<string, unknown>
+  const en = await loadMessages("en-US") as Record<string, unknown>
+  for (const key of requiredKeys) {
+    const zhValue = valueAt(zh.workspace as Record<string, unknown>, key)
+    const enValue = valueAt(en.workspace as Record<string, unknown>, key)
+    assert.equal(typeof zhValue, "string", `zh-CN missing workspace.${key}`)
+    assert.equal(typeof enValue, "string", `en-US missing workspace.${key}`)
+    const placeholders = (value: string) => [...value.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map(match => match[1]).sort()
+    assert.deepEqual(placeholders(zhValue as string), placeholders(enValue as string), key)
+  }
+})
+
+test("workspace settings components do not embed locale-specific Chinese UI copy", () => {
+  for (const path of [
+    "components/workspaces/workspace-settings.tsx",
+    "components/workspaces/workspace-files.tsx",
+    "components/workspaces/restriction-notice.tsx",
+    "components/workspaces/member-fee-settings.tsx",
+  ]) {
+    const source = readFileSync(resolve(process.cwd(), path), "utf8")
+    assert.doesNotMatch(source, /[\u4e00-\u9fff]/u, path)
+  }
+})
