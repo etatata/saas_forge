@@ -1258,6 +1258,30 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /admin/overview:
+    get:
+      operationId: getAdminOverview
+      summary: 查看 Admin 运营总览
+      tags:
+        - PlatformAdmin
+      description: 需要有效的 admin 会话。响应按当前账号权限过滤，只返回受控 section key 和摘要状态，不返回任意 URL 或未授权业务域的敏感计数。后台主机来源与 admin 会话；响应 no-store。
+      security:
+        - AdminSession: []
+      responses:
+        '200':
+          description: 运营总览读取成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOverview'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /admin/admins/{adminId}:
     parameters:
       - $ref: '#/components/parameters/AdminId'
@@ -9263,6 +9287,85 @@ components:
         input:
           type: object
           additionalProperties: true
+    AdminOverviewStatus:
+      type: string
+      enum:
+        - ready
+        - empty
+        - unavailable
+        - error
+      description: 总览摘要的可观察状态。
+    AdminOverviewSectionKey:
+      type: string
+      enum:
+        - workspaces
+        - users
+        - admins
+        - capabilities
+        - providers
+        - platformConfig
+        - design
+        - blog
+        - docs
+        - creditAdjustments
+        - orders
+        - refunds
+        - modelCosts
+        - aiCalls
+        - tickets
+      description: 由服务端控制、由客户端映射为当前 locale Admin 路径的模块标识。
+    AdminOverviewItem:
+      type: object
+      additionalProperties: false
+      required:
+        - key
+        - status
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 80
+        status:
+          $ref: '#/components/schemas/AdminOverviewStatus'
+        count:
+          type: integer
+          minimum: 0
+        updatedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        summaryParams:
+          type: object
+          additionalProperties:
+            type: string
+        sectionKey:
+          $ref: '#/components/schemas/AdminOverviewSectionKey'
+    AdminOverview:
+      type: object
+      additionalProperties: false
+      required:
+        - attention
+        - health
+        - recent
+        - destinations
+      properties:
+        attention:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminOverviewItem'
+        health:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminOverviewItem'
+        recent:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminOverviewItem'
+        destinations:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminOverviewItem'
     OperationalCreditRequest:
       type: object
       additionalProperties: false

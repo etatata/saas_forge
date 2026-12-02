@@ -681,6 +681,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查看 Admin 运营总览
+         * @description 需要有效的 admin 会话。响应按当前账号权限过滤，只返回受控 section key 和摘要状态，不返回任意 URL 或未授权业务域的敏感计数。后台主机来源与 admin 会话；响应 no-store。
+         */
+        get: operations["getAdminOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/admins/{adminId}": {
         parameters: {
             query?: never;
@@ -4187,6 +4207,33 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * @description 总览摘要的可观察状态。
+         * @enum {string}
+         */
+        AdminOverviewStatus: "ready" | "empty" | "unavailable" | "error";
+        /**
+         * @description 由服务端控制、由客户端映射为当前 locale Admin 路径的模块标识。
+         * @enum {string}
+         */
+        AdminOverviewSectionKey: "workspaces" | "users" | "admins" | "capabilities" | "providers" | "platformConfig" | "design" | "blog" | "docs" | "creditAdjustments" | "orders" | "refunds" | "modelCosts" | "aiCalls" | "tickets";
+        AdminOverviewItem: {
+            key: string;
+            status: components["schemas"]["AdminOverviewStatus"];
+            count?: number;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            summaryParams?: {
+                [key: string]: string;
+            };
+            sectionKey?: components["schemas"]["AdminOverviewSectionKey"];
+        };
+        AdminOverview: {
+            attention: components["schemas"]["AdminOverviewItem"][];
+            health: components["schemas"]["AdminOverviewItem"][];
+            recent: components["schemas"]["AdminOverviewItem"][];
+            destinations: components["schemas"]["AdminOverviewItem"][];
+        };
         OperationalCreditRequest: {
             /** Format: uuid */
             id: string;
@@ -5897,6 +5944,30 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getAdminOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 运营总览读取成功。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOverview"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["Unavailable"];
         };

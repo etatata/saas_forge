@@ -5,7 +5,7 @@
 - [x] 1.1 在 Admin overview OpenAPI 源契约中定义 `attention`、`health`、`recent` 和 `destinations` 的响应结构、状态枚举、更新时间、摘要参数与受控 section key，并先编写契约失败测试，验证生成前的必填字段、未知状态和未知目标会被拒绝，完成后创建对应 Git commit
 - [x] 1.2 根据设计中的 Open Question 盘点现有 Admin API 的稳定只读端点，确定首批待办、健康和最近活动数据源，无法稳定读取的来源标记为 `unavailable`，用单元测试记录数据源映射和缺失来源行为，完成后创建对应 Git commit
 - [x] 1.3 实现权限过滤的 Admin overview usecase、语义只读 port 与聚合适配器，禁止直接在 HTTP 层写 SQL 或跨模块实现业务规则，使用测试覆盖管理员权限子集、无权限摘要、部分失败和脱敏计数，完成后创建对应 Git commit
-- [ ] 1.4 将契约生成 bundle 和 TypeScript 类型更新到源契约，运行 `pnpm contracts:generate` 及生成文件新鲜度检查，确认 Admin API client 可以只依赖生成类型，完成后创建对应 Git commit
+- [x] 1.4 将契约生成 bundle 和 TypeScript 类型更新到源契约，运行 `pnpm contracts:generate` 及生成文件新鲜度检查，确认 Admin API client 可以只依赖生成类型，完成后创建对应 Git commit
 
 ## 2. 总览页面与本地化状态
 
