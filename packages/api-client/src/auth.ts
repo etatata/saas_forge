@@ -2,9 +2,11 @@ import { announceSessionChange } from "./session-events.ts"
 import type { components } from "./schema.d.ts"
 type Domain = components["schemas"]["IdentityDomain"]
 export type AuthSession = components["schemas"]["Session"]
+type UserReauthInput = components["schemas"]["ReauthInput"]
+type AdminReauthInput = components["schemas"]["AdminReauthInput"]
 type Inputs = {
   login: components["schemas"]["LoginInput"]
-  reauth: components["schemas"]["ReauthInput"]
+  reauth: UserReauthInput | AdminReauthInput
   password: components["schemas"]["PasswordInput"]
   "email/request": components["schemas"]["EmailRequest"]
   "email/consume": components["schemas"]["EmailConsume"]
@@ -105,6 +107,9 @@ export async function siteJSON(domain: Domain, path: string, method: "GET" | "PO
   }
   return await response.json()
 }
+export function authRequest(domain: "admin", action: "reauth", body: AdminReauthInput, transport?: typeof fetch): Promise<void>
+export function authRequest(domain: "user", action: "reauth", body: UserReauthInput, transport?: typeof fetch): Promise<void>
+export function authRequest<T extends keyof Inputs>(domain: Domain, action: T, body: Inputs[T], transport?: typeof fetch): Promise<T extends "login" ? AuthSession : void>
 export async function authRequest<T extends keyof Inputs>(domain: Domain, action: T, body: Inputs[T], transport: typeof fetch = fetch): Promise<T extends "login" ? AuthSession : void> {
   const result = await siteJSON(domain, `${prefix(domain)}/${action}`, "POST", body, {}, undefined, transport)
   if(action === "login" || action === "logout" || action === "password" || (action === "email/consume" && (body as Inputs["email/consume"])?.purpose === "reset_password")) announceSessionChange(domain)

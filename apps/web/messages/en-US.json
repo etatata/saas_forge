@@ -588,7 +588,7 @@
       "search": "Search",
       "clear": "Clear",
       "permissionRequired": "Requires “{permission}” ({code}).",
-      "stepUpDescription": "High-risk actions require reauthentication within 5 minutes. Enter the current password and a new MFA code to continue.",
+      "stepUpDescription": "High-risk actions require reauthentication within 5 minutes. Enter your 6-digit MFA code to continue.",
       "processing": "Processing…",
       "cancel": "Cancel",
       "noteOptional": "Note (optional)",

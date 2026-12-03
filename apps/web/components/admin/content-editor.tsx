@@ -26,12 +26,13 @@ export function ContentEditor({ locale, kind }: { locale: string; kind: ContentK
   const [preview, setPreview] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  async function action(path: string, payload: Record<string, unknown>, notice: string) {
+  async function action(path: string, payload: Record<string, unknown>, notice: string, requiresStepUp = true) {
     if (busy) return
     setBusy(true)
     setMessage("")
     try {
-      await step.run(() => siteJSON("admin", path, "POST", payload, {}))
+      const request = () => siteJSON("admin", path, "POST", payload, {})
+      await (requiresStepUp ? step.run(request) : request())
       setMessage(notice)
     } catch {
       setMessage(t("content.failed"))
@@ -41,14 +42,17 @@ export function ContentEditor({ locale, kind }: { locale: string; kind: ContentK
   }
 
   function seoPayload() {
-    return { title: seoTitle, description: seoDescription, ogTitle, ogDescription, ogImage }
+    const seo: Record<string, string> = { title: seoTitle, description: seoDescription, ogTitle, ogDescription }
+    if (ogImage.trim()) seo.ogImage = ogImage.trim()
+    return seo
   }
 
   function publish() {
     return action(
       "/api/v1/admin/content/publish",
       { kind, locale: selectedLocale, slug, title, body: { markdown: body }, seo: seoPayload() },
-      t("content.published")
+      t("content.published"),
+      false
     )
   }
 

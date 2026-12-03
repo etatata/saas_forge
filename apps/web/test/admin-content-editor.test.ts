@@ -20,3 +20,18 @@ test("localized content editor removes the legacy editorial actions", () => {
   assert.match(messages, /"content\.(?:locale|localeLabel)"\s*:/)
   assert.match(messages, /"content\.seoTitle"\s*:/)
 })
+
+test("localized content publish does not run through step-up while archive does", () => {
+  const publishStart = component.indexOf("function publish()")
+  const archiveStart = component.indexOf("function archive()")
+  const action = component.slice(component.indexOf("async function action"), publishStart)
+  const publish = component.slice(publishStart, archiveStart)
+  assert.match(action, /requiresStepUp/)
+  assert.match(action, /requiresStepUp\s*\?\s*step\.run/)
+  assert.match(publish, /,\s*false\s*\)/)
+})
+
+test("localized content publish omits an empty optional Open Graph image", () => {
+  const seo = component.slice(component.indexOf("function seoPayload"), component.indexOf("function publish"))
+  assert.match(seo, /if \(ogImage\.trim\(\)\)\s+seo\.ogImage\s*=/)
+})

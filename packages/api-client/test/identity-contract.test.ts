@@ -23,3 +23,8 @@ test("user identity contract exposes invitation, OAuth and session recovery rout
   assert.match(identity, /UserSession:\s*\n\s+type: apiKey,?/) 
   assert.match(identity, /AdminSession:\s*\n\s+type: apiKey,?/) 
 })
+
+test("admin reauthentication contract requires a six-digit MFA code", () => {
+  assert.match(root, /AdminReauthInput:\s*\n\s+\$ref: .*identity\.yaml#\/schemas\/AdminReauthInput/)
+  assert.match(identity, /AdminReauthInput:\s*\n[\s\S]*required:\s*\n\s+- code[\s\S]*pattern: '\^\[0-9\]\{6\}\$'/)
+})

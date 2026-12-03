@@ -14,3 +14,11 @@ test("settings categories expose selection without claiming the primary action",
   assert.doesNotMatch(settings, /item === namespace \? "default"/)
   assert.match(settings, /aria-(?:pressed|selected|current)=/)
 })
+
+test("admin step-up submits only a six-digit MFA code", () => {
+  const kit = readFileSync(new URL("console-kit.tsx", admin), "utf8")
+  const dialog = kit.slice(kit.indexOf("function StepUpDialog"), kit.indexOf("export function useStepUp"))
+  assert.doesNotMatch(dialog, /name="password"/)
+  assert.match(dialog, /authRequest\("admin", "reauth", \{ code:/)
+  assert.match(dialog, /pattern="\[0-9\]\{6\}"/)
+})

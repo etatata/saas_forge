@@ -83,7 +83,10 @@ func TestContentDraftConflictReturnsConflictAndDoesNotPublish(t *testing.T) {
 }
 
 func TestContentWithdrawRequiresExplicitConfirmation(t *testing.T) {
-	router := NewRouter(Dependencies{VerifySession: func(string) bool { return true }})
+	router := NewRouter(Dependencies{
+		VerifySession:     func(string) bool { return true },
+		FreshAdminSession: func(context.Context, string, string) bool { return true },
+	})
 	request := adminAuthRequest(router, http.MethodPost, "/api/v1/admin/content/withdraw", `{"kind":"blog_post","locale":"zh-CN","slug":"guide","confirmed":false}`, "", "csrf", "saasforge_admin_session")
 	require.Equal(t, http.StatusBadRequest, request.Code, "an unconfirmed withdrawal must not alter published content")
 }

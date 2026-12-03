@@ -133,7 +133,7 @@ function StepUpDialog({ onDone }: { onDone: (ok: boolean) => void }) {
     const data = new FormData(event.currentTarget)
     setPending(true); setError("")
     try {
-      await authRequest("admin", "reauth", { password: String(data.get("password") ?? ""), code: String(data.get("code") ?? "") })
+      await authRequest("admin", "reauth", { code: String(data.get("code") ?? "") })
       onDone(true)
     } catch (reason) { setError(errorMessage(reason, locale, translate)); setPending(false) }
   }
@@ -143,7 +143,6 @@ function StepUpDialog({ onDone }: { onDone: (ok: boolean) => void }) {
         <h2 id="step-up-title" className="text-lg font-semibold">{auth("reauth")}</h2>
         <p className="text-sm leading-6 text-muted-foreground">{common("stepUpDescription")}</p>
         {error && <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">{error}</p>}
-        <label className="grid gap-2 text-sm">{auth("currentPassword")}<Input name="password" type="password" autoComplete="current-password" required maxLength={72} disabled={pending} /></label>
         <label className="grid gap-2 text-sm">{auth("freshCode")}<Input name="code" autoComplete="one-time-code" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} disabled={pending} /></label>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" disabled={pending} onClick={() => onDone(false)}>{common("cancel")}</Button>

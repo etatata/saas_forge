@@ -99,7 +99,8 @@ export function AuthPanel({ domain, mode = "login", locale, returnTo }: { domain
         window.history.replaceState(null, "", window.location.pathname)
         form.reset(); setNotice(mode === "verify_email" ? copy.verified : copy.passwordUpdated)
       } else if (action === "reauth") {
-        await authRequest(domain, "reauth", { password: text("password"), ...(domain === "admin" ? { code: text("code") } : {}) })
+        if (domain === "admin") await authRequest("admin", "reauth", { code: text("code") })
+        else await authRequest("user", "reauth", { password: text("password") })
         form.reset(); setNotice(copy.reauthenticated)
       } else {
         await authRequest(domain, "password", { currentPassword: text("currentPassword"), newPassword: text("newPassword") })
@@ -144,8 +145,7 @@ export function AuthPanel({ domain, mode = "login", locale, returnTo }: { domain
         <form method="post" onSubmit={event => perform(event, "logout")}><Button type="submit" disabled={pending}>{copy.logout}</Button></form>
         <details><summary className="cursor-pointer text-sm">{copy.security}</summary>
           <form method="post" className="mt-4 space-y-4" onSubmit={event => perform(event, "reauth")}>
-            {field("password", copy.currentPassword, "password", "current-password")}
-            {domain === "admin" && field("code", copy.freshCode, "text", "one-time-code")}
+            {domain === "admin" ? field("code", copy.freshCode, "text", "one-time-code") : field("password", copy.currentPassword, "password", "current-password")}
             <Button type="submit" disabled={pending}>{copy.reauth}</Button>
           </form>
           <form method="post" className="mt-4 space-y-4" onSubmit={event => perform(event, "password")}>
