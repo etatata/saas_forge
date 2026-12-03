@@ -41,12 +41,17 @@
 
 ### Requirement: Direct publishing security and audit
 
-直接发布和归档 MUST 使用现有后台来源校验、CSRF、MFA 重新验证和会话权限检查。成功或失败的发布操作 MUST 记录操作者、内容类型、语言、slug、结果和时间，审计 MUST 不包含正文、密码、令牌或供应商密钥。
+直接发布和归档 MUST 使用现有后台来源校验、CSRF、会话和权限检查。直接发布 MUST NOT 要求高危操作的新鲜会话，归档 MUST 要求新鲜的管理员 MFA 验证。成功或失败的发布操作 MUST 记录操作者、内容类型、语言、slug、结果和时间，审计 MUST 不包含正文、密码、令牌或供应商密钥。
 
-#### Scenario: Reauthentication is required
+#### Scenario: Direct publish does not require fresh reauthentication
 
-- **WHEN** 操作者的后台会话未在规定时间内完成 MFA 重新验证
-- **THEN** 系统拒绝发布并返回重新验证要求，内容保持原状态
+- **WHEN** 持有 `content.publish` 的后台操作者使用通过来源和 CSRF 校验的有效会话提交完整内容，且会话没有新鲜的高危操作验证
+- **THEN** 系统完成直接发布并写入发布审计，不返回重新验证要求
+
+#### Scenario: Archive requires fresh reauthentication
+
+- **WHEN** 操作者归档内容时的后台会话未在规定时间内完成管理员 MFA 重新验证
+- **THEN** 系统拒绝归档并返回重新验证要求，内容保持原状态
 
 #### Scenario: Publish audit is recorded
 

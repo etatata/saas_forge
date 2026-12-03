@@ -54,7 +54,7 @@ Astro 的文档与博客分离模式转译为内容类型、导航和索引边�
 
 SaaSForge 将 identity 作为拥有用户、认证凭据、token、会话、OAuth provider identity 和空间成员关系的独立领域。Open SaaS/Wasp 的 `Auth`、`AuthIdentity`、`Session` 和自动生成 AuthUI 只用于参考认证流程与用户体验。Wasp 文档说明这些实体由框架管理，并限制一个用户绑定多个 auth identities；SaaSForge 需要把 Google/GitHub 账号绑定作为可持久化的领域关系维护。[Wasp Auth entities](https://wasp.sh/docs/features/auth/entities)
 
-基础注册必须使用已投递、未使用且与邮箱绑定的 bootstrap 或 workspace invitation。邮箱验证、密码重置和魔法链接通过 token 哈希、单次消费、有效期和 notification outbox 接入。User API 与 Admin API 使用不同的会话受众和 Cookie，所有写请求经过来源与 CSRF 校验，高风险操作使用 step-up 并写入审计。OAuth state、PKCE、回调白名单、一次性授权码和 provider identity 持久化由 identity usecase 与 HTTP API 共同完成。
+基础注册必须使用已投递、未使用且与邮箱绑定的 bootstrap 或 workspace invitation。邮箱验证、密码重置和魔法链接通过 token 哈希、单次消费、有效期和 notification outbox 接入。User API 与 Admin API 使用不同的会话受众和 Cookie，所有写请求经过来源与 CSRF 校验，高风险操作使用 step-up 并写入审计。博客和产品文档的直接发布按内容发布规范免除新鲜会话校验，但仍保留后台会话、权限、来源、CSRF 和审计检查。OAuth state、PKCE、回调白名单、一次性授权码和 provider identity 持久化由 identity usecase 与 HTTP API 共同完成。
 
 ### PostgreSQL and migrations
 
@@ -84,9 +84,9 @@ Next.js App Router 使用 `/[locale]` 作为公开和用户页面前缀。语言
 
 内容模块负责单条记录的状态转换。保存时以读取时的 `updated_at` 为条件原子更新，每次成功写入生成新的并发标记。审核绑定本次内容，编辑已送审或已批准的草稿会清除旧审核结果。Admin API 及既有发布入口共用同一用例，区分条目不存在、冲突和发布成功。内容更新与审计同事务提交，提交成功后更新公开缓存、metadata、sitemap 与 `llms.txt`，下线也要使旧缓存失效。
 
-后台使用独立会话和现有 CSRF、敏感操作重新验证机制。查看使用 `content.read`，创建与编辑使用 `content.configure`，审核使用 `content_review`，发布使用 `content.publish`。保存并下线同时校验编辑与发布权限；直接修改已发布正文并“审核并发布”还须校验审核权限。分工审核时，编辑先保存草稿，审核者确认内容，发布者发布已审核条目。审计仅保留操作事实与结果摘要。
+后台使用独立会话和现有 CSRF、敏感操作重新验证机制。查看使用 `content.read`，创建与编辑使用 `content.configure`，审核使用 `content_review`，发布使用 `content.publish`。博客和产品文档直接发布不要求新鲜会话验证，内容归档和撤回以及站点设计发布、撤销和回滚继续要求新鲜的管理员 MFA 验证。保存并下线同时校验编辑与发布权限；直接修改已发布正文并“审核并发布”还须校验审核权限。分工审核时，编辑先保存草稿，审核者确认内容，发布者发布已审核条目。审计仅保留操作事实与结果摘要。
 
-博客和产品文档各语言分别保存。首发与后续替换要求 `zh-CN` 和 `en-US` 均已审核通过，服务端在同一事务中校验两种语言并原子发布。公开语言链接仅指向对应语言的已发布条目。
+博客和产品文档各语言分别保存。首发与后续替换按语言独立直接发布，不要求另一语言存在或审核通过。公开语言链接仅指向对应语言的已发布条目。
 
 ### Email and asynchronous work
 

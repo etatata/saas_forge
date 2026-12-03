@@ -8,7 +8,7 @@
 
 ### Requirement: Admin session
 
-Admin API SHALL 使用独立会话受众、权限和 CSRF 策略。后台会话 MUST 支持撤销、高风险 step-up 和登录审计。
+Admin API SHALL 使用独立会话受众、权限和 CSRF 策略。后台会话 MUST 支持撤销、高风险 step-up 和登录审计。高风险重新验证 MUST 仅使用 6 位 MFA 验证码，博客和产品文档直接发布不属于高风险重新验证范围。
 
 #### Scenario: Admin signs in
 
@@ -19,6 +19,11 @@ Admin API SHALL 使用独立会话受众、权限和 CSRF 策略。后台会话 
 
 - **WHEN** 普通用户会话请求后台 API
 - **THEN** 系统拒绝请求且不泄露后台资源
+
+#### Scenario: Direct content publish uses the regular admin session
+
+- **WHEN** 持有 `content.publish` 的管理员使用通过来源和 CSRF 校验的有效后台会话直接发布博客或产品文档
+- **THEN** 系统完成发布并记录审计，不要求新鲜的高危操作验证
 
 ### Requirement: Operational configuration
 

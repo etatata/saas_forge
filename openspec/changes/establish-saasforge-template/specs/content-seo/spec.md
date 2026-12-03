@@ -22,16 +22,16 @@
 
 ### Requirement: Content workflow
 
-CMS SHALL 支持草稿、预览、审核、发布和下线。落地页等其他 CMS 页面保留既有发布版本与回滚要求。博客和产品文档适用下述单版本规则。发布动作 MUST 审计操作者、目标条目、语言、审核结果与发布时间。
+CMS SHALL 支持草稿、预览、审核、发布和下线。落地页等仍采用审核流程的 CMS 页面保留既有发布版本与回滚要求。博客和产品文档的单语言直接发布与归档以 `localized-content-publishing` 规范为准，直接发布不要求审核或新鲜会话，归档需要新鲜的管理员 MFA 验证。发布动作 MUST 审计操作者、目标条目、语言、审核结果与发布时间。
 
-#### Scenario: Content is published
+#### Scenario: Reviewed CMS content is published
 
-- **WHEN** 有权限的后台用户发布通过审核的内容
+- **WHEN** 有权限的后台用户按审核流程发布通过审核的落地页等 CMS 内容
 - **THEN** 对应条目可公开访问，系统更新相应页面和索引
 
-#### Scenario: Unapproved content is published
+#### Scenario: Unapproved reviewed CMS content is published
 
-- **WHEN** 后台用户尝试发布未通过审核的草稿
+- **WHEN** 后台用户尝试按审核流程发布未通过审核的落地页等 CMS 草稿
 - **THEN** 系统拒绝发布并保留草稿状态
 
 ### Requirement: Single-version blog and documentation editing
