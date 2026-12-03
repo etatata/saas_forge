@@ -159,6 +159,12 @@ func (s *adminAuthStub) Reauthenticate(_ context.Context, session identity.Sessi
 	}
 	return nil
 }
+func (s *adminAuthStub) ReauthenticateAdminMFA(_ context.Context, session identity.Session, code string) error {
+	if session.UserID != s.session.UserID || code != "123456" {
+		return identity.ErrUnauthenticated
+	}
+	return nil
+}
 func (s *adminAuthStub) ChangePassword(_ context.Context, session identity.Session, current, next string) error {
 	if session.UserID != s.session.UserID || current != "current" || next != "new-test-passphrase" {
 		return identity.ErrInvalid
@@ -200,7 +206,7 @@ func TestAdminAuthMutationResponses(t *testing.T) {
 		expire     bool
 	}{
 		{"logout", "", 204, true},
-		{"reauth", `{"password":"current","code":"123456"}`, 204, false},
+		{"reauth", `{"code":"123456"}`, 204, false},
 		{"password", `{"currentPassword":"current","newPassword":"new-test-passphrase"}`, 204, true},
 		{"email/request", `{"email":"unknown@example.test","purpose":"reset_password"}`, 202, false},
 		{"email/consume", `{"token":"` + token + `","purpose":"reset_password","newPassword":"new-test-passphrase"}`, 204, false},
@@ -225,6 +231,14 @@ func TestAdminAuthMutationResponses(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAdminReauthRejectsPasswordField(t *testing.T) {
+	service := &adminAuthStub{session: identity.Session{UserID: "admin-1", IdentityDomain: identity.Admin}}
+	router := NewRouter(Dependencies{Auth: service})
+	rec := adminAuthRequest(router, "POST", "/api/v1/admin/auth/reauth", `{"password":"current","code":"123456"}`, service.Origin(identity.Admin), "test-csrf", "saasforge_admin_session")
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+	require.Contains(t, rec.Body.String(), `"code":"INVALID_INPUT"`)
 }
 
 func TestAdminSubscriptionReconciliationRequiresFinanceAndStepUp(t *testing.T) {

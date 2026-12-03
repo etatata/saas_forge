@@ -38,6 +38,7 @@ type AdminAuthService interface {
 	AdminDirectory
 	InviteLegacyAdmin(context.Context, string) error
 	AuthPort
+	ReauthenticateAdminMFA(context.Context, Session, string) error
 	NotificationPort
 	CSRFToken(Domain) string
 	ValidCSRF(Domain, string) bool

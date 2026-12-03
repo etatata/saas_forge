@@ -302,7 +302,7 @@
     summary: 高风险操作重新验证
     tags:
       - Authentication
-    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。
     security:
       - UserSession: []
     parameters:
@@ -544,7 +544,7 @@
     summary: 高风险操作重新验证
     tags:
       - Authentication
-    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+    description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。管理员重新验证仅提交六位 MFA 验证码。
     security:
       - AdminSession: []
     parameters:
@@ -554,7 +554,7 @@
       content:
         application/json:
           schema:
-            $ref: ../components/identity.yaml#/schemas/ReauthInput
+            $ref: ../components/identity.yaml#/schemas/AdminReauthInput
     responses:
       '204':
         description: 操作成功。

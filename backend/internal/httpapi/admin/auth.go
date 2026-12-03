@@ -26,6 +26,7 @@ type AuthService interface {
 	Authenticate(context.Context, identity.Domain, string) (identity.Session, error)
 	Logout(context.Context, identity.Domain, string) error
 	Reauthenticate(context.Context, identity.Session, string, string) error
+	ReauthenticateAdminMFA(context.Context, identity.Session, string) error
 	RequireFresh(context.Context, identity.Session) error
 	ChangePassword(context.Context, identity.Session, string, string) error
 	RequestEmail(context.Context, identity.Domain, string, string, ...string) error
@@ -232,13 +233,12 @@ func registerAuth(router *gin.Engine, deps Dependencies) {
 			return
 		}
 		var input struct {
-			Password string `json:"password"`
-			Code     string `json:"code"`
+			Code string `json:"code"`
 		}
 		if !decodeAuthInput(c, &input) {
 			return
 		}
-		completeAuth(c, service.Reauthenticate(c.Request.Context(), session, input.Password, input.Code), http.StatusNoContent)
+		completeAuth(c, service.ReauthenticateAdminMFA(c.Request.Context(), session, input.Code), http.StatusNoContent)
 	})
 	group.POST("/password", func(c *gin.Context) {
 		session, ok := currentAdmin(c, service)

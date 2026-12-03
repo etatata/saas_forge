@@ -388,7 +388,7 @@ export interface paths {
         put?: never;
         /**
          * 高风险操作重新验证
-         * @description 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+         * @description 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。
          */
         post: operations["userReauth"];
         delete?: never;
@@ -548,7 +548,7 @@ export interface paths {
         put?: never;
         /**
          * 高风险操作重新验证
-         * @description 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+         * @description 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。管理员重新验证仅提交六位 MFA 验证码。
          */
         post: operations["adminReauth"];
         delete?: never;
@@ -3609,6 +3609,10 @@ export interface components {
             password: string;
             code?: string;
         };
+        AdminReauthInput: {
+            /** @description 当前管理员 MFA 的六位 TOTP 验证码；同一时间步不可重复使用。 */
+            code: string;
+        };
         PasswordInput: {
             currentPassword: string;
             /** @description UTF-8 编码 12–72 字节；成功后全部会话撤销。admin 需五分钟内显式 MFA 重验证。 */
@@ -5706,7 +5710,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReauthInput"];
+                "application/json": components["schemas"]["AdminReauthInput"];
             };
         };
         responses: {

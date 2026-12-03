@@ -760,7 +760,7 @@ paths:
       summary: 高风险操作重新验证
       tags:
         - Authentication
-      description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+      description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。
       security:
         - UserSession: []
       parameters:
@@ -1002,7 +1002,7 @@ paths:
       summary: 高风险操作重新验证
       tags:
         - Authentication
-      description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。admin 登录与重验证强制 MFA。
+      description: 当前账号域校验可信 Origin（读取可回退 Referer）；响应 no-store。写入须先取得当前域 CSRF 凭证。管理员重新验证仅提交六位 MFA 验证码。
       security:
         - AdminSession: []
       parameters:
@@ -1012,7 +1012,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReauthInput'
+              $ref: '#/components/schemas/AdminReauthInput'
       responses:
         '204':
           description: 操作成功。
@@ -7588,6 +7588,16 @@ components:
           writeOnly: true
         code:
           type: string
+    AdminReauthInput:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          pattern: ^[0-9]{6}$
+          description: 当前管理员 MFA 的六位 TOTP 验证码；同一时间步不可重复使用。
     PasswordInput:
       type: object
       additionalProperties: false

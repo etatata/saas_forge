@@ -154,6 +154,41 @@ func TestAdminMFAReplayPermissionRefreshAndStepUp(t *testing.T) {
 	}
 }
 
+func TestAdminMFAReauthenticationDoesNotRequirePassword(t *testing.T) {
+	s, now := fixture(t)
+	ctx := context.Background()
+	enrollment, err := s.ProvisionAdmin(ctx, "code-only@example.test", fixturePassword, []string{"price.publish"})
+	if err != nil && !errors.Is(err, ErrDelivery) {
+		t.Fatal(err)
+	}
+	if _, err := fixtureDB(t, s).Exec("UPDATE admin_users SET email_verified_at=$1 WHERE id=$2", *now, enrollment.UserID); err != nil {
+		t.Fatal(err)
+	}
+	u, err := url.Parse(enrollment.URI)
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, err := totp.GenerateCode(u.Query().Get("secret"), *now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, _, err := s.Login(ctx, Admin, "code-only@example.test", fixturePassword, code, "client")
+	if err != nil {
+		t.Fatal(err)
+	}
+	*now = now.Add(30 * time.Second)
+	code, err = totp.GenerateCode(u.Query().Get("secret"), *now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ReauthenticateAdminMFA(ctx, session, code); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RequireFresh(ctx, session); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // Bad and missing users must share the same public credential error and be bounded.
 func TestLoginFailureDoesNotEnumerateAndIsRateLimited(t *testing.T) {
 	s, _ := fixture(t)

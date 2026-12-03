@@ -172,6 +172,16 @@ schemas:
         writeOnly: true
       code:
         type: string
+  AdminReauthInput:
+    type: object
+    additionalProperties: false
+    required:
+      - code
+    properties:
+      code:
+        type: string
+        pattern: '^[0-9]{6}$'
+        description: 当前管理员 MFA 的六位 TOTP 验证码；同一时间步不可重复使用。
   PasswordInput:
     type: object
     additionalProperties: false

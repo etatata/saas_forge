@@ -294,6 +294,9 @@ func (s *Service) Logout(ctx context.Context, domain Domain, token string) error
 }
 
 func (s *Service) Reauthenticate(ctx context.Context, session Session, password, code string) error {
+	if session.IdentityDomain == Admin {
+		return s.ReauthenticateAdminMFA(ctx, session, code)
+	}
 	err := validateDomain(session.IdentityDomain)
 	if err != nil {
 		return err
@@ -314,15 +317,6 @@ func (s *Service) Reauthenticate(ctx context.Context, session Session, password,
 		if u.Status != "active" || bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(password)) != nil {
 			return ErrUnauthenticated
 		}
-		if session.IdentityDomain == Admin {
-			counter, err := s.verifyRecordMFA(u, code)
-			if err != nil {
-				return err
-			}
-			if err := tx.SetTOTPCounter(ctx, u.ID, counter); err != nil {
-				return err
-			}
-		}
 		updated, err := tx.MarkReauthenticated(ctx, session.IdentityDomain, session.digest, u.ID, u.SecurityVersion, s.cfg.Now())
 		if err != nil {
 			return err
@@ -334,6 +328,47 @@ func (s *Service) Reauthenticate(ctx context.Context, session Session, password,
 			return err
 		}
 		return tx.AppendAudit(ctx, AuditRecord{ID: NewID(), Domain: session.IdentityDomain, ActorID: u.ID, Action: "reauthenticate"})
+	})
+}
+
+func (s *Service) ReauthenticateAdminMFA(ctx context.Context, session Session, code string) error {
+	if session.IdentityDomain != Admin {
+		return ErrInvalid
+	}
+	currentUser, err := s.sessionCredentials(ctx, session)
+	if err != nil {
+		return err
+	}
+	budget, err := s.recordBudget(ctx, Admin, "credentials", currentUser.Email, "session:"+session.digest)
+	if err != nil {
+		return err
+	}
+	return s.transactAuth(ctx, func(tx AuthStore) error {
+		u, err := tx.ReadAccount(ctx, Admin, "id", session.UserID, true)
+		if err != nil {
+			return err
+		}
+		if u.Status != "active" {
+			return ErrUnauthenticated
+		}
+		counter, err := s.verifyRecordMFA(u, code)
+		if err != nil {
+			return err
+		}
+		if err := tx.SetTOTPCounter(ctx, u.ID, counter); err != nil {
+			return err
+		}
+		updated, err := tx.MarkReauthenticated(ctx, Admin, session.digest, u.ID, u.SecurityVersion, s.cfg.Now())
+		if err != nil {
+			return err
+		}
+		if !updated {
+			return ErrUnauthenticated
+		}
+		if err := tx.ClearBudget(ctx, Admin, budget.account, budget.source); err != nil {
+			return err
+		}
+		return tx.AppendAudit(ctx, AuditRecord{ID: NewID(), Domain: Admin, ActorID: u.ID, Action: "reauthenticate"})
 	})
 }
 

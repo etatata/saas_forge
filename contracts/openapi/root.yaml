@@ -823,6 +823,8 @@ components:
       $ref: ./components/identity.yaml#/schemas/LoginInput
     ReauthInput:
       $ref: ./components/identity.yaml#/schemas/ReauthInput
+    AdminReauthInput:
+      $ref: ./components/identity.yaml#/schemas/AdminReauthInput
     PasswordInput:
       $ref: ./components/identity.yaml#/schemas/PasswordInput
     EmailRequest:
