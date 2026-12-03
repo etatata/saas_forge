@@ -34,6 +34,20 @@ func TestWriteRouteAuditsUsingSessionActor(t *testing.T) {
 	}
 }
 
+func TestCatalogTierListReturnsEmptyCatalogWhenNoTiersConfigured(t *testing.T) {
+	router := NewRouter(Dependencies{
+		VerifySession: func(string) bool { return true },
+		ResolveActor:  func(string) (string, bool) { return "admin-1", true },
+	})
+	request := httptest.NewRequest(http.MethodGet, "/api/v1/admin/catalog/tiers", nil)
+	request.AddCookie(&http.Cookie{Name: "saasforge_admin_session", Value: "signed-session"})
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusOK || strings.TrimSpace(recorder.Body.String()) != "[]" {
+		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+}
+
 func TestWriteRouteRequiresConfiguredStepUp(t *testing.T) {
 	router := NewRouter(Dependencies{
 		VerifySession: func(string) bool { return true },

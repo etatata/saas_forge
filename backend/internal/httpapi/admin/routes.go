@@ -639,6 +639,13 @@ func Register(router *gin.Engine, deps Dependencies) {
 		}
 		c.JSON(http.StatusOK, gin.H{"capabilities": []any{}})
 	})
+	router.GET("/api/v1/admin/catalog/tiers", func(c *gin.Context) {
+		if !authorized(c, "catalog.read", false) {
+			return
+		}
+		noStore(c)
+		c.JSON(http.StatusOK, []any{})
+	})
 	router.POST("/api/v1/admin/prices", func(c *gin.Context) {
 		if !authorized(c, "price.publish", true) {
 			return
