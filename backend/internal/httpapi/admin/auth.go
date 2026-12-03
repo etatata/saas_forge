@@ -119,6 +119,14 @@ func currentAdmin(c *gin.Context, service AuthService) (identity.Session, bool) 
 }
 
 func authorizeAdminSession(c *gin.Context, service AuthService, permission string, write bool) bool {
+	return authorizeAdminSessionWithFresh(c, service, permission, write, true)
+}
+
+func authorizeAdminSessionWithoutFresh(c *gin.Context, service AuthService, permission string, write bool) bool {
+	return authorizeAdminSessionWithFresh(c, service, permission, write, false)
+}
+
+func authorizeAdminSessionWithFresh(c *gin.Context, service AuthService, permission string, write, requireFresh bool) bool {
 	if !adminRequestAllowed(c, service, write) {
 		return false
 	}
@@ -130,7 +138,7 @@ func authorizeAdminSession(c *gin.Context, service AuthService, permission strin
 		authFailure(c, identity.ErrForbidden)
 		return false
 	}
-	if write {
+	if write && requireFresh {
 		if err := service.RequireFresh(c.Request.Context(), session); err != nil {
 			authFailure(c, err)
 			return false

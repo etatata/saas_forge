@@ -106,9 +106,12 @@ func NewRouter(deps Dependencies) *gin.Engine {
 func Register(router *gin.Engine, deps Dependencies) {
 	registerAuth(router, deps)
 	registerAdminDirectory(router, deps.Auth)
-	authorized := func(c *gin.Context, permission string, write bool) bool {
+	authorizedWithFresh := func(c *gin.Context, permission string, write, requireFresh bool) bool {
 		if deps.Auth != nil {
-			return authorizeAdminSession(c, deps.Auth, permission, write)
+			if requireFresh {
+				return authorizeAdminSession(c, deps.Auth, permission, write)
+			}
+			return authorizeAdminSessionWithoutFresh(c, deps.Auth, permission, write)
 		}
 		cookie, err := c.Request.Cookie("saasforge_admin_session")
 		if err != nil || deps.VerifySession == nil || !deps.VerifySession(cookie.Value) {
@@ -129,7 +132,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 				c.JSON(http.StatusForbidden, gin.H{"error": "csrf_invalid"})
 				return false
 			}
-			if deps.StepUp != nil && !deps.StepUp(cookie.Value, c.GetHeader("X-Admin-Step-Up")) {
+			if requireFresh && deps.StepUp != nil && !deps.StepUp(cookie.Value, c.GetHeader("X-Admin-Step-Up")) {
 				c.JSON(http.StatusForbidden, gin.H{"error": "step_up_required"})
 				return false
 			}
@@ -139,6 +142,9 @@ func Register(router *gin.Engine, deps Dependencies) {
 			return false
 		}
 		return true
+	}
+	authorized := func(c *gin.Context, permission string, write bool) bool {
+		return authorizedWithFresh(c, permission, write, true)
 	}
 	platformConfigAuthorized := func(c *gin.Context, permission string, write bool) bool {
 		if !authorized(c, permission, write) {
@@ -150,8 +156,8 @@ func Register(router *gin.Engine, deps Dependencies) {
 		}
 		return true
 	}
-	permissionAuthorized := func(c *gin.Context, permission string, write bool) bool {
-		if !authorized(c, permission, write) {
+	permissionAuthorizedWithFresh := func(c *gin.Context, permission string, write, requireFresh bool) bool {
+		if !authorizedWithFresh(c, permission, write, requireFresh) {
 			return false
 		}
 		if deps.Auth != nil {
@@ -161,7 +167,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 			c.JSON(http.StatusForbidden, gin.H{"error": "permission_required"})
 			return false
 		}
-		if write {
+		if write && requireFresh {
 			cookie, err := c.Request.Cookie("saasforge_admin_session")
 			if err != nil || deps.FreshAdminSession == nil || !deps.FreshAdminSession(c.Request.Context(), cookie.Value, c.GetString("admin_actor_id")) {
 				c.JSON(http.StatusForbidden, gin.H{"error": "reauthentication_required"})
@@ -169,6 +175,12 @@ func Register(router *gin.Engine, deps Dependencies) {
 			}
 		}
 		return true
+	}
+	permissionAuthorized := func(c *gin.Context, permission string, write bool) bool {
+		return permissionAuthorizedWithFresh(c, permission, write, true)
+	}
+	permissionAuthorizedWithoutFresh := func(c *gin.Context, permission string, write bool) bool {
+		return permissionAuthorizedWithFresh(c, permission, write, false)
 	}
 	parsePage := func(c *gin.Context) (int, bool) {
 		limit := 20
@@ -748,7 +760,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_content_publish"})
 				return
 			}
-			if !permissionAuthorized(c, "content.publish", true) {
+			if !permissionAuthorizedWithoutFresh(c, "content.publish", true) {
 				return
 			}
 			direct, ok := deps.Content.(ContentDirectPublisher)
@@ -872,7 +884,7 @@ func Register(router *gin.Engine, deps Dependencies) {
 		c.JSON(http.StatusAccepted, gin.H{"status": "published", "slug": input.Slug})
 	})
 	router.POST("/api/v1/admin/content/withdraw", func(c *gin.Context) {
-		if !authorized(c, "content.publish", true) {
+		if !permissionAuthorized(c, "content.publish", true) {
 			return
 		}
 		var input struct {

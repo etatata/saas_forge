@@ -34,10 +34,16 @@ type contentDirectPublisherFake struct {
 	contentPublisherFake
 	kind, locale, slug, title string
 	body, seo                 map[string]any
+	withdrawn                 bool
 }
 
 func (f *contentDirectPublisherFake) PublishDirect(_ context.Context, kind, locale, slug, title string, body, seo map[string]any) error {
 	f.kind, f.locale, f.slug, f.title, f.body, f.seo = kind, locale, slug, title, body, seo
+	return nil
+}
+
+func (f *contentDirectPublisherFake) Withdraw(context.Context, string, string, string) error {
+	f.withdrawn = true
 	return nil
 }
 
@@ -82,7 +88,7 @@ func TestContentWithdrawRequiresExplicitConfirmation(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, request.Code, "an unconfirmed withdrawal must not alter published content")
 }
 
-func TestDirectContentPublishRequiresFreshAdminSession(t *testing.T) {
+func TestDirectContentPublishDoesNotRequireFreshAdminSession(t *testing.T) {
 	direct := &contentDirectPublisherFake{}
 	router := NewRouter(Dependencies{
 		VerifySession: func(string) bool { return true },
@@ -94,8 +100,24 @@ func TestDirectContentPublishRequiresFreshAdminSession(t *testing.T) {
 		Content:           direct,
 	})
 	request := adminAuthRequest(router, http.MethodPost, "/api/v1/admin/content/publish", `{"kind":"blog_post","locale":"zh-CN","slug":"guide","title":"指南","body":{"markdown":"正文"},"seo":{"title":"指南"}}`, "", "csrf", "saasforge_admin_session")
+	require.Equal(t, http.StatusAccepted, request.Code)
+	require.Equal(t, "guide", direct.slug)
+}
+
+func TestContentWithdrawRequiresFreshAdminSession(t *testing.T) {
+	direct := &contentDirectPublisherFake{}
+	router := NewRouter(Dependencies{
+		VerifySession: func(string) bool { return true },
+		ResolveActor:  func(string) (string, bool) { return "content-admin", true },
+		CheckPermission: func(_ context.Context, _ string, permission string) bool {
+			return permission == "content.publish"
+		},
+		FreshAdminSession: func(context.Context, string, string) bool { return false },
+		Content:           direct,
+	})
+	request := adminAuthRequest(router, http.MethodPost, "/api/v1/admin/content/withdraw", `{"kind":"blog_post","locale":"zh-CN","slug":"guide","confirmed":true}`, "", "csrf", "saasforge_admin_session")
 	require.Equal(t, http.StatusForbidden, request.Code)
-	require.Empty(t, direct.slug)
+	require.False(t, direct.withdrawn)
 }
 
 func TestDirectContentPublishValidatesSEOImageAndPassesCompletePayload(t *testing.T) {
